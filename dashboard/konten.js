@@ -25,6 +25,11 @@
       <section data-seite="uebersicht">
         <div class="kt-summe"><small>Alle Konten zusammen</small><b id="kt-summe">–</b></div>
         <div id="kt-konten" class="hf-raster" style="margin-top:12px"></div>
+        <div id="kt-revx" class="hf-karte" style="margin-top:12px">
+          <h3>Revolut X · Krypto</h3>
+          <div id="kt-revx-konten" class="hf-liste"><div class="hf-leer">Lade Kontostände …</div></div>
+          <div class="hf-reihe" style="margin-top:8px"><button id="kt-revx-neu" class="hf-mini" type="button">↻ Aktualisieren</button><span id="kt-revx-info" class="hf-hinweis">Nur ansehen · Friday führt keine Trades aus.</span></div>
+        </div>
         <div id="kt-verb" class="hf-liste" style="margin-top:12px"></div>
         <div class="hf-reihe" style="margin-top:12px"><button id="kt-neu" class="hf-btn haupt" type="button">↻ Jetzt aktualisieren</button><span class="hf-hinweis">Friday holt die Kontostände selbst alle 6 Stunden. Die Bank erlaubt etwa 4 Abrufe am Tag.</span></div>
       </section>
@@ -51,6 +56,17 @@
         </div>
       </section>
       <section data-seite="einrichten" class="hidden">
+        <div class="hf-karte">
+          <h3>Revolut X · nur ansehen</h3>
+          <p class="hf-hinweis">Friday liest die Revolut-X-Kontostände ab. Es gibt hier keine Kauf-, Verkaufs- oder Orderfunktion. API-Schlüssel und private.pem werden nur auf diesem Mac mit Dateirechten für dein Benutzerkonto gespeichert. Verwende für den API-Schlüssel mindestens „Spot view“; „Spot-Transaktion“ wird von Friday nicht verwendet.</p>
+          <form id="kt-revx-zugang" class="hf-feld" autocomplete="off">
+            <label>Revolut-X-API-Schlüssel<input id="kt-revx-api" class="hf-input" type="password" autocomplete="new-password" spellcheck="false" required></label>
+            <label>Private Schlüsseldatei (.pem)
+              <div class="hf-reihe"><label class="hf-btn">📄 private.pem wählen<input id="kt-revx-pem" type="file" accept=".pem,.key,.txt,application/x-pem-file" hidden required></label><span class="hf-hinweis">Nur die private.pem-Datei auswählen, niemals public.pem.</span></div>
+            </label>
+            <div class="hf-reihe"><button class="hf-btn haupt" type="submit">🔒 Speichern &amp; Verbindung testen</button><button id="kt-revx-weg" class="hf-btn leise hidden" type="button">Zugang löschen</button><span id="kt-revx-zugang-info" class="hf-hinweis"></span></div>
+          </form>
+        </div>
         <div class="hf-karte">
           <h3>Weg 1 · Live-Verbindung (empfohlen, kostenlos)</h3>
           <p class="hf-hinweis">Über <b>Enable Banking</b> – ein zugelassener Kontoinformations-Dienst nach EU-Recht (PSD2). Für deine eigenen Konten kostenlos. Die Anmeldung bei der Bank (pushTAN, Revolut-App) machst du direkt bei der Bank – Friday sieht weder PIN noch Passwort. Der Zugang erlaubt nur Lesen und läuft nach spätestens 180 Tagen ab. Anleitung: „58-meine-konten.md“.</p>
@@ -109,7 +125,7 @@
     w.$$("[data-seite]").forEach((s) => s.classList.toggle("hidden", s.dataset.seite !== t));
     status("");
     laden().then(() => {
-      if (t === "uebersicht") zeigeUebersicht();
+      if (t === "uebersicht") { zeigeUebersicht(); ladeRevolutX(); }
       if (t === "umsaetze") { if (o.q != null) $("#kt-u-q").value = o.q; zeigeUmsaetze(); }
       if (t === "auswertung") zeigeAuswertung();
       if (t === "einrichten") zeigeEinrichten();
@@ -121,6 +137,27 @@
     try { stand = await json("/api/konten"); kats = stand.kategorien || []; }
     catch (err) { status(err.message, true); stand = stand || { konten: [], verbindungen: [], summe: {} }; }
     return stand;
+  }
+
+  async function ladeRevolutX() {
+    const list = $("#kt-revx-konten");
+    const info = $("#kt-revx-info");
+    list.innerHTML = '<div class="hf-leer">Lade Revolut-X-Kontostände …</div>';
+    try {
+      const r = await json("/api/revolut-x/konten");
+      if (!r.eingerichtet) {
+        list.innerHTML = '<div class="hf-leer">Noch nicht verbunden. Unter <b>Einrichten</b> kannst du Revolut X verbinden.</div>';
+        info.textContent = "Nur ansehen · Friday führt keine Trades aus.";
+        return;
+      }
+      list.innerHTML = r.konten.length ? r.konten.map((konto) =>
+        '<div class="hf-zeile"><span class="icon">₿</span><span class="name"><b>' + esc(konto.name) + '</b><br><span class="klein">Stand ' + (konto.aktualisiert ? zeit(konto.aktualisiert) : "aktuell abgerufen") + '</span></span><b>' + geld(konto.betrag, konto.waehrung) + '</b></div>'
+      ).join("") : '<div class="hf-leer">Revolut X hat keine Unterkonten zurückgegeben.</div>';
+      info.textContent = "Nur ansehen · Abgerufen " + (zeit(r.abgerufen) || "gerade eben") + " · Friday führt keine Trades aus.";
+    } catch (err) {
+      list.innerHTML = '<div class="hf-leer">' + esc(err.message) + '</div>';
+      info.textContent = "Verbindung prüfen unter Einrichten.";
+    }
   }
 
   // ---------- Übersicht ----------
@@ -173,6 +210,35 @@
       await laden(); zeigeEinrichten();
     }
   });
+  $("#kt-revx-zugang").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const info = $("#kt-revx-zugang-info");
+    const file = $("#kt-revx-pem").files?.[0];
+    if (!file) { info.textContent = "Bitte die private.pem-Datei auswählen."; return; }
+    info.textContent = "Speichere und teste die Leseverbindung …";
+    try {
+      const privateKey = await file.text();
+      await json("/api/revolut-x/zugang", { body: { apiKey: $("#kt-revx-api").value.trim(), privateKey } });
+      $("#kt-revx-api").value = "";
+      $("#kt-revx-pem").value = "";
+      info.textContent = "✓ Revolut X verbunden. Friday kann Kontostände nur ansehen.";
+      await ladeRevolutX();
+      zeigeEinrichten();
+    } catch (err) {
+      info.textContent = "⚠️ " + err.message;
+    }
+  });
+  $("#kt-revx-weg").addEventListener("click", async () => {
+    if (!confirm("Revolut-X-API-Schlüssel und privaten Schlüssel von diesem Mac löschen?")) return; // eslint-disable-line no-alert
+    try {
+      await json("/api/revolut-x/zugang", { method: "DELETE" });
+      $("#kt-revx-zugang-info").textContent = "Zugang vom Mac gelöscht.";
+      await ladeRevolutX();
+      zeigeEinrichten();
+    } catch (err) { $("#kt-revx-zugang-info").textContent = err.message; }
+  });
+  $("#kt-revx-neu").addEventListener("click", ladeRevolutX);
+
   $("#kt-neu").addEventListener("click", async (e) => {
     const b = e.currentTarget; b.disabled = true; status("Frage die Banken …");
     try {
@@ -261,6 +327,8 @@
 
   // ---------- Einrichten ----------
   function zeigeEinrichten() {
+    json("/api/revolut-x/status").then((r) => $("#kt-revx-weg").classList.toggle("hidden", !r.eingerichtet)).catch(() => {});
+
     $("#kt-rueck-anzeige").textContent = stand.redirectUrl || rueckAdresse();
     if (!$("#kt-rueck").value) $("#kt-rueck").value = stand.redirectUrl || rueckAdresse();
     $("#kt-app").placeholder = stand.appId ? `gespeichert (${stand.appId}) – nur zum Ändern neu eintragen` : "z. B. 1a2b3c4d-…";
