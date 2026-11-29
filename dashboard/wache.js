@@ -839,6 +839,7 @@ button.kw-chip { cursor: pointer; font: inherit; font-size: 12px; } button.kw-ch
           ? "Freigabe für " + kamera.name + " wirklich entziehen? Der Live-Zugriff wird sofort gestoppt."
           : "Du bestätigst, dass " + kamera.name + " deine eigene oder ausdrücklich autorisierte Kamera ist und lokal von Friday ausgewertet werden darf.";
         if (!confirm(frage)) return;
+        if (kamera.freigegeben && geraet?.id === id) stoppeGeraet();
         ev.currentTarget.disabled = true;
         try {
           const aktion = kamera.freigegeben ? "freigabe-entziehen" : "freigabe";
