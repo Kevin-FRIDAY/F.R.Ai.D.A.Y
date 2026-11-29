@@ -1,4 +1,4 @@
-name: MARK XIII safety tests
+name: Friday safety tests
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  mark13-unit-tests:
+  friday-unit-tests:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -23,7 +23,7 @@ jobs:
           node-version: "22"
       - name: Install server dependencies
         run: npm ci --prefix server
-      - name: Run MARK XIII status and safety tests
+      - name: Run Friday status and safety tests
         run: |
           npm run test:mark13 --prefix server
           node --check dashboard/wache.js
