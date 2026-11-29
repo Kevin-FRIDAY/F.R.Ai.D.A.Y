@@ -129,7 +129,7 @@ async function tick() {
   finally { tickLaeuft = false; }
 }
 function schedule() { if (timer) clearInterval(timer); timer = setInterval(tick, 5 * 60000); timer.unref?.(); }
-export function revxBotStatus() { const exits = state.trades.filter((t) => t.art === "Verkauf" && Number.isFinite(t.pnl)).slice(-10); return { an: state.an, budget: state.budget, verlustLimit: state.verlustLimit, startKapital: state.startKapital, einsatz: state.einsatz, position: state.position, pending: state.pending, kurse: state.kurse || [], charts: Object.fromEntries(Object.entries(state.beobachtungen || {}).map(([k, v]) => [k, v.slice(-48)])), eintrittsschwelle: eintrittsschwelle(), treffer: exits.length ? exits.filter((t) => t.pnl > 0).length / exits.length : null, meldung: state.meldung, trades: state.trades.slice(-50).reverse() }; }
+export function revxBotStatus() { const exits = state.trades.filter((t) => t.art === "Verkauf" && Number.isFinite(t.pnl)).slice(-10); return { an: state.an, budget: state.budget, verlustLimit: state.verlustLimit, startKapital: state.startKapital, einsatz: state.einsatz, position: state.position, pending: state.pending, kurse: state.kurse || [], charts: Object.fromEntries(Object.entries(state.beobachtungen || {}).map(([k, v]) => [k, v.slice(-48)])), eintrittsschwelle: eintrittsschwelle(), treffer: exits.length ? exits.filter((t) => t.pnl > 0).length / exits.length : null, meldung: state.meldung, trades: state.trades.slice(-100).reverse() }; }
 export function revxBotEinstellen({ budget, verlustLimit } = {}) {
   const b = Number(budget), l = Number(verlustLimit);
   if (!Number.isFinite(b) || b < 5 || b > 500) return { ok: false, error: "Budget muss zwischen 5 € und 500 € liegen." };
@@ -151,7 +151,13 @@ export function revxBotStart() {
 export function revxBotStop() { state.an = false; if (timer) clearInterval(timer); timer = null; state.meldung = "Gestoppt. Eine offene Position bleibt bestehen; Friday verkauft sie nicht automatisch beim Stoppen."; save(); return revxBotStatus(); }
 export function revxBotStartBeiNeustart() { if (state.pending) { state.an = false; state.meldung = "Neustart mit unklarem Auftrag; bitte Revolut X prüfen."; save(); } else if (state.an) schedule(); }
 export function revolutXBotRouten(app) {
-  app.get("/api/revolut-x/bot", (_req, res) => res.json(revxBotStatus()));
+  app.get("/api/revolut-x/bot", async (_req, res) => {
+    try {
+      const qs = await quotes();
+      state.kurse = qs.map((q) => ({ symbol: q.symbol, bid: q.bid, ask: q.ask, mid: q.mid, change24h: q.day, zeit: Date.now() }));
+    } catch { /* Status, Positionen und Verlauf bleiben auch bei Kursausfall sichtbar. */ }
+    res.json(revxBotStatus());
+  });
   app.post("/api/revolut-x/bot/einstellen", (req, res) => { const r = revxBotEinstellen(req.body || {}); res.status(r.ok ? 200 : 400).json(r); });
   app.post("/api/revolut-x/bot/start", (_req, res) => { const r = revxBotStart(); res.status(r.ok ? 200 : 400).json(r); });
   app.post("/api/revolut-x/bot/stop", (_req, res) => res.json(revxBotStop()));

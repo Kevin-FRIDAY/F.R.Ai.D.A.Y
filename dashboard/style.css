@@ -1400,6 +1400,55 @@ a.menu-row { text-decoration: none; }
 .markt-live-trade-note { color: #aaa; margin-top: 4px; line-height: 1.35; }
 .markt-live-error { grid-column: 1 / -1; color: #ff5d6c; font-size: 11px; }
 
+/* Friday Handelszentrale: echte Revolut-X-Daten und Steuerung an einem Ort. */
+.markt { gap: 14px; padding: clamp(12px, 2vw, 24px); background: radial-gradient(ellipse at 10% 0%, #211006 0, #080604 42%, #050302 100%); }
+.markt-top { min-height: 42px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,138,30,.22); }
+.markt-title { font-size: 15px; }
+.markt-tabs { align-items: center; gap: 8px; }
+.markt-tabs span { padding: 7px 10px; border: 1px solid rgba(255,138,30,.22); border-radius: 999px; color: #ffc17e; font: 600 10px ui-monospace,Menlo,monospace; letter-spacing: .08em; }
+.markt-terminal { display: grid; grid-template-columns: minmax(0,1fr) minmax(250px,320px); gap: 14px; flex: 1; min-height: 0; }
+.markt-overview, .markt-controls { min-width: 0; border: 1px solid rgba(255,138,30,.24); border-radius: 16px; background: linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.012)); box-shadow: 0 16px 48px rgba(0,0,0,.28); padding: clamp(13px,2vw,22px); }
+.markt-overview { display: flex; flex-direction: column; gap: 14px; overflow: auto; }
+.markt-overview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.markt-overview-head small, .markt-controls-head small { color: #ff9c43; font: 700 10px ui-monospace,Menlo,monospace; letter-spacing: .18em; }
+.markt-overview-head h2 { margin: 5px 0 0; color: var(--text); font-size: clamp(17px,2vw,22px); font-weight: 600; }
+.markt-live-state { font-size: 10px; padding: 7px 10px; border: 1px solid rgba(255,204,77,.25); border-radius: 999px; white-space: nowrap; }
+.markt-live-state.on { border-color: rgba(77,255,166,.35); }
+.markt-live-state.warn { color: #ff5d6c; border-color: rgba(255,93,108,.5); }
+.markt-live-stats { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+.markt-live-stats div { padding: 10px 12px; border-color: rgba(255,255,255,.09); border-radius: 11px; }
+.markt-live-stats small { font-size: 9px; }
+.markt-live-stats b { display: block; margin-top: 5px; font-size: clamp(13px,1.7vw,18px); }
+.markt-live-quotes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.markt-quote { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.09); border-radius: 11px; background: rgba(0,0,0,.16); }
+.markt-quote > span { font: 700 12px ui-monospace,Menlo,monospace; }
+.markt-quote small { display: block; margin-top: 4px; color: var(--muted); font: 9px ui-monospace,Menlo,monospace; }
+.markt-quote b { color: #fff; font: 600 15px ui-monospace,Menlo,monospace; text-align: right; }
+.markt-live-chart { height: 168px; border-radius: 11px; background: rgba(0,0,0,.16); }
+.markt-live-position { padding: 12px; border-radius: 11px; }
+.markt-live-pos-head { font-size: 11px; }
+.markt-live-pos-grid { margin-top: 12px; gap: 7px 12px; font-size: 11px; }
+.markt-live-log-head { padding-top: 4px; font-size: 10px; }
+.markt-live-log { max-height: min(31vh,360px); gap: 8px; }
+.markt-live-trade { padding: 9px 11px; border-radius: 0 9px 9px 0; }
+.markt-live-trade-top b, .markt-live-trade-data, .markt-live-trade-note { font-size: 10px; }
+.markt-live-trade-data { grid-template-columns: 1fr auto; }
+.markt-controls { align-self: start; display: flex; flex-direction: column; gap: 11px; }
+.markt-controls-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 5px; }
+.markt-controls-head b { font-size: 18px; }
+.markt-controls label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 12px; }
+.markt-controls input { width: 100%; padding: 10px 11px; border: 1px solid rgba(255,255,255,.14); border-radius: 9px; outline: none; background: rgba(0,0,0,.3); color: var(--text); font: 600 16px ui-monospace,Menlo,monospace; }
+.markt-controls input:focus { border-color: #ff8a1e; }
+.markt-controls button { min-height: 42px; border-radius: 10px; cursor: pointer; font: 700 11px ui-monospace,Menlo,monospace; letter-spacing: .04em; }
+.markt-controls button:disabled { opacity: .48; cursor: not-allowed; }
+.markt-controls .chip { border: 1px solid rgba(255,138,30,.4); background: rgba(255,138,30,.08); color: #ffd1a1; }
+.markt-start { border: 1px solid #4dffa6; background: linear-gradient(135deg,#2ccf81,#14995d); color: #04180e; }
+.markt-stop { border: 1px solid rgba(255,93,108,.6); background: rgba(255,45,65,.12); color: #ff7580; }
+.markt-live-message { min-height: 48px; margin: 2px 0 0; padding: 10px; border-radius: 9px; background: rgba(255,255,255,.045); color: #ffd1a1; font-size: 12px; line-height: 1.45; }
+.markt-control-note { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+@media (max-width: 850px) { .markt-terminal { grid-template-columns: 1fr; } .markt-controls { order: -1; } .markt-live-stats { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 520px) { .markt { padding: 10px; } .markt-tabs { width: 100%; order: 3; } .markt-tabs span { flex: 1; text-align: center; } .markt-overview, .markt-controls { padding: 12px; } .markt-live-quotes { grid-template-columns: 1fr; } .markt-overview-head { align-items: flex-start; flex-direction: column; } }
+
 /* ===== v1.64: Werkstatt (3D-Hologramm) ===== */
 .werkstatt { position: fixed; inset: 0; z-index: 58; background: #02060b; overflow: hidden; }
 .werkstatt.hidden { display: none; }
