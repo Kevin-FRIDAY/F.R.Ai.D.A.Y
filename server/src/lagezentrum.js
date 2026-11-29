@@ -43,7 +43,7 @@ const decode = (s) =>
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")
     .trim();
 
-function parseRss(xml) {
+export function parseRss(xml) {
   const items = [];
   for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
     const get = (tag) => decode(m[1].match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`))?.[1] || "");
@@ -51,7 +51,7 @@ function parseRss(xml) {
     const source = get("source");
     const title = source && full.endsWith(` - ${source}`) ? full.slice(0, -source.length - 3) : full;
     const link = get("link");
-    items.push({ title, source, link: /^https:\/\//.test(link) ? link : "", date: new Date(get("pubDate")).toISOString() });
+    items.push({ title, source, link: /^https:\/\//.test(link) ? link : "", date: Number.isNaN(Date.parse(get("pubDate"))) ? null : new Date(get("pubDate")).toISOString() });
   }
   return items;
 }
@@ -60,14 +60,20 @@ export async function getCountryNews(country) {
   const cached = newsCache.get(country.id);
   if (cached && Date.now() - cached.at < CACHE_MS) return cached;
   const url = `${process.env.FRIDAY_TEST_NEWS || "https://news.google.com"}/rss/search?q=${encodeURIComponent(country.name)}+when:1d&hl=de&gl=DE&ceid=DE:de`;
-  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 F.R.Ai.D.A.Y" }, signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new Error(`Google News antwortet mit ${res.status}`);
-  // v1.181.0: gleiche Meldung von mehreren Quellen nur einmal, mit Quellen-Bewertung und Zahl der Bestätigungen.
-  const roh = parseRss(await res.text());
-  const items = entdoppeln(roh);
-  const entry = { at: Date.now(), items, roh: roh.length };
-  newsCache.set(country.id, entry);
-  return entry;
+  try {
+    const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 F.R.Ai.D.A.Y" }, signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error(`Google News antwortet mit ${res.status}`);
+    // v1.181.0: gleiche Meldung von mehreren Quellen nur einmal, mit Quellen-Bewertung und Zahl der Bestätigungen.
+    const roh = parseRss(await res.text());
+    const items = entdoppeln(roh);
+    const entry = { at: Date.now(), geladen: new Date().toISOString(), stale: false, items, roh: roh.length, quelle: "Google News RSS" };
+    newsCache.set(country.id, entry);
+    return entry;
+  } catch (error) {
+    // Bei Ausfall nicht das letzte bekannte Lagebild verwerfen oder als aktuell ausgeben.
+    if (cached) return { ...cached, stale: true, fehler: String(error.message || error).slice(0, 160) };
+    throw error;
+  }
 }
 
 // --- Brennpunkte / Regionen (Seewege und Krisengebiete) ---
@@ -110,11 +116,22 @@ export async function getRegionNews(region) {
   const cached = regionCache.get(region.id);
   if (cached && Date.now() - cached.at < 15 * 60 * 1000) return cached.items;
   const url = `${process.env.FRIDAY_TEST_NEWS || "https://news.google.com"}/rss/search?q=${encodeURIComponent(region.query)}+when:2d&hl=de&gl=DE&ceid=DE:de`;
-  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 F.R.Ai.D.A.Y" }, signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new Error(`Google News ${res.status}`);
-  const items = entdoppeln(parseRss(await res.text())).slice(0, 15);
-  regionCache.set(region.id, { at: Date.now(), items });
-  return items;
+  try {
+    const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 F.R.Ai.D.A.Y" }, signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error(`Google News ${res.status}`);
+    const items = entdoppeln(parseRss(await res.text())).slice(0, 15);
+    regionCache.set(region.id, { at: Date.now(), geladen: new Date().toISOString(), items, quelle: "Google News RSS" });
+    return items;
+  } catch (error) {
+    // Array-Form bleibt kompatibel; jedes Element trägt einen sichtbaren Cache-Hinweis.
+    if (cached) return cached.items.map((item) => ({
+      ...item,
+      cacheStatus: "veraltet",
+      cacheStand: cached.geladen || new Date(cached.at).toISOString(),
+      cacheFehler: String(error.message || error).slice(0, 160)
+    }));
+    throw error;
+  }
 }
 
 // --- Hintergrund-Scanner: füllt nach und nach die Nachrichtenlage aller Länder ---
