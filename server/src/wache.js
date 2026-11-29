@@ -118,17 +118,18 @@ export function uebersicht({ mitEreignissen = 30 } = {}) {
   const jetzt = Date.now();
   const kameras = d.kameras.map((k) => {
     const l = live.get(k.id);
-    const online = Boolean(l && jetzt - l.at < ONLINE_MS);
+    const freigegeben = kameraDarfDatenSenden(k);
+    const online = freigegeben && Boolean(l && jetzt - l.at < ONLINE_MS);
     return {
       id: k.id, name: k.name, typ: k.typ, linie: k.linie || null, seit: k.seit,
-      freigegeben: k.freigegeben === true, freigegebenAm: k.freigegebenAm || null,
+      freigegeben, freigegebenAm: k.freigegebenAm || null,
       ...(k.typ === "ip" ? { url: maskiere(k.url) } : {}),
       online,
       zuletzt: l?.at || k.zuletzt || null,
       objekte: online ? l.objekte : {},
       bewegung: online ? l.bewegung : 0,
       gefahr: online ? l.gefahr || null : null,
-      hatBild: Boolean(l?.bild && jetzt - (l.bildAt || 0) < 5 * 60 * 1000) || k.typ === "ip",
+      hatBild: freigegeben && (Boolean(l?.bild && jetzt - (l.bildAt || 0) < 5 * 60 * 1000) || k.typ === "ip"),
     };
   });
   const heute = ereignisse({ tag: tagStr(), limit: 5000 });
