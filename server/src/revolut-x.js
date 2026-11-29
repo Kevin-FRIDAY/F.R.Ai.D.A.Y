@@ -181,7 +181,7 @@ export function revolutXRouten(app, asyncRoute) {
   });
   app.post("/api/revolut-x/auftrag/vorbereiten", (req, res) => {
     const r = revxAuftragVorbereiten(req.body || {});
-    res.status(r.ok ? 200 : 400).json(r);
+    res.status(r.ok ? 200 : r.status || 400).json(r);
   });
   app.post("/api/revolut-x/auftrag/bestaetigen", asyncRoute(async (req, res) => {
     const r = await revxAuftragBestaetigen(req.body?.bestaetigungsId);
