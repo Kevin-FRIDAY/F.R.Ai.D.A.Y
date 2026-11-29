@@ -49,7 +49,8 @@ export function missionFortschritt(m = {}) {
 function freigabenAbbrechen(m, grund) {
   for (const s of m.schritte || []) {
     for (const id of s.freigaben || []) freigabeAbbrechen(id, grund);
-    if (s.freigaben?.length) s.freigaben = [];\n    if (s.status === "wartet_freigabe") { s.status = "fehler"; s.letzterFehler = "Freigabe wurde abgebrochen."; }
+    if (s.freigaben?.length) s.freigaben = [];
+    if (s.status === "wartet_freigabe") { s.status = "fehler"; s.letzterFehler = "Freigabe wurde abgebrochen."; }
   }
 }
 
@@ -181,7 +182,8 @@ export function aendern(id, patch = {}) {
   if (!m) return { error: "Mission nicht gefunden." };
   if (typeof patch.titel === "string" && patch.titel.trim()) { m.titel = patch.titel.trim().slice(0, 100); version(m, "Titel geändert"); }
   if ([1, 2, 3].includes(Number(patch.prioritaet)) && Number(patch.prioritaet) !== m.prioritaet) { m.prioritaet = Number(patch.prioritaet); version(m, `Priorität: ${PRIO[m.prioritaet]}`); }
-  if (Array.isArray(patch.schritte) && hatOffeneFreigaben(m)) return { error: "Schritte können erst geändert werden, wenn alle offenen Freigaben entschieden sind." };\n  if (Array.isArray(patch.schritte)) {
+  if (Array.isArray(patch.schritte) && hatOffeneFreigaben(m)) return { error: "Schritte können erst geändert werden, wenn alle offenen Freigaben entschieden sind." };
+  if (Array.isArray(patch.schritte)) {
     const alt = new Map(m.schritte.map((s) => [s.id, s]));
     m.schritte = patch.schritte.map((s) => {
       const vorher = s?.id && alt.get(s.id);
