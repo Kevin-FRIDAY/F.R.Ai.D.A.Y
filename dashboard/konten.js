@@ -1,5 +1,4 @@
-// F.R.Ai.D.A.Y Meine Konten (v1.163.0): Berliner Sparkasse, Revolut und weitere Banken – NUR ANSEHEN.
-// Kontostand, Umsätze, Monats-Auswertung nach Kategorien, Abos. Friday bewegt kein Geld.
+// F.R.Ai.D.A.Y Meine Konten: Friday liest Konten; Revolut-X-Limitorders brauchen eine manuelle Bestätigung.
 // Live über Enable Banking (kostenlos für eigene Konten) oder per CSV-Datei aus dem Online-Banking.
 (() => {
   "use strict";
@@ -10,11 +9,12 @@
   let stand = null;
   let monat = "";
   let kats = [];
+  let revxEntwurf = null;
 
   const w = H.fenster({
     id: "konten", titel: "🏦 Meine Konten", klasse: "kt-box",
     html: `
-      <div class="kt-schild">🔒 <b>Nur ansehen.</b> Friday kann kein Geld bewegen, nichts überweisen und nichts bezahlen.</div>
+      <div class="kt-schild">🔒 Friday sendet einen Revolut-X-Auftrag ausschließlich, wenn du den fertig angezeigten Auftrag hier ausdrücklich bestätigst.</div>
       <div class="hf-tabs" role="tablist">
         <button class="hf-tab an" data-tab="uebersicht">💳 Übersicht</button>
         <button class="hf-tab" data-tab="umsaetze">📜 Umsätze</button>
@@ -28,7 +28,19 @@
         <div id="kt-revx" class="hf-karte" style="margin-top:12px">
           <h3>Revolut X · Krypto</h3>
           <div id="kt-revx-konten" class="hf-liste"><div class="hf-leer">Lade Kontostände …</div></div>
-          <div class="hf-reihe" style="margin-top:8px"><button id="kt-revx-neu" class="hf-mini" type="button">↻ Aktualisieren</button><span id="kt-revx-info" class="hf-hinweis">Nur ansehen · Friday führt keine Trades aus.</span></div>
+          <div class="hf-reihe" style="margin-top:8px"><button id="kt-revx-neu" class="hf-mini" type="button">↻ Aktualisieren</button><span id="kt-revx-info" class="hf-hinweis">Kontostände und bestätigte Limitaufträge.</span></div>
+          <div id="kt-revx-trading" class="hf-karte hidden" style="margin-top:12px">
+            <h3>Limitauftrag vorbereiten</h3>
+            <p class="hf-hinweis">Kein Auftrag wird automatisch gesendet. Du prüfst die Angaben und drückst danach selbst auf „Jetzt … senden“. Marktpreisänderungen können dazu führen, dass ein Limitauftrag offen bleibt.</p>
+            <form id="kt-revx-order" class="hf-reihe" autocomplete="off">
+              <select id="kt-revx-seite" class="hf-input kt-sel" aria-label="Kauf oder Verkauf"><option value="buy">Kaufen</option><option value="sell">Verkaufen</option></select>
+              <input id="kt-revx-symbol" class="hf-input" placeholder="Handelspaar, z. B. BTC-USD" aria-label="Handelspaar" required>
+              <input id="kt-revx-menge" class="hf-input" inputmode="decimal" placeholder="Menge der Kryptowährung" aria-label="Menge" required>
+              <input id="kt-revx-preis" class="hf-input" inputmode="decimal" placeholder="Limitpreis je Einheit" aria-label="Limitpreis" required>
+              <button class="hf-btn" type="submit">Auftrag prüfen</button>
+            </form>
+            <div id="kt-revx-order-review" class="hf-liste" aria-live="polite"></div>
+          </div>
         </div>
         <div id="kt-verb" class="hf-liste" style="margin-top:12px"></div>
         <div class="hf-reihe" style="margin-top:12px"><button id="kt-neu" class="hf-btn haupt" type="button">↻ Jetzt aktualisieren</button><span class="hf-hinweis">Friday holt die Kontostände selbst alle 6 Stunden. Die Bank erlaubt etwa 4 Abrufe am Tag.</span></div>
@@ -57,8 +69,8 @@
       </section>
       <section data-seite="einrichten" class="hidden">
         <div class="hf-karte">
-          <h3>Revolut X · nur ansehen</h3>
-          <p class="hf-hinweis">Friday liest die Revolut-X-Kontostände ab. Es gibt hier keine Kauf-, Verkaufs- oder Orderfunktion. API-Schlüssel und private.pem werden nur auf diesem Mac mit Dateirechten für dein Benutzerkonto gespeichert. Verwende für den API-Schlüssel mindestens „Spot view“; „Spot-Transaktion“ wird von Friday nicht verwendet.</p>
+          <h3>Revolut X</h3>
+          <p class="hf-hinweis">Friday liest Kontostände. Limitaufträge werden nur nach deiner ausdrücklichen Bestätigung gesendet. API-Schlüssel und private.pem bleiben auf diesem Mac. Für Aufträge muss der Revolut-X-Schlüssel „Spot view“ und „Spot-Transaktion“ erlauben.</p>
           <form id="kt-revx-zugang" class="hf-feld" autocomplete="off">
             <label>Revolut-X-API-Schlüssel<input id="kt-revx-api" class="hf-input" type="password" autocomplete="new-password" spellcheck="false" required></label>
             <label>Private Schlüsseldatei (.pem)
@@ -145,15 +157,16 @@
     list.innerHTML = '<div class="hf-leer">Lade Revolut-X-Kontostände …</div>';
     try {
       const r = await json("/api/revolut-x/konten");
+      $("#kt-revx-trading").classList.toggle("hidden", !r.eingerichtet);
       if (!r.eingerichtet) {
         list.innerHTML = '<div class="hf-leer">Noch nicht verbunden. Unter <b>Einrichten</b> kannst du Revolut X verbinden.</div>';
-        info.textContent = "Nur ansehen · Friday führt keine Trades aus.";
+        info.textContent = "Noch nicht verbunden.";
         return;
       }
       list.innerHTML = r.konten.length ? r.konten.map((konto) =>
         '<div class="hf-zeile"><span class="icon">₿</span><span class="name"><b>' + esc(konto.name) + '</b><br><span class="klein">Stand ' + (konto.aktualisiert ? zeit(konto.aktualisiert) : "aktuell abgerufen") + '</span></span><b>' + geld(konto.betrag, konto.waehrung) + '</b></div>'
       ).join("") : '<div class="hf-leer">Revolut X hat keine Unterkonten zurückgegeben.</div>';
-      info.textContent = "Nur ansehen · Abgerufen " + (zeit(r.abgerufen) || "gerade eben") + " · Friday führt keine Trades aus.";
+      info.textContent = "Kontostände abgerufen " + (zeit(r.abgerufen) || "gerade eben") + ". Aufträge nur nach deiner Bestätigung.";
     } catch (err) {
       list.innerHTML = '<div class="hf-leer">' + esc(err.message) + '</div>';
       info.textContent = "Verbindung prüfen unter Einrichten.";
@@ -221,12 +234,35 @@
       await json("/api/revolut-x/zugang", { body: { apiKey: $("#kt-revx-api").value.trim(), privateKey } });
       $("#kt-revx-api").value = "";
       $("#kt-revx-pem").value = "";
-      info.textContent = "✓ Revolut X verbunden. Friday kann Kontostände nur ansehen.";
+      info.textContent = "✓ Revolut X verbunden. Limitaufträge nur nach deiner Bestätigung.";
       await ladeRevolutX();
       zeigeEinrichten();
     } catch (err) {
       info.textContent = "⚠️ " + err.message;
+      $("#kt-revx-trading").classList.add("hidden");
     }
+  });
+  $("#kt-revx-order").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const view = $("#kt-revx-order-review");
+    view.textContent = "Bereite den Limitauftrag vor …";
+    try {
+      const r = await json("/api/revolut-x/auftrag/vorbereiten", { body: { seite: $("#kt-revx-seite").value, symbol: $("#kt-revx-symbol").value, menge: $("#kt-revx-menge").value, preis: $("#kt-revx-preis").value } });
+      revxEntwurf = r;
+      const a = r.auftrag;
+      view.innerHTML = `<div class="hf-karte"><b>Bitte genau prüfen</b><p>${a.seite === "buy" ? "Kauf" : "Verkauf"}: ${esc(a.menge)} ${esc(a.symbol.split("-")[0])} · Limitpreis: ${esc(a.limitpreis)} ${esc(a.symbol.split("-")[1])} je Einheit</p><p class="hf-hinweis">Dieser Auftrag gilt nur für diese Angaben und läuft in 2 Minuten ab. Revolut X kann ihn ablehnen oder als offenen Limitauftrag führen.</p><div class="hf-reihe"><button id="kt-revx-order-confirm" class="hf-btn haupt" type="button">Jetzt ${a.seite === "buy" ? "Kauf" : "Verkauf"} senden</button><button id="kt-revx-order-cancel" class="hf-btn" type="button">Abbrechen</button></div></div>`;
+      $("#kt-revx-order-confirm").addEventListener("click", async (ev) => {
+        ev.currentTarget.disabled = true;
+        view.textContent = "Sende den von dir bestätigten Auftrag …";
+        try {
+          const done = await json("/api/revolut-x/auftrag/bestaetigen", { body: { bestaetigungsId: revxEntwurf.bestaetigungsId } });
+          revxEntwurf = null;
+          view.textContent = `✓ Revolut X hat den Auftrag angenommen${done.order?.venue_order_id ? ` · Auftragsnummer ${done.order.venue_order_id}` : ""}. Bitte Status und Ausführung in Revolut X prüfen.`;
+          await ladeRevolutX();
+        } catch (err) { revxEntwurf = null; view.textContent = `⚠️ ${err.message} Bitte in Revolut X prüfen, ob der Auftrag eingegangen ist, bevor du es erneut versuchst.`; }
+      });
+      $("#kt-revx-order-cancel").addEventListener("click", () => { revxEntwurf = null; view.textContent = "Auftrag verworfen."; });
+    } catch (err) { revxEntwurf = null; view.textContent = `⚠️ ${err.message}`; }
   });
   $("#kt-revx-weg").addEventListener("click", async () => {
     if (!confirm("Revolut-X-API-Schlüssel und privaten Schlüssel von diesem Mac löschen?")) return; // eslint-disable-line no-alert
