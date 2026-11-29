@@ -79,3 +79,12 @@ MARK XIII wird als Erweiterung des bestehenden FRIDAY MARK XII-Repositories geba
 - Die manuelle Revolut-X-Order-Vorbereitung und -Bestätigung liefern bis zur Sicherheitsfreigabe HTTP-Status 423 und senden keine Order.
 - Der automatische Revolut-X-Bot ist am Start, im Tick und unmittelbar vor der Orderfunktion gesperrt. Ein gespeicherter „an“-Status wird beim Start deaktiviert.
 - Reine Kursabfragen/Marktbeobachtung bleiben möglich. Diese Sperren sind keine Aussage über bereits bestehende Positionen oder Kontobewegungen; offene Positionen werden nicht automatisch verkauft.
+
+
+## MARK XIII – ausdrückliche Kamera-Freigaben (29.11.2026)
+- Jede neu hinzugefügte Kamera startet ohne Freigabe. Bereits gespeicherte Kameras werden beim Laden ebenfalls standardmäßig als nicht freigegeben behandelt, sofern kein explizites Freigabe-Flag gespeichert ist.
+- Live-Bilder, Kamera-Statusmeldungen und Ereignisse werden serverseitig abgewiesen bzw. nicht verarbeitet, solange die Freigabe fehlt.
+- Die Kamera-Wache bietet pro Kamera „Freigabe erteilen“ und „Freigabe entziehen“. Beim Entziehen werden Live-Bild und IP-Bildcache für diese Kamera verworfen.
+- Das Starten der Kamera auf dem aktuellen Gerät ist eine ausdrückliche Nutzeraktion; nach der Browser-Kamerafreigabe erteilt Friday die lokale Gerätefreigabe. IP-Kameras benötigen eine separate Bestätigung in den Einstellungen.
+- Das ist eine technische Einwilligungs-/Autorisierungsschranke innerhalb von Friday, keine Rechtsberatung und kein Ersatz für die Zustimmung weiterer betroffener Personen.
+- Offline-Modell-Bundling, vollständige Gerätekompatibilität und Tests auf dem Mac/iPhone bleiben offen.
