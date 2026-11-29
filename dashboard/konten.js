@@ -41,6 +41,19 @@
             </form>
             <div id="kt-revx-order-review" class="hf-liste" aria-live="polite"></div>
           </div>
+          <div id="kt-revx-bot" class="hf-karte hidden" style="margin-top:12px">
+            <h3>Friday Autohandel</h3>
+            <p class="hf-hinweis">Der Autohandel ist zunächst aus. Mit „Autohandel starten“ erlaubst du fortlaufende echte Kauf- und Verkaufsaufträge ohne Einzelbestätigung. Friday beobachtet BTC/EUR und ETH/EUR, kauft bei positivem Kurz- und Tagessignal und verkauft bei Trendabbruch oder Gewinnziel. Höchstens 6 Aufträge täglich, kein Hebel. Bei 20 € Budget und 10 € Verlustlimit setzt sie höchstens 9 € gleichzeitig ein; der Rest bleibt frei. Gewinne sind nicht garantiert. Kurslücken und Gebühren können die Stoppmarke überschreiten.</p>
+            <div class="hf-reihe">
+              <label class="hf-hinweis">Budget € <input id="kt-bot-budget" class="hf-input" type="number" min="5" max="500" step="1" value="20"></label>
+              <label class="hf-hinweis">Stopp bei Verlust € <input id="kt-bot-verlust" class="hf-input" type="number" min="1" max="20" step="1" value="10"></label>
+              <button id="kt-bot-speichern" class="hf-btn" type="button">Limits speichern</button>
+              <button id="kt-bot-start" class="hf-btn haupt" type="button">Autohandel starten</button>
+              <button id="kt-bot-stop" class="hf-btn" type="button">Stoppen</button>
+            </div>
+            <div id="kt-bot-status" class="hf-hinweis" aria-live="polite">Autohandel aus.</div>
+            <div id="kt-bot-trades" class="hf-liste"></div>
+          </div>
         </div>
         <div id="kt-verb" class="hf-liste" style="margin-top:12px"></div>
         <div class="hf-reihe" style="margin-top:12px"><button id="kt-neu" class="hf-btn haupt" type="button">↻ Jetzt aktualisieren</button><span class="hf-hinweis">Friday holt die Kontostände selbst alle 6 Stunden. Die Bank erlaubt etwa 4 Abrufe am Tag.</span></div>
@@ -158,6 +171,8 @@
     try {
       const r = await json("/api/revolut-x/konten");
       $("#kt-revx-trading").classList.toggle("hidden", !r.eingerichtet);
+      $("#kt-revx-bot").classList.toggle("hidden", !r.eingerichtet);
+      if (r.eingerichtet) ladeBotStatus();
       if (!r.eingerichtet) {
         list.innerHTML = '<div class="hf-leer">Noch nicht verbunden. Unter <b>Einrichten</b> kannst du Revolut X verbinden.</div>';
         info.textContent = "Noch nicht verbunden.";
@@ -241,6 +256,35 @@
       info.textContent = "⚠️ " + err.message;
       $("#kt-revx-trading").classList.add("hidden");
     }
+  });
+  async function ladeBotStatus() {
+    try {
+      const r = await json("/api/revolut-x/bot");
+      $("#kt-bot-budget").value = r.budget;
+      $("#kt-bot-verlust").value = r.verlustLimit;
+      const lernen = r.treffer == null ? "noch keine abgeschlossenen Verkäufe zum Lernen" : `letzte Trades: ${Math.round(r.treffer * 100)} % Gewinntrades`;
+      $("#kt-bot-status").textContent = `${r.an ? "🟢 Aktiv" : "⏸️ Pausiert"} · ${r.meldung} · Budget ${geld(r.budget)} · Verlustlimit ${geld(r.verlustLimit)} · ${lernen}${r.position ? ` · Position ${r.position.symbol}` : ""}${r.pending ? " · Auftrag in Revolut X prüfen" : ""}`;
+      $("#kt-bot-trades").innerHTML = (r.trades || []).map((t) => `<div class="hf-zeile"><span class="icon">${t.art === "Kauf" ? "↗️" : "↘️"}</span><span class="name"><b>${esc(t.art)} ${esc(t.symbol)}</b><br><span class="klein">${esc(t.status || "")}${t.grund ? ` · ${esc(t.grund)}` : ""}</span></span><b>${t.pnl == null ? "" : geld(t.pnl)}</b></div>`).join("");
+    } catch (err) { $("#kt-bot-status").textContent = err.message; }
+  }
+  $("#kt-bot-speichern").addEventListener("click", async () => {
+    try {
+      const r = await json("/api/revolut-x/bot/einstellen", { body: { budget: $("#kt-bot-budget").value, verlustLimit: $("#kt-bot-verlust").value } });
+      $("#kt-bot-status").textContent = `Limits gespeichert · Budget ${geld(r.status.budget)} · Verlustlimit ${geld(r.status.verlustLimit)}.`;
+      await ladeBotStatus();
+    } catch (err) { $("#kt-bot-status").textContent = `⚠️ ${err.message}`; }
+  });
+  $("#kt-bot-budget").addEventListener("input", () => { $("#kt-bot-verlust").max = String(Math.max(1, Number($("#kt-bot-budget").value) || 1)); });
+  $("#kt-bot-start").addEventListener("click", async () => {
+    try {
+      await json("/api/revolut-x/bot/einstellen", { body: { budget: $("#kt-bot-budget").value, verlustLimit: $("#kt-bot-verlust").value } });
+      await json("/api/revolut-x/bot/start", { body: {} });
+      await ladeBotStatus();
+    } catch (err) { $("#kt-bot-status").textContent = `⚠️ ${err.message}`; }
+  });
+  $("#kt-bot-stop").addEventListener("click", async () => {
+    try { await json("/api/revolut-x/bot/stop", { body: {} }); await ladeBotStatus(); }
+    catch (err) { $("#kt-bot-status").textContent = `⚠️ ${err.message}`; }
   });
   $("#kt-revx-order").addEventListener("submit", async (e) => {
     e.preventDefault();
