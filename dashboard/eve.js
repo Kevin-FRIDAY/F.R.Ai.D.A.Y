@@ -13,7 +13,7 @@
   const lies = () => { try { return localStorage.getItem(SCHLUESSEL) === "1"; } catch { return false; } };
   let eve = window.EveStart ? window.EveStart.eve : lies();
   let stand = null;
-  let mark13Stand = null;
+  let fridayIntegrationsStand = null;
   const html = document.documentElement;
 
   // Bereichsnamen so, wie Kevin sie kennt
@@ -160,45 +160,45 @@
   }
 
   async function laden() {
-    try { stand = await json("/api/eve"); zeichneChat(); schloesser(); zeichneTests(); await ladeMark13(); } catch { /* noch nicht angemeldet */ }
+    try { stand = await json("/api/eve"); zeichneChat(); schloesser(); zeichneTests(); await ladeFridayIntegration(); } catch { /* noch nicht angemeldet */ }
   }
 
-  async function ladeMark13() {
+  async function ladeFridayIntegration() {
     const moduleBox = document.getElementById("et-mark13-module");
     if (!moduleBox) return;
     try {
-      mark13Stand = await json("/api/mark13/status");
-      zeichneMark13();
+      fridayIntegrationsStand = await json("/api/friday/status");
+      zeichneFridayIntegration();
     } catch (err) {
-      moduleBox.innerHTML = '<div class="hf-leer">MARK XIII-Status gerade nicht erreichbar. Tippe auf „Status prüfen“.</div>';
+      moduleBox.innerHTML = '<div class="hf-leer">Friday-Status gerade nicht erreichbar. Tippe auf „Status prüfen“.</div>';
       const sicher = document.getElementById("et-mark13-sicherheit");
       if (sicher) sicher.textContent = err.message || "Status nicht verfügbar.";
     }
   }
 
-  function zeichneMark13() {
+  function zeichneFridayIntegration() {
     const moduleBox = document.getElementById("et-mark13-module");
     const sicher = document.getElementById("et-mark13-sicherheit");
     if (!moduleBox || !sicher) return;
-    if (!mark13Stand) { moduleBox.innerHTML = '<div class="hf-leer">Noch kein Status geladen.</div>'; return; }
+    if (!fridayIntegrationsStand) { moduleBox.innerHTML = '<div class="hf-leer">Noch kein Status geladen.</div>'; return; }
     const banner = document.querySelector("#eve-mark13-panel .eve-lab-banner");
-    if (banner) banner.textContent = mark13Stand.modus === "eve"
+    if (banner) banner.textContent = fridayIntegrationsStand.modus === "eve"
       ? "EVE TESTMODUS · Neue Funktionen sind hier testbar und bleiben in Friday gesperrt, bis du sie ausdrücklich freigibst."
       : "FRIDAY-SCHUTZ · Neue Funktionen bleiben gesperrt, bis du sie ausdrücklich in Eve testest und freigibst.";
-    const s = mark13Stand.sicherheit || {};
-    sicher.innerHTML = `<b>${mark13Stand.produktivFreigegeben ? "⚠ Produktivfreigabe erteilt" : "🛡 Sicherheitsmodus aktiv"}</b><br>
+    const s = fridayIntegrationsStand.sicherheit || {};
+    sicher.innerHTML = `<b>${fridayIntegrationsStand.produktivFreigegeben ? "⚠ Produktivfreigabe erteilt" : "🛡 Sicherheitsmodus aktiv"}</b><br>
       Biometrische Identifizierung: ${s.biometrischeIdentifizierung ? "AN" : "gesperrt"} · Unbekannte Personen: ${s.unbekanntePersonenIdentifizieren ? "AN" : "gesperrt"} · Echtgeld-Automatik: ${s.tradingEchtgeldAutomatik ? "AN" : "gesperrt"} · Kritische Aktionen ohne Freigabe: ${s.kritischeAktionenOhneFreigabe ? "AN" : "gesperrt"}`;
-    moduleBox.innerHTML = (mark13Stand.module || []).map((m) => {
+    moduleBox.innerHTML = (fridayIntegrationsStand.module || []).map((m) => {
       const fehlt = m.status === "fehlt";
       const label = fehlt ? "Dateien fehlen" : m.status === "grundlage" ? "Grundlage · Praxistest offen" : m.status;
       return `<div class="hf-zeile"><span class="icon">${fehlt ? "⚠️" : "🧪"}</span><span class="name"><b>${esc(m.name)}</b><br><span class="klein">${esc(label)} · ${esc(m.hinweis || "")}</span></span></div>`;
     }).join("") || '<div class="hf-leer">Keine Module gemeldet.</div>';
     const freigabenBox = document.getElementById("et-mark13-freigaben");
     if (freigabenBox) {
-      const gates = mark13Stand.funktionsFreigaben || [];
+      const gates = fridayIntegrationsStand.funktionsFreigaben || [];
       freigabenBox.innerHTML = '<div class="eve-gate-titel">FUNKTIONEN & FREIGABEN · ' + gates.length + '</div>' + (gates.map((f) => {
         const frei = f.status === "freigegeben";
-        const status = mark13Stand.modus === "eve" ? "IN EVE TESTBAR" : frei ? "IN FRIDAY FREIGEGEBEN" : "IN FRIDAY GESPERRT";
+        const status = fridayIntegrationsStand.modus === "eve" ? "IN EVE TESTBAR" : frei ? "IN FRIDAY FREIGEGEBEN" : "IN FRIDAY GESPERRT";
         return '<div class="eve-gate-zeile"><span class="eve-gate-punkt ' + (frei ? "frei" : "test") + '"></span><span class="eve-gate-name"><b>' + esc(f.name || f.id) + '</b><small>' + esc(f.id) + (f.version ? ' · v' + esc(f.version) : '') + '</small></span><span class="eve-gate-status ' + (frei ? "frei" : "test") + '">' + status + '</span></div>';
       }).join("") || '<div class="hf-leer">Noch keine Testfunktionen registriert.</div>');
     }
@@ -244,7 +244,7 @@
     html: `
       <div class="hf-status" id="et-status">Neue Funktionen kommen zuerst nur in Eve. In Friday liegen sie hinter einem Schloss, bis du sie hier freigibst.</div>
       <div class="hf-karte" id="eve-mark13-panel">
-        <div class="hf-reihe eve-lab-kopf" style="justify-content:space-between;align-items:center"><h3>🧪 MARK XIII – Integrationslabor</h3><span class="eve-neu-badge">✦ NEU · TESTLABOR</span><button class="hf-mini" type="button" data-mark13="refresh">↻ Status prüfen</button></div>
+        <div class="hf-reihe eve-lab-kopf" style="justify-content:space-between;align-items:center"><h3>🧪 Friday – Integrationslabor</h3><span class="eve-neu-badge">✦ NEU · TESTLABOR</span><button class="hf-mini" type="button" data-mark13="refresh">↻ Status prüfen</button></div>
         <div class="eve-lab-banner">EVE TESTMODUS · Neue Funktionen bleiben in Friday gesperrt, bis du sie ausdrücklich freigibst.</div>
         <p class="hf-hinweis">Hier siehst du die neuen Friday-Bausteine und kannst die wichtigsten Testbereiche direkt öffnen. „Grundlage“ bedeutet: Code vorhanden, Praxistest noch offen.</p>
         <div id="et-mark13-sicherheit" class="hf-status">Lade Sicherheitsstatus …</div>
@@ -287,7 +287,7 @@
     const mark13Aktion = e.target.closest("[data-mark13]");
     if (mark13Aktion) {
       const aktion = mark13Aktion.dataset.mark13;
-      if (aktion === "refresh") await ladeMark13();
+      if (aktion === "refresh") await ladeFridayIntegration();
       if (aktion === "wache") window.FridayWache?.open();
       if (aktion === "zentrale") document.getElementById("zentrale-open")?.click();
       return;
