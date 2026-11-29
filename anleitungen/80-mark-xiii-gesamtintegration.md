@@ -88,3 +88,16 @@ MARK XIII wird als Erweiterung des bestehenden FRIDAY MARK XII-Repositories geba
 - Das Starten der Kamera auf dem aktuellen Gerät ist eine ausdrückliche Nutzeraktion; nach der Browser-Kamerafreigabe erteilt Friday die lokale Gerätefreigabe. IP-Kameras benötigen eine separate Bestätigung in den Einstellungen.
 - Das ist eine technische Einwilligungs-/Autorisierungsschranke innerhalb von Friday, keine Rechtsberatung und kein Ersatz für die Zustimmung weiterer betroffener Personen.
 - Offline-Modell-Bundling, vollständige Gerätekompatibilität und Tests auf dem Mac/iPhone bleiben offen.
+
+
+## MARK XIII – lokale Vision-Assets
+
+Für die Kamera-Wache gibt es jetzt einen einmaligen Installer: 
+
+```bash
+bash scripts/install-vision-assets.sh
+```
+
+Er lädt die fest versionierte MediaPipe-Tasks-Vision-Laufzeit sowie EfficientDet-Lite0 und Lite2 herunter und legt sie unter `dashboard/vendor/` ab. Das Dashboard prüft zuerst diese lokalen Dateien und nutzt sie bevorzugt. Nur wenn das lokale Paket fehlt, greift es auf den bisherigen Online-Fallback zurück und zeigt diesen Zustand an. Nach erfolgreicher Installation werden Laufzeit, WASM und Modell vom Friday-Server geladen; die Kamerabilder werden weiterhin lokal im Browser ausgewertet und nicht an Google oder jsDelivr übertragen.
+
+Der Installer benötigt für den einmaligen Download eine Internetverbindung. Der Offline-Betrieb ist erst nach erfolgreicher Installation und einem Test ohne Internet nachgewiesen. Die lokalen Vendor-Dateien werden nicht automatisch in Git eingecheckt.
