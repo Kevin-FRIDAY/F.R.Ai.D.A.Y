@@ -70,6 +70,8 @@ test("critical autonomous actions still require approval at every autonomy level
 
 
 import { hatOffeneFreigaben, missionFortschritt } from "./missionen.js";
+import { revxAuftragVorbereiten, revxAuftragBestaetigen } from "./revolut-x.js";
+import { revxBotStart } from "./revolut-x-bot.js";
 
 test("Mission Control cannot bypass unresolved approvals", () => {
   assert.equal(hatOffeneFreigaben({ schritte: [{ status: "wartet_freigabe", freigaben: ["abc"] }] }), true);
@@ -85,4 +87,18 @@ test("Mission progress summary reports completion, approvals and failures", () =
   ] }), {
     gesamt: 5, abgeschlossen: 2, prozent: 40, inArbeit: 0, wartetFreigabe: 1, fehler: 1,
   });
+});
+
+
+test("Revolut X manual and automatic live trading are disabled at the broker boundary", async () => {
+  const draft = revxAuftragVorbereiten({ symbol: "BTC-EUR", seite: "buy", menge: "0.01", preis: "50000" });
+  assert.equal(draft.ok, false);
+  assert.equal(draft.status, 423);
+  assert.match(draft.error, /gesperrt/i);
+  const confirm = await revxAuftragBestaetigen("not-a-real-order");
+  assert.equal(confirm.ok, false);
+  assert.equal(confirm.status, 423);
+  const bot = revxBotStart();
+  assert.equal(bot.ok, false);
+  assert.match(bot.error, /gesperrt/i);
 });
