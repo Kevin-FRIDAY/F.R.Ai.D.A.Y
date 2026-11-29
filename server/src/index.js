@@ -78,6 +78,7 @@ import { zerlegeRouten } from "./teilebank.js";
 import { sportRouten } from "./sport.js";
 import { profilRouten } from "./profil.js";
 import { kontenRouten, kontenRueckrufRoute, kontenStart } from "./konten.js";
+import { revolutXRouten } from "./revolut-x.js";
 import { marktplusRouten, marktWacheStart } from "./marktplus.js";
 import { eveWeiterleitung, eveStarten } from "./eve-prozess.js";
 import { eveSchutzAn } from "./eve-schutz.js";
@@ -816,6 +817,7 @@ zerlegeRouten(app);
 sportRouten(app, asyncRoute);
 profilRouten(app);
 kontenRouten(app, asyncRoute);
+if (!IST_EVE) revolutXRouten(app, asyncRoute);
 marktplusRouten(app, asyncRoute);
 wacheRouten(app, asyncRoute);
 // Kontrollraum (v1.135.0): Regelwerk, Schleifen-Schutz, Gedächtnis, Herzschlag, Kosten-Deckel, Seele, Fähigkeiten, Änderungen.
