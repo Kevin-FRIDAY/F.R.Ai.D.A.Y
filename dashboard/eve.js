@@ -189,6 +189,15 @@
       const label = fehlt ? "Dateien fehlen" : m.status === "grundlage" ? "Grundlage · Praxistest offen" : m.status;
       return `<div class="hf-zeile"><span class="icon">${fehlt ? "⚠️" : "🧪"}</span><span class="name"><b>${esc(m.name)}</b><br><span class="klein">${esc(label)} · ${esc(m.hinweis || "")}</span></span></div>`;
     }).join("") || '<div class="hf-leer">Keine Module gemeldet.</div>';
+    const freigabenBox = document.getElementById("et-mark13-freigaben");
+    if (freigabenBox) {
+      const gates = mark13Stand.funktionsFreigaben || [];
+      freigabenBox.innerHTML = '<div class="eve-gate-titel">FUNKTIONEN & FREIGABEN · ' + gates.length + '</div>' + (gates.map((f) => {
+        const frei = f.status === "freigegeben";
+        const status = mark13Stand.modus === "eve" ? "IN EVE TESTBAR" : frei ? "IN FRIDAY FREIGEGEBEN" : "IN FRIDAY GESPERRT";
+        return '<div class="eve-gate-zeile"><span class="eve-gate-punkt ' + (frei ? "frei" : "test") + '"></span><span class="eve-gate-name"><b>' + esc(f.name || f.id) + '</b><small>' + esc(f.id) + (f.version ? ' · v' + esc(f.version) : '') + '</small></span><span class="eve-gate-status ' + (frei ? "frei" : "test") + '">' + status + '</span></div>';
+      }).join("") || '<div class="hf-leer">Noch keine Testfunktionen registriert.</div>');
+    }
   }
 
   async function sammle(text, bereich) {
@@ -231,10 +240,12 @@
     html: `
       <div class="hf-status" id="et-status">Neue Funktionen kommen zuerst nur in Eve. In Friday liegen sie hinter einem Schloss, bis du sie hier freigibst.</div>
       <div class="hf-karte" id="eve-mark13-panel">
-        <div class="hf-reihe" style="justify-content:space-between;align-items:center"><h3>🧪 MARK XIII – Integrationslabor</h3><button class="hf-mini" type="button" data-mark13="refresh">↻ Status prüfen</button></div>
+        <div class="hf-reihe eve-lab-kopf" style="justify-content:space-between;align-items:center"><h3>🧪 MARK XIII – Integrationslabor</h3><span class="eve-neu-badge">✦ NEU · TESTLABOR</span><button class="hf-mini" type="button" data-mark13="refresh">↻ Status prüfen</button></div>
+        <div class="eve-lab-banner">EVE TESTMODUS · Neue Funktionen bleiben in Friday gesperrt, bis du sie ausdrücklich freigibst.</div>
         <p class="hf-hinweis">Hier siehst du die neuen Friday-Bausteine und kannst die wichtigsten Testbereiche direkt öffnen. „Grundlage“ bedeutet: Code vorhanden, Praxistest noch offen.</p>
         <div id="et-mark13-sicherheit" class="hf-status">Lade Sicherheitsstatus …</div>
         <div id="et-mark13-module" class="hf-liste"></div>
+        <div id="et-mark13-freigaben" class="hf-liste eve-neu-liste" aria-live="polite"></div>
         <div class="hf-reihe" style="margin-top:10px;flex-wrap:wrap">
           <button class="hf-btn haupt" type="button" data-mark13="wache">🛡 Kamera-Wache testen</button>
           <button class="hf-btn leise" type="button" data-mark13="zentrale">🚀 Mission Control / Agenten testen</button>
