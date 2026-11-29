@@ -116,10 +116,12 @@ async function missionsAgentenKontext() {
   try {
     const [{ agentsWithStatus }, { leitung }] = await Promise.all([import("./agents.js"), import("./agentenleitung.js")]);
     const status = agentsWithStatus().agents;
-    const kennzahlen = Object.fromEntries(leitung().agenten.map((x) => [x.id, x]));
-    return { status, kennzahlen };
+    const kpiListe = leitung().agenten;
+    const kennzahlen = Object.fromEntries(kpiListe.map((x) => [x.id, x]));
+    const erweitert = status.map((a) => ({ ...a, pausiert: Boolean(kennzahlen[a.id]?.pause_bis) }));
+    return { status: erweitert, kennzahlen };
   } catch {
-    return { status: AGENTS.map((a) => ({ ...a, status: "aktiv" })), kennzahlen: {} };
+    return { status: [], kennzahlen: {} };
   }
 }
 // ---- Planen (Ziel → Schritte) ----
