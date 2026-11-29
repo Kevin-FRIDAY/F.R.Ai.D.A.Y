@@ -211,8 +211,17 @@ button.kw-chip { cursor: pointer; font: inherit; font-size: 12px; } button.kw-ch
   function ladeErkennung() {
     ladeVersuch ??= (async () => {
       if (window.FridayWacheTest?.detektor) { detektor = window.FridayWacheTest.detektor; visionLokal = true; return; }
+      const eveModus = /(?:^|;\\s*)friday_eve=1(?:;|$)/.test(document.cookie || "");
+      let lokaleVisionFreigegeben = eveModus;
+      if (!lokaleVisionFreigegeben) {
+        try {
+          const r = await fetch("/api/eve", { credentials: "same-origin", cache: "no-store" });
+          const stand = r.ok ? await r.json() : null;
+          lokaleVisionFreigegeben = Boolean(stand?.funktionen?.find((f) => f.id === "mark13-local-vision-assets")?.frei);
+        } catch { /* ohne Freigabe bleibt Friday beim bisherigen Asset-Pfad */ }
+      }
       const pruefe = (url) => fetch(url, { method: "HEAD", cache: "no-store" }).then((r) => r.ok).catch(() => false);
-      const assetsLokal = await Promise.all([pruefe(`${LOKAL_LIB}/vision_bundle.mjs`), pruefe(`${LOKAL_MODELL}`), pruefe(`${LOKAL_LIB}/wasm/vision_wasm_internal.wasm`)]);
+      const assetsLokal = lokaleVisionFreigegeben ? await Promise.all([pruefe(`${LOKAL_LIB}/vision_bundle.mjs`), pruefe(`${LOKAL_MODELL}`), pruefe(`${LOKAL_LIB}/wasm/vision_wasm_internal.wasm`)]) : [false, false, false];
       const lib = assetsLokal.every(Boolean) ? LOKAL_LIB : ONLINE_LIB;
       const modell = assetsLokal.every(Boolean) ? LOKAL_MODELL : ONLINE_MODELL;
       visionLokal = assetsLokal.every(Boolean);
