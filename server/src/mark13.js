@@ -4,6 +4,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { IST_EVE } from "./config.js";
+import { katalog, istFrei } from "./eve.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const exists = (p) => fs.existsSync(path.join(ROOT, p));
@@ -44,7 +46,19 @@ export function mark13Status() {
     projekt: "FRIDAY MARK XIII – ULTIMATE INTELLIGENCE",
     build: "Integrationsgrundlage",
     produktivFreigegeben: false,
+    modus: IST_EVE ? "eve" : "friday",
     stand: new Date().toISOString(),
+    funktionsFreigaben: katalog().map((f) => {
+      const inFriday = !IST_EVE && istFrei(f.id);
+      return {
+        id: f.id,
+        name: f.name,
+        version: f.version || null,
+        status: IST_EVE ? "test-offen" : inFriday ? "freigegeben" : "gesperrt",
+        inEve: true,
+        inFriday,
+      };
+    }),
     sicherheit: {
       biometrischeIdentifizierung: false,
       unbekanntePersonenIdentifizieren: false,
