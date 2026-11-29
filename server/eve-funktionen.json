@@ -41,6 +41,13 @@
       "ziele": [
         "#eve-mark13-panel"
       ]
+    },
+    {
+      "id": "mark13-mission-progress",
+      "name": "MARK XIII – Missionsfortschritt",
+      "version": "13.0",
+      "beschreibung": "Neue Fortschrittsanzeige mit Prozentwerten, Freigaben und Fehlerstatus in Mission Control.",
+      "ziele": []
     }
   ]
 }
