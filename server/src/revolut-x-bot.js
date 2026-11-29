@@ -6,6 +6,8 @@ import { DATA_DIR } from "./config.js";
 
 const FILE = path.join(DATA_DIR, "revolut-x", "autohandel.json");
 const API = "https://revx.revolut.com";
+// MARK XIII: Echtgeld-Automatik ist bis zur separaten Freigabe grundsätzlich deaktiviert.
+const LIVE_TRADING_ENABLED = false;
 const MIN_VOLUME_EUR = 25000;
 const MAX_OPEN_POSITIONS = 5;
 const MAX_POSITION_SHARE = 0.4;
@@ -103,6 +105,7 @@ async function orderDetails(venueOrderId, clientOrderId, symbol, createdAt) {
   throw Error("Auftrag ist bei Revolut X noch nicht sicher bestätigt. Friday bleibt pausiert; bitte Auftrag in Revolut X prüfen. Kein Neuversuch.");
 }
 async function order(side, q, price, position = null) {
+  if (!LIVE_TRADING_ENABLED) throw Error("Echtgeldhandel ist in MARK XIII zentral gesperrt.");
   const clientOrderId = crypto.randomUUID();
   const body = { client_order_id: clientOrderId, symbol: q.symbol, side, order_configuration: { market: side === "buy" ? { quote_size: String(Math.floor(price * 100) / 100) } : { base_size: String(position.menge) } } };
   state.pending = { clientOrderId, symbol: q.symbol, side, seit: Date.now() }; save();
@@ -219,6 +222,7 @@ async function hydrateHistory(qs) {
   } finally { historyHydrationRunning = false; }
 }
 async function tick() {
+  if (!LIVE_TRADING_ENABLED) { state.an = false; state.meldung = "Echtgeldhandel ist durch MARK XIII gesperrt."; save(); return; }
   if (!state.an || tickLaeuft) return;
   tickLaeuft = true;
   try {
@@ -305,6 +309,7 @@ export function revxBotEinstellen({ budget, verlustLimit } = {}) {
   return { ok: true, status: revxBotStatus() };
 }
 export function revxBotStart() {
+  if (!LIVE_TRADING_ENABLED) { state.an = false; state.meldung = "Echtgeldhandel ist durch MARK XIII gesperrt."; save(); return { ok: false, error: state.meldung }; }
   if (state.pending) { state.an = false; state.meldung = "Ein Auftrag muss erst in Revolut X geprüft werden; kein automatischer Neuversuch."; save(); return { ok: false, error: state.meldung }; }
   try { auth(); } catch { return { ok: false, error: "Bitte zuerst Revolut X verbinden." }; }
   state.einsatz = Math.max(0, state.budget - invested());
@@ -313,7 +318,7 @@ export function revxBotStart() {
   return { ok: true, status: revxBotStatus() };
 }
 export function revxBotStop() { state.an = false; if (timer) clearInterval(timer); timer = null; state.meldung = "Gestoppt. Offene Positionen bleiben bestehen; Friday verkauft sie nicht automatisch beim Stoppen."; save(); return revxBotStatus(); }
-export function revxBotStartBeiNeustart() { scheduleObservation(); if (state.pending) { state.an = false; state.meldung = "Neustart mit unklarem Auftrag; bitte Revolut X prüfen."; save(); } else if (state.an) schedule(); }
+export function revxBotStartBeiNeustart() { scheduleObservation(); if (!LIVE_TRADING_ENABLED) { state.an = false; state.meldung = "Echtgeldhandel ist durch MARK XIII gesperrt."; save(); return; } if (state.pending) { state.an = false; state.meldung = "Neustart mit unklarem Auftrag; bitte Revolut X prüfen."; save(); } else if (state.an) schedule(); }
 export function revolutXBotRouten(app) {
   app.get("/api/revolut-x/bot", async (_req, res) => {
     try {
