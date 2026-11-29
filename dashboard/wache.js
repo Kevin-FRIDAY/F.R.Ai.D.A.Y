@@ -211,7 +211,7 @@ button.kw-chip { cursor: pointer; font: inherit; font-size: 12px; } button.kw-ch
   function ladeErkennung() {
     ladeVersuch ??= (async () => {
       if (window.FridayWacheTest?.detektor) { detektor = window.FridayWacheTest.detektor; visionLokal = true; return; }
-      const eveModus = /(?:^|;\\s*)friday_eve=1(?:;|$)/.test(document.cookie || "");
+      const eveModus = /(?:^|;\s*)friday_eve=1(?:;|$)/.test(document.cookie || "");
       let lokaleVisionFreigegeben = eveModus;
       if (!lokaleVisionFreigegeben) {
         try {
