@@ -9,34 +9,39 @@
 
   const euro = (v) => Number(v || 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const qty = (v) => Number(v || 0).toLocaleString("de-DE", { maximumFractionDigits: 8 });
-  const lines = { "BTC-EUR": [], "ETH-EUR": [] };
-  let poll = null, busy = false;
+  const lines = Object.create(null);
+  let poll = null, busy = false, lastAnalysis = [];
 
-  function chart() {
+  function chart(analysis = []) {
     const cv = $("markt-live-chart"), dpr = window.devicePixelRatio || 1;
     const W = cv.clientWidth || 600, H = cv.clientHeight || 170;
     cv.width = W * dpr; cv.height = H * dpr;
     const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    const colors = { "BTC-EUR": "#ff9a36", "ETH-EUR": "#6da9ff" };
-    for (const [symbol, points] of Object.entries(lines)) {
+    const rows = analysis.filter((x) => lines[x.symbol]?.length > 1).sort((a, b) => Number(b.eligible) - Number(a.eligible) || Number(b.score || -Infinity) - Number(a.score || -Infinity)).slice(0, 2);
+    const colors = ["#ff9a36", "#6da9ff"];
+    for (const [i, item] of rows.entries()) {
+      const symbol = item.symbol, points = lines[symbol];
       if (points.length < 2) continue;
       const vals = points.map((p) => p.mid), low = Math.min(...vals), high = Math.max(...vals), span = high - low || high * 0.001;
-      const top = symbol === "BTC-EUR" ? 22 : 98, height = 48;
-      g.strokeStyle = colors[symbol]; g.lineWidth = 2; g.beginPath();
+      const top = i === 0 ? 22 : 98, height = 48;
+      g.strokeStyle = colors[i]; g.lineWidth = 2; g.beginPath();
       vals.forEach((v, i) => { const x = 12 + i * (W - 24) / (vals.length - 1), y = top + height - (v - low) / span * height; if (!i) g.moveTo(x, y); else g.lineTo(x, y); }); g.stroke();
-      g.fillStyle = colors[symbol]; g.font = "11px ui-monospace,Menlo,monospace";
+      g.fillStyle = colors[i]; g.font = "11px ui-monospace,Menlo,monospace";
       g.fillText(`${symbol} · ${euro(vals.at(-1))} €`, 12, top - 5);
     }
-    if (!Object.values(lines).some((x) => x.length > 1)) { g.fillStyle = "rgba(255,255,255,.5)"; g.font = "12px ui-monospace,Menlo,monospace"; g.fillText("Live-Kursverlauf wird aufgebaut …", 12, 24); }
+    if (!rows.length) { g.fillStyle = "rgba(255,255,255,.5)"; g.font = "12px ui-monospace,Menlo,monospace"; g.fillText("Live-Kursverlauf wird aufgebaut …", 12, 24); }
   }
 
-  function renderQuotes(quotes) {
+  function renderQuotes(quotes, analysis) {
     const list = $("markt-live-quotes");
     if (!quotes?.length) { list.innerHTML = '<div class="muted">Kursdaten vorübergehend nicht verfügbar.</div>'; return; }
+    const bySymbol = new Map((analysis || []).map((x) => [x.symbol, x]));
     list.innerHTML = quotes.map((q) => {
       const sym = String(q.symbol || ""), last = Number(q.mid || 0);
-      if (lines[sym] && last > 0) { lines[sym].push({ at: Date.now(), mid: last }); lines[sym] = lines[sym].slice(-120); }
-      return `<article class="markt-quote"><span>${escapeHtml(sym.replace("-EUR", ""))}<small> / EUR · 24 Std. ${Number(q.change24h || 0) >= 0 ? "+" : ""}${Number(q.change24h || 0).toLocaleString("de-DE", { maximumFractionDigits: 2 })} %</small></span><b>${euro(last)} €</b></article>`;
+      if (last > 0) { lines[sym] ||= []; lines[sym].push({ at: Date.now(), mid: last }); lines[sym] = lines[sym].slice(-120); }
+      const a = bySymbol.get(sym), day = Number(q.change24h ?? q.day ?? 0), h = a?.change1h;
+      const volume = Number(q.quoteVolume24h || 0);
+      return `<article class="markt-quote ${a?.eligible ? "candidate" : ""}"><span>${escapeHtml(sym.replace("-EUR", ""))}<small>1 Std. ${h == null ? "Daten sammeln …" : `${h >= 0 ? "+" : ""}${(h * 100).toLocaleString("de-DE", { maximumFractionDigits: 2 })} %`} · 24 Std. ${day >= 0 ? "+" : ""}${day.toLocaleString("de-DE", { maximumFractionDigits: 2 })} %</small></span><b>${euro(last)} €<small>Spread ${a ? (a.spread * 100).toLocaleString("de-DE", { maximumFractionDigits: 2 }) : "–"} % · Vol. ${new Intl.NumberFormat("de-DE", { notation: "compact", maximumFractionDigits: 1 }).format(volume)} €</small></b></article>`;
     }).join("");
   }
 
@@ -56,7 +61,11 @@
       <div><small>OFFENE POSITION</small><b>${euro(marketValue)} €</b></div>
       <div><small>FREI VERFÜGBAR</small><b>${euro(b.einsatz)} €</b></div>
       <div><small>ERGEBNIS SEIT START</small><b class="${pnl >= 0 ? "pos" : "neg"}">${pnl >= 0 ? "+" : "−"}${euro(Math.abs(pnl))} €</b></div>`;
-    renderQuotes(b.kurse || []); chart();
+    const analysis = b.analysen || [], best = analysis.find((x) => x.eligible), learning = b.lernen || {};
+    lastAnalysis = analysis;
+    const trained = Number(learning.sales || 0);
+    $("markt-live-analysis").innerHTML = `<div><b>${Number(b.anzahlMaerkte || analysis.length)} EUR-Kryptomärkte</b> geprüft · Mindestumsatz 25.000 € / Tag · maximaler Spread 0,30 %</div><div>${best ? `<b>Bester Kandidat: ${escapeHtml(best.symbol)}</b> · 1 Std. ${(best.change1h * 100).toLocaleString("de-DE", { maximumFractionDigits: 2 })} % · 24 Std. ${Number(best.day).toLocaleString("de-DE", { maximumFractionDigits: 2 })} % · Signalstärke ${Number(best.score).toFixed(4)}` : "Kein Kandidat erfüllt gerade alle Trend-, Liquiditäts- und Spread-Regeln; Friday wartet."}</div><small>${trained ? `Lernbasis: letzte ${trained} Verkäufe · Trefferquote ${Math.round((learning.winRate || 0) * 100)} % · nächste Kauf-Schwelle ${(Number(b.eintrittsschwelle || 0) * 100).toLocaleString("de-DE", { maximumFractionDigits: 2 })} %` : `Lernbasis wird aufgebaut · Grundschwelle ${(Number(b.eintrittsschwelle || 0) * 100).toLocaleString("de-DE", { maximumFractionDigits: 2 })} %`}</small>`;
+    renderQuotes(b.kurse || [], analysis); chart(analysis);
     $("markt-live-position").innerHTML = pending
       ? `<div class="markt-live-pos-head"><b>AUFTRAG MUSS GEPRÜFT WERDEN</b><span>${escapeHtml(b.meldung || "Kein automatischer Neuversuch. Prüfe den Auftrag in Revolut X.")}</span><span>${escapeHtml(pending.side || "")} · ${escapeHtml(pending.symbol || "")} · ${new Date(pending.seit || Date.now()).toLocaleString("de-DE")}</span></div>`
       : b.position
@@ -123,6 +132,6 @@
   function close() { box.classList.add("hidden"); clearInterval(poll); }
   $("markt-open")?.addEventListener("click", open);
   $("markt-x")?.addEventListener("click", close);
-  window.addEventListener("resize", () => { if (!box.classList.contains("hidden")) chart(); });
+  window.addEventListener("resize", () => { if (!box.classList.contains("hidden")) chart(lastAnalysis); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.classList.contains("hidden")) close(); });
 })();

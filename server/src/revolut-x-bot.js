@@ -6,11 +6,14 @@ import { DATA_DIR } from "./config.js";
 
 const FILE = path.join(DATA_DIR, "revolut-x", "autohandel.json");
 const API = "https://revx.revolut.com";
-const PAIRS = ["BTC-EUR", "ETH-EUR"];
+const MIN_VOLUME_EUR = 25000;
 const DEFAULT = { an: false, budget: 20, verlustLimit: 10, startKapital: 0, einsatz: 0, position: null, pending: null, beobachtungen: {}, trades: [], letzteAktion: 0, meldung: "Ausgeschaltet" };
 let state = load();
 let timer = null;
+let observationTimer = null;
 let tickLaeuft = false;
+let observeLaeuft = false;
+let quoteRequest = null;
 
 function load() { try { return { ...DEFAULT, ...JSON.parse(fs.readFileSync(FILE, "utf8")) }; } catch { return { ...DEFAULT }; } }
 function save() {
@@ -34,11 +37,23 @@ async function signed(method, route, body) {
   return data?.data ?? data;
 }
 async function quotes() {
-  const url = API + "/api/1.0/public/tickers?symbols=" + encodeURIComponent(PAIRS.join(",")) + "&region=EEA";
+  if (quoteRequest) return quoteRequest;
+  quoteRequest = (async () => {
+  // Revolut X returns all active pairs when symbols is omitted. Friday trades EUR pairs only,
+  // matching the user's EUR-denominated budget and avoiding implicit FX conversion.
+  const url = API + "/api/1.0/public/tickers?region=EEA";
   const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw Error("Kursdaten sind gerade nicht verfügbar.");
   const d = await r.json();
-  return (d?.data || []).map((x) => ({ symbol: String(x.symbol || "").replace("/", "-"), bid: Number(x.bid), ask: Number(x.ask), mid: Number(x.mid), day: Number(x.price_change_24h) / Math.max(1, Number(x.last_price) - Number(x.price_change_24h)) * 100 })).filter((x) => PAIRS.includes(x.symbol) && x.mid > 0 && x.bid > 0 && x.ask > 0);
+  return (d?.data || []).map((x) => {
+    const symbol = String(x.symbol || "").replaceAll("/", "-"), [base, quote] = symbol.split("-");
+    const last = Number(x.last_price), change = Number(x.price_change_24h), previous = last - change;
+    const day = previous > 0 ? change / previous * 100 : 0;
+    return { symbol, base, quote, bid: Number(x.bid), ask: Number(x.ask), mid: Number(x.mid), day, change24h: day, quoteVolume24h: Number(x.quote_volume_24h || 0), region: x.region || "EEA" };
+  }).filter((x) => x.quote === "EUR" && x.region === "EEA" && x.mid > 0 && x.bid > 0 && x.ask > 0);
+  })();
+  try { return await quoteRequest; }
+  finally { quoteRequest = null; }
 }
 function equity(price) { return Number(state.position?.menge || 0) * price + Number(state.einsatz || 0); }
 function logTrade(t) { state.trades.push({ zeit: new Date().toISOString(), ...t }); state.trades = state.trades.slice(-100); }
@@ -56,27 +71,92 @@ async function order(side, q, price) {
   return result;
 }
 function eintrittsschwelle() {
-  const exits = state.trades.filter((t) => t.art === "Verkauf" && Number.isFinite(t.pnl)).slice(-10);
-  if (exits.length < 10) return 0.003;
-  const wins = exits.filter((t) => t.pnl > 0).length / exits.length;
-  return wins < 0.45 ? 0.006 : wins > 0.65 ? 0.002 : 0.003;
+  return lernProfil().threshold;
 }
 function tradesHeute() {
   const today = new Date().toISOString().slice(0, 10);
   return state.trades.filter((t) => String(t.zeit || "").slice(0, 10) === today).length;
+}
+function geschlosseneVerkaeufe(symbol) {
+  return state.trades.filter((t) => t.art === "Verkauf" && Number.isFinite(t.pnl) && (!symbol || t.symbol === symbol));
+}
+function lernProfil(symbol) {
+  const sales = geschlosseneVerkaeufe(symbol).slice(-10);
+  const wins = sales.filter((t) => t.pnl > 0).length;
+  const winRate = sales.length ? wins / sales.length : null;
+  const avgReturn = sales.length ? sales.reduce((sum, t) => sum + Number(t.pnl) / Math.max(1, Number(t.basis || t.betrag || 0)), 0) / sales.length : 0;
+  let lossesInRow = 0;
+  for (const sale of [...sales].reverse()) { if (sale.pnl < 0) lossesInRow++; else break; }
+  let threshold = 0.003;
+  if (lossesInRow >= 3 || (sales.length >= 5 && winRate < 0.4)) threshold = 0.006;
+  else if (sales.length >= 10 && winRate >= 0.7 && avgReturn > 0) threshold = 0.002;
+  if (symbol && sales.length >= 5) {
+    if (winRate < 0.4) threshold += 0.002;
+    else if (winRate >= 0.7 && avgReturn > 0) threshold -= 0.0005;
+  }
+  return { sales: sales.length, winRate, avgReturn, lossesInRow, threshold: Math.max(0.002, Math.min(0.01, threshold)) };
+}
+function analysiere(qs, now = Date.now()) {
+  return qs.map((q) => {
+    const hist = state.beobachtungen[q.symbol] || [];
+    const old1h = hist.find((x) => x.at <= now - 55 * 60000);
+    const old3h = hist.find((x) => x.at <= now - 165 * 60000);
+    const change1h = old1h ? q.mid / old1h.mid - 1 : null;
+    const change3h = old3h ? q.mid / old3h.mid - 1 : null;
+    const spread = (q.ask - q.bid) / q.mid;
+    const learning = lernProfil(q.symbol);
+    const score = change1h == null ? null : change1h * 0.55 + (change3h || 0) * 0.25 + (q.day / 100) * 0.2 - spread * 1.5;
+    const eligible = change1h != null && change1h > learning.threshold && q.day > 0 && (change3h == null || change3h > -0.01) && spread < 0.003 && q.quoteVolume24h >= MIN_VOLUME_EUR;
+    return { ...q, change1h, change3h, spread, score, threshold: learning.threshold, learningTrades: learning.sales, eligible };
+  }).sort((a, b) => Number(b.eligible) - Number(a.eligible) || Number(b.score || -Infinity) - Number(a.score || -Infinity) || b.quoteVolume24h - a.quoteVolume24h);
+}
+function recordObservations(qs, now) {
+  if (now - Number(state.letzteBeobachtung || 0) < 4 * 60000) return false;
+  const active = new Set(qs.map((q) => q.symbol));
+  for (const q of qs) {
+    const h = state.beobachtungen[q.symbol] || [];
+    h.push({ at: now, mid: q.mid });
+    state.beobachtungen[q.symbol] = h.filter((x) => x.at > now - 4 * 3600000).slice(-50);
+  }
+  for (const symbol of Object.keys(state.beobachtungen)) {
+    state.beobachtungen[symbol] = state.beobachtungen[symbol].filter((x) => x.at > now - 4 * 3600000);
+    if (!state.beobachtungen[symbol].length && !active.has(symbol)) delete state.beobachtungen[symbol];
+  }
+  state.letzteBeobachtung = now;
+  state.analysen = analysiere(qs, now);
+  return true;
+}
+async function observeMarket() {
+  if (observeLaeuft || tickLaeuft) return;
+  observeLaeuft = true;
+  try {
+    const qs = await quotes(), now = Date.now();
+    if (qs.length) {
+      state.kurse = qs.map((q) => ({ ...q, zeit: now }));
+      recordObservations(qs, now);
+      state.analysen = analysiere(qs, now);
+      state.scanZeit = now;
+      save();
+    }
+  } catch { /* Public market outages do not place orders or change trading state. */ }
+  finally { observeLaeuft = false; }
+}
+function scheduleObservation() {
+  if (observationTimer) return;
+  observationTimer = setInterval(observeMarket, 5 * 60000);
+  observationTimer.unref?.();
+  observeMarket();
 }
 async function tick() {
   if (!state.an || tickLaeuft) return;
   tickLaeuft = true;
   try {
     const qs = await quotes();
-    if (qs.length < 1) throw Error("Keine passenden EUR-Handelspaare gefunden.");
+    if (qs.length < 1) throw Error("Keine aktiven EUR-Kryptopaare gefunden.");
     const now = Date.now();
-    state.kurse = qs.map((q) => ({ symbol: q.symbol, bid: q.bid, ask: q.ask, mid: q.mid, change24h: q.day, zeit: now }));
-    for (const q of qs) {
-      const h = state.beobachtungen[q.symbol] || [];
-      h.push({ at: now, mid: q.mid }); state.beobachtungen[q.symbol] = h.filter((x) => x.at > now - 3 * 3600000).slice(-40);
-    }
+    state.kurse = qs.map((q) => ({ ...q, change24h: q.day, zeit: now }));
+    recordObservations(qs, now);
+    state.analysen = analysiere(qs, now);
     const pos = state.position;
     if (pos) {
       const q = qs.find((x) => x.symbol === pos.symbol);
@@ -87,7 +167,7 @@ async function tick() {
         const result = await order("sell", q, q.bid), qty = Number(result.filled_quantity || result.quantity || pos.menge);
         const exit = Number(result.average_fill_price || result.price || q.bid);
         state.einsatz += qty * exit; state.position = null; state.an = false; state.letzteAktion = now;
-        logTrade({ art: "Verkauf", symbol: q.symbol, menge: qty, preis: exit, betrag: qty * exit, grund: "Verlustlimit", pnl: qty * (exit - pos.einstieg), status: result.status || result.state || "ausgeführt" });
+        logTrade({ art: "Verkauf", symbol: q.symbol, menge: qty, preis: exit, betrag: qty * exit, basis: qty * pos.einstieg, grund: "Verlustlimit", pnl: qty * (exit - pos.einstieg), status: result.status || result.state || "ausgeführt" });
         state.meldung = "Verlustgrenze erreicht; Position verkauft und Autohandel gestoppt."; save(); return;
       }
       const hist = state.beobachtungen[q.symbol] || [], old = hist.find((x) => x.at <= now - 55 * 60000);
@@ -98,16 +178,11 @@ async function tick() {
         const qty = Number(result.filled_quantity || result.quantity || pos.menge);
         const exit = Number(result.average_fill_price || result.price || q.bid);
         state.einsatz += qty * exit; state.position = null; state.letzteAktion = now;
-        logTrade({ art: "Verkauf", symbol: q.symbol, menge: qty, preis: exit, betrag: qty * exit, grund: change1h < -0.012 ? "Trendabbruch" : "Gewinnziel", pnl: qty * (exit - pos.einstieg), status: result.status || result.state || "ausgeführt" });
+        logTrade({ art: "Verkauf", symbol: q.symbol, menge: qty, preis: exit, betrag: qty * exit, basis: qty * pos.einstieg, grund: change1h < -0.012 ? "Trendabbruch" : "Gewinnziel", pnl: qty * (exit - pos.einstieg), status: result.status || result.state || "ausgeführt" });
         state.meldung = "Verkauf verarbeitet; Friday beobachtet weiter.";
       }
     } else if (now - state.letzteAktion >= 30 * 60000 && state.einsatz > 1 && tradesHeute() < 6) {
-      const candidates = qs.map((q) => {
-        const hist = state.beobachtungen[q.symbol] || [], old = hist.find((x) => x.at <= now - 55 * 60000);
-        const change1h = old ? q.mid / old.mid - 1 : null;
-        const spread = (q.ask - q.bid) / q.mid;
-        return { ...q, change1h, spread };
-      }).filter((q) => q.change1h != null && q.change1h > eintrittsschwelle() && q.day > 0 && q.spread < 0.003).sort((a, b) => b.change1h - a.change1h);
+      const candidates = analysiere(qs, now).filter((q) => q.eligible);
       if (candidates.length) {
         const q = candidates[0];
         // Keep at least one euro unused for exchange fees and bound deployed principal by the loss cap.
@@ -120,16 +195,26 @@ async function tick() {
         if (!(qty > 0)) throw Error("Füllung nicht bestätigt; Bot pausiert, bitte Revolut X prüfen.");
         const cost = qty * fill;
         state.einsatz -= cost; state.position = { symbol: q.symbol, menge: qty, einstieg: fill, einsatz: cost, seit: now };
-        state.letzteAktion = now; logTrade({ art: "Kauf", symbol: q.symbol, menge: qty, preis: fill, betrag: cost, grund: `Aufwärtssignal: 1 Std. ${(q.change1h * 100).toFixed(2)} %, 24 Std. ${q.day.toFixed(2)} %`, trend1h: q.change1h, trend24h: q.day, status: result.status || result.state || "ausgeführt" });
+        state.letzteAktion = now; logTrade({ art: "Kauf", symbol: q.symbol, menge: qty, preis: fill, betrag: cost, grund: `Bester EUR-Kandidat aus ${qs.length} Märkten; Score ${q.score.toFixed(4)}, 1 Std. ${(q.change1h * 100).toFixed(2)} %, 24 Std. ${q.day.toFixed(2)} %, Spread ${(q.spread * 100).toFixed(2)} %`, trend1h: q.change1h, trend3h: q.change3h, trend24h: q.day, score: q.score, threshold: q.threshold, status: result.status || result.state || "ausgeführt" });
         state.meldung = `Kauf ${q.symbol} verarbeitet.`;
-      } else state.meldung = "Analysiert; derzeit kein Kaufsignal. Friday wartet.";
+      } else state.meldung = `Analysiert ${qs.length} EUR-Märkte; derzeit kein ausreichend starkes Signal.`;
     }
     save();
   } catch (e) { state.an = false; state.meldung = `Pausiert: ${String(e.message || e).slice(0, 160)}`; save(); }
   finally { tickLaeuft = false; }
 }
 function schedule() { if (timer) clearInterval(timer); timer = setInterval(tick, 5 * 60000); timer.unref?.(); }
-export function revxBotStatus() { const exits = state.trades.filter((t) => t.art === "Verkauf" && Number.isFinite(t.pnl)).slice(-10); return { an: state.an, budget: state.budget, verlustLimit: state.verlustLimit, startKapital: state.startKapital, einsatz: state.einsatz, position: state.position, pending: state.pending, kurse: state.kurse || [], charts: Object.fromEntries(Object.entries(state.beobachtungen || {}).map(([k, v]) => [k, v.slice(-48)])), eintrittsschwelle: eintrittsschwelle(), treffer: exits.length ? exits.filter((t) => t.pnl > 0).length / exits.length : null, meldung: state.meldung, trades: state.trades.slice(-100).reverse() }; }
+export function revxBotStatus() {
+  const exits = geschlosseneVerkaeufe().slice(-10);
+  return {
+    an: state.an, budget: state.budget, verlustLimit: state.verlustLimit, startKapital: state.startKapital,
+    einsatz: state.einsatz, position: state.position, pending: state.pending, kurse: state.kurse || [],
+    analysen: state.analysen || [], anzahlMaerkte: (state.kurse || []).length, scanZeit: state.scanZeit || null,
+    lernen: lernProfil(), eintrittsschwelle: eintrittsschwelle(),
+    treffer: exits.length ? exits.filter((t) => t.pnl > 0).length / exits.length : null,
+    meldung: state.meldung, trades: state.trades.slice(-100).reverse()
+  };
+}
 export function revxBotEinstellen({ budget, verlustLimit } = {}) {
   const b = Number(budget), l = Number(verlustLimit);
   if (!Number.isFinite(b) || b < 5 || b > 500) return { ok: false, error: "Budget muss zwischen 5 € und 500 € liegen." };
@@ -145,16 +230,18 @@ export function revxBotStart() {
   try { auth(); } catch { return { ok: false, error: "Bitte zuerst Revolut X verbinden." }; }
   if (state.einsatz <= 0) state.einsatz = Math.min(state.budget, state.verlustLimit);
   if (!state.position) state.startKapital = state.einsatz;
-  state.an = true; state.meldung = "Läuft; erster Kauf frühestens nach bestätigtem Kurssignal."; save(); schedule(); tick();
+  state.an = true; state.meldung = "Läuft; Friday vergleicht alle liquiden EUR-Kryptopaare und wartet auf ein bestätigtes Signal."; save(); scheduleObservation(); schedule(); tick();
   return { ok: true, status: revxBotStatus() };
 }
 export function revxBotStop() { state.an = false; if (timer) clearInterval(timer); timer = null; state.meldung = "Gestoppt. Eine offene Position bleibt bestehen; Friday verkauft sie nicht automatisch beim Stoppen."; save(); return revxBotStatus(); }
-export function revxBotStartBeiNeustart() { if (state.pending) { state.an = false; state.meldung = "Neustart mit unklarem Auftrag; bitte Revolut X prüfen."; save(); } else if (state.an) schedule(); }
+export function revxBotStartBeiNeustart() { scheduleObservation(); if (state.pending) { state.an = false; state.meldung = "Neustart mit unklarem Auftrag; bitte Revolut X prüfen."; save(); } else if (state.an) schedule(); }
 export function revolutXBotRouten(app) {
   app.get("/api/revolut-x/bot", async (_req, res) => {
     try {
       const qs = await quotes();
-      state.kurse = qs.map((q) => ({ symbol: q.symbol, bid: q.bid, ask: q.ask, mid: q.mid, change24h: q.day, zeit: Date.now() }));
+      const now = Date.now();
+      state.kurse = qs.map((q) => ({ ...q, zeit: now }));
+      state.analysen = analysiere(qs, now);
     } catch { /* Status, Positionen und Verlauf bleiben auch bei Kursausfall sichtbar. */ }
     res.json(revxBotStatus());
   });
