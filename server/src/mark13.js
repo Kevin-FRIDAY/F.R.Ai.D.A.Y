@@ -9,7 +9,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const exists = (p) => fs.existsSync(path.join(ROOT, p));
 
 const MODULES = [
-  { id: "face-detection", name: "Face Intelligence / Gesichtserkennung ohne Identifizierung", files: ["server/src/wache.js", "dashboard/wache.js"], status: "grundlage", note: "Kamera-Wache erkennt Bewegung/Objekte/Personen. Keine biometrische Identifizierung; aktueller MediaPipe-Pfad benötigt noch Offline-Prüfung." },
+  { id: "face-detection", name: "Face Intelligence / Gesichtserkennung ohne Identifizierung", files: ["server/src/wache.js", "dashboard/wache.js"], status: "grundlage", note: "Kamera-Freigaben sind pro Gerät standardmäßig aus und einzeln widerrufbar. Bewegung/Objekterkennung vorhanden; lokale Modellbereitstellung und Offline-Prüfung fehlen noch. Keine biometrische Identifizierung." },
   { id: "camera-manager", name: "Kamera-Manager", files: ["server/src/wache.js", "dashboard/wache.js"], status: "grundlage", note: "Vorhandene Kamera-Wache und eigene Kameraquellen; RTSP/ONVIF/Continuity Camera müssen je Gerät geprüft werden." },
   { id: "multi-ai", name: "Multi-KI und lokaler Rückfall", files: ["server/src/ki-schwarm.js", "server/src/ollama.js", "server/src/ki-client.js"], status: "grundlage", note: "KI-Schwarm und Ollama sind vorhanden; kostenlose/offline Fallback-Abdeckung separat testen." },
   { id: "world-intelligence", name: "World Intelligence / öffentliche Quellen", files: ["server/src/lagezentrum.js", "server/src/weltintelligenz.js", "server/src/forschung.js"], status: "grundlage", note: "Öffentliche Datenmodule vorhanden; Quellenzeitstempel, Cache und Ausfall-Fallbacks gezielt härten." },
