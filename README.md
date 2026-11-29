@@ -36,6 +36,7 @@ Danach startet Friday jedes Mal automatisch, wenn du dich am Mac anmeldest.
 | Haus-Werkstatt | "Friday, bau mir ein Mehrfamilienhaus": Wohnungen, Grundrisse, Möbel, Leitungen für Wasser, Heizung, Strom – ohne Guthaben | [Haus-Werkstatt](anleitungen/16-haus-werkstatt.md) |
 | Fernseher | Samsung-TV: an/aus, Lautstärke, Sender, Netflix & Co. ("Friday, mach Netflix an") | [Fernseher](anleitungen/12-fernseher.md) |
 | Updates | Roter Knopf = neue Version, grüner Knopf = aktuell | [Updates](anleitungen/10-updates.md) |
+| MARK XIII | Integrationsstatus, Sicherheitsgrenzen und Ausbauplan (`/api/mark13/status`) | [MARK XIII](anleitungen/80-mark-xiii-gesamtintegration.md) |
 | Sicherung | Tägliches Backup + vor jedem Update, Zurückholen per Klick | [Sicherung](anleitungen/11-sicherung.md) |
 
 ## Ordner
