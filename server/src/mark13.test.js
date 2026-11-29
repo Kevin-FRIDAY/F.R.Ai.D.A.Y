@@ -73,6 +73,7 @@ import { hatOffeneFreigaben, missionFortschritt, waehleMissionsAgent } from "./m
 import { revxAuftragVorbereiten, revxAuftragBestaetigen } from "./revolut-x.js";
 import { revxBotStart } from "./revolut-x-bot.js";
 import { kameraDarfDatenSenden } from "./wache.js";
+import { istFrei } from "./eve.js";
 
 test("Mission Control cannot bypass unresolved approvals", () => {
   assert.equal(hatOffeneFreigaben({ schritte: [{ status: "wartet_freigabe", freigaben: ["abc"] }] }), true);
@@ -124,4 +125,11 @@ test("camera streams require explicit local consent and can be revoked", () => {
   assert.equal(kameraDarfDatenSenden({}), false);
   assert.equal(kameraDarfDatenSenden({ freigegeben: false }), false);
   assert.equal(kameraDarfDatenSenden({ freigegeben: true }), true);
+});
+
+
+test("new features are locked in Friday until explicitly released", () => {
+  assert.equal(istFrei("mark13-mission-agent-routing"), false);
+  assert.equal(istFrei("mark13-agent-office"), false);
+  assert.equal(istFrei("unknown-new-feature"), false);
 });
