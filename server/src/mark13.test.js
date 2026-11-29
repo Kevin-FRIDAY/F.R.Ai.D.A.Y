@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mark13Status, mark13Routen } from "./mark13.js";
-import { parseRss } from "./lagezentrum.js";\nimport { istEchtgeldWerkzeug } from "./kommando.js";
+import { parseRss } from "./lagezentrum.js";
+import { istEchtgeldWerkzeug } from "./kommando.js";
 
 test("MARK XIII status exposes a stable project contract", () => {
   const status = mark13Status();
