@@ -215,7 +215,7 @@
           </button>
           ${m.problem ? `<p class="zt-problem">⚠ ${esc(m.problem)}</p>` : ""}${m.stockt && m.status === "wartet" ? '<p class="zt-problem">⏳ Diese Mission wartet seit über einem Tag.</p>' : ""}
           ${offen ? `<div class="zt-m-detail">
-            <ol class="zt-schritte">${m.schritte.map((s) => `<li class="${s.status}"><span class="zt-sym">${SST[s.status] || "○"}</span><div><b>${esc(s.text)}</b>${s.agent ? `<small>Agent: ${esc((d.agenten.find((a) => a.id === s.agent) || {}).name || s.agent)}</small>` : ""}${s.versuche > 1 ? "<small>Rückfallstrategie genutzt</small>" : ""}${s.ergebnis ? `<div class="zt-erg">${md(s.ergebnis)}</div>` : ""}</div></li>`).join("")}</ol>
+            <ol class="zt-schritte">${m.schritte.map((s) => `<li class="${s.status}"><span class="zt-sym">${SST[s.status] || "○"}</span><div><b>${esc(s.text)}</b>${(s.agent || (s.einsatz && s.einsatz !== "_zusammenfassen" ? s.einsatz : "")) ? `<small>Agent: ${esc((d.agenten.find((a) => a.id === (s.agent || s.einsatz)) || {}).name || s.agent || s.einsatz)}</small>` : ""}${s.versuche > 1 ? "<small>Rückfallstrategie genutzt</small>" : ""}${s.ergebnis ? `<div class="zt-erg">${md(s.ergebnis)}</div>` : ""}</div></li>`).join("")}</ol>
             <div class="zt-knoepfe">
               ${["wartet", "laeuft"].includes(m.status) ? `<button type="button" class="chip" data-ma="pause">⏸ Pause</button>` : ""}
               ${["geplant", "pausiert", "fehler", "gestoppt"].includes(m.status) ? `<button type="button" class="chip primary" data-ma="weiter">▶ Weiter</button>` : ""}
