@@ -47,7 +47,11 @@ async function signed(method, route, body) {
   const sig = crypto.sign(null, Buffer.from(ts + method + route + raw), a.privateKey).toString("base64");
   const r = await fetch(API + route, { method, headers: { "X-Revx-API-Key": a.apiKey, "X-Revx-Timestamp": ts, "X-Revx-Signature": sig, Accept: "application/json", "Content-Type": "application/json" }, ...(raw ? { body: raw } : {}), signal: AbortSignal.timeout(12000) });
   const text = await r.text(); let data = {}; try { data = text ? JSON.parse(text) : {}; } catch { /* safe generic error below */ }
-  if (!r.ok) throw Error(`Revolut X antwortet mit Fehler ${r.status}.`);
+  if (!r.ok) {
+    const error = Error(`Revolut X antwortet mit Fehler ${r.status} bei ${method} ${route.split("?")[0]}.`);
+    error.status = r.status;
+    throw error;
+  }
   return data?.data ?? data;
 }
 async function quotes() {
@@ -77,15 +81,34 @@ function portfolioValue(qs) {
   }, 0);
 }
 function logTrade(t) { state.trades.push({ zeit: new Date().toISOString(), ...t }); state.trades = state.trades.slice(-100); }
+async function orderDetails(venueOrderId, clientOrderId, symbol, createdAt) {
+  let latest = null;
+  const waits = [0, 500, 1000, 2000, 4000];
+  for (const wait of waits) {
+    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+    if (!venueOrderId) break;
+    try {
+      latest = await signed("GET", `/api/1.0/orders/${encodeURIComponent(venueOrderId)}`);
+      if (Number(latest?.filled_quantity) > 0 || ["rejected", "cancelled", "expired"].includes(String(latest?.status || "").toLowerCase())) return latest;
+    } catch (error) {
+      if (error.status !== 404) throw error;
+    }
+  }
+  const since = Math.max(0, Number(createdAt || Date.now()) - 5 * 60000);
+  const query = `symbols=${encodeURIComponent(symbol)}&start_date=${since}&end_date=${Date.now()}&limit=1000`;
+  const history = await signed("GET", `/api/1.0/orders/historical?${query}`);
+  const rows = Array.isArray(history) ? history : (Array.isArray(history?.orders) ? history.orders : []);
+  const match = rows.find((row) => row.client_order_id === clientOrderId);
+  if (match) return match;
+  throw Error("Auftrag ist bei Revolut X noch nicht sicher bestätigt. Friday bleibt pausiert; bitte Auftrag in Revolut X prüfen. Kein Neuversuch.");
+}
 async function order(side, q, price, position = null) {
   const clientOrderId = crypto.randomUUID();
   const body = { client_order_id: clientOrderId, symbol: q.symbol, side, order_configuration: { market: side === "buy" ? { quote_size: String(Math.floor(price * 100) / 100) } : { base_size: String(position.menge) } } };
   state.pending = { clientOrderId, symbol: q.symbol, side, seit: Date.now() }; save();
   let result = await signed("POST", "/api/1.0/orders", body);
   if (!result?.venue_order_id && !result?.client_order_id) throw Error("Revolut-X-Antwort unklar; Bot pausiert, bitte Aufträge in Revolut X prüfen.");
-  if (result.venue_order_id && !Number(result.filled_quantity || result.quantity)) {
-    result = await signed("GET", `/api/1.0/orders/${encodeURIComponent(result.venue_order_id)}`);
-  }
+  if (!Number(result.filled_quantity)) result = await orderDetails(result.venue_order_id, clientOrderId, q.symbol, state.pending.seit);
   if (!Number(result.filled_quantity || result.quantity)) throw Error("Ausführung nicht bestätigt; Bot pausiert. Bitte Auftrag in Revolut X prüfen.");
   state.pending = null; save();
   return result;
