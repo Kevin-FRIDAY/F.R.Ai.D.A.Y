@@ -1,6 +1,6 @@
 // Fridays Werkzeuge: alles, was sie außer Reden noch kann.
 import * as logbuch from "./logbuch.js";
-import { pruefeWerkzeug, freigabeAnfordern } from "./kommando.js";
+import { pruefeWerkzeug, freigabeAnfordern, istEchtgeldWerkzeug } from "./kommando.js";
 import fs from "node:fs";
 import { dokumentErstellen, fragebogenErstellen } from "./dokumente.js";
 import { tabelleErstellen, WERKZEUG as TABELLE_WERKZEUG } from "./tabellen.js";
