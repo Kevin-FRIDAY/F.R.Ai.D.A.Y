@@ -1270,15 +1270,16 @@
   <section id="markt" class="markt hidden" aria-label="Markt-Radar">
     <header class="markt-top">
       <div class="markt-title">FRIDAY · HANDELSZENTRALE</div>
-      <div class="markt-tabs"><span>REVOLUT X · SPOT</span><span>BTC / EUR</span><span>ETH / EUR</span></div>
+      <div class="markt-tabs"><span>REVOLUT X · SPOT</span><span>ALLE AKTIVEN EUR-KRYPTOPAARE</span></div>
       <button id="markt-x" class="ghost small" title="Schließen">✕</button>
     </header>
     <div class="markt-terminal">
       <section class="markt-overview">
         <div class="markt-overview-head"><div><small>FRIDAY AUTOTRADE</small><h2>Echter Handel · vollständige Übersicht</h2></div><span id="markt-live-state" class="markt-live-state">VERBINDE …</span></div>
         <div id="markt-live-stats" class="markt-live-stats"></div>
+        <div id="markt-live-analysis" class="markt-live-analysis" aria-live="polite">Friday lädt die EUR-Kryptomärkte …</div>
         <div id="markt-live-quotes" class="markt-live-quotes"><div class="muted">Kurse werden geladen …</div></div>
-        <canvas id="markt-live-chart" class="markt-live-chart" aria-label="Live-Kursverlauf von Bitcoin und Ethereum"></canvas>
+        <canvas id="markt-live-chart" class="markt-live-chart" aria-label="Live-Kursverlauf der stärksten beobachteten Kryptomärkte"></canvas>
         <div id="markt-live-position" class="markt-live-position"></div>
         <div class="markt-live-log-head"><b>AUFTRÄGE &amp; HANDELSVERLAUF</b><span id="markt-live-count"></span></div>
         <div id="markt-live-log" class="markt-live-log"><div class="muted">Lade Handelsverlauf …</div></div>
@@ -1291,7 +1292,7 @@
         <button id="markt-start" class="markt-start">Autohandel starten</button>
         <button id="markt-stop" class="markt-stop">⏹ Not-Stopp · Handel pausieren</button>
         <p id="markt-live-message" class="markt-live-message" aria-live="polite">Lade Status …</p>
-        <p class="markt-control-note">Der Not-Stopp verhindert neue Aufträge. Eine bereits offene Position bleibt bestehen und wird hier weiter angezeigt.</p>
+        <p class="markt-control-note">Friday vergleicht alle aktiven EUR-Kryptopaare und wählt höchstens den stärksten passenden Kandidaten. Der Not-Stopp verhindert neue Aufträge; offene Positionen bleiben bestehen.</p>
       </aside>
     </div>
   </section>

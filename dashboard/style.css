@@ -1446,8 +1446,16 @@ a.menu-row { text-decoration: none; }
 .markt-stop { border: 1px solid rgba(255,93,108,.6); background: rgba(255,45,65,.12); color: #ff7580; }
 .markt-live-message { min-height: 48px; margin: 2px 0 0; padding: 10px; border-radius: 9px; background: rgba(255,255,255,.045); color: #ffd1a1; font-size: 12px; line-height: 1.45; }
 .markt-control-note { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.markt-live-analysis { display: flex; flex-direction: column; gap: 6px; padding: 11px 13px; border: 1px solid rgba(255,138,30,.25); border-radius: 11px; background: rgba(255,138,30,.055); color: #ddd; font-size: 11px; line-height: 1.45; }
+.markt-live-analysis b { color: #ffd1a1; }
+.markt-live-analysis small { color: var(--muted); font-size: 10px; }
+.markt-live-quotes { grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); max-height: min(36vh,420px); overflow: auto; padding-right: 3px; }
+.markt-quote { align-items: flex-start; min-height: 66px; }
+.markt-quote.candidate { border-color: rgba(77,255,166,.5); background: rgba(77,255,166,.055); }
+.markt-quote > b small { display: block; margin-top: 5px; color: var(--muted); font: 9px ui-monospace,Menlo,monospace; font-weight: 400; text-align: right; }
+.markt-tabs span { text-align: center; }
 @media (max-width: 850px) { .markt-terminal { grid-template-columns: 1fr; } .markt-controls { order: -1; } .markt-live-stats { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-@media (max-width: 520px) { .markt { padding: 10px; } .markt-tabs { width: 100%; order: 3; } .markt-tabs span { flex: 1; text-align: center; } .markt-overview, .markt-controls { padding: 12px; } .markt-live-quotes { grid-template-columns: 1fr; } .markt-overview-head { align-items: flex-start; flex-direction: column; } }
+@media (max-width: 520px) { .markt { padding: 10px; } .markt-tabs { width: 100%; order: 3; } .markt-tabs span { flex: 1; text-align: center; } .markt-overview, .markt-controls { padding: 12px; } .markt-live-quotes { grid-template-columns: 1fr; max-height: 38vh; } .markt-overview-head { align-items: flex-start; flex-direction: column; } }
 
 /* ===== v1.64: Werkstatt (3D-Hologramm) ===== */
 .werkstatt { position: fixed; inset: 0; z-index: 58; background: #02060b; overflow: hidden; }
