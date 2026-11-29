@@ -200,7 +200,7 @@
     const teamAktiv = teamAgenten.filter((a) => a.status === "aktiv").length;
     const teamArbeitet = teamAgenten.filter((a) => a.arbeitet).length;
     const teamPausiert = (team?.pausiert || []).length;
-    const eveModus = /(?:^|;\\s*)friday_eve=1(?:;|$)/.test(document.cookie || "");
+    const eveModus = /(?:^|;\s*)friday_eve=1(?:;|$)/.test(document.cookie || "");
     const agentenBueroFrei = eveModus || Boolean(eveStand?.funktionen?.find((f) => f.id === "mark13-agent-office")?.frei);
     const agentenBuero = agentenBueroFrei ? `<section class="zt-mission zt-agentenbuero" aria-label="Friday Agentenbüro">
       <div class="zt-m-kopf" style="cursor:default"><b>🏢 Friday Agentenbüro</b><span class="zt-st gut">${teamAktiv} einsatzbereit</span><span class="zt-st ${teamArbeitet ? "gut" : "alt"}">${teamArbeitet} arbeiten</span><span class="zt-st ${teamPausiert ? "rot" : "alt"}">${teamPausiert} pausiert</span></div>
