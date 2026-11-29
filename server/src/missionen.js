@@ -80,13 +80,56 @@ export function erkennePrioritaet(text = "") {
   return { prio: 2, grund: "nichts Dringendes erkannt" };
 }
 
+// ---- Agenten-Routing: Fähigkeiten, Verfügbarkeit und Zuverlässigkeit ----
+const AGENT_SCHLUESSEL = [
+  { re: /wetter|regen|sonne|temperatur|unwetter|pollen|luftqualität/i, ids: ["wetter", "pollen"] },
+  { re: /nachricht|news|weltlage|krise|lagebild|politik/i, ids: ["nachrichten", "lage", "recherche"] },
+  { re: /recherch|hintergrund|dossier|quelle|wissen|erklär/i, ids: ["recherche", "wissen"] },
+  { re: /route|karte|fahrt|verkehr|autobahn|reise/i, ids: ["karten", "verkehr"] },
+  { re: /krypto|bitcoin|ethereum|kurs|börse|markt|gold|aktie|etf/i, ids: ["krypto", "markt"] },
+  { re: /kalender|termin|erinner|datum|ferien|feiertag/i, ids: ["kalender", "feiertage"] },
+  { re: /mail|e-mail|nachricht schreiben|postfach/i, ids: ["mail"] },
+  { re: /datei|dokument|ordner|pdf|rechnung|archiv/i, ids: ["dateien", "recherche"] },
+  { re: /musik|spotify|song|playlist/i, ids: ["musik"] },
+  { re: /licht|lampe|heizung|rollo|smart.?home|steckdose/i, ids: ["smarthome", "licht", "alexa"] },
+  { re: /code|programmier|github|software|fehler beheben|implementier/i, ids: ["code", "system"] },
+  { re: /system|server|diagnose|sicherung|update/i, ids: ["system", "code"] },
+  { re: /video|schnitt|clip|film/i, ids: ["video"] },
+  { re: /design|entwurf|oberfläche|hud|grafik/i, ids: ["design", "dreid"] },
+];
+
+export function waehleMissionsAgent(text = "", kandidaten = [], kennzahlen = {}) {
+  const aktiv = kandidaten.filter((a) => a && a.status === "aktiv" && !a.pausiert);
+  if (!aktiv.length) return null;
+  const regel = AGENT_SCHLUESSEL.find((x) => x.re.test(String(text)));
+  const ids = regel?.ids || [];
+  const score = (a) => {
+    const k = kennzahlen[a.id] || {};
+    const quote = Number.isFinite(k.quote) ? k.quote : 70;
+    const einsaetze = Number(k.einsaetze) || 0;
+    return (ids.includes(a.id) ? 100 : 0) + (a.bevorzugt ? 15 : 0) + Math.min(20, quote / 5) + Math.min(10, einsaetze);
+  };
+  return aktiv.slice().sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0]?.id || null;
+}
+
+async function missionsAgentenKontext() {
+  try {
+    const [{ agentsWithStatus }, { leitung }] = await Promise.all([import("./agents.js"), import("./agentenleitung.js")]);
+    const status = agentsWithStatus().agents;
+    const kennzahlen = Object.fromEntries(leitung().agenten.map((x) => [x.id, x]));
+    return { status, kennzahlen };
+  } catch {
+    return { status: AGENTS.map((a) => ({ ...a, status: "aktiv" })), kennzahlen: {} };
+  }
+}
 // ---- Planen (Ziel → Schritte) ----
 /**
  * Zerlegt ein Ziel in konkrete Schritte. Mit Claude, sonst einfache Ersatz-Planung.
  * @returns {Promise<{schritte:{text:string, agent?:string, frist?:string}[], mitClaude:boolean, hinweis?:string}>}
  */
 export async function planeSchritte(ziel, { art = "mission", kontext = "" } = {}) {
-  const agenten = AGENTS.map((a) => `${a.id}: ${a.name}`).join(", ");
+  const { status: agentenStatus, kennzahlen } = await missionsAgentenKontext();
+  const agenten = agentenStatus.map((a) => `${a.id}: ${a.name} [${a.status}]`).join(", ");
   const system = art === "ziel"
     ? "Du bist Fridays Ziel-Navigator. Übersetze ein langfristiges Ziel in 4 bis 8 konkrete, machbare Schritte mit sinnvoller Reihenfolge. Jeder Schritt beginnt mit einem Verb und ist in einer Woche oder weniger schaffbar. Antworte NUR mit JSON: {\"schritte\":[{\"text\":\"…\",\"frist\":\"in 1 Woche\"}],\"hinweis\":\"ein Satz, worauf es ankommt\"}"
     : `Du bist Fridays Mission Control. Zerlege den Auftrag in 2 bis 6 Schritte, die eine KI mit Werkzeugen (Websuche, Dokumente erstellen, Erinnerungen, Aufgaben, Mac, Smart Home …) nacheinander erledigen kann. Der letzte Schritt fasst das Ergebnis in einem Dokument zusammen. Ordne jedem Schritt den passenden Agenten zu (${agenten}). Antworte NUR mit JSON: {"schritte":[{"text":"…","agent":"<id>"}],"hinweis":"ein Satz"}`;
@@ -99,7 +142,7 @@ export async function planeSchritte(ziel, { art = "mission", kontext = "" } = {}
       hinweis: typeof j?.hinweis === "string" ? j.hinweis.slice(0, 300) : "",
       schritte: schritte.slice(0, 10).map((s) => ({
         text: String(s?.text || s || "").slice(0, 400),
-        ...(s?.agent && AGENTS.some((a) => a.id === s.agent) ? { agent: s.agent } : {}),
+        ...(() => { const bevorzugt = s?.agent && AGENTS.some((a) => a.id === s.agent) ? s.agent : null; const kandidaten = agentenStatus.map((a) => ({ ...a, bevorzugt: a.id === bevorzugt })); const agent = waehleMissionsAgent(String(s?.text || s || ""), kandidaten, kennzahlen); return agent ? { agent } : {}; })(),
         ...(s?.frist ? { frist: String(s.frist).slice(0, 40) } : {}),
       })).filter((s) => s.text),
     };
