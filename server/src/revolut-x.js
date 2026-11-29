@@ -95,7 +95,8 @@ export async function revxKonten() {
         : response.status === 429
           ? "Revolut X begrenzt gerade die Abrufe. Bitte später erneut versuchen."
           : "Revolut X meldet Fehler " + response.status + ".");
-    error.status = response.status;
+    // Upstream 401 is not a Friday-session 401; returning it would clear the dashboard login token.
+    error.status = response.status === 401 ? 502 : response.status;
     throw error;
   }
 
