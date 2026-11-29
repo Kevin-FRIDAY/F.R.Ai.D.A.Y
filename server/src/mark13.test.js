@@ -4,9 +4,9 @@ import { mark13Status, mark13Routen } from "./mark13.js";
 import { parseRss } from "./lagezentrum.js";
 import { istEchtgeldWerkzeug, freigabeNoetig } from "./kommando.js";
 
-test("MARK XIII status exposes a stable project contract", () => {
+test("Friday status exposes a stable project contract", () => {
   const status = mark13Status();
-  assert.equal(status.projekt, "FRIDAY MARK XIII – ULTIMATE INTELLIGENCE");
+  assert.equal(status.projekt, "Friday");
   assert.equal(status.produktivFreigegeben, false);
   assert.ok(Number.isFinite(Date.parse(status.stand)));
   assert.ok(Array.isArray(status.module) && status.module.length > 0);
@@ -28,7 +28,7 @@ test("status route is registered and returns the status payload", () => {
   assert.equal(route.path, "/api/mark13/status");
   let payload;
   route.handler({}, { json(value) { payload = value; } });
-  assert.equal(payload.projekt, "FRIDAY MARK XIII – ULTIMATE INTELLIGENCE");
+  assert.equal(payload.projekt, "Friday");
   assert.equal(payload.produktivFreigegeben, false);
 });
 
@@ -130,7 +130,7 @@ test("camera streams require explicit local consent and can be revoked", () => {
 
 
 
-test("MARK XIII status lists every registered Eve feature and its Friday release state", () => {
+test("Friday status lists every registered Eve feature and its Friday release state", () => {
   const status = mark13Status();
   const funktionen = katalog();
   assert.equal(status.modus, IST_EVE ? "eve" : "friday");
