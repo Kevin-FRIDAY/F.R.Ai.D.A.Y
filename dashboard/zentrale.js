@@ -192,7 +192,7 @@
   const SST = { offen: "○", laeuft: "✱", fertig: "✓", fehler: "✕", uebersprungen: "↷", haengt: "⏳", wartet_freigabe: "✋" };
   let offeneMission = null;
   async function zeigeMissionen() {
-    const [d, team] = await Promise.all([j("/api/zentrale/missionen"), j("/api/agentenleitung").catch(() => null)]);
+    const [d, team, eveStand] = await Promise.all([j("/api/zentrale/missionen"), j("/api/agentenleitung").catch(() => null), j("/api/eve").catch(() => null)]);
     await kopf();
     const reihe = new Map(d.warteschlange.map((id, i) => [id, i + 1]));
     const teamAgenten = team?.statusAgenten || [];
@@ -200,12 +200,14 @@
     const teamAktiv = teamAgenten.filter((a) => a.status === "aktiv").length;
     const teamArbeitet = teamAgenten.filter((a) => a.arbeitet).length;
     const teamPausiert = (team?.pausiert || []).length;
-    const agentenBuero = `<section class="zt-mission zt-agentenbuero" aria-label="Friday Agentenbüro">
+    const eveModus = /(?:^|;\\s*)friday_eve=1(?:;|$)/.test(document.cookie || "");
+    const agentenBueroFrei = eveModus || Boolean(eveStand?.funktionen?.find((f) => f.id === "mark13-agent-office")?.frei);
+    const agentenBuero = agentenBueroFrei ? `<section class="zt-mission zt-agentenbuero" aria-label="Friday Agentenbüro">
       <div class="zt-m-kopf" style="cursor:default"><b>🏢 Friday Agentenbüro</b><span class="zt-st gut">${teamAktiv} einsatzbereit</span><span class="zt-st ${teamArbeitet ? "gut" : "alt"}">${teamArbeitet} arbeiten</span><span class="zt-st ${teamPausiert ? "rot" : "alt"}">${teamPausiert} pausiert</span></div>
       <p class="zt-mini muted">Friday koordiniert das Team. Agenten werden nur als einsatzbereit angezeigt, wenn ihre Voraussetzungen erfüllt sind.</p>
       ${teamLaufend.length ? `<div class="zt-schritte">${teamLaufend.map((x) => `<div class="zt-zeile"><b>⚙ ${esc(x.id)}</b> · ${esc(x.text || "Aufgabe läuft")} <small>${zeit(x.seit)}</small></div>`).join("")}</div>` : `<p class="muted zt-mini">Gerade kein Agenteneinsatz aktiv.</p>`}
       <details class="zt-details"><summary>Teamübersicht · ${teamAgenten.length} Agenten</summary><div class="zt-schritte">${teamAgenten.map((a) => `<div class="zt-zeile"><b>${esc(a.emoji || "🤖")} ${esc(a.name)}</b> <span class="zt-st ${a.status === "aktiv" ? "gut" : a.status === "pausiert" ? "rot" : a.status === "mac" ? "gelb" : "alt"}">${a.status === "aktiv" ? "bereit" : a.status === "pausiert" ? "pausiert" : a.status === "mac" ? "Mac benötigt" : "Einrichtung nötig"}</span><small>${esc(a.hint || a.purpose || "")}${a.arbeitet ? " · arbeitet gerade" : ""}</small></div>`).join("")}</div></details>
-    </section>`;
+    </section>` : `<section class="zt-mission zt-agentenbuero"><b>🔒 Friday Agentenbüro</b><p class="zt-mini muted">Diese neue Übersicht wird zuerst in Eve getestet. Sie wird in Friday erst nach deiner ausdrücklichen Freigabe geöffnet.</p></section>`;
     inhalt().innerHTML = `
       ${agentenBuero}
       ${d.notfall ? '<p class="error">Notfallmodus ist an – Missionen sind angehalten.</p>' : ""}
