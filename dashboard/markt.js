@@ -8,9 +8,10 @@
   const box = $("markt");
   if (!box) return;
 
-  let asset = (() => { try { return localStorage.getItem("friday_markt_default") || "gold"; } catch { return "gold"; } })(), timer = null, spokenAt = {}, current = null;
+  let asset = (() => { try { return localStorage.getItem("friday_markt_default") || "gold"; } catch { return "gold"; } })(), timer = null, botTimer = null, spokenAt = {}, current = null;
   const fmt = (v) => (v >= 1000 ? Math.round(v).toLocaleString("de-DE") : v.toLocaleString("de-DE", { maximumFractionDigits: 2 }));
   const money = (v) => `${v.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+  const euro = (v) => Number(v || 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   // ---------- Chart ----------
   function draw(d) {
@@ -125,6 +126,54 @@
     } catch { $("markt-depot").textContent = "Papierdepot nicht erreichbar."; }
   }
 
+  function drawBotChart(charts) {
+    const cv = $("markt-live-chart"), dpr = window.devicePixelRatio || 1;
+    const W = cv.clientWidth || 280, H = 130;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+    const colors = { "BTC-EUR": "#ff9a36", "ETH-EUR": "#6da9ff" };
+    const rows = Object.entries(charts || {}).map(([symbol, v]) => [symbol, v.map((p) => Number(p.mid)).filter((n) => n > 0)]).filter(([, a]) => a.length > 1);
+    g.font = "10px ui-monospace,Menlo,monospace";
+    rows.forEach(([symbol, vals], ix) => {
+      const low = Math.min(...vals), high = Math.max(...vals), span = high - low || high * 0.001;
+      g.strokeStyle = colors[symbol] || "#ffcc4d"; g.lineWidth = 1.8; g.beginPath();
+      vals.forEach((v, i) => { const x = 6 + i * (W - 12) / (vals.length - 1), y = 14 + ix * 58 + 40 - (v - low) / span * 34; if (!i) g.moveTo(x, y); else g.lineTo(x, y); }); g.stroke();
+      g.fillStyle = colors[symbol] || "#ffcc4d"; g.fillText(`${symbol}  ${vals.at(-1).toLocaleString("de-DE", { maximumFractionDigits: 2 })} €`, 7, 11 + ix * 58);
+    });
+    if (!rows.length) { g.fillStyle = "rgba(255,255,255,.45)"; g.fillText("Kursverlauf wird aufgebaut …", 8, 22); }
+  }
+
+  async function loadLiveBot() {
+    try {
+      const res = await api("/api/revolut-x/bot");
+      if (!res.ok) throw Error("Revolut-X-Handel nicht verbunden.");
+      const b = await res.json();
+      const state = $("markt-live-state"); state.textContent = b.an ? "● AKTIV" : "○ PAUSIERT"; state.className = `markt-live-state ${b.an ? "on" : ""}`;
+      const quote = (b.kurse || []).find((q) => q.symbol === b.position?.symbol);
+      const equity = Number(b.einsatz || 0) + (b.position ? Number(b.position.menge) * Number(quote?.bid || b.position.einstieg) : 0);
+      const pnl = b.startKapital ? equity - Number(b.startKapital) : 0;
+      $("markt-live-stats").innerHTML = `
+        <div><small>BUDGET</small><b>${euro(b.budget)} €</b></div>
+        <div><small>STOPP-LIMIT</small><b>${euro(b.verlustLimit)} €</b></div>
+        <div><small>FREI</small><b>${euro(b.einsatz)} €</b></div>
+        <div><small>ERGEBNIS</small><b class="${pnl >= 0 ? "pos" : "neg"}">${pnl >= 0 ? "+" : "−"}${euro(Math.abs(pnl))} €</b></div>`;
+      $("markt-live-position").innerHTML = b.position
+        ? `<div class="markt-live-pos-head"><b>OFFENE POSITION · ${escapeHtml(b.position.symbol)}</b><span>${escapeHtml(b.meldung || "")}</span></div><div class="markt-live-pos-grid"><span>Gekauft</span><b>${Number(b.position.menge).toLocaleString("de-DE", { maximumFractionDigits: 8 })}</b><span>Einstieg</span><b>${euro(Number(b.position.einstieg))} €</b><span>Aktuell</span><b>${quote ? euro(Number(quote.bid)) + " €" : "Kurs lädt …"}</b><span>Wert jetzt</span><b>${euro(Number(b.position.menge) * Number(quote?.bid || b.position.einstieg))} €</b></div>`
+        : `<div class="markt-live-pos-head"><b>KEINE OFFENE POSITION</b><span>${escapeHtml(b.meldung || "")}</span></div>`;
+      drawBotChart(b.charts);
+      const trades = b.trades || [];
+      $("markt-live-count").textContent = `${trades.length} zuletzt`;
+      $("markt-live-log").innerHTML = trades.length ? trades.map((t) => {
+        const date = new Date(t.zeit).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        const qty = Number(t.menge || 0).toLocaleString("de-DE", { maximumFractionDigits: 8 });
+        return `<article class="markt-live-trade ${t.art === "Kauf" ? "buy" : "sell"}"><div class="markt-live-trade-top"><b>${t.art === "Kauf" ? "▲ KAUF" : "▼ VERKAUF"} · ${escapeHtml(t.symbol || "")}</b><time>${date}</time></div><div class="markt-live-trade-data"><span>${qty} ${escapeHtml((t.symbol || "").split("-")[0])}</span><span>${euro(Number(t.preis || 0))} €/Stk.</span><b>${euro(Number(t.betrag || 0))} €</b></div><div class="markt-live-trade-note">${escapeHtml(t.grund || t.status || "")}${t.pnl != null ? ` · Ergebnis ${t.pnl >= 0 ? "+" : "−"}${euro(Math.abs(Number(t.pnl)))} €` : ""}</div></article>`;
+      }).join("") : '<div class="muted">Noch keine Kauf- oder Verkaufsaufträge. Friday wartet auf ein Handelssignal.</div>';
+    } catch (err) {
+      $("markt-live-state").textContent = "NICHT VERBUNDEN";
+      $("markt-live-stats").innerHTML = `<div class="markt-live-error">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
   async function load(force) {
     clearTimeout(timer);
     try {
@@ -132,6 +181,7 @@
       show(r);
       if (r.status === "rechnet" || r.status === "wartet" || r.aktualisiert) timer = setTimeout(() => load(false), 5000);
       loadDepot();
+      loadLiveBot();
     } catch { $("markt-status").textContent = "Markt-Radar nicht erreichbar."; }
   }
 
@@ -164,8 +214,10 @@
     box.classList.remove("hidden");
     try { asset = localStorage.getItem("friday_markt_default") || asset; } catch { /* egal */ } // Standard aus den Einstellungen
     pick(asset);
+    clearInterval(botTimer); botTimer = setInterval(() => { if (!box.classList.contains("hidden")) loadLiveBot(); }, 15000);
   });
-  $("markt-x")?.addEventListener("click", () => { box.classList.add("hidden"); clearTimeout(timer); });
-  window.addEventListener("resize", () => { if (!box.classList.contains("hidden") && current) draw(current.data); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.classList.contains("hidden")) { box.classList.add("hidden"); clearTimeout(timer); } });
+  $("markt-x")?.addEventListener("click", () => { box.classList.add("hidden"); clearTimeout(timer); clearInterval(botTimer); });
+  $("markt-live-manage")?.addEventListener("click", () => { box.classList.add("hidden"); clearTimeout(timer); clearInterval(botTimer); document.querySelector('[data-target="konten-open"]')?.click(); });
+  window.addEventListener("resize", () => { if (!box.classList.contains("hidden") && current) draw(current.data); if (!box.classList.contains("hidden")) loadLiveBot(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.classList.contains("hidden")) { box.classList.add("hidden"); clearTimeout(timer); clearInterval(botTimer); } });
 })();

@@ -1274,7 +1274,7 @@
       <button id="markt-neu" class="chip">Neu rechnen</button>
       <button id="markt-x" class="ghost small" title="Schließen">✕</button>
     </header>
-    <p class="markt-warn">⚠ PROGNOSE, KEINE GEWISSHEIT · Keine Anlageberatung · Im Test lag das Modell oft daneben und neigte stark nach oben · Gehandelt wird nur mit Spielgeld</p>
+    <p class="markt-warn">⚠ PROGNOSE, KEINE GEWISSHEIT · Linke Seite: Spielgeld-Prognose · Rechte Seite: echte Revolut-X-Trades nur, wenn du den Autohandel startest · Verluste möglich</p>
     <div class="markt-grid">
       <div class="markt-panel">
         <div id="markt-status" class="markt-status"></div>
@@ -1287,6 +1287,15 @@
         <h3>PAPIERDEPOT · SPIELGELD</h3>
         <div id="markt-depot"></div>
         <button id="markt-reset" class="chip">Depot zurücksetzen</button>
+        <div class="markt-live">
+          <div class="markt-live-head"><h3>FRIDAY · LIVE-HANDEL</h3><span id="markt-live-state" class="markt-live-state">VERBINDE …</span></div>
+          <div id="markt-live-stats" class="markt-live-stats"></div>
+          <div id="markt-live-position" class="markt-live-position"></div>
+          <canvas id="markt-live-chart" class="markt-live-chart" aria-label="Kursverlauf der beobachteten Kryptowährungen"></canvas>
+          <div class="markt-live-log-head"><b>KAUF- &amp; VERKAUFSPROTOKOLL</b><span id="markt-live-count"></span></div>
+          <div id="markt-live-log" class="markt-live-log"><div class="muted">Noch keine Trades.</div></div>
+          <button id="markt-live-manage" class="chip">Budget &amp; Autohandel verwalten</button>
+        </div>
       </aside>
     </div>
   </section>

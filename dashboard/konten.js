@@ -14,7 +14,7 @@
   const w = H.fenster({
     id: "konten", titel: "🏦 Meine Konten", klasse: "kt-box",
     html: `
-      <div class="kt-schild">🔒 Friday sendet einen Revolut-X-Auftrag ausschließlich, wenn du den fertig angezeigten Auftrag hier ausdrücklich bestätigst.</div>
+      <div class="kt-schild">🔒 Manuelle Revolut-X-Aufträge brauchen deine Einzelbestätigung. Der getrennte Autohandel läuft nur, wenn du ihn ausdrücklich startest.</div>
       <div class="hf-tabs" role="tablist">
         <button class="hf-tab an" data-tab="uebersicht">💳 Übersicht</button>
         <button class="hf-tab" data-tab="umsaetze">📜 Umsätze</button>
