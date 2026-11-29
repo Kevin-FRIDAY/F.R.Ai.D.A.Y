@@ -1265,37 +1265,33 @@
     </div>
   </section>
 
-  <!-- Markt-Radar: Kronos-Prognose + Papierdepot (nur Spielgeld) -->
+  <!-- Friday Markt-Radar: ausschließlich echter Revolut-X-Handel -->
   <button id="markt-open" class="hidden" aria-hidden="true"></button>
   <section id="markt" class="markt hidden" aria-label="Markt-Radar">
     <header class="markt-top">
-      <div class="markt-title">FRIDAY · MARKT-RADAR</div>
-      <div class="markt-tabs"><button data-asset-tab="gold" class="on">GOLD</button><button data-asset-tab="bitcoin">BITCOIN</button><button data-asset-tab="ethereum">ETHEREUM</button></div>
-      <button id="markt-neu" class="chip">Neu rechnen</button>
+      <div class="markt-title">FRIDAY · HANDELSZENTRALE</div>
+      <div class="markt-tabs"><span>REVOLUT X · SPOT</span><span>BTC / EUR</span><span>ETH / EUR</span></div>
       <button id="markt-x" class="ghost small" title="Schließen">✕</button>
     </header>
-    <p class="markt-warn">⚠ PROGNOSE, KEINE GEWISSHEIT · Linke Seite: Spielgeld-Prognose · Rechte Seite: echte Revolut-X-Trades nur, wenn du den Autohandel startest · Verluste möglich</p>
-    <div class="markt-grid">
-      <div class="markt-panel">
-        <div id="markt-status" class="markt-status"></div>
-        <canvas id="markt-chart" class="markt-chart"></canvas>
-        <div id="markt-stats" class="markt-stats"></div>
-        <div id="markt-signal" class="markt-signal"></div>
-        <p id="markt-msg" class="muted small-text"></p>
-      </div>
-      <aside class="markt-panel">
-        <h3>PAPIERDEPOT · SPIELGELD</h3>
-        <div id="markt-depot"></div>
-        <button id="markt-reset" class="chip">Depot zurücksetzen</button>
-        <div class="markt-live">
-          <div class="markt-live-head"><h3>FRIDAY · LIVE-HANDEL</h3><span id="markt-live-state" class="markt-live-state">VERBINDE …</span></div>
-          <div id="markt-live-stats" class="markt-live-stats"></div>
-          <div id="markt-live-position" class="markt-live-position"></div>
-          <canvas id="markt-live-chart" class="markt-live-chart" aria-label="Kursverlauf der beobachteten Kryptowährungen"></canvas>
-          <div class="markt-live-log-head"><b>KAUF- &amp; VERKAUFSPROTOKOLL</b><span id="markt-live-count"></span></div>
-          <div id="markt-live-log" class="markt-live-log"><div class="muted">Noch keine Trades.</div></div>
-          <button id="markt-live-manage" class="chip">Budget &amp; Autohandel verwalten</button>
-        </div>
+    <div class="markt-terminal">
+      <section class="markt-overview">
+        <div class="markt-overview-head"><div><small>FRIDAY AUTOTRADE</small><h2>Echter Handel · vollständige Übersicht</h2></div><span id="markt-live-state" class="markt-live-state">VERBINDE …</span></div>
+        <div id="markt-live-stats" class="markt-live-stats"></div>
+        <div id="markt-live-quotes" class="markt-live-quotes"><div class="muted">Kurse werden geladen …</div></div>
+        <canvas id="markt-live-chart" class="markt-live-chart" aria-label="Live-Kursverlauf von Bitcoin und Ethereum"></canvas>
+        <div id="markt-live-position" class="markt-live-position"></div>
+        <div class="markt-live-log-head"><b>AUFTRÄGE &amp; HANDELSVERLAUF</b><span id="markt-live-count"></span></div>
+        <div id="markt-live-log" class="markt-live-log"><div class="muted">Lade Handelsverlauf …</div></div>
+      </section>
+      <aside class="markt-controls">
+        <div class="markt-controls-head"><small>STEUERUNG</small><b>Dein Handelsbudget</b></div>
+        <label>Budget insgesamt (€)<input id="markt-budget" type="number" min="5" max="500" step="1" value="20"></label>
+        <label>Autostopp bei Verlust (€)<input id="markt-verlust" type="number" min="1" max="20" step="1" value="10"></label>
+        <button id="markt-budget-save" class="chip">Budget speichern</button>
+        <button id="markt-start" class="markt-start">Autohandel starten</button>
+        <button id="markt-stop" class="markt-stop">⏹ Not-Stopp · Handel pausieren</button>
+        <p id="markt-live-message" class="markt-live-message" aria-live="polite">Lade Status …</p>
+        <p class="markt-control-note">Der Not-Stopp verhindert neue Aufträge. Eine bereits offene Position bleibt bestehen und wird hier weiter angezeigt.</p>
       </aside>
     </div>
   </section>
