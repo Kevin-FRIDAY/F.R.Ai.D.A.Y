@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mark13Status, mark13Routen } from "./mark13.js";
+import { parseRss } from "./lagezentrum.js";
 
 test("MARK XIII status exposes a stable project contract", () => {
   const status = mark13Status();
@@ -28,4 +29,17 @@ test("status route is registered and returns the status payload", () => {
   route.handler({}, { json(value) { payload = value; } });
   assert.equal(payload.projekt, "FRIDAY MARK XIII – ULTIMATE INTELLIGENCE");
   assert.equal(payload.produktivFreigegeben, false);
+});
+
+test("world intelligence RSS parser tolerates missing or invalid publication dates", () => {
+  const xml = `<rss><channel>
+    <item><title>Valid item - Example Source</title><source>Example Source</source><link>https://example.org/a</link><pubDate>Sat, 28 Nov 2026 10:00:00 GMT</pubDate></item>
+    <item><title>Undated item</title><link>https://example.org/b</link><pubDate>not-a-date</pubDate></item>
+  </channel></rss>`;
+  const items = parseRss(xml);
+  assert.equal(items.length, 2);
+  assert.equal(items[0].title, "Valid item");
+  assert.equal(items[0].date, "2026-11-28T10:00:00.000Z");
+  assert.equal(items[1].date, null);
+  assert.equal(items[1].link, "https://example.org/b");
 });
