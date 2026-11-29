@@ -52,3 +52,9 @@ MARK XIII wird als Erweiterung des bestehenden FRIDAY MARK XII-Repositories geba
 ## Status-API
 
 `GET /api/mark13/status` liefert die vorhandenen Grundlagen, offene Phasen und Sicherheits-Gates. Der Status „grundlage“ bedeutet ausdrücklich nicht, dass die Funktion bereits vollständig integriert oder produktionsreif ist.
+
+
+## MARK XIII – zusätzliche Echtgeld-Sperre (29.11.2026)
+- Die Werkzeugausführung blockiert bekannte Broker-, Live-Order- und Überweisungs-Werkzeugnamen unabhängig von Autonomie-Stufe, Mission, Chat oder sonstigem Aufrufer.
+- Markt-Radar und Markt-Radar Plus bleiben reine Analyse-/Papierhandelsfunktionen.
+- Diese Sperre ist ein zusätzlicher Fail-closed-Schutz, keine Freigabe für Echtgeldhandel. Eine spätere Broker-Integration benötigt einen eigenen, separat geprüften Risikopfad, Limits, Kill-Switch, Paper-Trading-Nachweis und ausdrückliche Nutzerfreigabe.
