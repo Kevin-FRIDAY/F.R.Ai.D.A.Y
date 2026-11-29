@@ -13,6 +13,7 @@
   const lies = () => { try { return localStorage.getItem(SCHLUESSEL) === "1"; } catch { return false; } };
   let eve = window.EveStart ? window.EveStart.eve : lies();
   let stand = null;
+  let mark13Stand = null;
   const html = document.documentElement;
 
   // Bereichsnamen so, wie Kevin sie kennt
@@ -159,7 +160,35 @@
   }
 
   async function laden() {
-    try { stand = await json("/api/eve"); zeichneChat(); schloesser(); zeichneTests(); } catch { /* noch nicht angemeldet */ }
+    try { stand = await json("/api/eve"); zeichneChat(); schloesser(); zeichneTests(); await ladeMark13(); } catch { /* noch nicht angemeldet */ }
+  }
+
+  async function ladeMark13() {
+    const moduleBox = document.getElementById("et-mark13-module");
+    if (!moduleBox) return;
+    try {
+      mark13Stand = await json("/api/mark13/status");
+      zeichneMark13();
+    } catch (err) {
+      moduleBox.innerHTML = '<div class="hf-leer">MARK XIII-Status gerade nicht erreichbar. Tippe auf „Status prüfen“.</div>';
+      const sicher = document.getElementById("et-mark13-sicherheit");
+      if (sicher) sicher.textContent = err.message || "Status nicht verfügbar.";
+    }
+  }
+
+  function zeichneMark13() {
+    const moduleBox = document.getElementById("et-mark13-module");
+    const sicher = document.getElementById("et-mark13-sicherheit");
+    if (!moduleBox || !sicher) return;
+    if (!mark13Stand) { moduleBox.innerHTML = '<div class="hf-leer">Noch kein Status geladen.</div>'; return; }
+    const s = mark13Stand.sicherheit || {};
+    sicher.innerHTML = `<b>${mark13Stand.produktivFreigegeben ? "⚠ Produktivfreigabe erteilt" : "🛡 Sicherheitsmodus aktiv"}</b><br>
+      Biometrische Identifizierung: ${s.biometrischeIdentifizierung ? "AN" : "gesperrt"} · Unbekannte Personen: ${s.unbekanntePersonenIdentifizieren ? "AN" : "gesperrt"} · Echtgeld-Automatik: ${s.tradingEchtgeldAutomatik ? "AN" : "gesperrt"} · Kritische Aktionen ohne Freigabe: ${s.kritischeAktionenOhneFreigabe ? "AN" : "gesperrt"}`;
+    moduleBox.innerHTML = (mark13Stand.module || []).map((m) => {
+      const fehlt = m.status === "fehlt";
+      const label = fehlt ? "Dateien fehlen" : m.status === "grundlage" ? "Grundlage · Praxistest offen" : m.status;
+      return `<div class="hf-zeile"><span class="icon">${fehlt ? "⚠️" : "🧪"}</span><span class="name"><b>${esc(m.name)}</b><br><span class="klein">${esc(label)} · ${esc(m.hinweis || "")}</span></span></div>`;
+    }).join("") || '<div class="hf-leer">Keine Module gemeldet.</div>';
   }
 
   async function sammle(text, bereich) {
@@ -201,6 +230,17 @@
     id: "eve-tests", titel: "🔒 Eve-Tests: Freigabe für Friday", klasse: "eve-tests-box",
     html: `
       <div class="hf-status" id="et-status">Neue Funktionen kommen zuerst nur in Eve. In Friday liegen sie hinter einem Schloss, bis du sie hier freigibst.</div>
+      <div class="hf-karte" id="eve-mark13-panel">
+        <div class="hf-reihe" style="justify-content:space-between;align-items:center"><h3>🧪 MARK XIII – Integrationslabor</h3><button class="hf-mini" type="button" data-mark13="refresh">↻ Status prüfen</button></div>
+        <p class="hf-hinweis">Hier siehst du die neuen Friday-Bausteine und kannst die wichtigsten Testbereiche direkt öffnen. „Grundlage“ bedeutet: Code vorhanden, Praxistest noch offen.</p>
+        <div id="et-mark13-sicherheit" class="hf-status">Lade Sicherheitsstatus …</div>
+        <div id="et-mark13-module" class="hf-liste"></div>
+        <div class="hf-reihe" style="margin-top:10px;flex-wrap:wrap">
+          <button class="hf-btn haupt" type="button" data-mark13="wache">🛡 Kamera-Wache testen</button>
+          <button class="hf-btn leise" type="button" data-mark13="zentrale">🚀 Mission Control / Agenten testen</button>
+        </div>
+        <p class="hf-hinweis">Kameratest: nur eigene/freigegebene Geräte. Revolut-X-Echtgeldhandel und biometrische Identifizierung bleiben gesperrt. Externe Geräteaktionen werden in Eve simuliert.</p>
+      </div>
       <div class="hf-karte"><h3>Gerade im Test</h3><div id="et-liste" class="hf-liste"></div></div>
       <div class="hf-karte"><h3>Eves eigene Daten</h3>
         <p class="et-daten" id="et-daten">–</p>
@@ -229,6 +269,14 @@
       </div>`).join("") : '<div class="hf-leer">Gerade ist nichts im Test. Sobald Claude etwas Neues für dich baut, steht es hier.</div>';
   }
   tests.sheet.addEventListener("click", async (e) => {
+    const mark13Aktion = e.target.closest("[data-mark13]");
+    if (mark13Aktion) {
+      const aktion = mark13Aktion.dataset.mark13;
+      if (aktion === "refresh") await ladeMark13();
+      if (aktion === "wache") window.FridayWache?.open();
+      if (aktion === "zentrale") document.getElementById("zentrale-open")?.click();
+      return;
+    }
     if (e.target.closest("#et-reset")) {
       if (!confirm("Eve auf den heutigen Stand von Friday zurücksetzen? Alles, was du in Eve zum Testen angelegt hast, ist dann weg. Friday bleibt unverändert.")) return;
       tests.$("#et-status").textContent = "Setze Eve zurück …";
