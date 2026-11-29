@@ -28,3 +28,4 @@ jobs:
           npm run test:mark13 --prefix server
           node --check dashboard/wache.js
           node --check dashboard/zentrale.js
+          bash -n scripts/install-vision-assets.sh
