@@ -69,7 +69,7 @@ test("critical autonomous actions still require approval at every autonomy level
 });
 
 
-import { hatOffeneFreigaben, missionFortschritt } from "./missionen.js";
+import { hatOffeneFreigaben, missionFortschritt, waehleMissionsAgent } from "./missionen.js";
 import { revxAuftragVorbereiten, revxAuftragBestaetigen } from "./revolut-x.js";
 import { revxBotStart } from "./revolut-x-bot.js";
 
@@ -101,4 +101,18 @@ test("Revolut X manual and automatic live trading are disabled at the broker bou
   const bot = revxBotStart();
   assert.equal(bot.ok, false);
   assert.match(bot.error, /gesperrt/i);
+});
+
+
+test("mission agent routing prefers available specialists and avoids paused agents", () => {
+  const kandidaten = [
+    { id: "wetter", status: "aktiv", bevorzugt: false },
+    { id: "recherche", status: "aktiv", bevorzugt: true },
+    { id: "pollen", status: "aktiv", pausiert: true },
+    { id: "markt", status: "setup" },
+  ];
+  assert.equal(waehleMissionsAgent("Prüfe das Wetter und die Temperatur", kandidaten), "wetter");
+  assert.equal(waehleMissionsAgent("Recherchiere Hintergrundinformationen", kandidaten), "recherche");
+  assert.equal(waehleMissionsAgent("Prüfe Pollenflug", kandidaten), "wetter");
+  assert.equal(waehleMissionsAgent("Beliebige Aufgabe", kandidaten.filter((a) => a.status !== "aktiv")), null);
 });
