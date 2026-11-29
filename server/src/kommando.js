@@ -201,6 +201,15 @@ const AUTOMATISCH = new Set(["mission", "automation", "modul"]);
  * Entscheidet, ob ein Werkzeug sofort laufen darf.
  * @returns {{ok:true} | {blockiert:string} | {freigabe:true}}
  */
+
+/** Zentrale, zustandsfreie Freigabe-Policy. Kritische autonome Aktionen bleiben auch auf Stufe 3 geschützt. */
+export function freigabeNoetig({ autonomie = 2, automatisch = false, kritisch = false, immerFragen = false } = {}) {
+  if (immerFragen && autonomie < 3) return true;
+  return autonomie === 0
+    || (autonomie === 1 && (kritisch || automatisch))
+    || ((autonomie === 2 || autonomie === 3) && automatisch && kritisch);
+}
+
 export function pruefeWerkzeug(name, kanal = "") {
   if (NUR_LESEN.has(name)) return { ok: true };
   const d = laden();
@@ -210,7 +219,12 @@ export function pruefeWerkzeug(name, kanal = "") {
   const automatisch = AUTOMATISCH.has(String(kanal));
   const kritisch = KRITISCH.has(name);
   const st = d.autonomie;
-  const brauchtFreigabe = st === 0 || (st === 1 && (kritisch || automatisch)) || (st === 2 && automatisch && kritisch);
+  const brauchtFreigabe = freigabeNoetig({
+    autonomie: st,
+    automatisch,
+    kritisch,
+    immerFragen: d.immerFragen.includes(name),
+  });
   return brauchtFreigabe ? { freigabe: true } : { ok: true };
 }
 
