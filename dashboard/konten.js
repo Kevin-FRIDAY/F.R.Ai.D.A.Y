@@ -43,7 +43,7 @@
           </div>
           <div id="kt-revx-bot" class="hf-karte hidden" style="margin-top:12px">
             <h3>Friday Autohandel</h3>
-            <p class="hf-hinweis">Der Autohandel ist zunächst aus. Mit „Autohandel starten“ erlaubst du fortlaufende echte Kauf- und Verkaufsaufträge ohne Einzelbestätigung. Friday beobachtet BTC/EUR und ETH/EUR, kauft bei positivem Kurz- und Tagessignal und verkauft bei Trendabbruch oder Gewinnziel. Höchstens 6 Aufträge täglich, kein Hebel. Bei 20 € Budget und 10 € Verlustlimit setzt sie höchstens 9 € gleichzeitig ein; der Rest bleibt frei. Gewinne sind nicht garantiert. Kurslücken und Gebühren können die Stoppmarke überschreiten.</p>
+            <p class="hf-hinweis">Der Autohandel ist zunächst aus. Mit „Autohandel starten“ erlaubst du fortlaufende echte Kauf- und Verkaufsaufträge ohne Einzelbestätigung. Friday vergleicht alle liquiden EUR-Kryptopaare, prüft sie jede Minute und kann bis zu fünf verschiedene passende Münzen gleichzeitig halten. Je Münze höchstens 40 % des Budgets; 1 € bleibt als Gebührenreserve frei. Sie verkauft bei Trendabbruch, Gewinnziel oder Erreichen der Verlustgrenze. Kein Hebel. Gewinne sind nicht garantiert; Kurslücken und Gebühren können die Stoppmarke überschreiten.</p>
             <div class="hf-reihe">
               <label class="hf-hinweis">Budget € <input id="kt-bot-budget" class="hf-input" type="number" min="5" max="500" step="1" value="20"></label>
               <label class="hf-hinweis">Stopp bei Verlust € <input id="kt-bot-verlust" class="hf-input" type="number" min="1" max="20" step="1" value="10"></label>
