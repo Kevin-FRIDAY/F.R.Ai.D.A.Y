@@ -40,7 +40,7 @@ export function katalog() {
   } catch { return []; }
 }
 
-/** Darf Friday (nicht Eve) diese Funktion schon benutzen? Unbekannte Funktionen sind frei. */
+/** Darf Friday (nicht Eve) diese Funktion schon benutzen? Unbekannte Funktionen bleiben gesperrt. */
 export function istFrei(id) {
   // Eve darf alle Testfunktionen ausführen. Friday arbeitet nach dem Prinzip „standardmäßig gesperrt“:
   // unbekannte oder noch nicht ausdrücklich freigegebene Funktionen bleiben geschlossen.
