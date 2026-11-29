@@ -496,6 +496,8 @@ button.kw-chip { cursor: pointer; font: inherit; font-size: 12px; } button.kw-ch
     let st;
     try { st = await json("/api/wache/station", { body: { id: lese("wache_station"), name: raum } }); }
     catch (err) { stream.getTracks().forEach((t) => t.stop()); status(`Der Mac antwortet nicht: ${err.message}`, true); return; }
+    try { await json("/api/wache/kamera/" + encodeURIComponent(st.id) + "/freigabe", { body: { bestaetigt: true } }); }
+    catch (err) { stream.getTracks().forEach((t) => t.stop()); status("Kamera-Freigabe fehlgeschlagen: " + err.message, true); return; }
     merke("wache_station", st.id);
     merke("wache_laeuft", "1");
     const video = document.createElement("video");
@@ -537,7 +539,7 @@ button.kw-chip { cursor: pointer; font: inherit; font-size: 12px; } button.kw-ch
   // IP-Kameras: Bild vom Mac holen (alle ~1,2 s) und hier auswerten.
   function ipAuswerten() { return lese("wache_ip_auswerten") === "1"; }
   function ipAbgleichen() {
-    const ips = (stand?.kameras || []).filter((k) => k.typ === "ip");
+    const ips = (stand?.kameras || []).filter((k) => k.typ === "ip" && k.freigegeben);
     for (const k of ips) {
       if (ipAuswerten() && !waechter.has(k.id)) {
         const img = new Image();
@@ -651,6 +653,15 @@ button.kw-chip { cursor: pointer; font: inherit; font-size: 12px; } button.kw-ch
       if (!k) continue;
       const wa = waechter.get(k.id);
       const bild = el.querySelector(".kw-bild");
+      if (!k.freigegeben) {
+        el.querySelector(".kw-img").hidden = true;
+        el.querySelector(".kw-ov").hidden = true;
+        const hinweis = el.querySelector(".kw-leer");
+        hinweis.hidden = false;
+        hinweis.textContent = "🔒 Keine Freigabe. In Einstellungen ausdrücklich freigeben.";
+        continue;
+      }
+      el.querySelector(".kw-ov").hidden = false;
       const img = el.querySelector(".kw-img");
       const ov = el.querySelector(".kw-ov");
       const leer = el.querySelector(".kw-leer");
@@ -815,10 +826,29 @@ button.kw-chip { cursor: pointer; font: inherit; font-size: 12px; } button.kw-ch
       <div class="hf-zeile" data-id="${esc(k.id)}"><span class="icon">${k.typ === "ip" ? "📷" : "📱"}</span>
         <input class="hf-input name" value="${esc(k.name)}" maxlength="40" aria-label="Name">
         ${k.typ === "ip" ? `<input class="hf-input name kw-url" value="${esc(k.url)}" aria-label="Adresse" spellcheck="false">` : `<span class="klein">${k.online ? "● an" : "○ aus"}</span>`}
+        <span class="klein">${k.freigegeben ? "🔓 freigegeben" : "🔒 nicht freigegeben"}</span>
+        <button class="hf-mini" data-consent type="button">${k.freigegeben ? "Freigabe entziehen" : "Freigabe erteilen"}</button>
         ${k.typ === "ip" ? '<button class="hf-mini" data-test type="button">Testen</button>' : ""}
         <button class="hf-mini" data-save type="button">Speichern</button><button class="hf-mini" data-del type="button">🗑</button></div>`).join("") : `<div class="hf-leer">Noch keine Kamera.</div>`;
     w.$$("#kw-kameras .hf-zeile").forEach((z) => {
       const id = z.dataset.id;
+      z.querySelector("[data-consent]").addEventListener("click", async (ev) => {
+        const kamera = stand.kameras.find((k) => k.id === id);
+        if (!kamera) return;
+        const frage = kamera.freigegeben
+          ? "Freigabe für " + kamera.name + " wirklich entziehen? Der Live-Zugriff wird sofort gestoppt."
+          : "Du bestätigst, dass " + kamera.name + " deine eigene oder ausdrücklich autorisierte Kamera ist und lokal von Friday ausgewertet werden darf.";
+        if (!confirm(frage)) return;
+        ev.currentTarget.disabled = true;
+        try {
+          const aktion = kamera.freigegeben ? "freigabe-entziehen" : "freigabe";
+          await json("/api/wache/kamera/" + encodeURIComponent(id) + "/" + aktion, { body: { bestaetigt: true } });
+          fremdeBilder.delete(id);
+          status(kamera.freigegeben ? "Kamera-Freigabe entzogen." : "Kamera lokal freigegeben.");
+          await laden();
+        } catch (err) { status(err.message, true); }
+        finally { ev.currentTarget.disabled = false; }
+      });
       z.querySelector("[data-save]").addEventListener("click", async () => {
         try { await json("/api/wache/kamera", { body: { id, name: z.querySelector(".name").value, url: z.querySelector(".kw-url")?.value } }); status("Gespeichert."); laden(); } catch (err) { status(err.message, true); }
       });
