@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mark13Status, mark13Routen } from "./mark13.js";
 import { parseRss } from "./lagezentrum.js";
-import { istEchtgeldWerkzeug } from "./kommando.js";
+import { istEchtgeldWerkzeug, freigabeNoetig } from "./kommando.js";
 
 test("MARK XIII status exposes a stable project contract", () => {
   const status = mark13Status();
@@ -55,4 +55,15 @@ test("real-money and transfer tool identifiers are fail-closed", () => {
   for (const name of ["markt_radar", "markt_plus", "get_weather", "paper_trade", "list_tasks"]) {
     assert.equal(istEchtgeldWerkzeug(name), false, name);
   }
+});
+
+
+test("critical autonomous actions still require approval at every autonomy level", () => {
+  for (const autonomie of [2, 3]) {
+    assert.equal(freigabeNoetig({ autonomie, automatisch: true, kritisch: true }), true);
+  }
+  assert.equal(freigabeNoetig({ autonomie: 3, automatisch: true, kritisch: false }), false);
+  assert.equal(freigabeNoetig({ autonomie: 3, automatisch: false, kritisch: true }), false);
+  assert.equal(freigabeNoetig({ autonomie: 1, automatisch: true, kritisch: false }), true);
+  assert.equal(freigabeNoetig({ autonomie: 0, automatisch: false, kritisch: false }), true);
 });
