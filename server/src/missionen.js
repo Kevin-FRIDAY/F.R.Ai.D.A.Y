@@ -207,26 +207,31 @@ export async function steuern(id, aktion) {
   switch (aktion) {
     case "start": case "weiter":
       if (notfallAktiv()) return { error: "Der Notfallmodus ist an. Beende ihn zuerst." };
+      if (hatOffeneFreigaben(m)) return { error: "Diese Mission wartet noch auf deine Freigabe. Entscheide zuerst alle offenen Anfragen im Genehmigungsmanager." };
       m.status = "wartet"; m.problem = ""; version(m, aktion === "start" ? "Gestartet" : "Fortgesetzt");
       for (const s of m.schritte) if (s.status === "fehler" || s.status === "haengt" || s.status === "wartet_freigabe") { s.status = "offen"; s.versuche = 0; }
       break;
     case "pause": m.status = "pausiert"; version(m, "Pausiert"); break;
     case "stopp": freigabenAbbrechen(m, "Mission gestoppt"); m.status = "gestoppt"; version(m, "Gestoppt – offene Freigaben abgebrochen"); break;
     case "neu":
+      if (hatOffeneFreigaben(m)) return { error: "Die Mission kann nicht neu gestartet werden, solange Freigaben offen sind. Entscheide oder stoppe die Freigabe zuerst." };
       for (const s of m.schritte) { s.status = "offen"; s.versuche = 0; delete s.ergebnis; }
       m.status = "wartet"; m.problem = ""; version(m, "Von vorn gestartet"); break;
     case "ueberspringen": {
       const s = m.schritte.find((x) => x.status !== "fertig" && x.status !== "uebersprungen");
+      if (s?.status === "wartet_freigabe" || (s?.freigaben || []).length) return { error: "Ein Schritt mit offener Freigabe kann nicht übersprungen werden. Entscheide zuerst die Anfrage." };
       if (s) { s.status = "uebersprungen"; version(m, `Schritt übersprungen: ${s.text.slice(0, 60)}`); }
       if (m.status === "fehler") m.status = "pausiert";
       break;
     }
     case "loeschen":
       if (busy === id) return { error: "Daran arbeitet Friday gerade. Erst pausieren." };
+      freigabenAbbrechen(m, "Mission gelöscht");
       speichern(l.filter((x) => x.id !== id));
       eintragen({ bereich: "aufgabe", titel: `Mission gelöscht: ${m.titel}`, quelle: "dashboard" });
       return { ok: true };
     case "schritt":
+      if (hatOffeneFreigaben(m)) return { error: "Diese Mission wartet noch auf Freigabe. Entscheide zuerst alle offenen Anfragen." };
       speichern(l);
       return schrittAusfuehren(id, { vonHand: true });
     default: return { error: "Unbekannte Aktion." };
