@@ -12,6 +12,8 @@ import { notfallAktiv, stand as kommandoStand, darf, freigabeAbbrechen } from ".
 import { denke, jsonAus } from "./denker.js";
 import { AGENTS } from "./agents.js";
 import { notifyAll } from "./notify.js";
+import { IST_EVE } from "./config.js";
+import { istFrei } from "./eve.js";
 
 const NAME = "missionen";
 const MAX = 150;
@@ -130,7 +132,9 @@ async function missionsAgentenKontext() {
  * @returns {Promise<{schritte:{text:string, agent?:string, frist?:string}[], mitClaude:boolean, hinweis?:string}>}
  */
 export async function planeSchritte(ziel, { art = "mission", kontext = "" } = {}) {
-  const { status: agentenStatus, kennzahlen } = await missionsAgentenKontext();
+  const { status: agentenStatus, kennzahlen } = (IST_EVE || istFrei("mark13-mission-agent-routing"))
+    ? await missionsAgentenKontext()
+    : { status: [], kennzahlen: {} };
   const agenten = agentenStatus.map((a) => `${a.id}: ${a.name} [${a.status}]`).join(", ");
   const system = art === "ziel"
     ? "Du bist Fridays Ziel-Navigator. Übersetze ein langfristiges Ziel in 4 bis 8 konkrete, machbare Schritte mit sinnvoller Reihenfolge. Jeder Schritt beginnt mit einem Verb und ist in einer Woche oder weniger schaffbar. Antworte NUR mit JSON: {\"schritte\":[{\"text\":\"…\",\"frist\":\"in 1 Woche\"}],\"hinweis\":\"ein Satz, worauf es ankommt\"}"
