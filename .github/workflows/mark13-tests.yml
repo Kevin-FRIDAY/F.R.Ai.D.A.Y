@@ -21,5 +21,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install server dependencies
+        run: npm ci --prefix server
       - name: Run MARK XIII status and safety tests
         run: npm run test:mark13 --prefix server
