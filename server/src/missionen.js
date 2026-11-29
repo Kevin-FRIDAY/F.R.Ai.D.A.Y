@@ -49,7 +49,7 @@ export function missionFortschritt(m = {}) {
 function freigabenAbbrechen(m, grund) {
   for (const s of m.schritte || []) {
     for (const id of s.freigaben || []) freigabeAbbrechen(id, grund);
-    if (s.freigaben?.length) s.freigaben = [];
+    if (s.freigaben?.length) s.freigaben = [];\n    if (s.status === "wartet_freigabe") { s.status = "fehler"; s.letzterFehler = "Freigabe wurde abgebrochen."; }
   }
 }
 
