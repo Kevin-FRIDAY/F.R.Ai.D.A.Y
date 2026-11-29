@@ -56,6 +56,19 @@ export const FRAGBAR = {
 };
 export const IMMER_FRAGEN_STANDARD = ["forget", "sort_mail", "update"];
 
+// Fail-closed-Sperre: Diese Werkzeugnamen dürfen niemals echte Geldbewegungen auslösen.
+// Erst nach eigener Broker-Prüfung, separatem Risikomodul und expliziter Freigabe entfernen.
+const ECHTGELD_WERKZEUGE = new Set([
+  "revolut_order", "revolut_trade", "revolut_buy", "revolut_sell", "revolut_transfer",
+  "broker_order", "broker_trade", "broker_transfer",
+  "live_trade", "trading_live", "echtgeld_trade",
+  "order_platzieren", "order_stornieren", "aktien_order", "krypto_order",
+  "bank_transfer", "konto_ueberweisung",
+]);
+export function istEchtgeldWerkzeug(name) {
+  return ECHTGELD_WERKZEUGE.has(String(name || "").trim().toLowerCase());
+}
+
 // Welche Bereiche (Module) welche Daten lesen dürfen. Friday hält sich daran, wenn sie Kontext sammelt.
 export const DATEN = {
   gedaechtnis: "Gedächtnis (was Friday über dich weiß)",
