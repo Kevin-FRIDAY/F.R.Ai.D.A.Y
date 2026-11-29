@@ -64,7 +64,7 @@ function laden() {
     ...STANDARD, ...roh,
     erkennen: { ...STANDARD.erkennen, ...(roh.erkennen || {}) },
     alarmBei: { ...STANDARD.alarmBei, ...(roh.alarmBei || {}) },
-    kameras: Array.isArray(roh.kameras) ? roh.kameras : [],
+    kameras: Array.isArray(roh.kameras) ? roh.kameras.map((k) => ({ ...k, freigegeben: k.freigegeben === true })) : [],
     bewachen: Array.isArray(roh.bewachen) ? roh.bewachen : [],
   };
   return daten;
@@ -121,6 +121,7 @@ export function uebersicht({ mitEreignissen = 30 } = {}) {
     const online = Boolean(l && jetzt - l.at < ONLINE_MS);
     return {
       id: k.id, name: k.name, typ: k.typ, linie: k.linie || null, seit: k.seit,
+      freigegeben: k.freigegeben === true, freigegebenAm: k.freigegebenAm || null,
       ...(k.typ === "ip" ? { url: maskiere(k.url) } : {}),
       online,
       zuletzt: l?.at || k.zuletzt || null,
@@ -185,7 +186,7 @@ export function station({ id, name: n }) {
   const d = laden();
   let k = id && d.kameras.find((x) => x.id === id && x.typ === "geraet");
   if (!k) {
-    k = { id: `g-${neueId()}`, typ: "geraet", name: name(n || "Kamera"), seit: Date.now() };
+    k = { id: `g-${neueId()}`, typ: "geraet", name: name(n || "Kamera"), seit: Date.now(), freigegeben: false };
     d.kameras.push(k);
   } else if (n) k.name = name(n);
   speichern();
@@ -199,7 +200,7 @@ export function kameraSpeichern(neu = {}) {
     if (d.kameras.length >= 16) throw Object.assign(new Error("Mehr als 16 Kameras schafft Friday nicht."), { status: 400 });
     const url = gueltigeUrl(neu.url);
     if (!url) throw Object.assign(new Error("Die Adresse muss mit http://, https:// oder rtsp:// anfangen."), { status: 400 });
-    k = { id: `ip-${neueId()}`, typ: "ip", name: name(neu.name), url, seit: Date.now() };
+    k = { id: `ip-${neueId()}`, typ: "ip", name: name(neu.name), url, seit: Date.now(), freigegeben: false };
     d.kameras.push(k);
   } else {
     if (neu.name) k.name = name(neu.name);
@@ -213,6 +214,31 @@ export function kameraSpeichern(neu = {}) {
   if ("linie" in neu) k.linie = linie(neu.linie);
   speichern();
   return { id: k.id };
+}
+
+export function kameraDarfDatenSenden(k) { return k?.freigegeben === true; }
+
+export function kameraFreigeben(id, { bestaetigt = false } = {}) {
+  const k = kameraFuer(id);
+  if (!k) throw Object.assign(new Error("Kamera nicht gefunden."), { status: 404 });
+  if (bestaetigt !== true) throw Object.assign(new Error("Bitte die lokale Kamera-Freigabe ausdrücklich bestätigen."), { status: 400 });
+  k.freigegeben = true;
+  k.freigegebenAm = Date.now();
+  speichern();
+  logbuch.eintragen({ bereich: "wache", titel: `Kamera-Freigabe erteilt: ${k.name}`, quelle: "dashboard" });
+  return { ok: true, id: k.id, freigegeben: true };
+}
+
+export function kameraFreigabeEntziehen(id) {
+  const k = kameraFuer(id);
+  if (!k) return { ok: false };
+  k.freigegeben = false;
+  k.freigegebenAm = null;
+  live.delete(id);
+  ipCache.delete(id);
+  speichern();
+  logbuch.eintragen({ bereich: "wache", titel: `Kamera-Freigabe entzogen: ${k.name}`, quelle: "dashboard" });
+  return { ok: true, id, freigegeben: false };
 }
 
 export function kameraLoeschen(id) {
@@ -239,6 +265,7 @@ function bildAus(dataUrl) {
 export function status({ id, objekte, bewegung, gefahr, bild, auswerter }) {
   const k = kameraFuer(id);
   if (!k) return { unbekannt: true };
+  if (!kameraDarfDatenSenden(k)) return { freigabeNoetig: true, name: k.name };
   const alt = live.get(id);
   // Zwei Fenster werten dieselbe IP-Kamera aus? Nur das erste zählt.
   if (k.typ === "ip" && alt?.auswerter && auswerter && alt.auswerter !== auswerter && Date.now() - alt.at < 15000) {
@@ -260,7 +287,7 @@ export function status({ id, objekte, bewegung, gefahr, bild, auswerter }) {
 }
 function antwortFuerKamera(k) {
   const d = laden();
-  return { scharf: d.scharf, name: k.name, linie: k.linie || null, einstellungen: einstellungenAus(d) };
+  return { scharf: d.scharf, name: k.name, linie: k.linie || null, freigegeben: kameraDarfDatenSenden(k), einstellungen: einstellungenAus(d) };
 }
 
 // ---------- Ereignisse ----------
@@ -287,6 +314,7 @@ function schreibe(e) {
 export async function ereignis({ id, typ, text, bild, details }) {
   const k = kameraFuer(id);
   if (!k) throw Object.assign(new Error("Unbekannte Kamera"), { status: 404 });
+  if (!kameraDarfDatenSenden(k)) throw Object.assign(new Error("Für diese Kamera wurde noch keine lokale Freigabe erteilt."), { status: 403 });
   if (!TYPEN[typ] || typ === "system" || typ === "offline") throw Object.assign(new Error("Unbekannte Art"), { status: 400 });
   const d = laden();
   // Schutz vor Dauerfeuer: dieselbe Art von derselben Kamera höchstens alle 20 Sekunden.
@@ -444,7 +472,7 @@ async function ersterMjpegFrame(r) {
 const ipCache = new Map(); // id -> { at, buf } (kurz, damit zwei Fenster die Kamera nicht doppelt fragen)
 export async function liveBild(id) {
   const k = kameraFuer(id);
-  if (!k) return null;
+  if (!k || !kameraDarfDatenSenden(k)) return null;
   if (k.typ !== "ip") return live.get(id)?.bild || null;
   const c = ipCache.get(id);
   if (c && Date.now() - c.at < 700) return c.buf;
@@ -674,6 +702,8 @@ export function wacheRouten(app, asyncRoute) {
   app.post("/api/wache/station", (req, res) => res.json(station({ id: String(req.body?.id || ""), name: req.body?.name })));
   app.post("/api/wache/kamera", (req, res) => { try { res.json(kameraSpeichern(req.body || {})); } catch (err) { fehler(res, err); } });
   app.delete("/api/wache/kamera/:id", (req, res) => res.json(kameraLoeschen(req.params.id)));
+  app.post("/api/wache/kamera/:id/freigabe", (req, res) => { try { res.json(kameraFreigeben(req.params.id, { bestaetigt: req.body?.bestaetigt === true })); } catch (err) { fehler(res, err); } });
+  app.post("/api/wache/kamera/:id/freigabe-entziehen", (req, res) => res.json(kameraFreigabeEntziehen(req.params.id)));
   app.post("/api/wache/kamera/:id/test", asyncRoute(async (req, res) => res.json(await kameraTesten(req.params.id))));
   app.post("/api/wache/status", (req, res) => res.json(status({ ...(req.body || {}), id: String(req.body?.id || "") })));
   app.post("/api/wache/ereignis", asyncRoute(async (req, res) => { try { res.json(await ereignis({ ...(req.body || {}), id: String(req.body?.id || "") })); } catch (err) { fehler(res, err); } }));
