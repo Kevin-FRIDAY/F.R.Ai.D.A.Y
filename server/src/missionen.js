@@ -8,7 +8,7 @@
 // Gespeichert in server/data/missionen.json.
 import * as store from "./store.js";
 import { eintragen } from "./logbuch.js";
-import { notfallAktiv, stand as kommandoStand, darf } from "./kommando.js";
+import { notfallAktiv, stand as kommandoStand, darf, freigabeAbbrechen } from "./kommando.js";
 import { denke, jsonAus } from "./denker.js";
 import { AGENTS } from "./agents.js";
 import { notifyAll } from "./notify.js";
@@ -27,6 +27,32 @@ let busy = null;  // id der Mission, an der gerade gearbeitet wird
 function alle() { return store.load(NAME, []); }
 function speichern(liste) { store.save(NAME, liste.slice(-MAX)); }
 function finde(liste, id) { return liste.find((m) => m.id === id); }
+/** Offene Freigaben dürfen weder durch Neustart noch durch Überspringen umgangen werden. */
+export function hatOffeneFreigaben(m = {}) {
+  return (m.schritte || []).some((s) => s.status === "wartet_freigabe" || (s.freigaben || []).length > 0);
+}
+
+/** Kompakter, stabiler Fortschrittsvertrag für Dashboard und Agentenübersicht. */
+export function missionFortschritt(m = {}) {
+  const schritte = Array.isArray(m.schritte) ? m.schritte : [];
+  const abgeschlossen = schritte.filter((s) => ["fertig", "uebersprungen"].includes(s.status)).length;
+  return {
+    gesamt: schritte.length,
+    abgeschlossen,
+    prozent: schritte.length ? Math.round(abgeschlossen / schritte.length * 100) : 0,
+    inArbeit: schritte.filter((s) => s.status === "laeuft").length,
+    wartetFreigabe: schritte.filter((s) => s.status === "wartet_freigabe").length,
+    fehler: schritte.filter((s) => ["fehler", "haengt"].includes(s.status)).length,
+  };
+}
+
+function freigabenAbbrechen(m, grund) {
+  for (const s of m.schritte || []) {
+    for (const id of s.freigaben || []) freigabeAbbrechen(id, grund);
+    if (s.freigaben?.length) s.freigaben = [];
+  }
+}
+
 function version(m, was) {
   m.versionen = [...(m.versionen || []), { at: jetzt(), was: String(was).slice(0, 200) }].slice(-60);
   m.geaendert = jetzt();
@@ -98,7 +124,7 @@ export function liste() {
   pruefeFortschritt(l);
   const reihenfolge = warteschlange(l).map((m) => m.id);
   return {
-    missionen: l.slice().reverse(),
+    missionen: l.slice().reverse().map((m) => ({ ...m, fortschritt: missionFortschritt(m) })),
     warteschlange: reihenfolge,
     aktiv: busy,
     notfall: notfallAktiv(),
@@ -155,7 +181,7 @@ export function aendern(id, patch = {}) {
   if (!m) return { error: "Mission nicht gefunden." };
   if (typeof patch.titel === "string" && patch.titel.trim()) { m.titel = patch.titel.trim().slice(0, 100); version(m, "Titel geändert"); }
   if ([1, 2, 3].includes(Number(patch.prioritaet)) && Number(patch.prioritaet) !== m.prioritaet) { m.prioritaet = Number(patch.prioritaet); version(m, `Priorität: ${PRIO[m.prioritaet]}`); }
-  if (Array.isArray(patch.schritte)) {
+  if (Array.isArray(patch.schritte) && hatOffeneFreigaben(m)) return { error: "Schritte können erst geändert werden, wenn alle offenen Freigaben entschieden sind." };\n  if (Array.isArray(patch.schritte)) {
     const alt = new Map(m.schritte.map((s) => [s.id, s]));
     m.schritte = patch.schritte.map((s) => {
       const vorher = s?.id && alt.get(s.id);
@@ -183,7 +209,7 @@ export async function steuern(id, aktion) {
       for (const s of m.schritte) if (s.status === "fehler" || s.status === "haengt" || s.status === "wartet_freigabe") { s.status = "offen"; s.versuche = 0; }
       break;
     case "pause": m.status = "pausiert"; version(m, "Pausiert"); break;
-    case "stopp": m.status = "gestoppt"; version(m, "Gestoppt"); break;
+    case "stopp": freigabenAbbrechen(m, "Mission gestoppt"); m.status = "gestoppt"; version(m, "Gestoppt – offene Freigaben abgebrochen"); break;
     case "neu":
       for (const s of m.schritte) { s.status = "offen"; s.versuche = 0; delete s.ergebnis; }
       m.status = "wartet"; m.problem = ""; version(m, "Von vorn gestartet"); break;
