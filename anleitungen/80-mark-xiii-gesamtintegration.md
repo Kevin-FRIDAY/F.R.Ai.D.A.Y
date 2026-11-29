@@ -1,8 +1,8 @@
-# FRIDAY MARK XIII – Integrationsplan und Bestandsaufnahme
+# Friday – Integrationsplan und Bestandsaufnahme
 
 ## Leitlinie
 
-MARK XIII wird als Erweiterung des bestehenden FRIDAY MARK XII-Repositories gebaut. Die bestehende Anwendung bleibt erhalten. Entwicklung läuft zunächst ausschließlich im Branch `friday-mark-xiii`; `main` wird nicht verändert. Jede Stufe erhält Tests und eine Rückrollmöglichkeit.
+Friday wird als Erweiterung des bestehenden bestehenden Friday-Repositories gebaut. Die bestehende Anwendung bleibt erhalten. Entwicklung läuft zunächst ausschließlich im Branch `friday-mark-xiii`; `main` wird nicht verändert. Jede Stufe erhält Tests und eine Rückrollmöglichkeit.
 
 ## Bereits vorhandene Grundlagen (Repository-Stand 1.198.2)
 
@@ -14,9 +14,9 @@ MARK XIII wird als Erweiterung des bestehenden FRIDAY MARK XII-Repositories geba
 | Welt-/Forschungsdaten | `lagezentrum.js`, `weltintelligenz.js`, `forschung.js`, `satelliten.js` | Quellen-Caching, Zeitstempel, Ausfallhinweise, Unsicherheitsbewertung |
 | Agenten/Missionen | `agentenleitung.js`, `missionen.js`, `grossauftrag.js` | Durchgängige Rechteprüfung, Fehlerpfade und Wiederanlauf testen |
 | Geräte | Apple-, Home-Assistant-, Hue-, Alexa- und TV-Module | Verfügbarkeit bei ausgeschaltetem Mac; sichere Fernzugriffe |
-| Diagnose/Sicherheit | `systemarzt.js`, `syscheck.js`, `sicherheit.js`, `testlabor.js` | MARK-XIII-weite Prüfprofile und automatische Rückrolltests |
+| Diagnose/Sicherheit | `systemarzt.js`, `syscheck.js`, `sicherheit.js`, `testlabor.js` | Friday-weite Prüfprofile und automatische Rückrolltests |
 | Trading | `marktplus.js`, `revolut-x.js`, `revolut-x-bot.js` | Broker-Sandbox/Paper-Tests, Order-Idempotenz, Limits, Kill-Switch-Tests, Freigabestufen |
-| Cockpit | `cockpit.js`, diverse `dashboard/cockpit-*.js` | Einheitliches MARK-XIII-Dashboard und Live-Status |
+| Cockpit | `cockpit.js`, diverse `dashboard/cockpit-*.js` | Einheitliches Friday-Dashboard und Live-Status |
 
 ## Verbindliche Sicherheitsgrenzen
 
@@ -41,7 +41,7 @@ MARK XIII wird als Erweiterung des bestehenden FRIDAY MARK XII-Repositories geba
 ## Umsetzungsphasen
 
 1. Bestandsaufnahme, Branch, Sicherheits- und Regressionstests.
-2. Gemeinsame Status-/Ereignisverträge und MARK-XIII-API.
+2. Gemeinsame Status-/Ereignisverträge und Friday-API.
 3. Kamera-Manager und Offline-Vision ohne Identifizierung.
 4. Einwilligungs- und Profilverwaltung erst nach Datenschutz-/Sicherheitsprüfung.
 5. Quellen-Caching, Qualitätsprüfung, Fallbacks und Briefing.
@@ -51,10 +51,10 @@ MARK XIII wird als Erweiterung des bestehenden FRIDAY MARK XII-Repositories geba
 
 ## Status-API
 
-`GET /api/mark13/status` liefert die vorhandenen Grundlagen, offene Phasen und Sicherheits-Gates. Der Status „grundlage“ bedeutet ausdrücklich nicht, dass die Funktion bereits vollständig integriert oder produktionsreif ist.
+`GET /api/friday/status` liefert die vorhandenen Grundlagen, offene Phasen und Sicherheits-Gates. Der Status „grundlage“ bedeutet ausdrücklich nicht, dass die Funktion bereits vollständig integriert oder produktionsreif ist.
 
 
-## MARK XIII – zusätzliche Echtgeld-Sperre (29.11.2026)
+## Friday – zusätzliche Echtgeld-Sperre (29.11.2026)
 - Die Werkzeugausführung blockiert bekannte Broker-, Live-Order- und Überweisungs-Werkzeugnamen unabhängig von Autonomie-Stufe, Mission, Chat oder sonstigem Aufrufer.
 - Markt-Radar und Markt-Radar Plus bleiben reine Analyse-/Papierhandelsfunktionen.
 - Diese Sperre ist ein zusätzlicher Fail-closed-Schutz, keine Freigabe für Echtgeldhandel. Eine spätere Broker-Integration benötigt einen eigenen, separat geprüften Risikopfad, Limits, Kill-Switch, Paper-Trading-Nachweis und ausdrückliche Nutzerfreigabe.
@@ -67,21 +67,21 @@ MARK XIII wird als Erweiterung des bestehenden FRIDAY MARK XII-Repositories geba
 - Die Freigabe-Policy ist zustandsfrei testbar und wird zentral vom Kommando-Manager verwendet.
 
 
-## MARK XIII – Mission Control und Freigabe-Schutz (29.11.2026)
+## Friday – Mission Control und Freigabe-Schutz (29.11.2026)
 - Ein Schritt mit offenen Freigaben kann nicht über Start, Weiter, Neustart, manuelle Ausführung oder Überspringen umgangen werden.
 - Solange eine Freigabe offen ist, können die zugehörigen Schritte nicht ausgetauscht oder entfernt werden.
 - Stoppen oder Löschen einer Mission bricht die zugehörigen offenen Genehmigungsanfragen ab; bei Ablehnung einer von mehreren Anfragen werden die übrigen Anfragen desselben Schritts ebenfalls abgebrochen.
 - Die Missionsliste liefert zusätzlich einen Fortschrittsvertrag: Gesamtzahl, abgeschlossene Schritte, Prozentwert, laufende Schritte, wartende Freigaben und Fehler.
 - Die Agenten-Zuweisung und die vorhandene lokale Aufgabenplanung bleiben erhalten; es wird kein paralleler zweiter Missions-Runner eingeführt.
 
-## MARK XIII – direkte Revolut-X-Order-Sperre (29.11.2026)
+## Friday – direkte Revolut-X-Order-Sperre (29.11.2026)
 - Der zentrale Werkzeug-Gateway blockiert bekannte Echtgeld- und Transfer-Werkzeugnamen vor der Ausführung – unabhängig vom Aufrufer.
 - Die manuelle Revolut-X-Order-Vorbereitung und -Bestätigung liefern bis zur Sicherheitsfreigabe HTTP-Status 423 und senden keine Order.
 - Der automatische Revolut-X-Bot ist am Start, im Tick und unmittelbar vor der Orderfunktion gesperrt. Ein gespeicherter „an“-Status wird beim Start deaktiviert.
 - Reine Kursabfragen/Marktbeobachtung bleiben möglich. Diese Sperren sind keine Aussage über bereits bestehende Positionen oder Kontobewegungen; offene Positionen werden nicht automatisch verkauft.
 
 
-## MARK XIII – ausdrückliche Kamera-Freigaben (29.11.2026)
+## Friday – ausdrückliche Kamera-Freigaben (29.11.2026)
 - Jede neu hinzugefügte Kamera startet ohne Freigabe. Bereits gespeicherte Kameras werden beim Laden ebenfalls standardmäßig als nicht freigegeben behandelt, sofern kein explizites Freigabe-Flag gespeichert ist.
 - Live-Bilder, Kamera-Statusmeldungen und Ereignisse werden serverseitig abgewiesen bzw. nicht verarbeitet, solange die Freigabe fehlt.
 - Die Kamera-Wache bietet pro Kamera „Freigabe erteilen“ und „Freigabe entziehen“. Beim Entziehen werden Live-Bild und IP-Bildcache für diese Kamera verworfen.
@@ -90,7 +90,7 @@ MARK XIII wird als Erweiterung des bestehenden FRIDAY MARK XII-Repositories geba
 - Offline-Modell-Bundling, vollständige Gerätekompatibilität und Tests auf dem Mac/iPhone bleiben offen.
 
 
-## MARK XIII – lokale Vision-Assets
+## Friday – lokale Vision-Assets
 
 Für die Kamera-Wache gibt es jetzt einen einmaligen Installer: 
 
