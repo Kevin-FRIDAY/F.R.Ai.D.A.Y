@@ -65,3 +65,17 @@ MARK XIII wird als Erweiterung des bestehenden FRIDAY MARK XII-Repositories geba
 - Nichtkritische automatische Schritte können auf Stufe 3 weiterlaufen.
 - Direkte, ausdrücklich vom Nutzer angeforderte Chat-Aktionen bleiben von dieser Automatik-Regel getrennt.
 - Die Freigabe-Policy ist zustandsfrei testbar und wird zentral vom Kommando-Manager verwendet.
+
+
+## MARK XIII – Mission Control und Freigabe-Schutz (29.11.2026)
+- Ein Schritt mit offenen Freigaben kann nicht über Start, Weiter, Neustart, manuelle Ausführung oder Überspringen umgangen werden.
+- Solange eine Freigabe offen ist, können die zugehörigen Schritte nicht ausgetauscht oder entfernt werden.
+- Stoppen oder Löschen einer Mission bricht die zugehörigen offenen Genehmigungsanfragen ab; bei Ablehnung einer von mehreren Anfragen werden die übrigen Anfragen desselben Schritts ebenfalls abgebrochen.
+- Die Missionsliste liefert zusätzlich einen Fortschrittsvertrag: Gesamtzahl, abgeschlossene Schritte, Prozentwert, laufende Schritte, wartende Freigaben und Fehler.
+- Die Agenten-Zuweisung und die vorhandene lokale Aufgabenplanung bleiben erhalten; es wird kein paralleler zweiter Missions-Runner eingeführt.
+
+## MARK XIII – direkte Revolut-X-Order-Sperre (29.11.2026)
+- Der zentrale Werkzeug-Gateway blockiert bekannte Echtgeld- und Transfer-Werkzeugnamen vor der Ausführung – unabhängig vom Aufrufer.
+- Die manuelle Revolut-X-Order-Vorbereitung und -Bestätigung liefern bis zur Sicherheitsfreigabe HTTP-Status 423 und senden keine Order.
+- Der automatische Revolut-X-Bot ist am Start, im Tick und unmittelbar vor der Orderfunktion gesperrt. Ein gespeicherter „an“-Status wird beim Start deaktiviert.
+- Reine Kursabfragen/Marktbeobachtung bleiben möglich. Diese Sperren sind keine Aussage über bereits bestehende Positionen oder Kontobewegungen; offene Positionen werden nicht automatisch verkauft.
