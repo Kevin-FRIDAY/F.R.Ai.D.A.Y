@@ -67,3 +67,22 @@ test("critical autonomous actions still require approval at every autonomy level
   assert.equal(freigabeNoetig({ autonomie: 1, automatisch: true, kritisch: false }), true);
   assert.equal(freigabeNoetig({ autonomie: 0, automatisch: false, kritisch: false }), true);
 });
+
+
+import { hatOffeneFreigaben, missionFortschritt } from "./missionen.js";
+
+test("Mission Control cannot bypass unresolved approvals", () => {
+  assert.equal(hatOffeneFreigaben({ schritte: [{ status: "wartet_freigabe", freigaben: ["abc"] }] }), true);
+  assert.equal(hatOffeneFreigaben({ schritte: [{ status: "offen", freigaben: ["abc"] }] }), true);
+  assert.equal(hatOffeneFreigaben({ schritte: [{ status: "offen", freigaben: [] }] }), false);
+  assert.equal(hatOffeneFreigaben({ schritte: [] }), false);
+});
+
+test("Mission progress summary reports completion, approvals and failures", () => {
+  assert.deepEqual(missionFortschritt({ schritte: [
+    { status: "fertig" }, { status: "uebersprungen" }, { status: "wartet_freigabe" },
+    { status: "fehler" }, { status: "offen" },
+  ] }), {
+    gesamt: 5, abgeschlossen: 2, prozent: 40, inArbeit: 0, wartetFreigabe: 1, fehler: 1,
+  });
+});
