@@ -72,6 +72,7 @@ async function tick() {
     const qs = await quotes();
     if (qs.length < 1) throw Error("Keine passenden EUR-Handelspaare gefunden.");
     const now = Date.now();
+    state.kurse = qs.map((q) => ({ symbol: q.symbol, bid: q.bid, ask: q.ask, mid: q.mid, change24h: q.day, zeit: now }));
     for (const q of qs) {
       const h = state.beobachtungen[q.symbol] || [];
       h.push({ at: now, mid: q.mid }); state.beobachtungen[q.symbol] = h.filter((x) => x.at > now - 3 * 3600000).slice(-40);
@@ -86,7 +87,7 @@ async function tick() {
         const result = await order("sell", q, q.bid), qty = Number(result.filled_quantity || result.quantity || pos.menge);
         const exit = Number(result.average_fill_price || result.price || q.bid);
         state.einsatz += qty * exit; state.position = null; state.an = false; state.letzteAktion = now;
-        logTrade({ art: "Verkauf", symbol: q.symbol, menge: qty, preis: exit, grund: "Verlustlimit", pnl: qty * (exit - pos.einstieg), status: result.status || result.state || "ausgeführt" });
+        logTrade({ art: "Verkauf", symbol: q.symbol, menge: qty, preis: exit, betrag: qty * exit, grund: "Verlustlimit", pnl: qty * (exit - pos.einstieg), status: result.status || result.state || "ausgeführt" });
         state.meldung = "Verlustgrenze erreicht; Position verkauft und Autohandel gestoppt."; save(); return;
       }
       const hist = state.beobachtungen[q.symbol] || [], old = hist.find((x) => x.at <= now - 55 * 60000);
@@ -97,7 +98,7 @@ async function tick() {
         const qty = Number(result.filled_quantity || result.quantity || pos.menge);
         const exit = Number(result.average_fill_price || result.price || q.bid);
         state.einsatz += qty * exit; state.position = null; state.letzteAktion = now;
-        logTrade({ art: "Verkauf", symbol: q.symbol, menge: qty, preis: exit, grund: change1h < -0.012 ? "Trendabbruch" : "Gewinnziel", pnl: qty * (exit - pos.einstieg), status: result.status || result.state || "ausgeführt" });
+        logTrade({ art: "Verkauf", symbol: q.symbol, menge: qty, preis: exit, betrag: qty * exit, grund: change1h < -0.012 ? "Trendabbruch" : "Gewinnziel", pnl: qty * (exit - pos.einstieg), status: result.status || result.state || "ausgeführt" });
         state.meldung = "Verkauf verarbeitet; Friday beobachtet weiter.";
       }
     } else if (now - state.letzteAktion >= 30 * 60000 && state.einsatz > 1 && tradesHeute() < 6) {
@@ -119,7 +120,7 @@ async function tick() {
         if (!(qty > 0)) throw Error("Füllung nicht bestätigt; Bot pausiert, bitte Revolut X prüfen.");
         const cost = qty * fill;
         state.einsatz -= cost; state.position = { symbol: q.symbol, menge: qty, einstieg: fill, einsatz: cost, seit: now };
-        state.letzteAktion = now; logTrade({ art: "Kauf", symbol: q.symbol, menge: qty, preis: fill, trend1h: q.change1h, trend24h: q.day, status: result.status || result.state || "angenommen" });
+        state.letzteAktion = now; logTrade({ art: "Kauf", symbol: q.symbol, menge: qty, preis: fill, betrag: cost, grund: `Aufwärtssignal: 1 Std. ${(q.change1h * 100).toFixed(2)} %, 24 Std. ${q.day.toFixed(2)} %`, trend1h: q.change1h, trend24h: q.day, status: result.status || result.state || "ausgeführt" });
         state.meldung = `Kauf ${q.symbol} verarbeitet.`;
       } else state.meldung = "Analysiert; derzeit kein Kaufsignal. Friday wartet.";
     }
@@ -128,7 +129,7 @@ async function tick() {
   finally { tickLaeuft = false; }
 }
 function schedule() { if (timer) clearInterval(timer); timer = setInterval(tick, 5 * 60000); timer.unref?.(); }
-export function revxBotStatus() { const exits = state.trades.filter((t) => t.art === "Verkauf" && Number.isFinite(t.pnl)).slice(-10); return { an: state.an, budget: state.budget, verlustLimit: state.verlustLimit, einsatz: state.einsatz, position: state.position, pending: state.pending, eintrittsschwelle: eintrittsschwelle(), treffer: exits.length ? exits.filter((t) => t.pnl > 0).length / exits.length : null, meldung: state.meldung, trades: state.trades.slice(-10).reverse() }; }
+export function revxBotStatus() { const exits = state.trades.filter((t) => t.art === "Verkauf" && Number.isFinite(t.pnl)).slice(-10); return { an: state.an, budget: state.budget, verlustLimit: state.verlustLimit, startKapital: state.startKapital, einsatz: state.einsatz, position: state.position, pending: state.pending, kurse: state.kurse || [], charts: Object.fromEntries(Object.entries(state.beobachtungen || {}).map(([k, v]) => [k, v.slice(-48)])), eintrittsschwelle: eintrittsschwelle(), treffer: exits.length ? exits.filter((t) => t.pnl > 0).length / exits.length : null, meldung: state.meldung, trades: state.trades.slice(-50).reverse() }; }
 export function revxBotEinstellen({ budget, verlustLimit } = {}) {
   const b = Number(budget), l = Number(verlustLimit);
   if (!Number.isFinite(b) || b < 5 || b > 500) return { ok: false, error: "Budget muss zwischen 5 € und 500 € liegen." };
