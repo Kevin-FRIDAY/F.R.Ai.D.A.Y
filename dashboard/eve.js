@@ -76,6 +76,7 @@
     chip();
     abzeichen();
     chatBauen();
+    dashboardBauen();
     schloesser();
     pruefeBereich();
   }
@@ -236,6 +237,43 @@
       zeichneChat();
       chatStatus('Kopiert ✓ Öffne jetzt Claude, füge den Text im Projekt „FRIDAY AI AKTUELL“ ein und schick ihn ab. <a href="https://claude.ai" target="_blank" rel="noopener">Claude öffnen ›</a>');
     } catch (err) { chatStatus(err.message, true); }
+  }
+
+  // ---------- Eve-Dashboard: ORANGE CORE (nur Testversion) ----------
+  function dashboardBauen() {
+    const center = document.querySelector(".center");
+    const hero = center?.querySelector(".hero");
+    if (!center || !hero || document.getElementById("eve-orange-dashboard")) return;
+    const board = document.createElement("section");
+    board.id = "eve-orange-dashboard";
+    board.setAttribute("aria-label", "Eve Dashboard Testdesign");
+    board.innerHTML = `
+      <div class="eod-kopf">
+        <div><span class="eod-ober">EVE · DESIGNLABOR</span><h2>ORANGE CORE</h2><p>Deine Kommandozentrale · neue Dashboard-Ansicht zum Testen</p></div>
+        <span class="eod-neu">✦ NEU · TEST</span>
+      </div>
+      <div class="eod-grid">
+        <button class="eod-card eod-core" type="button" data-eve-open="gehirn-open">
+          <span class="eod-kicker">01 / AI CORE</span><span class="eod-orb" aria-hidden="true"><i></i></span>
+          <b>Friday Intelligence</b><small>Zum Gehirn-Cockpit</small><span class="eod-arrow">↗</span>
+        </button>
+        <button class="eod-card" type="button" data-eve-open="lage-btn"><span class="eod-kicker">02 / LIVE INTELLIGENCE</span><span class="eod-icon">◎</span><b>Weltgeschehen</b><small>Öffentliche Informationen &amp; Lagezentrum</small><span class="eod-arrow">↗</span></button>
+        <button class="eod-card" type="button" data-eve-open="agents-open"><span class="eod-kicker">03 / AGENTEN-ZENTRALE</span><span class="eod-icon">⌘</span><b>Agenten-Team</b><small>Agenten und Aufgaben ansehen</small><span class="eod-arrow">↗</span></button>
+        <button class="eod-card" type="button" data-eve-open="syscheck-btn"><span class="eod-kicker">04 / SYSTEM MONITOR</span><span class="eod-icon">▦</span><b>Systemstatus</b><small>Systemprüfung öffnen</small><span class="eod-arrow">↗</span></button>
+        <button class="eod-card" type="button" data-eve-open="organizer-btn"><span class="eod-kicker">05 / MISSION CONTROL</span><span class="eod-icon">◇</span><b>Aufgaben &amp; Missionen</b><small>Planung und Organisation</small><span class="eod-arrow">↗</span></button>
+        <button class="eod-card" type="button" data-eve-open="archiv-open"><span class="eod-kicker">06 / DATA VAULT</span><span class="eod-icon">▤</span><b>Daten &amp; Archiv</b><small>Logbuch, Wissen und Dateien</small><span class="eod-arrow">↗</span></button>
+        <button class="eod-card eod-market" type="button" data-eve-open="markt-open"><span class="eod-kicker">07 / MARKET RADAR</span><span class="eod-icon">⌁</span><b>Markt-Radar</b><small>Marktübersicht öffnen · Handel bleibt geschützt</small><span class="eod-arrow">↗</span></button>
+      </div>
+      <div class="eod-fuss"><span><i></i> EVE TESTMODUS AKTIV</span><span>Neue Oberfläche · bestehende Funktionen bleiben erhalten</span></div>`;
+    hero.insertAdjacentElement("afterend", board);
+    board.addEventListener("click", (event) => {
+      const card = event.target.closest("[data-eve-open]");
+      if (!card) return;
+      const target = card.dataset.eveOpen;
+      const trigger = document.querySelector(`.menu-row[data-target="${target}"]`) || document.getElementById(target);
+      if (trigger) trigger.click();
+      else schild("Dieser Bereich ist in dieser Testversion noch nicht verknüpft.");
+    });
   }
 
   // ---------- Fenster „Eve-Tests“ (Schloss) ----------
@@ -417,6 +455,32 @@
   // ---------- Stil ----------
   const st = document.createElement("style");
   st.textContent = `
+html.eve-modus #eve-orange-dashboard { display: block; margin: 18px 0 20px; padding: 18px; border: 1px solid rgba(255,111,24,.55); border-radius: 22px; background: radial-gradient(ellipse at 50% 0%, rgba(255,105,20,.13), transparent 58%), linear-gradient(145deg, rgba(20,13,9,.94), rgba(5,6,9,.96)); box-shadow: 0 0 0 1px rgba(255,111,24,.08), 0 0 34px rgba(255,91,12,.16), inset 0 1px rgba(255,255,255,.05); color: #f7eee8; }
+html.eve-modus .eod-kopf { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:16px; }
+html.eve-modus .eod-ober, html.eve-modus .eod-kicker { color:#ff9a52; font:700 10px/1.4 ui-monospace,monospace; letter-spacing:.16em; }
+html.eve-modus .eod-kopf h2 { margin:4px 0 2px; color:#fff; font:700 clamp(20px,3vw,27px)/1.1 var(--font-head,monospace); letter-spacing:.1em; text-shadow:0 0 18px rgba(255,105,20,.35); }
+html.eve-modus .eod-kopf p { margin:4px 0 0; color:#b9a79a; font-size:12px; }
+html.eve-modus .eod-neu { flex:none; padding:6px 9px; border:1px solid rgba(255,133,54,.7); border-radius:999px; color:#ffb477; background:rgba(255,102,20,.1); font:700 9px ui-monospace,monospace; letter-spacing:.1em; box-shadow:0 0 15px rgba(255,102,20,.18); }
+html.eve-modus .eod-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+html.eve-modus .eod-card { position:relative; min-height:138px; overflow:hidden; display:flex; flex-direction:column; align-items:flex-start; gap:7px; padding:13px; text-align:left; color:#f8eee8; border:1px solid rgba(255,145,78,.2); border-radius:15px; background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.015)); cursor:pointer; transition:transform .18s,border-color .18s,box-shadow .18s; }
+html.eve-modus .eod-card:hover { transform:translateY(-2px); border-color:rgba(255,130,48,.75); box-shadow:0 0 22px rgba(255,100,20,.16); }
+html.eve-modus .eod-card b { font-size:14px; color:#fff; }
+html.eve-modus .eod-card small { max-width:90%; color:#b8aaa1; font-size:11px; line-height:1.35; }
+html.eve-modus .eod-icon { color:#ff8b3d; font-size:25px; line-height:1; text-shadow:0 0 15px rgba(255,110,30,.6); }
+html.eve-modus .eod-arrow { position:absolute; right:12px; bottom:11px; color:#ff9a52; font-size:16px; }
+html.eve-modus .eod-core { grid-row:span 2; min-height:286px; justify-content:flex-end; background:radial-gradient(ellipse at 50% 36%,rgba(255,107,20,.2),transparent 52%),linear-gradient(145deg,rgba(43,22,12,.9),rgba(8,8,10,.98)); border-color:rgba(255,122,40,.45); }
+html.eve-modus .eod-orb { position:absolute; top:46px; left:50%; width:104px; height:104px; transform:translateX(-50%); border:1px solid rgba(255,143,67,.7); border-radius:50%; box-shadow:0 0 18px rgba(255,105,20,.32),inset 0 0 22px rgba(255,105,20,.2); }
+html.eve-modus .eod-orb::before, html.eve-modus .eod-orb::after { content:""; position:absolute; inset:10px; border:1px dashed rgba(255,164,92,.6); border-radius:50%; animation:eod-spin 18s linear infinite; }
+html.eve-modus .eod-orb::after { inset:23px; border-style:solid; animation-direction:reverse; animation-duration:12s; }
+html.eve-modus .eod-orb i { position:absolute; inset:36px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#fff0d9,#ff9a42 30%,#f04b08 65%,#4c1708); box-shadow:0 0 22px #ff6a1a,0 0 50px rgba(255,83,10,.45); }
+html.eve-modus .eod-market { grid-column:span 2; min-height:112px; }
+html.eve-modus .eod-fuss { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:13px; padding-top:10px; border-top:1px solid rgba(255,145,78,.16); color:#a9978a; font:10px ui-monospace,monospace; letter-spacing:.06em; }
+html.eve-modus .eod-fuss span:first-child { color:#ff9a52; }
+html.eve-modus .eod-fuss i { display:inline-block; width:6px; height:6px; margin-right:6px; border-radius:50%; background:#ff7a24; box-shadow:0 0 9px #ff7a24; }
+@keyframes eod-spin { to { transform:rotate(360deg); } }
+@media(max-width:1100px) { html.eve-modus .eod-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } html.eve-modus .eod-core { grid-row:auto; min-height:190px; } html.eve-modus .eod-market { grid-column:span 1; } }
+@media(max-width:620px) { html.eve-modus #eve-orange-dashboard { padding:13px; margin:12px 0; } html.eve-modus .eod-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } html.eve-modus .eod-card { min-height:128px; padding:10px; } html.eve-modus .eod-core { min-height:180px; } html.eve-modus .eod-market { grid-column:span 2; } html.eve-modus .eod-neu { font-size:8px; } }
+@media(prefers-reduced-motion:reduce) { html.eve-modus .eod-orb::before, html.eve-modus .eod-orb::after { animation:none; } html.eve-modus .eod-card { transition:none; } }
 html.eve-modus { --cyan: #38e1ff !important; --cyan-soft: rgba(56,225,255,.12) !important; --line: rgba(56,225,255,.24) !important; --gold: #38e1ff !important; }
 html.eve-wechsel body { animation: eve-blitz .7s ease; }
 @keyframes eve-blitz { 0% { filter: brightness(1); } 30% { filter: brightness(1.8) saturate(.4); } 100% { filter: none; } }
