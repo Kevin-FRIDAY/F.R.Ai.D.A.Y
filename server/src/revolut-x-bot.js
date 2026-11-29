@@ -1,0 +1,157 @@
+// Budget-capped Revolut X spot bot. Disabled by default; starts only after explicit dashboard action.
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { DATA_DIR } from "./config.js";
+
+const FILE = path.join(DATA_DIR, "revolut-x", "autohandel.json");
+const API = "https://revx.revolut.com";
+const PAIRS = ["BTC-EUR", "ETH-EUR"];
+const DEFAULT = { an: false, budget: 20, verlustLimit: 10, startKapital: 0, einsatz: 0, position: null, pending: null, beobachtungen: {}, trades: [], letzteAktion: 0, meldung: "Ausgeschaltet" };
+let state = load();
+let timer = null;
+let tickLaeuft = false;
+
+function load() { try { return { ...DEFAULT, ...JSON.parse(fs.readFileSync(FILE, "utf8")) }; } catch { return { ...DEFAULT }; } }
+function save() {
+  fs.mkdirSync(path.dirname(FILE), { recursive: true, mode: 0o700 });
+  const tmp = FILE + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(state, null, 2), { mode: 0o600 });
+  fs.chmodSync(tmp, 0o600); fs.renameSync(tmp, FILE);
+}
+function auth() {
+  const c = JSON.parse(fs.readFileSync(path.join(path.dirname(FILE), "zugang.json"), "utf8"));
+  const privateKey = fs.readFileSync(path.join(path.dirname(FILE), "private.pem"), "utf8");
+  return c?.apiKey && privateKey ? { apiKey: c.apiKey, privateKey } : null;
+}
+async function signed(method, route, body) {
+  const a = auth(); if (!a) throw Error("Revolut-X-Zugang fehlt.");
+  const ts = Date.now().toString(), raw = body ? JSON.stringify(body) : "";
+  const sig = crypto.sign(null, Buffer.from(ts + method + route + raw), a.privateKey).toString("base64");
+  const r = await fetch(API + route, { method, headers: { "X-Revx-API-Key": a.apiKey, "X-Revx-Timestamp": ts, "X-Revx-Signature": sig, Accept: "application/json", "Content-Type": "application/json" }, ...(raw ? { body: raw } : {}), signal: AbortSignal.timeout(12000) });
+  const text = await r.text(); let data = {}; try { data = text ? JSON.parse(text) : {}; } catch { /* safe generic error below */ }
+  if (!r.ok) throw Error(`Revolut X antwortet mit Fehler ${r.status}.`);
+  return data?.data ?? data;
+}
+async function quotes() {
+  const url = API + "/api/1.0/public/tickers?symbols=" + encodeURIComponent(PAIRS.join(",")) + "&region=EEA";
+  const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw Error("Kursdaten sind gerade nicht verfügbar.");
+  const d = await r.json();
+  return (d?.data || []).map((x) => ({ symbol: String(x.symbol || "").replace("/", "-"), bid: Number(x.bid), ask: Number(x.ask), mid: Number(x.mid), day: Number(x.price_change_24h) / Math.max(1, Number(x.last_price) - Number(x.price_change_24h)) * 100 })).filter((x) => PAIRS.includes(x.symbol) && x.mid > 0 && x.bid > 0 && x.ask > 0);
+}
+function equity(price) { return Number(state.position?.menge || 0) * price + Number(state.einsatz || 0); }
+function logTrade(t) { state.trades.push({ zeit: new Date().toISOString(), ...t }); state.trades = state.trades.slice(-100); }
+async function order(side, q, price) {
+  const clientOrderId = crypto.randomUUID();
+  const body = { client_order_id: clientOrderId, symbol: q.symbol, side, order_configuration: { market: side === "buy" ? { quote_size: String(Math.floor(price * 100) / 100) } : { base_size: String(state.position.menge) } } };
+  state.pending = { clientOrderId, symbol: q.symbol, side, seit: Date.now() }; save();
+  let result = await signed("POST", "/api/1.0/orders", body);
+  if (!result?.venue_order_id && !result?.client_order_id) throw Error("Revolut-X-Antwort unklar; Bot pausiert, bitte Aufträge in Revolut X prüfen.");
+  if (result.venue_order_id && !Number(result.filled_quantity || result.quantity)) {
+    result = await signed("GET", `/api/1.0/orders/${encodeURIComponent(result.venue_order_id)}`);
+  }
+  if (!Number(result.filled_quantity || result.quantity)) throw Error("Ausführung nicht bestätigt; Bot pausiert. Bitte Auftrag in Revolut X prüfen.");
+  state.pending = null; save();
+  return result;
+}
+function eintrittsschwelle() {
+  const exits = state.trades.filter((t) => t.art === "Verkauf" && Number.isFinite(t.pnl)).slice(-10);
+  if (exits.length < 10) return 0.003;
+  const wins = exits.filter((t) => t.pnl > 0).length / exits.length;
+  return wins < 0.45 ? 0.006 : wins > 0.65 ? 0.002 : 0.003;
+}
+function tradesHeute() {
+  const today = new Date().toISOString().slice(0, 10);
+  return state.trades.filter((t) => String(t.zeit || "").slice(0, 10) === today).length;
+}
+async function tick() {
+  if (!state.an || tickLaeuft) return;
+  tickLaeuft = true;
+  try {
+    const qs = await quotes();
+    if (qs.length < 1) throw Error("Keine passenden EUR-Handelspaare gefunden.");
+    const now = Date.now();
+    for (const q of qs) {
+      const h = state.beobachtungen[q.symbol] || [];
+      h.push({ at: now, mid: q.mid }); state.beobachtungen[q.symbol] = h.filter((x) => x.at > now - 3 * 3600000).slice(-40);
+    }
+    const pos = state.position;
+    if (pos) {
+      const q = qs.find((x) => x.symbol === pos.symbol);
+      if (!q) throw Error("Kurs der offenen Position fehlt; Bot pausiert.");
+      const botWert = state.einsatz + pos.menge * q.bid;
+      if (botWert <= Math.max(0, state.startKapital - state.verlustLimit)) {
+        state.meldung = "Verlustgrenze erreicht; sichere die offene Position …"; save();
+        const result = await order("sell", q, q.bid), qty = Number(result.filled_quantity || result.quantity || pos.menge);
+        const exit = Number(result.average_fill_price || result.price || q.bid);
+        state.einsatz += qty * exit; state.position = null; state.an = false; state.letzteAktion = now;
+        logTrade({ art: "Verkauf", symbol: q.symbol, menge: qty, preis: exit, grund: "Verlustlimit", pnl: qty * (exit - pos.einstieg), status: result.status || result.state || "ausgeführt" });
+        state.meldung = "Verlustgrenze erreicht; Position verkauft und Autohandel gestoppt."; save(); return;
+      }
+      const hist = state.beobachtungen[q.symbol] || [], old = hist.find((x) => x.at <= now - 55 * 60000);
+      const change1h = old ? q.mid / old.mid - 1 : 0;
+      if (change1h < -0.012 || q.mid >= pos.einstieg * 1.025) {
+        state.meldung = "Verkaufsauftrag wird verarbeitet …"; save();
+        const result = await order("sell", q, q.bid);
+        const qty = Number(result.filled_quantity || result.quantity || pos.menge);
+        const exit = Number(result.average_fill_price || result.price || q.bid);
+        state.einsatz += qty * exit; state.position = null; state.letzteAktion = now;
+        logTrade({ art: "Verkauf", symbol: q.symbol, menge: qty, preis: exit, grund: change1h < -0.012 ? "Trendabbruch" : "Gewinnziel", pnl: qty * (exit - pos.einstieg), status: result.status || result.state || "ausgeführt" });
+        state.meldung = "Verkauf verarbeitet; Friday beobachtet weiter.";
+      }
+    } else if (now - state.letzteAktion >= 30 * 60000 && state.einsatz > 1 && tradesHeute() < 6) {
+      const candidates = qs.map((q) => {
+        const hist = state.beobachtungen[q.symbol] || [], old = hist.find((x) => x.at <= now - 55 * 60000);
+        const change1h = old ? q.mid / old.mid - 1 : null;
+        const spread = (q.ask - q.bid) / q.mid;
+        return { ...q, change1h, spread };
+      }).filter((q) => q.change1h != null && q.change1h > eintrittsschwelle() && q.day > 0 && q.spread < 0.003).sort((a, b) => b.change1h - a.change1h);
+      if (candidates.length) {
+        const q = candidates[0];
+        // Keep at least one euro unused for exchange fees and bound deployed principal by the loss cap.
+        const spend = Math.floor((Math.min(state.einsatz, state.verlustLimit, state.budget) - 1) * 100) / 100;
+        if (spend < 1) { state.an = false; state.meldung = "Zu wenig freies Budget; Bot gestoppt."; save(); return; }
+        state.meldung = "Kauf wird verarbeitet …"; save();
+        const result = await order("buy", q, spend);
+        const qty = Number(result.filled_quantity || result.quantity || 0);
+        const fill = Number(result.average_fill_price || result.price || q.ask);
+        if (!(qty > 0)) throw Error("Füllung nicht bestätigt; Bot pausiert, bitte Revolut X prüfen.");
+        const cost = qty * fill;
+        state.einsatz -= cost; state.position = { symbol: q.symbol, menge: qty, einstieg: fill, einsatz: cost, seit: now };
+        state.letzteAktion = now; logTrade({ art: "Kauf", symbol: q.symbol, menge: qty, preis: fill, trend1h: q.change1h, trend24h: q.day, status: result.status || result.state || "angenommen" });
+        state.meldung = `Kauf ${q.symbol} verarbeitet.`;
+      } else state.meldung = "Analysiert; derzeit kein Kaufsignal. Friday wartet.";
+    }
+    save();
+  } catch (e) { state.an = false; state.meldung = `Pausiert: ${String(e.message || e).slice(0, 160)}`; save(); }
+  finally { tickLaeuft = false; }
+}
+function schedule() { if (timer) clearInterval(timer); timer = setInterval(tick, 5 * 60000); timer.unref?.(); }
+export function revxBotStatus() { const exits = state.trades.filter((t) => t.art === "Verkauf" && Number.isFinite(t.pnl)).slice(-10); return { an: state.an, budget: state.budget, verlustLimit: state.verlustLimit, einsatz: state.einsatz, position: state.position, pending: state.pending, eintrittsschwelle: eintrittsschwelle(), treffer: exits.length ? exits.filter((t) => t.pnl > 0).length / exits.length : null, meldung: state.meldung, trades: state.trades.slice(-10).reverse() }; }
+export function revxBotEinstellen({ budget, verlustLimit } = {}) {
+  const b = Number(budget), l = Number(verlustLimit);
+  if (!Number.isFinite(b) || b < 5 || b > 500) return { ok: false, error: "Budget muss zwischen 5 € und 500 € liegen." };
+  if (!Number.isFinite(l) || l < 1 || l > b) return { ok: false, error: "Die Verlustgrenze muss zwischen 1 € und dem Budget liegen." };
+  state.budget = b; state.verlustLimit = l;
+  if (state.position && state.position.einsatz > Math.min(b, l) - 1) { state.an = false; state.meldung = "Budget geändert; Bot pausiert, offene Position bleibt bestehen."; }
+  if (!state.position) state.einsatz = Math.min(state.einsatz || b, b, l);
+  save();
+  return { ok: true, status: revxBotStatus() };
+}
+export function revxBotStart() {
+  if (state.pending) { state.an = false; state.meldung = "Ein Auftrag muss erst in Revolut X geprüft werden; kein automatischer Neuversuch."; save(); return { ok: false, error: state.meldung }; }
+  try { auth(); } catch { return { ok: false, error: "Bitte zuerst Revolut X verbinden." }; }
+  if (state.einsatz <= 0) state.einsatz = Math.min(state.budget, state.verlustLimit);
+  if (!state.position) state.startKapital = state.einsatz;
+  state.an = true; state.meldung = "Läuft; erster Kauf frühestens nach bestätigtem Kurssignal."; save(); schedule(); tick();
+  return { ok: true, status: revxBotStatus() };
+}
+export function revxBotStop() { state.an = false; if (timer) clearInterval(timer); timer = null; state.meldung = "Gestoppt. Eine offene Position bleibt bestehen; Friday verkauft sie nicht automatisch beim Stoppen."; save(); return revxBotStatus(); }
+export function revxBotStartBeiNeustart() { if (state.pending) { state.an = false; state.meldung = "Neustart mit unklarem Auftrag; bitte Revolut X prüfen."; save(); } else if (state.an) schedule(); }
+export function revolutXBotRouten(app) {
+  app.get("/api/revolut-x/bot", (_req, res) => res.json(revxBotStatus()));
+  app.post("/api/revolut-x/bot/einstellen", (req, res) => { const r = revxBotEinstellen(req.body || {}); res.status(r.ok ? 200 : 400).json(r); });
+  app.post("/api/revolut-x/bot/start", (_req, res) => { const r = revxBotStart(); res.status(r.ok ? 200 : 400).json(r); });
+  app.post("/api/revolut-x/bot/stop", (_req, res) => res.json(revxBotStop()));
+}
