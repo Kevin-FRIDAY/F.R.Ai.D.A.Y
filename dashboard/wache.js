@@ -10,12 +10,14 @@
   if (!H) return;
   const { esc, json } = H;
 
-  const LIB = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
-  // Mac: genaueres Modell (lite2, 12 MB). Handy/Tablet: schnelles Modell (lite0), damit es nicht heiß wird.
+  const LOKAL_LIB = "/vendor/mediapipe";
+  const ONLINE_LIB = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+  // Mac: genaueres Modell (lite2). Handy/Tablet: schnelleres Modell (lite0).
   const HANDY = /iPhone|iPad|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
-  const MODELL = HANDY
+  const LOKAL_MODELL = HANDY ? "/vendor/models/efficientdet_lite0.tflite" : "/vendor/models/efficientdet_lite2.tflite";
+  const ONLINE_MODELL = HANDY
     ? "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite"
-    : "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite2/float16/latest/efficientdet_lite2.tflite";
+    : "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite2/float16/1/efficientdet_lite2.tflite";
   const DE = {
     person: "Person", dog: "Hund", cat: "Katze", bird: "Vogel", "cell phone": "Handy", laptop: "Laptop", tv: "Fernseher",
     chair: "Stuhl", couch: "Sofa", bed: "Bett", cup: "Tasse", bottle: "Flasche", book: "Buch", backpack: "Rucksack",
@@ -205,13 +207,19 @@ button.kw-chip { cursor: pointer; font: inherit; font-size: 12px; } button.kw-ch
   const status = (text, fehler) => { const s = $("#kw-status"); s.textContent = text; s.classList.toggle("fehler", Boolean(fehler)); };
 
   // ---------- Erkennung (einmal laden, für alle Kameras) ----------
-  let detektor = null, ladeVersuch = null;
+  let detektor = null, ladeVersuch = null, visionLokal = false;
   function ladeErkennung() {
     ladeVersuch ??= (async () => {
-      if (window.FridayWacheTest?.detektor) { detektor = window.FridayWacheTest.detektor; return; }
-      const v = await import(`${LIB}/vision_bundle.mjs`);
-      const files = await v.FilesetResolver.forVisionTasks(`${LIB}/wasm`);
-      detektor = await v.ObjectDetector.createFromOptions(files, { baseOptions: { modelAssetPath: MODELL }, runningMode: "IMAGE", scoreThreshold: 0.35, maxResults: 15 });
+      if (window.FridayWacheTest?.detektor) { detektor = window.FridayWacheTest.detektor; visionLokal = true; return; }
+      const pruefe = (url) => fetch(url, { method: "HEAD", cache: "no-store" }).then((r) => r.ok).catch(() => false);
+      const assetsLokal = await Promise.all([pruefe(`${LOKAL_LIB}/vision_bundle.mjs`), pruefe(`${LOKAL_MODELL}`), pruefe(`${LOKAL_LIB}/wasm/vision_wasm_internal.wasm`)]);
+      const lib = assetsLokal.every(Boolean) ? LOKAL_LIB : ONLINE_LIB;
+      const modell = assetsLokal.every(Boolean) ? LOKAL_MODELL : ONLINE_MODELL;
+      visionLokal = assetsLokal.every(Boolean);
+      if (!visionLokal) status("Offline-Vision-Paket fehlt – nutze vorübergehend Online-Assets. Für Offline-Betrieb scripts/install-vision-assets.sh ausführen.", true);
+      const v = await import(`${lib}/vision_bundle.mjs`);
+      const files = await v.FilesetResolver.forVisionTasks(`${lib}/wasm`);
+      detektor = await v.ObjectDetector.createFromOptions(files, { baseOptions: { modelAssetPath: modell }, runningMode: "IMAGE", scoreThreshold: 0.35, maxResults: 15 });
     })().catch((err) => { ladeVersuch = null; throw err; });
     return ladeVersuch;
   }
@@ -512,7 +520,7 @@ button.kw-chip { cursor: pointer; font: inherit; font-size: 12px; } button.kw-ch
     wachHalten();
     $("#kw-start").classList.add("hidden"); $("#kw-stopp").classList.remove("hidden");
     status("Erkennung lädt …");
-    try { await ladeErkennung(); status(`📡 ${st.name} läuft. Friday passt auf.`); }
+    try { await ladeErkennung(); status(`📡 ${st.name} läuft. ${visionLokal ? "Lokale Vision-Assets aktiv." : "Online-Assets aktiv; Offline-Paket noch installieren."}`); }
     catch { status("Die Erkennung konnte nicht geladen werden (beim ersten Mal braucht Friday Internet). Bewegung und Feuerschein laufen trotzdem.", true); }
     laden();
   }
