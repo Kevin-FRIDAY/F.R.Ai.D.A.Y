@@ -240,10 +240,48 @@
     } catch (err) { chatStatus(err.message, true); }
   }
 
+  // ---------- Neue Funktionen: zentraler Eve-Testbereich ----------
+  function funktionsHubBauen() {
+    const vorhanden = document.getElementById("eve-neuheiten");
+    if (!eve) { vorhanden?.remove(); return; }
+    const ziel = document.querySelector(".hero-text") || document.querySelector(".quick");
+    if (!ziel) return;
+    let hub = vorhanden;
+    if (!hub) {
+      hub = document.createElement("section");
+      hub.id = "eve-neuheiten";
+      hub.setAttribute("aria-label", "Neue Funktionen in Eve");
+      ziel.insertAdjacentElement("afterend", hub);
+    }
+    const karten = [
+      { id: "ai", titel: "AI Brain & Agenten", text: "KI-Modelle koordinieren und Aufgaben an Spezial-Agenten verteilen.", stand: "Basis vorhanden · Ausbau offen", ziel: "#gehirn-open", fallback: "[data-target=\\"gehirn-open\\"]" },
+      { id: "vision", titel: "Face Intelligence & Vision", text: "Lokale Kamera- und Bilderkennung. Einrichtung, Einwilligung und Kameratests sind weiterhin erforderlich.", stand: "Vision-Basis vorhanden · Praxistest offen", ziel: "#camera-live-btn", fallback: "[data-target=\\"wache-open\\"]" },
+      { id: "world", titel: "World Intelligence", text: "Weltlage, öffentliche Daten und Meldungen an einem Ort auswerten.", stand: "Bestehende Weltlage-Basis", ziel: "#lage-btn", fallback: "[data-target=\\"lage-btn\\"]" },
+      { id: "predict", titel: "Tactical & Predictive Intelligence", text: "Risiken, Entwicklungen und mögliche Szenarien strukturiert analysieren.", stand: "Ausbau / Praxistest offen", ziel: "#briefing-btn", fallback: "[data-target=\\"briefing-btn\\"]" },
+      { id: "device", titel: "Device Control & Systemdiagnose", text: "Systemzustände prüfen und unterstützte Geräte kontrolliert verwalten.", stand: "Diagnose-Basis vorhanden · Geräteaktionen teils Simulation", ziel: "#syscheck-btn", fallback: "[data-target=\\"syscheck-btn\\"]" },
+      { id: "mission", titel: "Autonomous Mission Control", text: "Aufgaben planen, in Schritte zerlegen und den Fortschritt überwachen.", stand: "Agenten-/Zentralen-Basis vorhanden", ziel: "#zentrale-open", fallback: "[data-target=\\"zentrale-open\\"]" },
+      { id: "trading", titel: "Trading Engine", text: "Markt-Radar und Paper-Trading testen. Echtgeld-Automatik bleibt gesperrt.", stand: "Markt-Basis vorhanden · Echtgeld gesperrt", ziel: "#markt-open", fallback: "[data-target=\\"markt-open\\"]" },
+      { id: "command", titel: "Command Center", text: "Zentrale Übersicht für Status, Agenten, Missionen und neue Testmodule.", stand: "Cockpit-Basis vorhanden · Ausbau offen", ziel: "#cockpit-open", fallback: "[data-target=\\"cockpit-open\\"]" }
+    ];
+    hub.innerHTML = '<div class="enh-kopf"><div><span class="enh-ueber">EVE · NEUE FUNKTIONEN</span><h2>Dein Testbereich</h2><p>Alle neuen Entwicklungsbereiche an einem Ort. Jedes Modul ist mit NEU markiert; der Status zeigt, was bereits vorhanden ist und was noch ausgebaut werden muss.</p></div><span class="enh-count">' + karten.length + ' MODULE</span></div><div class="enh-grid">' + karten.map(k => '<article class="enh-karte" data-modul="' + k.id + '"><div class="enh-zeile"><span class="enh-new">✦ NEW</span><span class="enh-status">' + k.stand + '</span></div><h3>' + k.titel + '</h3><p>' + k.text + '</p><button type="button" class="enh-oeffnen" data-eve-ziel="' + k.ziel + '" data-eve-fallback="' + k.fallback.replace(/"/g, '&quot;') + '">Bereich öffnen ↗</button></article>').join('') + '</div>';
+    if (!hub.dataset.gebunden) {
+      hub.dataset.gebunden = "1";
+      hub.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-eve-ziel]");
+        if (!b) return;
+        const zielEl = document.querySelector(b.dataset.eveZiel);
+        const fallbackEl = document.querySelector(b.dataset.eveFallback);
+        (zielEl || fallbackEl)?.click();
+        if (!zielEl && !fallbackEl) schild("Dieser Bereich ist vorbereitet, aber der direkte Einstieg ist noch nicht verfügbar.");
+      });
+    }
+  }
+
   // ---------- Eve-Menü: übersichtliche Funktionsgruppen ----------
   function dashboardBauen() {
-    // Orange Core wurde auf Wunsch vollständig aus Eve entfernt.
+    // Orange Core bleibt entfernt. Neue Entwicklungsbereiche erscheinen gesammelt in Eve.
     document.getElementById("eve-orange-dashboard")?.remove();
+    funktionsHubBauen();
   }
 
   function menueGruppieren() {
@@ -449,6 +487,23 @@
   // ---------- Stil ----------
   const st = document.createElement("style");
   st.textContent = `
+/* Orange Core entfernt; neuer, kompakter Funktions-Hub nur in Eve. */
+#eve-neuheiten { margin: 18px auto 24px; width: min(1120px, calc(100% - 24px)); padding: 18px; border: 1px solid rgba(255,112,35,.38); border-radius: 20px; background: linear-gradient(145deg, rgba(28,14,7,.94), rgba(7,9,12,.96)); box-shadow: 0 0 28px rgba(255,102,0,.12), inset 0 1px rgba(255,255,255,.05); color: #f5eee8; }
+.enh-kopf { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:14px; }
+.enh-ueber { color:#ff8a3d; font:700 10px/1.4 var(--font-head,monospace); letter-spacing:.2em; }
+.enh-kopf h2 { margin:5px 0; font-size:clamp(20px,3vw,27px); }
+.enh-kopf p { margin:0; max-width:720px; color:rgba(255,255,255,.68); font-size:13px; line-height:1.5; }
+.enh-count { flex:none; padding:6px 9px; border:1px solid rgba(255,130,55,.4); border-radius:999px; color:#ff9b5b; font:700 10px monospace; }
+.enh-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.enh-karte { min-width:0; padding:13px; border:1px solid rgba(255,255,255,.1); border-radius:14px; background:rgba(255,255,255,.035); }
+.enh-zeile { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
+.enh-new { padding:4px 7px; border-radius:5px; background:#ff7a24; color:#1b0b02; font:800 10px/1 monospace; letter-spacing:.08em; box-shadow:0 0 12px rgba(255,112,35,.35); }
+.enh-status { color:#ffbd91; font-size:10px; }
+.enh-karte h3 { margin:10px 0 5px; font-size:15px; }
+.enh-karte p { min-height:38px; margin:0 0 11px; color:rgba(255,255,255,.67); font-size:12px; line-height:1.45; }
+.enh-oeffnen { padding:7px 10px; border:1px solid rgba(255,125,48,.55); border-radius:9px; background:rgba(255,112,35,.1); color:#ffad75; font:600 12px inherit; cursor:pointer; }
+.enh-oeffnen:hover { background:rgba(255,112,35,.2); box-shadow:0 0 14px rgba(255,112,35,.18); }
+@media(max-width:620px) { #eve-neuheiten { padding:13px; } .enh-grid { grid-template-columns:1fr; } .enh-kopf { flex-direction:column; } .enh-karte p { min-height:0; } }
 /* Orange-Core-Styling entfernt: Dashboard bleibt bewusst frei. */
 html.eve-modus { --cyan: #38e1ff !important; --cyan-soft: rgba(56,225,255,.12) !important; --line: rgba(56,225,255,.24) !important; --gold: #38e1ff !important; }
 html.eve-wechsel body { animation: eve-blitz .7s ease; }
