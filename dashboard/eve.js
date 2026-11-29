@@ -455,6 +455,7 @@
   // ---------- Stil ----------
   const st = document.createElement("style");
   st.textContent = `
+#eve-orange-dashboard { display: none; }
 html.eve-modus #eve-orange-dashboard { display: block; margin: 18px 0 20px; padding: 18px; border: 1px solid rgba(255,111,24,.55); border-radius: 22px; background: radial-gradient(ellipse at 50% 0%, rgba(255,105,20,.13), transparent 58%), linear-gradient(145deg, rgba(20,13,9,.94), rgba(5,6,9,.96)); box-shadow: 0 0 0 1px rgba(255,111,24,.08), 0 0 34px rgba(255,91,12,.16), inset 0 1px rgba(255,255,255,.05); color: #f7eee8; }
 html.eve-modus .eod-kopf { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:16px; }
 html.eve-modus .eod-ober, html.eve-modus .eod-kicker { color:#ff9a52; font:700 10px/1.4 ui-monospace,monospace; letter-spacing:.16em; }
