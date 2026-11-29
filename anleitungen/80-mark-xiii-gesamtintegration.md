@@ -58,3 +58,10 @@ MARK XIII wird als Erweiterung des bestehenden FRIDAY MARK XII-Repositories geba
 - Die Werkzeugausführung blockiert bekannte Broker-, Live-Order- und Überweisungs-Werkzeugnamen unabhängig von Autonomie-Stufe, Mission, Chat oder sonstigem Aufrufer.
 - Markt-Radar und Markt-Radar Plus bleiben reine Analyse-/Papierhandelsfunktionen.
 - Diese Sperre ist ein zusätzlicher Fail-closed-Schutz, keine Freigabe für Echtgeldhandel. Eine spätere Broker-Integration benötigt einen eigenen, separat geprüften Risikopfad, Limits, Kill-Switch, Paper-Trading-Nachweis und ausdrückliche Nutzerfreigabe.
+
+
+## Mission-Control-Freigaben bei maximaler Autonomie
+- Kritische Aktionen aus Missionen, Automationen und Modulen benötigen auch auf Autonomie-Stufe 3 weiterhin eine explizite Freigabe.
+- Nichtkritische automatische Schritte können auf Stufe 3 weiterlaufen.
+- Direkte, ausdrücklich vom Nutzer angeforderte Chat-Aktionen bleiben von dieser Automatik-Regel getrennt.
+- Die Freigabe-Policy ist zustandsfrei testbar und wird zentral vom Kommando-Manager verwendet.
