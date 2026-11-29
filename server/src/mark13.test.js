@@ -73,7 +73,8 @@ import { hatOffeneFreigaben, missionFortschritt, waehleMissionsAgent } from "./m
 import { revxAuftragVorbereiten, revxAuftragBestaetigen } from "./revolut-x.js";
 import { revxBotStart } from "./revolut-x-bot.js";
 import { kameraDarfDatenSenden } from "./wache.js";
-import { istFrei } from "./eve.js";
+import { istFrei, katalog } from "./eve.js";
+import { IST_EVE } from "./config.js";
 
 test("Mission Control cannot bypass unresolved approvals", () => {
   assert.equal(hatOffeneFreigaben({ schritte: [{ status: "wartet_freigabe", freigaben: ["abc"] }] }), true);
@@ -127,6 +128,20 @@ test("camera streams require explicit local consent and can be revoked", () => {
   assert.equal(kameraDarfDatenSenden({ freigegeben: true }), true);
 });
 
+
+
+test("MARK XIII status lists every registered Eve feature and its Friday release state", () => {
+  const status = mark13Status();
+  const funktionen = katalog();
+  assert.equal(status.modus, IST_EVE ? "eve" : "friday");
+  assert.deepEqual(status.funktionsFreigaben.map((f) => f.id), funktionen.map((f) => f.id));
+  for (const f of status.funktionsFreigaben) {
+    assert.equal(f.inEve, true);
+    assert.equal(f.inFriday, IST_EVE ? false : istFrei(f.id));
+    assert.equal(f.status, IST_EVE ? "test-offen" : istFrei(f.id) ? "freigegeben" : "gesperrt");
+  }
+  assert.equal(status.funktionsFreigaben.some((f) => f.id === "unknown-new-feature"), false);
+});
 
 test("new features are locked in Friday until explicitly released", () => {
   assert.equal(istFrei("mark13-mission-agent-routing"), false);
