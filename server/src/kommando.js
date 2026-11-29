@@ -252,6 +252,19 @@ export function freigabeAnfordern({ werkzeug, eingabe, kanal, grund }) {
   return g;
 }
 
+/** Bricht eine offene Freigabe sicher ab, damit sie später nicht versehentlich ausgeführt wird. */
+export function freigabeAbbrechen(id, grund = "Aktion abgebrochen") {
+  const d = laden();
+  const g = d.genehmigungen.find((x) => x.id === id);
+  if (!g || g.status !== "offen") return false;
+  g.status = "abgebrochen";
+  g.entschieden = new Date().toISOString();
+  g.abbruchGrund = String(grund).slice(0, 240);
+  speichern(d);
+  eintragen({ bereich: "system", titel: `Freigabe abgebrochen: ${g.titel}`, details: g.abbruchGrund, ok: false, quelle: "mission" });
+  return true;
+}
+
 /** Freigabe erteilen oder ablehnen. Beim Erteilen führt `ausfuehren(werkzeug, eingabe)` die Aktion aus. */
 export async function entscheide(id, ja, ausfuehren) {
   const d = laden();
