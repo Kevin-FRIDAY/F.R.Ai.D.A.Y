@@ -1,4 +1,4 @@
-// FRIDAY MARK XIII – Integrationsstatus.
+// Friday – Integrationsstatus.
 // Diese Datei bildet vorhandene Grundlagen ab. Ein vorhandenes Modul gilt NICHT automatisch
 // als vollständig produktionsbereit; Status "grundlage" bedeutet: Code ist vorhanden, Tests/Integration offen.
 import fs from "node:fs";
@@ -19,7 +19,7 @@ const MODULES = [
   { id: "device-control", name: "Universal Device Control", files: ["server/src/apple.js", "server/src/homeassistant.js", "server/src/hue.js", "server/src/fernseher.js"], status: "grundlage", note: "Mehrere Geräteintegrationen vorhanden; iPhone-/Mac-Abhängigkeit bleibt teilweise bestehen." },
   { id: "diagnostics", name: "Systemdiagnose und Sicherheit", files: ["server/src/systemarzt.js", "server/src/syscheck.js", "server/src/sicherheit.js"], status: "grundlage", note: "Diagnose- und Sicherheitsmodule vorhanden; Alarmierung und Recovery-Abdeckung erweitern." },
   { id: "trading", name: "Trading / Revolut X", files: ["server/src/revolut-x.js", "server/src/revolut-x-bot.js", "server/src/marktplus.js"], status: "grundlage", note: "Marktanalyse, Revolut-X-Anbindung und Bot-Code vorhanden. Echtgeld-Automatik bleibt bis zu separater Risiko-/Order-Prüfung deaktiviert." },
-  { id: "command-center", name: "Gehirn-Cockpit und Steuerzentrale", files: ["server/src/cockpit.js", "dashboard/cockpit.js", "dashboard/index.html"], status: "grundlage", note: "Cockpit und Steuerzentrale vorhanden; einheitliche MARK-XIII-Ansicht und Live-Kennzahlen fehlen noch." },
+  { id: "command-center", name: "Gehirn-Cockpit und Steuerzentrale", files: ["server/src/cockpit.js", "dashboard/cockpit.js", "dashboard/index.html"], status: "grundlage", note: "Cockpit und Steuerzentrale vorhanden; einheitliche Friday-Ansicht und Live-Kennzahlen fehlen noch." },
   { id: "event-quality", name: "Ereignisbus, Tests und Qualität", files: ["server/src/ereignisbus.js", "server/src/testlabor.js", "server/src/funktionstest.js"], status: "grundlage", note: "Ereignisbus und Testlabor vorhanden; neue Module müssen zusätzliche Integrationstests erhalten." }
 ];
 
@@ -30,7 +30,7 @@ const PHASES = [
   { id: 4, name: "World Intelligence: Cache, Quellenzeitstempel, Fallbacks", status: "geplant" },
   { id: 5, name: "Mission Control, Sensoren und Geräteintegration", status: "geplant" },
   { id: 6, name: "Trading: Paper-Tests, Risiko-Gates, Freigabehandel", status: "gesperrt" },
-  { id: 7, name: "MARK XIII Command Center und Gesamt-Testlabor", status: "geplant" }
+  { id: 7, name: "Friday Command Center und Gesamt-Testlabor", status: "geplant" }
 ];
 
 export function mark13Status() {
@@ -43,7 +43,7 @@ export function mark13Status() {
     hinweis: m.note
   }));
   return {
-    projekt: "FRIDAY MARK XIII – ULTIMATE INTELLIGENCE",
+    projekt: "Friday",
     build: "Integrationsgrundlage",
     produktivFreigegeben: false,
     modus: IST_EVE ? "eve" : "friday",
@@ -71,5 +71,7 @@ export function mark13Status() {
 }
 
 export function mark13Routen(app) {
+  app.get("/api/friday/status", (_req, res) => res.json(mark13Status()));
+  // Legacy-Route bleibt für ältere Eve-Builds kompatibel.
   app.get("/api/mark13/status", (_req, res) => res.json(mark13Status()));
 }
