@@ -1,4 +1,14 @@
 {
   "_hinweis": "Funktionen, die gerade in Eve getestet werden. In Friday sind sie gesperrt (Schloss), bis Kevin sie in Eve freigibt. Neue Funktion = neuer Eintrag hier. 'ziele' sind CSS-Selektoren der Knöpfe/Bereiche, die in Friday das Schloss bekommen.",
-  "funktionen": []
+  "funktionen": [
+    {
+      "id": "mark13-testlab",
+      "name": "MARK XIII – Integrationslabor",
+      "version": "13.0",
+      "beschreibung": "Live-Status der neuen Module, Sicherheits-Gates und Schnellzugriff auf Kamera-Wache und Mission Control.",
+      "ziele": [
+        "#eve-mark13-panel"
+      ]
+    }
+  ]
 }
