@@ -43,7 +43,7 @@ const decode = (s) =>
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")
     .trim();
 
-function parseRss(xml) {
+export function parseRss(xml) {
   const items = [];
   for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
     const get = (tag) => decode(m[1].match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`))?.[1] || "");
@@ -51,7 +51,7 @@ function parseRss(xml) {
     const source = get("source");
     const title = source && full.endsWith(` - ${source}`) ? full.slice(0, -source.length - 3) : full;
     const link = get("link");
-    items.push({ title, source, link: /^https:\/\//.test(link) ? link : "", date: new Date(get("pubDate")).toISOString() });
+    items.push({ title, source, link: /^https:\/\//.test(link) ? link : "", date: Number.isNaN(Date.parse(get("pubDate"))) ? null : new Date(get("pubDate")).toISOString() });
   }
   return items;
 }
@@ -123,16 +123,13 @@ export async function getRegionNews(region) {
     regionCache.set(region.id, { at: Date.now(), geladen: new Date().toISOString(), items, quelle: "Google News RSS" });
     return items;
   } catch (error) {
-    // Rückgabe bleibt array-kompatibel; Metadaten hängen als nicht-enumerierbare Eigenschaften an.
-    if (cached) {
-      const fallback = cached.items.slice();
-      Object.defineProperties(fallback, {
-        stale: { value: true, enumerable: false },
-        geladen: { value: cached.geladen || new Date(cached.at).toISOString(), enumerable: false },
-        fehler: { value: String(error.message || error).slice(0, 160), enumerable: false }
-      });
-      return fallback;
-    }
+    // Array-Form bleibt kompatibel; jedes Element trägt einen sichtbaren Cache-Hinweis.
+    if (cached) return cached.items.map((item) => ({
+      ...item,
+      cacheStatus: "veraltet",
+      cacheStand: cached.geladen || new Date(cached.at).toISOString(),
+      cacheFehler: String(error.message || error).slice(0, 160)
+    }));
     throw error;
   }
 }
