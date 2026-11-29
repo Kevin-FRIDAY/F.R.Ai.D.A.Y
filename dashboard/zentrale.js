@@ -202,6 +202,7 @@
     const teamPausiert = (team?.pausiert || []).length;
     const eveModus = /(?:^|;\s*)friday_eve=1(?:;|$)/.test(document.cookie || "");
     const agentenBueroFrei = eveModus || Boolean(eveStand?.funktionen?.find((f) => f.id === "mark13-agent-office")?.frei);
+    const missionsFortschrittFrei = eveModus || Boolean(eveStand?.funktionen?.find((f) => f.id === "mark13-mission-progress")?.frei);
     const agentenBuero = agentenBueroFrei ? `<section class="zt-mission zt-agentenbuero" aria-label="Friday Agentenbüro">
       <div class="zt-m-kopf" style="cursor:default"><b>🏢 Friday Agentenbüro</b><span class="zt-st gut">${teamAktiv} einsatzbereit</span><span class="zt-st ${teamArbeitet ? "gut" : "alt"}">${teamArbeitet} arbeiten</span><span class="zt-st ${teamPausiert ? "rot" : "alt"}">${teamPausiert} pausiert</span></div>
       <p class="zt-mini muted">Friday koordiniert das Team. Agenten werden nur als einsatzbereit angezeigt, wenn ihre Voraussetzungen erfüllt sind.</p>
@@ -225,7 +226,7 @@
           <button type="button" class="zt-m-kopf" data-auf="${m.id}">
             <span class="zt-prio p${m.prioritaet}">${esc(d.prio[m.prioritaet])}</span><b>${esc(m.titel)}</b>
             <span class="zt-st ${m.status === "fertig" ? "ok" : m.status === "fehler" ? "rot" : m.status === "laeuft" ? "gut" : "alt"}">${MST[m.status] || m.status}${reihe.has(m.id) && m.status === "wartet" ? ` · Platz ${reihe.get(m.id)}` : ""}${d.aktiv === m.id ? " · arbeitet …" : ""}</span>
-            <span class="zt-balken"><i style="width:${fortschritt.prozent}%"></i></span><small class="zt-mini">${fortschritt.prozent}% · ${fortschritt.abgeschlossen}/${fortschritt.gesamt} Schritte${fortschritt.wartetFreigabe ? ` · ✋ ${fortschritt.wartetFreigabe} Freigabe offen` : ""}${fortschritt.fehler ? ` · ⚠ ${fortschritt.fehler} Problem(e)` : ""}</small>
+            ${missionsFortschrittFrei ? `<span class="zt-balken"><i style="width:${fortschritt.prozent}%"></i></span><small class="zt-mini">${fortschritt.prozent}% · ${fortschritt.abgeschlossen}/${fortschritt.gesamt} Schritte${fortschritt.wartetFreigabe ? ` · ✋ ${fortschritt.wartetFreigabe} Freigabe offen` : ""}${fortschritt.fehler ? ` · ⚠ ${fortschritt.fehler} Problem(e)` : ""}</small>` : ""}
           </button>
           ${m.problem ? `<p class="zt-problem">⚠ ${esc(m.problem)}</p>` : ""}${m.stockt && m.status === "wartet" ? '<p class="zt-problem">⏳ Diese Mission wartet seit über einem Tag.</p>' : ""}
           ${offen ? `<div class="zt-m-detail">
