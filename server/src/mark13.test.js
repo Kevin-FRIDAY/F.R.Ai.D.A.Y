@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mark13Status, mark13Routen } from "./mark13.js";
-import { parseRss } from "./lagezentrum.js";
+import { parseRss } from "./lagezentrum.js";\nimport { istEchtgeldWerkzeug } from "./kommando.js";
 
 test("MARK XIII status exposes a stable project contract", () => {
   const status = mark13Status();
@@ -42,4 +42,16 @@ test("world intelligence RSS parser tolerates missing or invalid publication dat
   assert.equal(items[0].date, "2026-11-28T10:00:00.000Z");
   assert.equal(items[1].date, null);
   assert.equal(items[1].link, "https://example.org/b");
+});
+
+
+test("real-money and transfer tool identifiers are fail-closed", () => {
+  for (const name of [
+    "revolut_order", "revolut_trade", "revolut_buy", "revolut_sell",
+    "broker_order", "broker_transfer", "live_trade", "trading_live",
+    "echtgeld_trade", "order_platzieren", "bank_transfer", "konto_ueberweisung",
+  ]) assert.equal(istEchtgeldWerkzeug(name), true, name);
+  for (const name of ["markt_radar", "markt_plus", "get_weather", "paper_trade", "list_tasks"]) {
+    assert.equal(istEchtgeldWerkzeug(name), false, name);
+  }
 });
