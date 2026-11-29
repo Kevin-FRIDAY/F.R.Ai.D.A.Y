@@ -1,4 +1,4 @@
-// Revolut X account overview. This module deliberately exposes GET requests only.
+// Revolut X account overview and two-step, user-confirmed spot orders.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -10,6 +10,7 @@ const F_KEY = path.join(DIR, "private.pem");
 const API = "https://revx.revolut.com";
 const SUBACCOUNTS_PATH = "/api/1.0/sub-accounts";
 const SUBACCOUNTS_QUERY = "convert_to=EUR";
+const orderEntwuerfe = new Map();
 
 function readJson(file, fallback = null) {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return fallback; }
@@ -114,6 +115,50 @@ export async function revxKonten() {
   };
 }
 
+function signierteAnfrage(auth, method, pathname, body) {
+  const timestamp = Date.now().toString();
+  const raw = body ? JSON.stringify(body) : "";
+  const signature = crypto.sign(null, Buffer.from(timestamp + method + pathname + raw), auth.privateKey).toString("base64");
+  return fetch(API + pathname, {
+    method,
+    headers: { "X-Revx-API-Key": auth.apiKey, "X-Revx-Timestamp": timestamp, "X-Revx-Signature": signature, Accept: "application/json", "Content-Type": "application/json" },
+    ...(raw ? { body: raw } : {}),
+    signal: AbortSignal.timeout(15000),
+  });
+}
+
+export function revxAuftragVorbereiten(input = {}) {
+  const symbol = String(input.symbol || "").trim().toUpperCase();
+  const seite = String(input.seite || "").trim().toLowerCase();
+  const menge = String(input.menge || "").trim();
+  const preis = String(input.preis || "").trim();
+  if (!/^[A-Z0-9]{2,12}-[A-Z0-9]{2,12}$/.test(symbol)) return { ok: false, error: "Bitte ein Handelspaar wie BTC-USD eingeben." };
+  if (!["buy", "sell"].includes(seite)) return { ok: false, error: "Bitte Kauf oder Verkauf auswählen." };
+  if (!/^\d{1,18}(\.\d{1,12})?$/.test(menge) || Number(menge) <= 0) return { ok: false, error: "Die Menge muss eine positive Zahl sein." };
+  if (!/^\d{1,18}(\.\d{1,12})?$/.test(preis) || Number(preis) <= 0) return { ok: false, error: "Der Limitpreis muss eine positive Zahl sein." };
+  const id = crypto.randomUUID();
+  const payload = { client_order_id: id, symbol, side: seite, order_configuration: { limit: { base_size: menge, price: preis } } };
+  orderEntwuerfe.set(id, { payload, ablauf: Date.now() + 120000 });
+  for (const [key, value] of orderEntwuerfe) if (value.ablauf < Date.now()) orderEntwuerfe.delete(key);
+  return { ok: true, bestaetigungsId: id, laeuftAb: Date.now() + 120000, auftrag: { symbol, seite, menge, limitpreis: preis } };
+}
+
+export async function revxAuftragBestaetigen(id) {
+  const entwurf = orderEntwuerfe.get(String(id || ""));
+  orderEntwuerfe.delete(String(id || "")); // Einmalig, auch bei unklarem Netzwerkresultat niemals automatisch erneut senden.
+  if (!entwurf || entwurf.ablauf < Date.now()) return { ok: false, status: 410, error: "Der Auftrag ist abgelaufen. Bitte neu vorbereiten." };
+  const auth = credentials();
+  if (!auth) return { ok: false, status: 400, error: "Revolut X ist nicht eingerichtet." };
+  let response;
+  try { response = await signierteAnfrage(auth, "POST", "/api/1.0/orders", entwurf.payload); }
+  catch { return { ok: false, status: 502, error: "Verbindung unterbrochen. Bitte in Revolut X prüfen, ob der Auftrag eingegangen ist; nicht sofort erneut senden." }; }
+  const text = await response.text().catch(() => "");
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch { /* Fehlertext */ }
+  if (!response.ok) return { ok: false, status: response.status === 401 ? 502 : response.status, error: response.status === 403 ? "Revolut X verweigert den Auftrag. Prüfe die Spot-Transaktionsfreigabe." : `Revolut X hat den Auftrag abgelehnt (Fehler ${response.status}).` };
+  return { ok: true, order: data?.data || data };
+}
+
 export function revolutXRouten(app, asyncRoute) {
   app.get("/api/revolut-x/status", (_req, res) => res.json(revxStatus()));
   app.get("/api/revolut-x/konten", asyncRoute(async (_req, res) => {
@@ -130,4 +175,12 @@ export function revolutXRouten(app, asyncRoute) {
     revxZugangLoeschen();
     res.json({ ok: true });
   });
+  app.post("/api/revolut-x/auftrag/vorbereiten", (req, res) => {
+    const r = revxAuftragVorbereiten(req.body || {});
+    res.status(r.ok ? 200 : 400).json(r);
+  });
+  app.post("/api/revolut-x/auftrag/bestaetigen", asyncRoute(async (req, res) => {
+    const r = await revxAuftragBestaetigen(req.body?.bestaetigungsId);
+    res.status(r.ok ? 200 : r.status || 502).json(r);
+  }));
 }
