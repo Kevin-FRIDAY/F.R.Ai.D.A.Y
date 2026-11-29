@@ -52,13 +52,16 @@
     $("markt-budget").value = b.budget;
     $("markt-verlust").value = b.verlustLimit;
     $("markt-verlust").max = b.budget;
-    const q = (b.kurse || []).find((x) => x.symbol === b.position?.symbol);
-    const marketValue = b.position ? Number(b.position.menge) * Number(q?.bid || q?.mid || b.position.einstieg) : 0;
+    const positions = Array.isArray(b.positions) ? b.positions : (b.position ? [b.position] : []);
+    const marketValue = positions.reduce((sum, p) => {
+      const q = (b.kurse || []).find((x) => x.symbol === p.symbol);
+      return sum + Number(p.menge) * Number(q?.bid || q?.mid || p.einstieg);
+    }, 0);
     const equity = Number(b.einsatz || 0) + marketValue;
     const pnl = b.startKapital ? equity - Number(b.startKapital) : 0;
     $("markt-live-stats").innerHTML = `
       <div><small>BUDGET</small><b>${euro(b.budget)} €</b></div>
-      <div><small>OFFENE POSITION</small><b>${euro(marketValue)} €</b></div>
+      <div><small>${positions.length} OFFENE POSITION${positions.length === 1 ? "" : "EN"}</small><b>${euro(marketValue)} €</b></div>
       <div><small>FREI VERFÜGBAR</small><b>${euro(b.einsatz)} €</b></div>
       <div><small>ERGEBNIS SEIT START</small><b class="${pnl >= 0 ? "pos" : "neg"}">${pnl >= 0 ? "+" : "−"}${euro(Math.abs(pnl))} €</b></div>`;
     const analysis = b.analysen || [], best = analysis.find((x) => x.eligible), learning = b.lernen || {};
@@ -68,8 +71,13 @@
     renderQuotes(b.kurse || [], analysis); chart(analysis);
     $("markt-live-position").innerHTML = pending
       ? `<div class="markt-live-pos-head"><b>AUFTRAG MUSS GEPRÜFT WERDEN</b><span>${escapeHtml(b.meldung || "Kein automatischer Neuversuch. Prüfe den Auftrag in Revolut X.")}</span><span>${escapeHtml(pending.side || "")} · ${escapeHtml(pending.symbol || "")} · ${new Date(pending.seit || Date.now()).toLocaleString("de-DE")}</span></div>`
-      : b.position
-        ? `<div class="markt-live-pos-head"><b>OFFENE POSITION · ${escapeHtml(b.position.symbol)}</b><span>${escapeHtml(b.meldung || "")}</span></div><div class="markt-live-pos-grid"><span>Menge</span><b>${qty(b.position.menge)} ${escapeHtml(String(b.position.symbol).split("-")[0])}</b><span>Einstieg</span><b>${euro(b.position.einstieg)} €</b><span>Verkaufskurs</span><b>${q ? euro(q.bid) + " €" : "Kurs lädt …"}</b><span>Aktueller Wert</span><b>${euro(marketValue)} €</b><span>Seit</span><b>${new Date(b.position.seit || Date.now()).toLocaleString("de-DE")}</b></div>`
+      : positions.length
+        ? positions.map((p) => {
+          const q = (b.kurse || []).find((x) => x.symbol === p.symbol);
+          const value = Number(p.menge) * Number(q?.bid || q?.mid || p.einstieg);
+          const pnl = value - Number(p.einsatz || 0);
+          return `<div class="markt-live-pos-head"><b>OFFENE POSITION · ${escapeHtml(p.symbol)}</b><span>${escapeHtml(b.meldung || "")}</span></div><div class="markt-live-pos-grid"><span>Menge</span><b>${qty(p.menge)} ${escapeHtml(String(p.symbol).split("-")[0])}</b><span>Einstieg</span><b>${euro(p.einstieg)} €</b><span>Verkaufskurs</span><b>${q ? euro(q.bid) + " €" : "Kurs lädt …"}</b><span>Aktueller Wert</span><b>${euro(value)} €</b><span>Ergebnis</span><b class="${pnl >= 0 ? "pos" : "neg"}">${pnl >= 0 ? "+" : "−"}${euro(Math.abs(pnl))} €</b><span>Seit</span><b>${new Date(p.seit || Date.now()).toLocaleString("de-DE")}</b></div>`;
+        }).join("")
         : `<div class="markt-live-pos-head"><b>KEINE OFFENE POSITION</b><span>${escapeHtml(b.meldung || "Friday wartet auf ein Handelssignal.")}</span></div>`;
     $("markt-live-message").textContent = pending
       ? "Auftrag in Revolut X prüfen. Friday versucht ihn nicht erneut."
