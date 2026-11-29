@@ -200,7 +200,7 @@
     const teamAktiv = teamAgenten.filter((a) => a.status === "aktiv").length;
     const teamArbeitet = teamAgenten.filter((a) => a.arbeitet).length;
     const teamPausiert = (team?.pausiert || []).length;
-    const agentenBuero = `<section class="zt-mission" aria-label="Friday Agentenbüro">
+    const agentenBuero = `<section class="zt-mission zt-agentenbuero" aria-label="Friday Agentenbüro">
       <div class="zt-m-kopf" style="cursor:default"><b>🏢 Friday Agentenbüro</b><span class="zt-st gut">${teamAktiv} einsatzbereit</span><span class="zt-st ${teamArbeitet ? "gut" : "alt"}">${teamArbeitet} arbeiten</span><span class="zt-st ${teamPausiert ? "rot" : "alt"}">${teamPausiert} pausiert</span></div>
       <p class="zt-mini muted">Friday koordiniert das Team. Agenten werden nur als einsatzbereit angezeigt, wenn ihre Voraussetzungen erfüllt sind.</p>
       ${teamLaufend.length ? `<div class="zt-schritte">${teamLaufend.map((x) => `<div class="zt-zeile"><b>⚙ ${esc(x.id)}</b> · ${esc(x.text || "Aufgabe läuft")} <small>${zeit(x.seit)}</small></div>`).join("")}</div>` : `<p class="muted zt-mini">Gerade kein Agenteneinsatz aktiv.</p>`}
