@@ -181,6 +181,10 @@
     const sicher = document.getElementById("et-mark13-sicherheit");
     if (!moduleBox || !sicher) return;
     if (!mark13Stand) { moduleBox.innerHTML = '<div class="hf-leer">Noch kein Status geladen.</div>'; return; }
+    const banner = document.querySelector("#eve-mark13-panel .eve-lab-banner");
+    if (banner) banner.textContent = mark13Stand.modus === "eve"
+      ? "EVE TESTMODUS · Neue Funktionen sind hier testbar und bleiben in Friday gesperrt, bis du sie ausdrücklich freigibst."
+      : "FRIDAY-SCHUTZ · Neue Funktionen bleiben gesperrt, bis du sie ausdrücklich in Eve testest und freigibst.";
     const s = mark13Stand.sicherheit || {};
     sicher.innerHTML = `<b>${mark13Stand.produktivFreigegeben ? "⚠ Produktivfreigabe erteilt" : "🛡 Sicherheitsmodus aktiv"}</b><br>
       Biometrische Identifizierung: ${s.biometrischeIdentifizierung ? "AN" : "gesperrt"} · Unbekannte Personen: ${s.unbekanntePersonenIdentifizieren ? "AN" : "gesperrt"} · Echtgeld-Automatik: ${s.tradingEchtgeldAutomatik ? "AN" : "gesperrt"} · Kritische Aktionen ohne Freigabe: ${s.kritischeAktionenOhneFreigabe ? "AN" : "gesperrt"}`;
