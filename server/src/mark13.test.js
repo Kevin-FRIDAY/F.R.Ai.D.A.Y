@@ -72,6 +72,7 @@ test("critical autonomous actions still require approval at every autonomy level
 import { hatOffeneFreigaben, missionFortschritt, waehleMissionsAgent } from "./missionen.js";
 import { revxAuftragVorbereiten, revxAuftragBestaetigen } from "./revolut-x.js";
 import { revxBotStart } from "./revolut-x-bot.js";
+import { kameraDarfDatenSenden } from "./wache.js";
 
 test("Mission Control cannot bypass unresolved approvals", () => {
   assert.equal(hatOffeneFreigaben({ schritte: [{ status: "wartet_freigabe", freigaben: ["abc"] }] }), true);
@@ -115,4 +116,12 @@ test("mission agent routing prefers available specialists and avoids paused agen
   assert.equal(waehleMissionsAgent("Recherchiere Hintergrundinformationen", kandidaten), "recherche");
   assert.equal(waehleMissionsAgent("Prüfe Pollenflug", kandidaten), "wetter");
   assert.equal(waehleMissionsAgent("Beliebige Aufgabe", kandidaten.filter((a) => a.status !== "aktiv")), null);
+});
+
+
+test("camera streams require explicit local consent and can be revoked", () => {
+  assert.equal(kameraDarfDatenSenden(null), false);
+  assert.equal(kameraDarfDatenSenden({}), false);
+  assert.equal(kameraDarfDatenSenden({ freigegeben: false }), false);
+  assert.equal(kameraDarfDatenSenden({ freigegeben: true }), true);
 });
