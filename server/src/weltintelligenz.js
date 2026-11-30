@@ -41,6 +41,21 @@ function tagesWerteMerken(d, zaehl) {
 const normWort = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 const median = (l) => { const s = l.slice().sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 
+/** Feed-Zustand aus dem Länder-News-Cache: alte Cache-Daten werden nicht als frisch ausgegeben. */
+export function feedStatusErmitteln(snapshot, laenderGesamt = 0) {
+  const status = { geladen: 0, veraltet: 0, ohneDaten: Math.max(0, Number(laenderGesamt) || 0), fehler: 0, roh: 0, letzterAbruf: null };
+  for (const [, , meta = {}] of Array.isArray(snapshot) ? snapshot : []) {
+    status.geladen++;
+    status.ohneDaten = Math.max(0, status.ohneDaten - 1);
+    if (meta.stale) status.veraltet++;
+    if (meta.fehler) status.fehler++;
+    status.roh += Number(meta.roh) || 0;
+    const zeit = Date.parse(meta.geladen || "");
+    if (Number.isFinite(zeit) && (!status.letzterAbruf || zeit > Date.parse(status.letzterAbruf))) status.letzterAbruf = new Date(zeit).toISOString();
+  }
+  return status;
+}
+
 /** Transparente Zeitqualität: undatierte/ungültige/zukünftige Meldungen werden nie als aktuell gezählt. */
 export function nachrichtenAktualitaet(items, jetzt = Date.now()) {
   const ergebnis = { gesamt: 0, letzte24h: 0, bis72h: 0, aelter72h: 0, ohneDatum: 0, ungueltig: 0, zukuenftig: 0, anteilLetzte24h: 0 };
@@ -64,15 +79,9 @@ export async function weltLage({ merken = true } = {}) {
   const snap = lz.newsSnapshot();
   const alle = [];
   const zaehl = {};
-  const feedStatus = { geladen: 0, veraltet: 0, ohneDaten: lz.COUNTRIES.length, fehler: 0, roh: 0, letzterAbruf: null };
-  for (const [id, items, status = {}] of snap) {
+  const feedStatus = feedStatusErmitteln(snap, lz.COUNTRIES.length);
+  for (const [id, items] of snap) {
     zaehl[id] = items.length;
-    feedStatus.geladen++;
-    feedStatus.ohneDaten = Math.max(0, feedStatus.ohneDaten - 1);
-    if (status.stale) feedStatus.veraltet++;
-    if (status.fehler) feedStatus.fehler++;
-    feedStatus.roh += status.roh || 0;
-    if (status.geladen && (!feedStatus.letzterAbruf || status.geladen > feedStatus.letzterAbruf)) feedStatus.letzterAbruf = status.geladen;
     const land = lz.COUNTRIES.find((c) => c.id === id);
     // Quellenbezogene Datumswerte verwenden, statt das Datum des besten Artikels auf alle Quellen zu übertragen.
     for (const it of items) {
