@@ -4220,3 +4220,105 @@ html.perf-fluessig .plane-notfall { animation: none; backdrop-filter: none; }
 /* v1.181.0 Quellen-Bewertung im Weltgeschehen (Mark XII Punkt 25) */
 .lz-vt { font-size: 10px; padding: 1px 6px; border-radius: 8px; border: 1px solid currentColor; opacity: .85; white-space: nowrap; }
 .lz-vt.s5 { color: #6fe39a; } .lz-vt.s4 { color: #9fe0ff; } .lz-vt.s3 { color: var(--muted, #aaa); } .lz-vt.s2 { color: #ffc46b; } .lz-vt.s1 { color: #ff7b6b; }
+
+
+/* Friday Marktansicht: iPhone-/Handy-Optimierung */
+@media (max-width: 600px) {
+  #markt.markt {
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    min-height: 100dvh;
+    padding: calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 12px);
+    gap: 10px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  #markt .markt-top {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 5px 0 9px;
+    background: rgba(5, 3, 2, .96);
+    backdrop-filter: blur(14px);
+  }
+  #markt .markt-title { min-width: 0; font-size: 12px; letter-spacing: .12em; }
+  #markt .markt-tabs { order: 3; width: 100%; gap: 6px; }
+  #markt .markt-tabs span { min-width: 0; flex: 1 1 0; padding: 7px 5px; font-size: 9px; line-height: 1.35; }
+  #markt .markt-terminal {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    overflow: visible;
+  }
+  #markt .markt-overview {
+    order: 1;
+    display: flex;
+    gap: 11px;
+    min-height: 0;
+    padding: 12px;
+    overflow: visible;
+  }
+  #markt .markt-controls {
+    order: 2;
+    width: 100%;
+    align-self: stretch;
+    padding: 12px;
+  }
+  #markt .markt-overview-head { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; }
+  #markt .markt-overview-head h2 { font-size: 16px; line-height: 1.25; }
+  #markt .markt-live-state { font-size: 9px; padding: 6px 8px; }
+  #markt .markt-live-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  #markt .markt-live-stats div { min-width: 0; padding: 9px; }
+  #markt .markt-live-stats small { font-size: 8px; line-height: 1.35; }
+  #markt .markt-live-stats b { overflow-wrap: anywhere; font-size: 15px; }
+  #markt .markt-live-analysis { padding: 10px; font-size: 11px; }
+  #markt .markt-live-quotes {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+  }
+  #markt .markt-quote { min-width: 0; min-height: 0; padding: 10px; gap: 8px; }
+  #markt .markt-quote > span { min-width: 0; overflow-wrap: anywhere; font-size: 11px; }
+  #markt .markt-quote > b { min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+  #markt .markt-quote small { font-size: 9px; line-height: 1.35; }
+  #markt .markt-live-chart { width: 100%; height: 145px; }
+  #markt .markt-live-position { padding: 10px; }
+  #markt .markt-live-pos-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 7px 8px; overflow-wrap: anywhere; }
+  #markt .markt-live-log { max-height: none; overflow: visible; }
+  #markt .markt-live-trade { min-width: 0; padding: 9px; }
+  #markt .markt-live-trade-top { flex-wrap: wrap; gap: 4px 8px; }
+  #markt .markt-live-trade-data { grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 4px 8px; overflow-wrap: anywhere; }
+  #markt .markt-controls { gap: 9px; }
+  #markt .markt-controls-head b { font-size: 16px; }
+  #markt .markt-controls button { min-height: 46px; font-size: 11px; }
+  #markt .markt-control-note { font-size: 10px; }
+  #markt.mp-an .mp {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    overflow: visible;
+  }
+  #markt.mp-an .mp-liste { order: 2; min-width: 0; }
+  #markt.mp-an .mp-haupt { order: 1; min-width: 0; }
+  #markt.mp-an .mp-wache { order: 3; min-width: 0; }
+  #markt.mp-an .mp-maerkte { max-height: 42dvh; }
+  #markt.mp-an .mp-zeile { grid-template-columns: minmax(0, 1fr) 44px auto; gap: 5px; padding: 9px 7px; font-size: 11px; }
+  #markt.mp-an .mp-zeile svg { width: 44px; }
+  #markt.mp-an .mp-chart { height: 220px; }
+  #markt.mp-an .mp-kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #markt.mp-an .mp-kopf { align-items: flex-start; }
+  #markt.mp-an .mp-kurs { text-align: left; }
+  #markt.mp-an .mp-kurs b { font-size: 21px; }
+  #markt.mp-an .mp-zeit button, #markt.mp-an .mp-gruppen button { min-height: 36px; }
+  #markt.mp-an .mp-aktionen { gap: 8px; }
+  #markt.mp-an .mp-aktionen button, #markt.mp-an .mp-aktionen select { min-height: 40px; }
+}
