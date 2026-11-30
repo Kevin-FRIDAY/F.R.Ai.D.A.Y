@@ -106,6 +106,7 @@ import { zwillingRouten, zwillingStart } from "./zwilling.js";
 import { zuhauseRouten, zuhauseStart } from "./zuhause.js";
 import { tagesplanRouten, tagesplanStart } from "./tagesplan.js";
 import { funktionstestStart } from "./funktionstest.js";
+import { faceIntelligenceRouten } from "./face-intelligence.js";
 
 const missing = checkConfig();
 if (missing.length) {
@@ -818,6 +819,7 @@ if (!IST_EVE) revolutXRouten(app, asyncRoute);
 if (!IST_EVE) revolutXBotRouten(app);
 marktplusRouten(app, asyncRoute);
 wacheRouten(app, asyncRoute);
+faceIntelligenceRouten(app);
 // Kontrollraum (v1.135.0): Regelwerk, Schleifen-Schutz, Gedächtnis, Herzschlag, Kosten-Deckel, Seele, Fähigkeiten, Änderungen.
 kernRouten(app, asyncRoute);
 grossauftragRouten(app);
