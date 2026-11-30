@@ -1285,14 +1285,14 @@
         <div id="markt-live-log" class="markt-live-log"><div class="muted">Lade Handelsverlauf …</div></div>
       </section>
       <aside class="markt-controls">
-        <div class="markt-controls-head"><small>STEUERUNG</small><b>Dein Handelsbudget</b></div>
-        <label>Budget insgesamt (€)<input id="markt-budget" type="number" min="5" max="500" step="1" value="20"></label>
+        <div class="markt-controls-head"><small>STEUERUNG</small><b>Einsatzlimit für echte Aufträge</b></div>
+        <label>Maximales Einsatzlimit (€)<input id="markt-budget" type="number" min="5" max="500" step="1" value="20"></label>
         <label>Autostopp bei Verlust (€)<input id="markt-verlust" type="number" min="1" max="20" step="1" value="10"></label>
         <button id="markt-budget-save" class="chip">Budget speichern</button>
         <button id="markt-start" class="markt-start">Autohandel starten</button>
         <button id="markt-stop" class="markt-stop">⏹ Not-Stopp · Handel pausieren</button>
         <p id="markt-live-message" class="markt-live-message" aria-live="polite">Lade Status …</p>
-        <p class="markt-control-note">Friday prüft alle aktiven EUR-Kryptopaare jede Minute und kann bis zu fünf passende Positionen gleichzeitig aufbauen. Je Münze höchstens 40 % des Budgets; 1 € bleibt als Gebührenreserve frei. Der Not-Stopp verhindert neue Aufträge; offene Positionen bleiben bestehen.</p>
+        <p class="markt-control-note">Das Einsatzlimit ist nur die Obergrenze für Fridays Aufträge, kein Kontostand. Der echte Kontostand wird direkt von Revolut X geladen. Friday prüft aktive EUR-Kryptopaare; der Not-Stopp verhindert neue Aufträge, offene Positionen bleiben bestehen.</p>
       </aside>
     </div>
   </section>
