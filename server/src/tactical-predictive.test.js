@@ -8,8 +8,8 @@ test("Tactical Intelligence: Entscheidungs-Matrix bewertet Optionen nachvollzieh
     optionen: ["Option A", "Option B", "Option C"],
     kriterien: [{ name: "Kosten", gewicht: 5 }, { name: "Nutzen", gewicht: 4 }],
     werte: {
-      "Option A": { Kosten: 9, Nutzen: 7 },
-      "Option B": { Kosten: 5, Nutzen: 8 },
+      "Option A": { Kosten: 9, Nutzen: 5 },
+      "Option B": { Kosten: 5, Nutzen: 9 },
       "Option C": { Kosten: 3, Nutzen: 4 },
     },
   });
