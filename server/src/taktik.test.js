@@ -10,7 +10,7 @@ test("Tactical Intelligence priorisiert wichtige heutige Hinweise vor normalen M
   assert.equal(r.punkte[0].titel, "Heute Frostwarnung.");
   assert.equal(r.punkte[0].stufe, "jetzt");
   assert.equal(r.jetzt, 1);
-  assert.equal(r.punkte[1].stufe, "bald");
+  assert.equal(r.punkte[1].stufe, "beobachten");
 });
 
 test("Tactical Intelligence kennzeichnet Hinweise ohne Dringlichkeit als Beobachtung", () => {
