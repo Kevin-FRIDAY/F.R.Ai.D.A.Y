@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node src/index.js",
     "passwort": "node src/set-password.js",
-    "test:news": "node --test src/lagezentrum.test.js"
+    "test:news": "node --test src/lagezentrum.test.js",
+    "test:trading": "node --test src/trading.test.js",
+    "test": "node --test src/*.test.js"
   },
   "engines": {
     "node": ">=20"
