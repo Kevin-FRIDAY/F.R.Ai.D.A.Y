@@ -45,7 +45,7 @@
     }).join("");
   }
 
-  function render(b) {
+  function render(b, konten) {
     const active = Boolean(b.an), pending = b.pending;
     const state = $("markt-live-state"); state.textContent = active ? "● HANDEL LÄUFT" : pending ? "! AUFTRAG PRÜFEN" : "○ PAUSIERT";
     state.className = `markt-live-state ${active ? "on" : pending ? "warn" : ""}`;
@@ -57,13 +57,20 @@
       const q = (b.kurse || []).find((x) => x.symbol === p.symbol);
       return sum + Number(p.menge) * Number(q?.bid || q?.mid || p.einstieg);
     }, 0);
-    const equity = Number(b.einsatz || 0) + marketValue;
-    const pnl = b.startKapital ? equity - Number(b.startKapital) : 0;
-    $("markt-live-stats").innerHTML = `
-      <div><small>BUDGET</small><b>${euro(b.budget)} €</b></div>
-      <div><small>${positions.length} OFFENE POSITION${positions.length === 1 ? "" : "EN"}</small><b>${euro(marketValue)} €</b></div>
-      <div><small>FREI VERFÜGBAR</small><b>${euro(b.einsatz)} €</b></div>
-      <div><small>ERGEBNIS SEIT START</small><b class="${pnl >= 0 ? "pos" : "neg"}">${pnl >= 0 ? "+" : "−"}${euro(Math.abs(pnl))} €</b></div>`;
+    const balances = new Map();
+    for (const konto of (konten?.konten || [])) {
+      const currency = String(konto.waehrung || konten.waehrung || "EUR").toUpperCase();
+      const amount = Number(konto.betrag);
+      if (Number.isFinite(amount)) balances.set(currency, (balances.get(currency) || 0) + amount);
+    }
+    const balanceLabel = konten?.fehler ? "Abruf fehlgeschlagen"
+      : !konten?.eingerichtet ? "Nicht verbunden"
+      : balances.size ? [...balances.entries()].map(([currency, amount]) => euro(amount) + " " + currency).join(" · ")
+      : "Keine Kontostände gemeldet";
+    $("markt-live-stats").innerHTML =
+      '<div><small>ECHTER REVOLUT-X-KONTOSTAND</small><b>' + escapeHtml(balanceLabel) + '</b></div>' +
+      '<div><small>' + positions.length + ' OFFENE POSITION' + (positions.length === 1 ? '' : 'EN') + '</small><b>' + euro(marketValue) + ' €</b></div>' +
+      '<div><small>POSITIONEN · MARKTWERT</small><b>' + euro(marketValue) + ' €</b></div>';
     const analysis = b.analysen || [], best = analysis.find((x) => x.eligible), learning = b.lernen || {};
     lastAnalysis = analysis;
     const trained = Number(learning.sales || 0);
@@ -96,7 +103,15 @@
     try {
       const r = await api("/api/revolut-x/bot");
       if (!r.ok) throw Error("Revolut-X-Handel ist nicht erreichbar.");
-      render(await r.json());
+      let konten;
+      try {
+        const kontoResponse = await api("/api/revolut-x/konten");
+        if (!kontoResponse.ok) throw Error("Kontostand konnte nicht abgerufen werden.");
+        konten = await kontoResponse.json();
+      } catch {
+        konten = { eingerichtet: false, fehler: true, konten: [] };
+      }
+      render(await r.json(), konten);
     } catch (e) {
       $("markt-live-state").textContent = "NICHT VERBUNDEN";
       $("markt-live-message").textContent = e.message || "Status konnte nicht geladen werden.";
