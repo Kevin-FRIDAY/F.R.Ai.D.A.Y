@@ -39,3 +39,6 @@ jobs:
           node --check server/src/taktik.test.js
           node --check dashboard/markt.js
           node --check dashboard/cockpit-denken.js
+          node --check server/src/weltintelligenz.js
+          node --check server/src/weltintelligenz.test.js
+          node --check dashboard/cockpit-welt.js
