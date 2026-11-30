@@ -4,6 +4,9 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { DATA_DIR } from "./config.js";
 
+// Real-money orders are fail-closed. Enable only after separate security review and explicit server-side configuration.
+const LIVE_TRADING_ENABLED = process.env.FRIDAY_LIVE_TRADING_ENABLED === "true";
+
 const FILE = path.join(DATA_DIR, "revolut-x", "autohandel.json");
 const API = "https://revx.revolut.com";
 const MIN_VOLUME_EUR = 25000;
@@ -103,6 +106,7 @@ async function orderDetails(venueOrderId, clientOrderId, symbol, createdAt) {
   throw Error("Auftrag ist bei Revolut X noch nicht sicher bestätigt. Friday bleibt pausiert; bitte Auftrag in Revolut X prüfen. Kein Neuversuch.");
 }
 async function order(side, q, price, position = null) {
+  if (!LIVE_TRADING_ENABLED) throw Error("Echtgeldhandel ist aus Sicherheitsgründen gesperrt. Friday kann den Markt beobachten, aber keine echten Aufträge senden.");
   const clientOrderId = crypto.randomUUID();
   const body = { client_order_id: clientOrderId, symbol: q.symbol, side, order_configuration: { market: side === "buy" ? { quote_size: String(Math.floor(price * 100) / 100) } : { base_size: String(position.menge) } } };
   state.pending = { clientOrderId, symbol: q.symbol, side, seit: Date.now() }; save();
@@ -305,6 +309,7 @@ export function revxBotEinstellen({ budget, verlustLimit } = {}) {
   return { ok: true, status: revxBotStatus() };
 }
 export function revxBotStart() {
+  if (!LIVE_TRADING_ENABLED) return { ok: false, error: "Echtgeldhandel ist gesperrt. Erst Sicherheitsprüfung und separate Freigabe abschließen." };
   if (state.pending) { state.an = false; state.meldung = "Ein Auftrag muss erst in Revolut X geprüft werden; kein automatischer Neuversuch."; save(); return { ok: false, error: state.meldung }; }
   try { auth(); } catch { return { ok: false, error: "Bitte zuerst Revolut X verbinden." }; }
   state.einsatz = Math.max(0, state.budget - invested());
@@ -313,7 +318,7 @@ export function revxBotStart() {
   return { ok: true, status: revxBotStatus() };
 }
 export function revxBotStop() { state.an = false; if (timer) clearInterval(timer); timer = null; state.meldung = "Gestoppt. Offene Positionen bleiben bestehen; Friday verkauft sie nicht automatisch beim Stoppen."; save(); return revxBotStatus(); }
-export function revxBotStartBeiNeustart() { scheduleObservation(); if (state.pending) { state.an = false; state.meldung = "Neustart mit unklarem Auftrag; bitte Revolut X prüfen."; save(); } else if (state.an) schedule(); }
+export function revxBotStartBeiNeustart() { scheduleObservation(); if (!LIVE_TRADING_ENABLED && state.an) { state.an = false; state.meldung = "Autohandel beim Start aus Sicherheitsgründen pausiert; Echtgeldhandel ist gesperrt."; save(); } if (state.pending) { state.an = false; state.meldung = "Neustart mit unklarem Auftrag; bitte Revolut X prüfen."; save(); } else if (state.an) schedule(); }
 export function revolutXBotRouten(app) {
   app.get("/api/revolut-x/bot", async (_req, res) => {
     try {
