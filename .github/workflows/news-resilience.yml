@@ -1,8 +1,9 @@
-name: Friday news resilience tests
+name: Friday server tests
 
 on:
   push:
     branches:
+      - main
       - integration/news-cache-fallback
   pull_request:
     branches:
@@ -12,7 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  news-tests:
+  server-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,9 +22,10 @@ jobs:
           node-version: "22"
       - name: Install server dependencies
         run: npm ci --prefix server
-      - name: Test RSS parsing resilience
-        run: node --test server/src/lagezentrum.test.js
-      - name: Check changed server modules
+      - name: Run server test suite
+        run: npm test --prefix server
+      - name: Check trading modules
         run: |
-          node --check server/src/lagezentrum.js
-          node --check server/src/lagezentrum.test.js
+          node --check server/src/revolut-x-bot.js
+          node --check server/src/markt.js
+          node --check server/src/trading.test.js
