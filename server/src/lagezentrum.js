@@ -160,7 +160,10 @@ export function startAutoScan() {
 
 // Alle zwischengespeicherten Schlagzeilen (für das Lagebild: Konflikt-Meldungen).
 export function newsSnapshot() {
-  return [...newsCache.entries()].map(([id, n]) => [id, n.items]);
+  return [...newsCache.entries()].map(([id, n]) => [id, n.items, {
+    stale: Boolean(n.stale), geladen: n.geladen || (n.at ? new Date(n.at).toISOString() : null),
+    fehler: n.fehler || null, quelle: n.quelle || "unbekannt", roh: Number(n.roh) || 0,
+  }]);
 }
 
 // Übersicht für die Weltkarte: aus dem Zwischenspeicher, plus Anstoß zum Nachladen.
