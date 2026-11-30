@@ -70,7 +70,7 @@
     $("markt-live-stats").innerHTML =
       '<div><small>ECHTER REVOLUT-X-KONTOSTAND</small><b>' + escapeHtml(balanceLabel) + '</b></div>' +
       '<div><small>' + positions.length + ' OFFENE POSITION' + (positions.length === 1 ? '' : 'EN') + '</small><b>' + euro(marketValue) + ' €</b></div>' +
-      '<div><small>POSITIONEN · MARKTWERT</small><b>' + euro(marketValue) + ' €</b></div>';
+      '<div><small>LETZTER REVOLUT-X-ABRUF</small><b>' + (konten?.abgerufen ? new Date(konten.abgerufen).toLocaleTimeString("de-DE") : "–") + '</b></div>';
     const analysis = b.analysen || [], best = analysis.find((x) => x.eligible), learning = b.lernen || {};
     lastAnalysis = analysis;
     const trained = Number(learning.sales || 0);
