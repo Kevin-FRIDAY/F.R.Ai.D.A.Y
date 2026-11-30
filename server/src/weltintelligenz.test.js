@@ -32,3 +32,23 @@ test("World Intelligence does not classify slightly future timestamps as invalid
   assert.equal(r.zukuenftig, 0);
   assert.equal(r.letzte24h, 1);
 });
+
+test("World Intelligence summarizes loaded, stale and missing country feeds", async () => {
+  const { feedStatusErmitteln } = await import("./weltintelligenz.js");
+  const result = feedStatusErmitteln([
+    ["DE", [], { stale: false, geladen: "2026-11-30T10:00:00.000Z", roh: 12 }],
+    ["FR", [], { stale: true, geladen: "2026-11-30T09:00:00.000Z", fehler: "timeout", roh: 5 }],
+  ], 4);
+  assert.deepEqual(result, {
+    geladen: 2, veraltet: 1, ohneDaten: 2, fehler: 1, roh: 17,
+    letzterAbruf: "2026-11-30T10:00:00.000Z",
+  });
+});
+
+test("World Intelligence feed status tolerates missing or malformed snapshots", async () => {
+  const { feedStatusErmitteln } = await import("./weltintelligenz.js");
+  assert.deepEqual(feedStatusErmitteln(null, 3), {
+    geladen: 0, veraltet: 0, ohneDaten: 3, fehler: 0, roh: 0, letzterAbruf: null,
+  });
+  assert.equal(feedStatusErmitteln([["XX", [], { geladen: "invalid", roh: "bad" }]], 1).letzterAbruf, null);
+});
