@@ -36,6 +36,7 @@ export function findCountry(key) {
 // --- Nachrichten holen (20 Minuten zwischengespeichert) ---
 const CACHE_MS = 20 * 60 * 1000;
 const newsCache = new Map(); // id -> { at, items }
+const newsErrors = new Map(); // id -> { at, fehler } für Länder ohne letzten Cache
 const summaryCache = new Map(); // id -> { at, newsAt, bewertung, zusammenfassung }
 
 const decode = (s) =>
@@ -68,10 +69,13 @@ export async function getCountryNews(country) {
     const items = entdoppeln(roh);
     const entry = { at: Date.now(), geladen: new Date().toISOString(), stale: false, items, roh: roh.length, quelle: "Google News RSS" };
     newsCache.set(country.id, entry);
+    newsErrors.delete(country.id);
     return entry;
   } catch (error) {
     // Bei Ausfall nicht das letzte bekannte Lagebild verwerfen oder als aktuell ausgeben.
-    if (cached) return { ...cached, stale: true, fehler: String(error.message || error).slice(0, 160) };
+    const fehler = String(error.message || error).slice(0, 160);
+    newsErrors.set(country.id, { at: Date.now(), fehler });
+    if (cached) return { ...cached, stale: true, fehler };
     throw error;
   }
 }
@@ -160,7 +164,15 @@ export function startAutoScan() {
 
 // Alle zwischengespeicherten Schlagzeilen (für das Lagebild: Konflikt-Meldungen).
 export function newsSnapshot() {
-  return [...newsCache.entries()].map(([id, n]) => [id, n.items]);
+  const geladen = [...newsCache.entries()].map(([id, n]) => [id, n.items, {
+    stale: Boolean(n.stale), geladen: n.geladen || (n.at ? new Date(n.at).toISOString() : null),
+    fehler: n.fehler || null, quelle: n.quelle || "unbekannt", roh: Number(n.roh) || 0,
+  }]);
+  const vorhanden = new Set(newsCache.keys());
+  const fehlgeschlagen = [...newsErrors.entries()]
+    .filter(([id]) => !vorhanden.has(id))
+    .map(([id, e]) => [id, [], { stale: false, geladen: null, fehler: e.fehler, quelle: "Google News RSS", roh: 0 }]);
+  return [...geladen, ...fehlgeschlagen];
 }
 
 // Übersicht für die Weltkarte: aus dem Zwischenspeicher, plus Anstoß zum Nachladen.
