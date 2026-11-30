@@ -129,6 +129,7 @@
       <button class="menu-row" data-osiris><svg viewBox="0 0 24 24" class="mi"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><path d="M12 3v18"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>Lagezentrum (Osiris)</button>
       <button class="menu-row" data-target="lage-btn"><svg viewBox="0 0 24 24" class="mi"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Weltgeschehen</button>
       <button class="menu-row" data-target="markt-open"><svg viewBox="0 0 24 24" class="mi"><path d="M4 19h16M5 15l4-5 3 3 4-6 3 3"/></svg>Markt-Radar</button>
+      <button class="menu-row" data-target="handelsbudget-open"><svg viewBox="0 0 24 24" class="mi"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Handelsbudget</button>
       <button class="menu-row menu-sport" data-target="sport-open"><svg viewBox="0 0 24 24" class="mi"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/><path d="M12 3v4M16 10l4.5-1.5M14.5 14.5l2.5 4M9.5 14.5L7 18.5M8 10L3.5 8.5"/></svg>Live-Sport</button>
       <button class="menu-row" data-target="oeffentlich-open"><svg viewBox="0 0 24 24" class="mi"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><path d="M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/></svg>Öffentliche Daten</button>
       <div class="menu-sep" role="presentation">Erschaffen</div>
@@ -1267,6 +1268,7 @@
 
   <!-- Friday Markt-Radar: ausschließlich echter Revolut-X-Handel -->
   <button id="markt-open" class="hidden" aria-hidden="true"></button>
+  <button id="handelsbudget-open" class="hidden" aria-hidden="true"></button>
   <section id="markt" class="markt hidden" aria-label="Markt-Radar">
     <header class="markt-top">
       <div class="markt-title">FRIDAY · HANDELSZENTRALE</div>
@@ -1284,7 +1286,17 @@
         <div class="markt-live-log-head"><b>AUFTRÄGE &amp; HANDELSVERLAUF</b><span id="markt-live-count"></span></div>
         <div id="markt-live-log" class="markt-live-log"><div class="muted">Lade Handelsverlauf …</div></div>
       </section>
-      <aside class="markt-controls">
+      
+    </div>
+  </section>
+
+  <!-- Separater Menüpunkt: Handelsbudget und Handelssteuerung -->
+  <section id="handelsbudget" class="handelsbudget hidden" aria-label="Handelsbudget">
+    <header class="handelsbudget-top">
+      <div><div class="markt-title">FRIDAY · HANDELSBUDGET</div><p class="markt-control-note">Hier stellst du das Einsatzlimit und den Verluststopp ein. Die Marktübersicht bleibt davon getrennt.</p></div>
+      <button id="handelsbudget-x" class="ghost small" title="Schließen" aria-label="Handelsbudget schließen">✕</button>
+    </header>
+    <aside class="markt-controls">
         <div class="markt-controls-head"><small>STEUERUNG</small><b>Einsatzlimit für echte Aufträge</b></div>
         <label>Maximales Einsatzlimit (€)<input id="markt-budget" type="number" min="5" max="500" step="1" value="20"></label>
         <label>Autostopp bei Verlust (€)<input id="markt-verlust" type="number" min="1" max="20" step="1" value="10"></label>
@@ -1294,7 +1306,6 @@
         <p id="markt-live-message" class="markt-live-message" aria-live="polite">Lade Status …</p>
         <p class="markt-control-note">Das Einsatzlimit ist nur die Obergrenze für Fridays Aufträge, kein Kontostand. Der echte Kontostand wird direkt von Revolut X geladen. Friday prüft aktive EUR-Kryptopaare; der Not-Stopp verhindert neue Aufträge, offene Positionen bleiben bestehen.</p>
       </aside>
-    </div>
   </section>
 
   <!-- Werkstatt: Friday entwirft 3D-Hologramme Schritt für Schritt -->
