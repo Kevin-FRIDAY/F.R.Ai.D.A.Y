@@ -1,4 +1,4 @@
-// Gehirn-Cockpit, Reiter "🌍 Welt" (v1.181.0, Mark XII Punkte 11, 12, 13, 25):
+// Gehirn-Cockpit, Reiter "🌍 Welt" (Global Intelligence, Deep Research und Prognose-Zentrale):
 // Global Intelligence (gebündelte, bewertete Weltlage), Prognose-Zentrale (mit ehrlicher Trefferquote)
 // und Deep Research 2.0 (Tiefen-Recherche aus mehreren Quellen).
 (() => {
@@ -20,6 +20,15 @@
         <div class="ck-kachel"><b>${w.dubletten}</b><span>Doppelte gebündelt</span><small>${w.schlagzeilen} Schlagzeilen gelesen</small></div>
         <div class="ck-kachel"><b>${w.bestaetigt}</b><span>Mehrfach bestätigt</span><small>≥ 2 unabhängige Quellen</small></div>
         <div class="ck-kachel"><b class="${p.quote == null ? "" : p.quote >= p.naiv ? "hf-gut" : "hf-warn"}">${p.quote == null ? "–" : `${p.quote} %`}</b><span>Prognosen richtig</span><small>${p.geprueft ? `bleibt-gleich: ${p.naiv} %` : `${p.tage_daten}/3 Tage Daten`}</small></div>
+      </div>
+      <div class="hf-karte"><h3>🕒 Aktualität der Nachrichten</h3>
+        <div class="hf-reihe">
+          <span class="hf-badge hf-gut">${Number(w.aktualitaet?.letzte24h || 0)} letzte 24 Stunden</span>
+          <span class="hf-badge">${Number(w.aktualitaet?.bis72h || 0)} 24–72 Stunden</span>
+          <span class="hf-badge hf-warn">${Number(w.aktualitaet?.aelter72h || 0)} älter als 72 Stunden</span>
+        </div>
+        <p class="klein">Ohne Datum: ${Number(w.aktualitaet?.ohneDatum || 0)} · Ungültige Zeitangabe: ${Number(w.aktualitaet?.ungueltig || 0)} · Zeitstempel in der Zukunft: ${Number(w.aktualitaet?.zukuenftig || 0)} · ${Number(w.aktualitaet?.anteilLetzte24h || 0)} % der Meldungen sind höchstens 24 Stunden alt.</p>
+        <p class="hf-hinweis">Die Meldungen bleiben sichtbar, werden aber nach Alter getrennt. Undatierte oder zeitlich unplausible Meldungen gelten nicht als aktuell.</p>
       </div>
       <div class="hf-karte"><h3>🌍 Global Intelligence</h3>
         ${w.schlagzeilen ? `<ol class="ck-w-liste">${w.geschichten.slice(0, 10).map((g) => `<li><a ${g.link ? `href="${esc(g.link)}" target="_blank" rel="noopener noreferrer"` : ""}><b>${esc(g.titel)}</b></a><br><span class="klein">${esc(g.quelle)} ${badge(g.art, g.stufe)}${g.quellen.length > 1 ? ` <span class="hf-badge hf-gut">✓ ${g.quellen.length} Quellen</span>` : ' <span class="hf-badge">1 Quelle</span>'}${g.laender?.length ? ` · ${esc(g.laender.join(", "))}` : ""}</span></li>`).join("")}</ol>` : '<p class="hf-hinweis">Das Lagezentrum sammelt gerade noch Meldungen (braucht Internet).</p>'}
