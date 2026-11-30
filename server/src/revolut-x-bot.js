@@ -117,6 +117,22 @@ async function order(side, q, price, position = null) {
   state.pending = null; save();
   return result;
 }
+export function pruefeRisikogrenzen({ budget, verlustLimit, einsatz, investiert = 0, offenePositionen = 0, tradesHeute: anzahlTradesHeute = 0 } = {}) {
+  const values = [budget, verlustLimit, einsatz, investiert, offenePositionen, anzahlTradesHeute].map(Number);
+  if (!values.every(Number.isFinite)) return { ok: false, error: "Risikoprüfung abgebrochen: ungültige Zahlenwerte." };
+  const [b, limit, cash, used, positions, dailyTrades] = values;
+  if (b < 5 || b > 500 || limit < 1 || limit > b) return { ok: false, error: "Risikoprüfung abgebrochen: Budget oder Verlustgrenze außerhalb der erlaubten Grenzen." };
+  if (cash < 0 || used < 0 || cash + used > b + 0.01) return { ok: false, error: "Risikoprüfung abgebrochen: Budgetüberschreitung oder negativer Kassenbestand." };
+  if (!Number.isInteger(positions) || positions < 0 || positions >= MAX_OPEN_POSITIONS) return { ok: false, error: "Risikoprüfung abgebrochen: maximale Zahl offener Positionen erreicht." };
+  if (!Number.isInteger(dailyTrades) || dailyTrades < 0 || dailyTrades >= 10) return { ok: false, error: "Risikoprüfung abgebrochen: Tageslimit von 10 Trades erreicht." };
+  return { ok: true };
+}
+
+export function berechneMaximalenEinsatz(einsatz, budget) {
+  const cash = Number(einsatz), cap = Number(budget);
+  if (!Number.isFinite(cash) || !Number.isFinite(cap) || cash <= FEE_RESERVE_EUR || cap <= 0) return 0;
+  return Math.max(0, Math.floor(Math.min(cash - FEE_RESERVE_EUR, cap * MAX_POSITION_SHARE) * 100) / 100);
+}
 function eintrittsschwelle() {
   return lernProfil().threshold;
 }
@@ -268,7 +284,12 @@ async function tick() {
     let bought = 0;
     while (candidates.length && state.positions.length < MAX_OPEN_POSITIONS && state.einsatz > FEE_RESERVE_EUR && tradesHeute() < 10) {
       const q = candidates.shift();
-      const spend = Math.floor(Math.min(state.einsatz - FEE_RESERVE_EUR, state.budget * MAX_POSITION_SHARE) * 100) / 100;
+      const risk = pruefeRisikogrenzen({
+        budget: state.budget, verlustLimit: state.verlustLimit, einsatz: state.einsatz,
+        investiert: invested(), offenePositionen: state.positions.length, tradesHeute: tradesHeute(),
+      });
+      if (!risk.ok) { state.meldung = risk.error; break; }
+      const spend = berechneMaximalenEinsatz(state.einsatz, state.budget);
       if (spend < 1) break;
       state.meldung = `Kauf ${q.symbol} wird verarbeitet …`; save();
       const result = await order("buy", q, spend);
