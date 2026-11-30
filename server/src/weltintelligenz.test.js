@@ -6,7 +6,7 @@ test("World Intelligence counts fresh, recent and old headlines separately", () 
   const jetzt = Date.parse("2026-11-30T12:00:00.000Z");
   const items = [
     { date: "2026-11-30T11:00:00.000Z" },
-    { date: "2026-11-29T12:00:00.000Z" },
+    { date: "2026-11-29T10:00:00.000Z" },
     { date: "2026-11-27T11:00:00.000Z" },
     { date: null },
     { date: "not-a-date" },
