@@ -106,6 +106,7 @@ import { zwillingRouten, zwillingStart } from "./zwilling.js";
 import { zuhauseRouten, zuhauseStart } from "./zuhause.js";
 import { tagesplanRouten, tagesplanStart } from "./tagesplan.js";
 import { funktionstestStart } from "./funktionstest.js";
+import { faceIntelligenceRouten } from "./face-intelligence.js";
 
 const missing = checkConfig();
 if (missing.length) {
@@ -224,6 +225,7 @@ app.get("/api/studio/poster/:name", (req, res) => {
 kontenRueckrufRoute(app, asyncRoute);
 
 app.use("/api", requireAuth);
+faceIntelligenceRouten(app);
 // Aktivität merken (für automatische Updates nur in ruhigen Momenten).
 app.use("/api", (req, res, next) => { if (req.method !== "GET") markActive(); next(); });
 

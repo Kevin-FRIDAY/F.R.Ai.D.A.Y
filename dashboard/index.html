@@ -1148,6 +1148,19 @@
       <div id="vision-scanrahmen" class="vision-scanrahmen hidden" aria-hidden="true"><i></i><span>STRICHCODE HIER HINEIN</span></div>
       <aside id="vision-produkt" class="vision-produkt hidden" aria-live="polite"></aside>
     </div>
+    <section id="face-intelligence-panel" class="panel" style="margin:12px;padding:14px;border:1px solid rgba(255,138,30,.28)">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <b style="color:#ff8a1e">FACE INTELLIGENCE</b>
+        <span id="face-intelligence-state" class="muted small-text" aria-live="polite">Lade Datenschutzstatus …</span>
+      </header>
+      <label class="switch" style="margin:10px 0"><input type="checkbox" id="face-intelligence-enabled"><span>Modul aktivieren (standardmäßig aus)</span></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="chip" data-face-mode="detection">Detection · Personen erkennen</button>
+        <button type="button" class="chip" data-face-mode="security">Security · Ereigniswache</button>
+        <button type="button" class="chip" data-face-mode="recognition" disabled title="Bis zur Datenschutz- und Hardwareprüfung gesperrt">Recognition · gesperrt</button>
+      </div>
+      <p class="muted small-text" style="margin:10px 0 0">Lokale Steuerung. Keine Gesichtsvorlagen oder Bilder in diesem Modul. Recognition bleibt gesperrt; Kamera-Live-Erkennung wird erst nach Eve-Hardwaretests freigegeben.</p>
+    </section>
     <footer class="vision-bar">
       <label class="switch"><input type="checkbox" id="vision-focus"><span>Fokus-Modus</span></label>
       <span id="vision-phone" class="vision-phone">Handy heute: 0 Sek.</span>
@@ -1535,6 +1548,7 @@
   <script src="energie.js"></script>
   <script src="webseiten.js"></script>
   <script src="vision.js"></script>
+  <script src="face-intelligence-ui.js"></script>
   <script src="schnitt.js"></script>
   <script src="markt.js"></script>
   <script src="marktplus.js"></script>
