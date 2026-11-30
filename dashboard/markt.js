@@ -1,4 +1,4 @@
-// Friday Markt-Radar: live Revolut-X status, budget controls and trade history.
+// Friday Markt-Radar: real Revolut-X account balance, trade limits and order history.
 (() => {
   "use strict";
 
