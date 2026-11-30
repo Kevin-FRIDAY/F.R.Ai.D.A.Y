@@ -64,11 +64,21 @@ export async function weltLage({ merken = true } = {}) {
   const snap = lz.newsSnapshot();
   const alle = [];
   const zaehl = {};
-  for (const [id, items] of snap) {
+  const feedStatus = { geladen: 0, veraltet: 0, ohneDaten: lz.COUNTRIES.length, fehler: 0, roh: 0, letzterAbruf: null };
+  for (const [id, items, status = {}] of snap) {
     zaehl[id] = items.length;
+    feedStatus.geladen++;
+    feedStatus.ohneDaten = Math.max(0, feedStatus.ohneDaten - 1);
+    if (status.stale) feedStatus.veraltet++;
+    if (status.fehler) feedStatus.fehler++;
+    feedStatus.roh += status.roh || 0;
+    if (status.geladen && (!feedStatus.letzterAbruf || status.geladen > feedStatus.letzterAbruf)) feedStatus.letzterAbruf = status.geladen;
     const land = lz.COUNTRIES.find((c) => c.id === id);
-    // Gebündelte Länder-Meldungen wieder in ihre Quellen auffächern, damit die Weltlage alle Bestätigungen zählt.
-    for (const it of items) for (const q of it.quellenNamen?.length ? it.quellenNamen : [it.source]) alle.push({ ...it, source: q, land: land?.name || id, landId: id });
+    // Quellenbezogene Datumswerte verwenden, statt das Datum des besten Artikels auf alle Quellen zu übertragen.
+    for (const it of items) {
+      const quellen = it.quellenDetails?.length ? it.quellenDetails : (it.quellenNamen?.length ? it.quellenNamen.map((name) => ({ name, date: it.date, link: it.link })) : [{ name: it.source, date: it.date, link: it.link }]);
+      for (const q of quellen) alle.push({ ...it, source: q.name, date: q.date || it.date, link: q.link || it.link, land: land?.name || id, landId: id });
+    }
   }
   const aktualitaet = nachrichtenAktualitaet(alle);
   const d = lade();
@@ -103,7 +113,7 @@ export async function weltLage({ merken = true } = {}) {
     bestaetigt: cluster.filter((c) => c.bestaetigt).length,
     geschichten, auffaellig: auffaellig.slice(0, 8), themen,
     quellenMix: Object.entries(mix).map(([art, n]) => ({ art, name: QUELLEN_ARTEN[art]?.name || art, stufe: QUELLEN_ARTEN[art]?.stufe || 3, anzahl: n, anteil: alle.length ? Math.round((n / alle.length) * 100) : 0 })).sort((a, b) => b.stufe - a.stufe),
-    tage_gemerkt: Object.keys(d.tage).length, aktualitaet,
+    tage_gemerkt: Object.keys(d.tage).length, aktualitaet, feedStatus,
   };
 }
 
