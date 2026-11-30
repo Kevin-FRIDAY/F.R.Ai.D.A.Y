@@ -82,8 +82,8 @@ export async function weltLage({ merken = true } = {}) {
   const alle = [];
   const zaehl = {};
   const feedStatus = feedStatusErmitteln(snap, lz.COUNTRIES.length);
-  for (const [id, items] of snap) {
-    zaehl[id] = items.length;
+  for (const [id, items, status = {}] of snap) {
+    if (status.geladen) zaehl[id] = items.length;
     const land = lz.COUNTRIES.find((c) => c.id === id);
     // Quellenbezogene Datumswerte verwenden, statt das Datum des besten Artikels auf alle Quellen zu übertragen.
     for (const it of items) {
@@ -93,7 +93,7 @@ export async function weltLage({ merken = true } = {}) {
   }
   const aktualitaet = nachrichtenAktualitaet(alle);
   const d = lade();
-  if (merken && snap.length >= 20) { tagesWerteMerken(d, zaehl); sichere(d); }
+  if (merken && feedStatus.geladen >= 20) { tagesWerteMerken(d, zaehl); sichere(d); }
   // Weltweit bündeln: gleiche Meldung aus mehreren Ländern/Quellen = eine Geschichte.
   // Länder im Titel erkennen (ganze Namen, deutsch/englisch/Hauptstadt), damit Meldungen über verschiedene Länder getrennt bleiben.
   const muster = lz.COUNTRIES.flatMap((c) => [c.name, c.en, c.cap].filter((n) => n && n.length > 3).map((n) => [c.id, normWort(n)]));
