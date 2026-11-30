@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - integration/news-cache-fallback
+      - tactical-predictive-intelligence
   pull_request:
     branches:
       - main
@@ -30,4 +31,8 @@ jobs:
           node --check server/src/markt.js
           node --check server/src/index.js
           node --check server/src/trading.test.js
+          node --check server/src/entscheiden.js
+          node --check server/src/kontext.js
+          node --check server/src/vorausschau.js
+          node --check server/src/tactical-predictive.test.js
           node --check dashboard/markt.js
