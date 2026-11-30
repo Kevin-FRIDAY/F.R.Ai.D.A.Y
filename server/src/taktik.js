@@ -16,7 +16,7 @@ export function priorisiere(punkte = [], lage = {}) {
     if (/termin|frost|regen|serie|speicher|geburtstag/i.test(String(p.text || ""))) dringlichkeit += 5;
     if (lage.modus === "Nacht" && wann === "heute") dringlichkeit -= 15;
     const score = clamp(dringlichkeit, 0, 100);
-    const stufe = score >= 70 ? "jetzt" : score >= 45 ? "bald" : "beobachten";
+    const stufe = wichtig && wann === "heute" ? "jetzt" : score >= 45 ? "bald" : "beobachten";
     const grund = [wichtig ? "als wichtig erkannt" : "Hinweis", wann === "heute" ? "betrifft heute" : wann === "morgen" ? "betrifft morgen" : "ohne feste Frist"];
     return {
       id: `hinweis-${i + 1}`,
