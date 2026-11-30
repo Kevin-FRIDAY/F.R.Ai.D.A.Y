@@ -119,7 +119,7 @@ export async function weltLage({ merken = true } = {}) {
   for (const it of alle) for (const w of kernWoerter(it.title)) if (!laenderWorte.has(w) && w.length > 3) woerter.set(w, (woerter.get(w) || 0) + 1);
   const themen = [...woerter.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([w, n]) => ({ wort: w, anzahl: n }));
   return {
-    stand: new Date().toISOString(), laender: snap.length, schlagzeilen: alle.length, meldungen: cluster.length,
+    stand: new Date().toISOString(), laender: feedStatus.geladen, schlagzeilen: alle.length, meldungen: cluster.length,
     dubletten: Math.max(0, alle.length - cluster.length),
     bestaetigt: cluster.filter((c) => c.bestaetigt).length,
     geschichten, auffaellig: auffaellig.slice(0, 8), themen,
