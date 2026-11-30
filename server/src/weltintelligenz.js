@@ -45,8 +45,10 @@ const median = (l) => { const s = l.slice().sort((a, b) => a - b); return s.leng
 export function feedStatusErmitteln(snapshot, laenderGesamt = 0) {
   const status = { geladen: 0, veraltet: 0, ohneDaten: Math.max(0, Number(laenderGesamt) || 0), fehler: 0, roh: 0, letzterAbruf: null };
   for (const [, , meta = {}] of Array.isArray(snapshot) ? snapshot : []) {
-    status.geladen++;
-    status.ohneDaten = Math.max(0, status.ohneDaten - 1);
+    if (meta.geladen) {
+      status.geladen++;
+      status.ohneDaten = Math.max(0, status.ohneDaten - 1);
+    }
     if (meta.stale) status.veraltet++;
     if (meta.fehler) status.fehler++;
     status.roh += Number(meta.roh) || 0;
