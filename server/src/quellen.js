@@ -97,14 +97,21 @@ export function buendeln(items = [], { schwelle = 0.55, trenner = null } = {}) {
     const quellenNamen = [...new Map(c.items.map((i) => [norm(i.source || i.link || "?"), { name: i.source || "Quelle", stufe: i.bewertung.stufe, art: i.bewertung.art }])).values()];
     const unabhaengig = quellenNamen.length;
     const vertrauen = Math.min(100, Math.round((beste.bewertung.stufe / 5) * 60 + Math.min(4, unabhaengig - 1) * 10));
+    // Pro Quelle den neuesten bekannten Zeitstempel erhalten; ein alter Dubletten-Treffer
+    // darf eine aktuellere Meldung derselben Geschichte nicht künstlich veralten lassen.
+    const quellenDetails = [...new Map(c.items.map((i) => {
+      const key = norm(i.source || i.link || "?");
+      return [key, { name: i.source || "Quelle", link: i.link || "", date: i.date || null }];
+    })).values()];
+    const datum = c.items.map((i) => i.date).filter(Boolean).sort().at(-1) || null;
     return {
-      titel: beste.title, quelle: beste.source || "", link: beste.link || "", datum: c.items.map((i) => i.date).filter(Boolean).sort()[0] || null,
-      quellen: quellenNamen, anzahl: c.items.length, laender: [...new Set(c.items.map((i) => i.land).filter(Boolean))], bestaetigt: unabhaengig >= 2, vertrauen, stufe: beste.bewertung.stufe, art: beste.bewertung.art,
+      titel: beste.title, quelle: beste.source || "", link: beste.link || "", datum,
+      quellen: quellenNamen, quellenDetails, anzahl: c.items.length, laender: [...new Set(c.items.map((i) => i.land).filter(Boolean))], bestaetigt: unabhaengig >= 2, vertrauen, stufe: beste.bewertung.stufe, art: beste.bewertung.art,
     };
   }).sort((a, b) => b.quellen.length - a.quellen.length || b.vertrauen - a.vertrauen);
 }
 
 /** Für Listen von Schlagzeilen: Dubletten raus, jede Zeile mit Bewertung und Zahl der Bestätigungen. */
 export function entdoppeln(items = []) {
-  return buendeln(items).map((c) => ({ title: c.titel, source: c.quelle, link: c.link, date: c.datum, bewertung: { stufe: c.stufe, art: c.art, name: ARTEN[c.art]?.name || "" }, quellen: c.quellen.length, quellenNamen: c.quellen.map((q) => q.name).slice(0, 8), vertrauen: c.vertrauen }));
+  return buendeln(items).map((c) => ({ title: c.titel, source: c.quelle, link: c.link, date: c.datum, bewertung: { stufe: c.stufe, art: c.art, name: ARTEN[c.art]?.name || "" }, quellen: c.quellen.length, quellenNamen: c.quellen.map((q) => q.name).slice(0, 8), quellenDetails: c.quellenDetails, vertrauen: c.vertrauen }));
 }
