@@ -99,10 +99,14 @@ export function buendeln(items = [], { schwelle = 0.55, trenner = null } = {}) {
     const vertrauen = Math.min(100, Math.round((beste.bewertung.stufe / 5) * 60 + Math.min(4, unabhaengig - 1) * 10));
     // Pro Quelle den neuesten bekannten Zeitstempel erhalten; ein alter Dubletten-Treffer
     // darf eine aktuellere Meldung derselben Geschichte nicht künstlich veralten lassen.
-    const quellenDetails = [...new Map(c.items.map((i) => {
+    const detailMap = new Map();
+    for (const i of c.items) {
       const key = norm(i.source || i.link || "?");
-      return [key, { name: i.source || "Quelle", link: i.link || "", date: i.date || null }];
-    })).values()];
+      const alt = detailMap.get(key);
+      const neuer = !alt || (i.date && (!alt.date || Date.parse(i.date) > Date.parse(alt.date)));
+      if (neuer) detailMap.set(key, { name: i.source || "Quelle", link: i.link || "", date: i.date || null });
+    }
+    const quellenDetails = [...detailMap.values()];
     const datum = c.items.map((i) => i.date).filter(Boolean).sort().at(-1) || null;
     return {
       titel: beste.title, quelle: beste.source || "", link: beste.link || "", datum,
