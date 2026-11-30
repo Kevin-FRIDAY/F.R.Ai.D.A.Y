@@ -225,6 +225,7 @@ app.get("/api/studio/poster/:name", (req, res) => {
 kontenRueckrufRoute(app, asyncRoute);
 
 app.use("/api", requireAuth);
+faceIntelligenceRouten(app);
 // Aktivität merken (für automatische Updates nur in ruhigen Momenten).
 app.use("/api", (req, res, next) => { if (req.method !== "GET") markActive(); next(); });
 
@@ -819,7 +820,6 @@ if (!IST_EVE) revolutXRouten(app, asyncRoute);
 if (!IST_EVE) revolutXBotRouten(app);
 marktplusRouten(app, asyncRoute);
 wacheRouten(app, asyncRoute);
-faceIntelligenceRouten(app);
 // Kontrollraum (v1.135.0): Regelwerk, Schleifen-Schutz, Gedächtnis, Herzschlag, Kosten-Deckel, Seele, Fähigkeiten, Änderungen.
 kernRouten(app, asyncRoute);
 grossauftragRouten(app);
