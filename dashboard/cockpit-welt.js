@@ -28,7 +28,14 @@
           <span class="hf-badge hf-warn">${Number(w.aktualitaet?.aelter72h || 0)} älter als 72 Stunden</span>
         </div>
         <p class="klein">Ohne Datum: ${Number(w.aktualitaet?.ohneDatum || 0)} · Ungültige Zeitangabe: ${Number(w.aktualitaet?.ungueltig || 0)} · Zeitstempel in der Zukunft: ${Number(w.aktualitaet?.zukuenftig || 0)} · ${Number(w.aktualitaet?.anteilLetzte24h || 0)} % der Meldungen sind höchstens 24 Stunden alt.</p>
-        <p class="hf-hinweis">Die Meldungen bleiben sichtbar, werden aber nach Alter getrennt. Undatierte oder zeitlich unplausible Meldungen gelten nicht als aktuell.</p>
+        <div class="hf-reihe">
+          <span class="hf-badge">Länder-Feeds: ${Number(w.feedStatus?.geladen || 0)} geladen</span>
+          <span class="hf-badge ${Number(w.feedStatus?.veraltet || 0) ? "hf-warn" : "hf-gut"}">${Number(w.feedStatus?.veraltet || 0)} veraltet</span>
+          <span class="hf-badge">${Number(w.feedStatus?.ohneDaten || 0)} ohne Daten</span>
+          <span class="hf-badge">${Number(w.feedStatus?.fehler || 0)} mit Abruffehler</span>
+        </div>
+        <p class="klein">Rohmeldungen vor Bündelung: ${Number(w.feedStatus?.roh || 0)} · Letzter erfolgreicher Abruf: ${zeit(w.feedStatus?.letzterAbruf) || "noch keiner"}</p>
+        <p class="hf-hinweis">Die Meldungen bleiben sichtbar, werden aber nach Alter getrennt. Undatierte oder zeitlich unplausible Meldungen gelten nicht als aktuell. Veraltete Länder-Feeds werden separat ausgewiesen und nicht als frisch ausgegeben.</p>
       </div>
       <div class="hf-karte"><h3>🌍 Global Intelligence</h3>
         ${w.schlagzeilen ? `<ol class="ck-w-liste">${w.geschichten.slice(0, 10).map((g) => `<li><a ${g.link ? `href="${esc(g.link)}" target="_blank" rel="noopener noreferrer"` : ""}><b>${esc(g.titel)}</b></a><br><span class="klein">${esc(g.quelle)} ${badge(g.art, g.stufe)}${g.quellen.length > 1 ? ` <span class="hf-badge hf-gut">✓ ${g.quellen.length} Quellen</span>` : ' <span class="hf-badge">1 Quelle</span>'}${g.laender?.length ? ` · ${esc(g.laender.join(", "))}` : ""}</span></li>`).join("")}</ol>` : '<p class="hf-hinweis">Das Lagezentrum sammelt gerade noch Meldungen (braucht Internet).</p>'}
