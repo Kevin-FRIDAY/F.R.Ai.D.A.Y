@@ -153,8 +153,13 @@
     poll = setInterval(() => { if (!box.classList.contains("hidden")) refresh(); }, 15000);
   }
   function close() { box.classList.add("hidden"); clearInterval(poll); }
+  const budgetBox = $("handelsbudget");
+  function openBudget() { budgetBox?.classList.remove("hidden"); refresh(); }
+  function closeBudget() { budgetBox?.classList.add("hidden"); }
   $("markt-open")?.addEventListener("click", open);
   $("markt-x")?.addEventListener("click", close);
+  $("handelsbudget-open")?.addEventListener("click", openBudget);
+  $("handelsbudget-x")?.addEventListener("click", closeBudget);
   window.addEventListener("resize", () => { if (!box.classList.contains("hidden")) chart(lastAnalysis); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.classList.contains("hidden")) close(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (budgetBox && !budgetBox.classList.contains("hidden")) closeBudget(); else if (!box.classList.contains("hidden")) close(); } });
 })();
