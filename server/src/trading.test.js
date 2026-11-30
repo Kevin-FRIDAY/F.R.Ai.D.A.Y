@@ -21,7 +21,7 @@ test("Risikoprüfung akzeptiert nur gültige Budget- und Positionswerte", () => 
   assert.equal(pruefeRisikogrenzen({ budget: 100, verlustLimit: 10, einsatz: Infinity }).ok, false);
 });
 
-test("Paper-Trading-Signale haben klare Schwellen", () => {
+test("Marktprognose-Signale haben klare Schwellen", () => {
   assert.equal(signalOf({ hoeher: 70, anzahl: 100 }), "kaufen");
   assert.equal(signalOf({ hoeher: 30, anzahl: 100 }), "verkaufen");
   assert.equal(signalOf({ hoeher: 50, anzahl: 100 }), "abwarten");
