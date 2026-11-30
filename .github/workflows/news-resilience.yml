@@ -6,6 +6,7 @@ on:
       - main
       - integration/news-cache-fallback
       - tactical-predictive-intelligence
+      - world-intelligence
   pull_request:
     branches:
       - main
