@@ -35,4 +35,6 @@ jobs:
           node --check server/src/kontext.js
           node --check server/src/vorausschau.js
           node --check server/src/tactical-predictive.test.js
+          node --check server/src/taktik.js
+          node --check server/src/taktik.test.js
           node --check dashboard/markt.js
