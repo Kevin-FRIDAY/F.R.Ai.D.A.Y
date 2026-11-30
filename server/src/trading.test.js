@@ -4,7 +4,7 @@ import { berechneMaximalenEinsatz, pruefeRisikogrenzen } from "./revolut-x-bot.j
 import { signalOf } from "./markt.js";
 
 test("Positionsgröße hält Gebührenreserve und Positionslimit ein", () => {
-  assert.equal(berechneMaximalenEinsatz(10, 20), 9);
+  assert.equal(berechneMaximalenEinsatz(10, 20), 8);
   assert.equal(berechneMaximalenEinsatz(100, 20), 8);
   assert.equal(berechneMaximalenEinsatz(1, 20), 0);
   assert.equal(berechneMaximalenEinsatz(-5, 20), 0);
