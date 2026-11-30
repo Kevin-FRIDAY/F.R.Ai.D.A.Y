@@ -52,3 +52,15 @@ test("World Intelligence feed status tolerates missing or malformed snapshots", 
   });
   assert.equal(feedStatusErmitteln([["XX", [], { geladen: "invalid", roh: "bad" }]], 1).letzterAbruf, null);
 });
+
+test("World Intelligence reports first-time feed failures without claiming a cache load", async () => {
+  const { feedStatusErmitteln } = await import("./weltintelligenz.js");
+  const result = feedStatusErmitteln([
+    ["DE", [], { geladen: null, fehler: "timeout", roh: 0 }],
+    ["FR", [], { geladen: "2026-11-30T08:00:00.000Z", fehler: null, roh: 4 }],
+  ], 3);
+  assert.deepEqual(result, {
+    geladen: 1, veraltet: 0, ohneDaten: 2, fehler: 1, roh: 4,
+    letzterAbruf: "2026-11-30T08:00:00.000Z",
+  });
+});
