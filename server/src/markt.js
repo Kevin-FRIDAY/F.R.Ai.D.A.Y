@@ -32,7 +32,9 @@ export function marktReady() {
 }
 
 export function signalOf(d) {
-  const share = d.hoeher / d.anzahl;
+  const higher = Number(d?.hoeher), count = Number(d?.anzahl);
+  if (!Number.isFinite(higher) || !Number.isFinite(count) || count <= 0 || higher < 0 || higher > count) return "abwarten";
+  const share = higher / count;
   return share >= 0.7 ? "kaufen" : share <= 0.3 ? "verkaufen" : "abwarten";
 }
 
@@ -146,23 +148,38 @@ export function getDepot() {
   };
 }
 
+export function pruefePapierauftrag({ asset, richtung, preis, cash = 0, bestand = 0 } = {}) {
+  const kurs = Number(preis), verfuegbar = Number(cash), menge = Number(bestand);
+  if (!MAERKTE[asset]) return { ok: false, error: "Unbekannter Markt" };
+  if (!Number.isFinite(kurs) || kurs <= 0) return { ok: false, error: "Kein gültiger Kurs für den Papierauftrag." };
+  if (richtung === "kaufen") {
+    if (!Number.isFinite(verfuegbar) || verfuegbar < 1) return { ok: false, error: "Kein Spielgeld mehr übrig." };
+    return { ok: true, betrag: Math.min(KAUF_BETRAG, verfuegbar) };
+  }
+  if (richtung === "verkaufen") {
+    if (!Number.isFinite(menge) || menge <= 0) return { ok: false, error: "Davon ist nichts im Papierdepot." };
+    return { ok: true, menge };
+  }
+  return { ok: false, error: "Richtung muss kaufen oder verkaufen sein." };
+}
+
 // Nur nach Klick auf "Freigeben" im Dashboard. Spielgeld, keine echte Order.
 export function paperTrade(asset, richtung) {
   if (!MAERKTE[asset]) return { ok: false, error: "Unbekannter Markt" };
   const c = cache[asset];
   if (!c || Date.now() - c.at > 2 * 3600 * 1000) return { ok: false, error: "Keine aktuelle Prognose für diesen Markt. Erst neu rechnen." };
-  const preis = c.data.jetzt;
+  const preis = Number(c.data?.jetzt);
   const d = loadDepot();
+  const pruefung = pruefePapierauftrag({ asset, richtung, preis, cash: d.cash, bestand: d.bestand?.[asset] || 0 });
+  if (!pruefung.ok) return pruefung;
   if (richtung === "kaufen") {
-    const betrag = Math.min(KAUF_BETRAG, d.cash);
-    if (betrag < 1) return { ok: false, error: "Kein Spielgeld mehr übrig." };
+    const betrag = pruefung.betrag;
     const menge = betrag / preis;
     d.cash -= betrag;
     d.bestand[asset] = (d.bestand[asset] || 0) + menge;
     d.trades.push({ zeit: new Date().toISOString(), asset, richtung, preis, menge, betrag, signal: signalOf(c.data) });
   } else if (richtung === "verkaufen") {
-    const menge = d.bestand[asset] || 0;
-    if (menge <= 0) return { ok: false, error: "Davon ist nichts im Papierdepot." };
+    const menge = pruefung.menge;
     const betrag = menge * preis;
     d.cash += betrag;
     d.bestand[asset] = 0;
