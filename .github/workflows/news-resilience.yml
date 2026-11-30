@@ -28,4 +28,6 @@ jobs:
         run: |
           node --check server/src/revolut-x-bot.js
           node --check server/src/markt.js
+          node --check server/src/index.js
           node --check server/src/trading.test.js
+          node --check dashboard/markt.js
