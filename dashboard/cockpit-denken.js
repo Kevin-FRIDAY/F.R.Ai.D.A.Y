@@ -15,7 +15,7 @@
   let simErgebnis = null, matrixErgebnis = null, diskErgebnis = null, diskFrage = "";
 
   async function denken(el, meldung = "") {
-    const [k, s, e] = await Promise.all([json("/api/kontext"), json("/api/selbstlernen"), json("/api/entscheiden")]);
+    const [k, s, e, t] = await Promise.all([json("/api/kontext"), json("/api/selbstlernen"), json("/api/entscheiden"), json("/api/taktik")]);
     const l = k.lage;
     const q = s.qualitaet;
     el.innerHTML = `${meldung ? `<p class="hf-hinweis">${esc(meldung)}</p>` : ""}
@@ -33,6 +33,12 @@
           ${l.geraet ? `<li class="hf-zeile"><span class="name">📱 Zuletzt benutzt: ${esc(l.geraet)}</span></li>` : ""}
         </ul>
         <p class="hf-hinweis">Friday bekommt diese Lage als eine Zeile mit und antwortet passender (im Termin kurz, nachts knapp). Im Gästemodus sieht sie keine Termine.</p>
+      </div>
+      <div class="hf-karte"><h3>🎯 Taktischer Handlungsplan</h3>
+        <div class="hf-reihe"><b>${esc(t.empfehlung)}</b><span class="grow"></span><button class="hf-btn leise" id="ck-tk-refresh">Aktualisieren</button></div>
+        <p class="klein">Modus: ${esc(t.modus)} · ${t.anzahl} Hinweise · ${t.jetzt} dringend</p>
+        ${t.punkte.length ? `<ul class="hf-liste">${t.punkte.map((p) => `<li class="hf-zeile"><span class="name">${esc(p.icon)} <b>${esc(p.titel)}</b><br><span class="klein">${esc(p.stufe)} · ${esc(p.begruendung)} · ${esc(p.quelle)}</span><br><span class="klein">${esc(p.aktion)}</span></span><span class="klein">${p.score}/100</span></li>`).join("")}</ul>` : `<p class="klein">Keine Hinweise aus den aktuell verfügbaren Daten.</p>`}
+        <p class="hf-hinweis">Nur nachvollziehbare Hinweise aus Fridays Kalender-, Wetter- und Alltagsdaten. Friday führt nichts automatisch aus.</p>
       </div>
       <div class="hf-karte"><h3>🔮 Was du wohl gleich fragst</h3>
         ${k.vorhersage.length ? `<ul class="hf-liste">${k.vorhersage.map((v) => `<li class="hf-zeile"><span class="name">„${esc(v.beispiel)}“</span><span class="klein">${v.sicherheit} %</span><button class="hf-btn leise" data-ck-frag="${esc(v.beispiel)}">Fragen</button></li>`).join("")}</ul>` : `<p class="klein">Dafür kenne ich dich noch zu wenig (ab 10 Fragen, jetzt ${k.fragen}).</p>`}
@@ -113,6 +119,7 @@
       try { const r = await fn(x); text = r?.text || (r?.error ? r.error : ""); } catch (err) { text = err.message; }
       denken(el, text);
     }));
+    el.querySelector("#ck-tk-refresh")?.addEventListener("click", () => denken(el, "Taktische Lage aktualisiert."));
     knopf("#ck-dk-gut", async () => { const r = await json("/api/selbstlernen/rueckmeldung", { body: { gut: true } }); return { text: r.error || "Danke, gemerkt." }; });
     knopf("#ck-dk-schlecht", async () => { const r = await json("/api/selbstlernen/rueckmeldung", { body: { gut: false } }); return { text: r.error || `Gemerkt: „${r.frage}“ kommt ins Fehlergedächtnis.` }; });
     knopf("[data-ck-lr]", async (x) => { const r = await json(`/api/selbstlernen/luecke/${encodeURIComponent(x.dataset.ckLr)}/recherche`, { body: {} }); return { text: r.error || (r.ok ? "Recherchiert und gemerkt." : "Dazu habe ich nichts gefunden.") }; });
