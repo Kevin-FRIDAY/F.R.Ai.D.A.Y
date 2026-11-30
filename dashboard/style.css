@@ -1406,7 +1406,13 @@ a.menu-row { text-decoration: none; }
 .markt-title { font-size: 15px; }
 .markt-tabs { align-items: center; gap: 8px; }
 .markt-tabs span { padding: 7px 10px; border: 1px solid rgba(255,138,30,.22); border-radius: 999px; color: #ffc17e; font: 600 10px ui-monospace,Menlo,monospace; letter-spacing: .08em; }
-.markt-terminal { display: grid; grid-template-columns: minmax(0,1fr) minmax(250px,320px); gap: 14px; flex: 1; min-height: 0; }
+.markt-terminal { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; flex: 1; min-height: 0; }
+.handelsbudget { position: fixed; inset: 0; z-index: 62; display: flex; flex-direction: column; gap: 16px; padding: max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom)); background: #050302; overflow: auto; }
+.handelsbudget.hidden { display: none; }
+.handelsbudget-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; width: min(680px,100%); margin: 0 auto; }
+.handelsbudget-top p { margin: 6px 0 0; max-width: 560px; }
+.handelsbudget .markt-controls { width: min(520px,100%); align-self: center; margin: auto; }
+@media (max-width: 600px) { .handelsbudget { padding-left: 12px; padding-right: 12px; } .handelsbudget .markt-controls { padding: 14px; } }
 .markt-overview, .markt-controls { min-width: 0; border: 1px solid rgba(255,138,30,.24); border-radius: 16px; background: linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.012)); box-shadow: 0 16px 48px rgba(0,0,0,.28); padding: clamp(13px,2vw,22px); }
 .markt-overview { display: flex; flex-direction: column; gap: 14px; overflow: auto; }
 .markt-overview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
