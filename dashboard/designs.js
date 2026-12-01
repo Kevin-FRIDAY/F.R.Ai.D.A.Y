@@ -5,7 +5,7 @@
 // Gespeichert als friday_design (wird über einstellungen-sync.js auf den Mac gespiegelt).
 // Neue Designs tragen ein „NEU“-Schild, bis das Datum in neuBis vorbei ist.
 //
-// Live-Vorschau: Wer in den Einstellungen Design, Akzentfarbe oder Schrift ändert, sieht das
+// Live-Vorschau (ab 2.0.0 für alle sichtbaren Einstellungen: Farbe, Design, Schrift, Glas, Glow, Kopf, Uhr, Karten …): sieht man das
 // Ergebnis sofort. Das Einstellungs-Fenster klappt dafür nach unten weg, unten erscheint eine
 // Leiste mit „Speichern“ / „Verwerfen“ / „Menü“ und Knöpfen zum schnellen Umschalten der Designs.
 // Läuft im <head> (setzt data-design sofort, damit nichts aufblitzt); die Oberfläche baut sich nach DOMContentLoaded.
@@ -83,6 +83,7 @@
       const k = e.target.closest(".dz-karte");
       if (!k) return;
       vorschauStart();
+      titel = "";
       anwenden(k.dataset.design);
     });
     // Schnellzugriff: gleiche Karten ganz oben
@@ -92,7 +93,7 @@
       s.querySelector(".dz-tipp")?.remove();
       const sk = schnell.querySelector(".set-pane-kopf");
       sk ? sk.after(s) : schnell.prepend(s);
-      s.addEventListener("click", (e) => { const k = e.target.closest(".dz-karte"); if (!k) return; vorschauStart(); anwenden(k.dataset.design); });
+      s.addEventListener("click", (e) => { const k = e.target.closest(".dz-karte"); if (!k) return; vorschauStart(); titel = ""; anwenden(k.dataset.design); });
     }
     // NEU-Schild am Reiter „Aussehen“
     const tab = box.querySelector('.set-tab[data-set-tab="aussehen"] .set-tab-txt b');
@@ -107,20 +108,58 @@
       k.setAttribute("aria-pressed", an ? "true" : "false");
     });
     const n = leiste?.querySelector(".dz-l-name");
-    if (n) { const d = finde(id); n.textContent = `${d.nr} ${d.name}`; }
+    if (n) { const d = finde(id); n.textContent = titel || `Design ${d.nr} ${d.name}`; }
   }
 
-  // ---------- Live-Vorschau ----------
-  function zustand() {
-    return { design: aktuell(), theme: get("friday_theme") || "orange", farbe: get("friday_themefarbe"), font: get("friday_font") || "1" };
+  // ---------- Live-Vorschau (v2.0.0: für alle Einstellungen, die man sieht) ----------
+  // Bereiche, deren Schalter/Auswahlen das Aussehen ändern. Texte (Name, Stadt) und
+  // Dinge ohne sichtbare Wirkung (Vollbild, Wach halten, Startfenster) lösen keine Vorschau aus.
+  const BEREICHE = '.set-pane[data-pane="aussehen"], .set-pane[data-pane="profil"], .set-pane[data-pane="schnell"]';
+  const AUSNAHMEN = new Set(["set-vollbild", "set-wach", "set-startfenster", "srv-anrede", "srv-stadt", "set-suche"]);
+  const KEIN_TYP = /^(text|search|number|password|email|tel|url|button|submit|file)$/;
+  const MERKER = "friday_dz_vorschau"; // sessionStorage: Vorschau überlebt das Neuladen (Kopf-Stil)
+  let titel = "";
+  let basis = null; // Zustand beim Öffnen der Einstellungen bzw. nach dem letzten Speichern/Verwerfen
+
+  const istFeld = (el) => el && /^(INPUT|SELECT)$/.test(el.tagName) && !KEIN_TYP.test(el.type || "") && !AUSNAHMEN.has(el.id) && Boolean(el.closest(BEREICHE)) && !el.closest(".dz-gruppe");
+  const feldSchluessel = (el) => el.id || (el.dataset.karte ? "karte:" + el.dataset.karte : "");
+  const felder = () => box ? [...box.querySelectorAll("input, select")].filter((el) => istFeld(el) && feldSchluessel(el)) : [];
+  const feldWert = (el) => (el.type === "checkbox" || el.type === "radio") ? (el.checked ? "1" : "0") : el.value;
+  function feldSetzen(el, w) {
+    if (el.type === "checkbox" || el.type === "radio") el.checked = w === "1"; else el.value = w;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
   }
+  function titelVon(el) {
+    if (!el) return "";
+    if (el.dataset?.karte) return "Startseite: " + (el.closest("label")?.textContent.trim() || "Karte");
+    const l = el.closest("label") || el.closest(".set-feld");
+    const sp = l?.querySelector("span, .set-label");
+    const t = (sp?.childNodes[0]?.textContent || sp?.textContent || "").trim();
+    return t || "Einstellung";
+  }
+
+  function zustand() {
+    const ls = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && /^friday_/.test(k) && !/^friday_(token|sync_.*|set_tab|boot)$/.test(k)) ls[k] = localStorage.getItem(k);
+      }
+    } catch { /* privat */ }
+    const f = {};
+    felder().forEach((el) => { f[feldSchluessel(el)] = feldWert(el); });
+    return { design: aktuell(), theme: get("friday_theme") || "orange", ls, felder: f };
+  }
+  const merken = () => { try { if (vorher) sessionStorage.setItem(MERKER, JSON.stringify({ vorher, titel })); else sessionStorage.removeItem(MERKER); } catch { /* egal */ } };
+
   function leisteBauen() {
     if (leiste) return;
     leiste = document.createElement("div");
     leiste.id = "dz-leiste";
     leiste.className = "dz-leiste hidden";
     leiste.setAttribute("role", "dialog");
-    leiste.setAttribute("aria-label", "Design-Vorschau");
+    leiste.setAttribute("aria-label", "Vorschau");
     leiste.setAttribute("data-kein-haken", "");
     leiste.innerHTML = `<div class="dz-l-kopf"><span class="dz-l-punkt"></span><span><small>Vorschau</small><b class="dz-l-name"></b></span></div>
       <div class="dz-l-wahl">
@@ -134,13 +173,14 @@
         <button type="button" class="dz-l-ok">✓ Speichern</button>
       </div>`;
     document.body.appendChild(leiste);
+    const designSchritt = (id) => { titel = ""; anwenden(id); merken(); };
     leiste.addEventListener("click", (e) => {
       const chip = e.target.closest(".dz-chip");
-      if (chip) { anwenden(chip.dataset.design); return; }
+      if (chip) { designSchritt(chip.dataset.design); return; }
       const pf = e.target.closest(".dz-l-pfeil");
       if (pf) {
         const i = DESIGNS.findIndex((d) => d.id === aktuell());
-        anwenden(DESIGNS[(i + Number(pf.dataset.schritt) + DESIGNS.length) % DESIGNS.length].id);
+        designSchritt(DESIGNS[(i + Number(pf.dataset.schritt) + DESIGNS.length) % DESIGNS.length].id);
         return;
       }
       if (e.target.closest(".dz-l-menue")) { box.classList.toggle("set-mini"); leiste.classList.toggle("dz-offen", !box.classList.contains("set-mini")); return; }
@@ -150,22 +190,28 @@
     malen();
   }
 
-  function vorschauStart() {
-    if (still || !box || box.classList.contains("hidden")) return;
-    if (!vorher) vorher = zustand();
+  function zeigen() {
     leisteBauen();
+    box.classList.remove("hidden");
     box.classList.add("set-mini");
     document.documentElement.classList.add("dz-vorschau");
     leiste.classList.remove("hidden", "dz-offen", "dz-fertig");
     malen();
   }
-  function vorschauEnde({ menueAuf = true } = {}) {
-    vorher = null;
+  function vorschauStart(was) {
+    if (still || !box || box.classList.contains("hidden")) return;
+    if (!vorher) vorher = basis || zustand();
+    titel = was || "";
+    merken();
+    zeigen();
+  }
+  function vorschauEnde() {
+    vorher = null; titel = ""; merken();
+    setTimeout(() => { basis = zustand(); }, 120);
     document.documentElement.classList.remove("dz-vorschau");
     leiste?.classList.add("hidden");
     leiste?.classList.remove("dz-offen");
     box?.classList.remove("set-mini");
-    if (!menueAuf) box?.classList.add("hidden");
   }
   function speichern() {
     const knopf = leiste.querySelector(".dz-l-ok");
@@ -179,19 +225,29 @@
   }
   function verwerfen() {
     const v = vorher;
-    if (v) {
-      still = true;
-      try {
-        set("friday_themefarbe", v.farbe);
-        anwenden(v.design, { theme: false });
-        window.FridayTheme?.(v.theme);
-        const fs = document.getElementById("font-select");
-        if (fs && fs.value !== v.font) { fs.value = v.font; fs.dispatchEvent(new Event("change", { bubbles: true })); }
-        const ef = document.getElementById("set-eigenfarbe");
-        if (ef && v.farbe) ef.value = v.farbe;
-      } finally { still = false; }
-    }
-    vorschauEnde();
+    vorschauEnde(); // Merker zuerst löschen (falls der Kopf-Stil gleich neu lädt)
+    if (!v) return;
+    still = true;
+    let kopf = null;
+    try {
+      // 1. gespeicherte Werte zurück (auch was keinen eigenen Schalter hat: Design, Akzentfarbe)
+      const jetzt = zustand().ls;
+      for (const k of new Set([...Object.keys(jetzt), ...Object.keys(v.ls)])) {
+        if (jetzt[k] !== v.ls[k]) set(k, k in v.ls ? v.ls[k] : null);
+      }
+      setzeAttr(finde(v.design).id);
+      window.FridayTheme?.(v.theme);
+      // 2. Schalter/Auswahlen zurückstellen, ihre eigenen Handler wenden es wieder an
+      felder().forEach((el) => {
+        const alt = v.felder[feldSchluessel(el)];
+        if (alt === undefined || feldWert(el) === alt) return;
+        if (el.id === "set-kopfstil") { kopf = [el, alt]; return; } // lädt neu → zuletzt
+        feldSetzen(el, alt);
+      });
+      malen();
+      window.dispatchEvent(new Event("friday-settings"));
+    } finally { still = false; }
+    if (kopf) { still = true; feldSetzen(kopf[0], kopf[1]); still = false; }
   }
 
   function start() {
@@ -199,23 +255,33 @@
     if (!box) return;
     gruppeBauen();
     malen();
-    // Akzentfarbe, eigene Farbe, Schrift → Vorschau (Capture, damit es vor den eigentlichen Handlern läuft)
-    box.addEventListener("click", (e) => { if (e.target.closest("#theme-swatches .swatch:not(.swatch-eigen)")) vorschauStart(); }, true);
-    box.addEventListener("input", (e) => { if (e.target.id === "set-eigenfarbe") vorschauStart(); }, true);
-    box.addEventListener("change", (e) => { if (e.target.id === "font-select" || e.target.id === "set-eigenfarbe") vorschauStart(); }, true);
+    // Capture: läuft vor den eigentlichen Handlern, damit der Zustand davor gemerkt wird
+    box.addEventListener("click", (e) => {
+      if (e.target.closest("#theme-swatches .swatch:not(.swatch-eigen)")) vorschauStart("Akzentfarbe");
+    }, true);
+    box.addEventListener("input", (e) => { if (e.target.type === "color" && istFeld(e.target)) vorschauStart(titelVon(e.target)); }, true);
+    box.addEventListener("change", (e) => { if (istFeld(e.target)) vorschauStart(titelVon(e.target)); });
     // Fenster wurde ganz geschlossen (✕, Esc) → Änderungen behalten, Leiste weg
     new MutationObserver(() => {
-      if (box.classList.contains("hidden") && vorher) { vorher = null; leiste?.classList.add("hidden"); box.classList.remove("set-mini"); document.documentElement.classList.remove("dz-vorschau"); }
-      if (!box.classList.contains("hidden")) malen();
+      const offen = !box.classList.contains("hidden");
+      if (!offen && vorher) vorschauEnde();
+      if (offen) { malen(); if (!vorher && !box.classList.contains("set-mini")) basis = zustand(); }
     }).observe(box, { attributes: true, attributeFilter: ["class"] });
     document.addEventListener("keydown", (e) => {
       if (!vorher || !leiste || leiste.classList.contains("hidden")) return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         if (/input|select|textarea/i.test(document.activeElement?.tagName || "")) return;
         const i = DESIGNS.findIndex((d) => d.id === aktuell());
+        titel = "";
         anwenden(DESIGNS[(i + (e.key === "ArrowRight" ? 1 : -1) + DESIGNS.length) % DESIGNS.length].id);
+        merken();
       }
     });
+    // Nach dem Neuladen (z. B. Kopf-Stil) die Vorschau fortsetzen
+    try {
+      const m = JSON.parse(sessionStorage.getItem(MERKER) || "null");
+      if (m && m.vorher) { vorher = m.vorher; titel = m.titel || ""; setTimeout(zeigen, 300); }
+    } catch { /* egal */ }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
