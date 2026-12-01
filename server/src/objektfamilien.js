@@ -434,6 +434,12 @@ function engine(t) {
   return result("Reihenmotor – parametrisches Konzeptmodell","Maschinenbau · Verbrennungsmotor",[{status:"Block & Kopf",sagen:"Motorblock, Zylinderkopf und Ölwanne bilden das Grundgehäuse.",teile:parts},{status:"Kurbeltrieb",sagen:"Kolben und Pleuel übertragen die Bewegung auf Kurbelwelle, Schwungrad und Riemenscheibe.",teile:rotating},{status:"Ansaugung & Abgas",sagen:"Ansaugkanäle, Abgaskanäle und Krümmer ergänzen die vier Zylinder.",teile:systems}],[{label:"Zylinder",wert:String(cylinders)},{label:"Bauart",wert:"Reihenmotor"},{label:"Baugruppen",wert:"Block, Kopf, Kurbeltrieb, Ansaugung, Abgas"}],"Keine Leistungs-, Verbrennungs-, Kühlungs-, Schmierungs- oder Festigkeitsberechnung; das Modell ist nicht betriebsfähig.");
 }
 
+// Wort steht als Objekt eines Bauauftrags: Artikel ("ein/eine/einen"), höchstens ein Wort dazwischen,
+// und kein Bindestrich-Wort wie "Roboter-Staubsauger" oder "Android-Update".
+function alsObjekt(t, woerter) {
+  return new RegExp("(?<![a-zäöüß])(?:ein|eine|einen)\\s+(?:[a-zäöüß]+(?:-|\\s+))?(?:" + woerter + ")(?![a-zäöüß-])").test(t);
+}
+
 export function planObjektfamilie(wunsch) {
   const t = String(wunsch || "").toLowerCase();
   // Ganze Wörter statt Wortteile: "nachgedacht", "Dachau" oder "Klavierflügel" sind keine Bauaufträge.
@@ -442,8 +448,9 @@ export function planObjektfamilie(wunsch) {
   if (/(?<![a-zäöüß])(satteldach|dachkonstruktion|dach|dachstuhl)(?![a-zäöüß])/.test(t)) return roof(t);
   if (/(?<![a-zäöüß])(akkuschrauber|bohrschrauber|akku-schrauber)(?![a-zäöüß])/.test(t)) return screwdriver(t);
   if (/(?<![a-zäöüß])(motorrad|motorbike|motorcycle)(?![a-zäöüß])/.test(t)) return motorcycle(t);
-  if (/(?<![a-zäöüß])(zug|lokomotive|personenwagen|eisenbahn)(?![a-zäöüß])/.test(t)) return train(t);
-  if (/(?<![a-zäöüß])(roboter|android|humanoider)(?![a-zäöüß])/.test(t)) return robot(t);
+  // Zug/Roboter nur als echtes Bauobjekt ("einen Zug", "einen humanoiden Roboter"), nicht "mit dem Zug" oder "Roboter-Staubsauger".
+  if (alsObjekt(t, "zug|lokomotive|personenwagen|eisenbahn")) return train(t);
+  if (alsObjekt(t, "roboter|android|humanoiden|humanoider")) return robot(t);
   if (/(?<![a-zäöüß])(traggelenk|kugelgelenk|fuehrungsgelenk|führungsgelenk)(?![a-zäöüß])/.test(t)) return ballJoint(t);
   if (/(?<![a-zäöüß])(reihenmotor|verbrennungsmotor|motorblock|viertaktmotor)(?![a-zäöüß])/.test(t)) return engine(t);
   return null;
