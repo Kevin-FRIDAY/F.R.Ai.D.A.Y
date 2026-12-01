@@ -111,7 +111,9 @@ import { faceIntelligenceRouten } from "./face-intelligence.js";
 
 const missing = checkConfig();
 if (missing.length) {
-  console.error("Friday kann nicht starten. In der .env fehlt:\n - " + missing.join("\n - "));
+  console.error("Friday kann nicht starten. In der .env fehlt:
+ - " + missing.join("
+ - "));
   process.exit(1);
 }
 
@@ -636,7 +638,11 @@ app.post("/api/werkstatt", asyncRoute(async (req, res) => {
   const r = await planBuild(req.body?.wunsch, req.body?.basis || null);
   res.status(r.ok ? 200 : 400).json(r);
 }));
-app.post("/api/werkstatt/aus-bildern", asyncRoute(async (req, res) => {\n  const r = await startBuildFromImages({ wunsch: req.body?.wunsch, bilder: req.body?.bilder });\n  res.status(r.ok ? 200 : 400).json(r);\n}));\napp.get("/api/werkstatt/latest", (req, res) => res.json(getLatestBuild() || {}));
+app.post("/api/werkstatt/aus-bildern", asyncRoute(async (req, res) => {
+  const r = await startBuildFromImages({ wunsch: req.body?.wunsch, bilder: req.body?.bilder });
+  res.status(r.ok ? 200 : 400).json(r);
+}));
+app.get("/api/werkstatt/latest", (req, res) => res.json(getLatestBuild() || {}));
 app.get("/api/werkstatt/job/:id", (req, res) => { const j = getBuildJob(req.params.id); if (!j) return res.status(404).json({ error: "Unbekannter Bau." }); res.json(j); });
 // v1.125.0: Modell-Bibliothek (echte 3D-Modelle in ~/Friday-Modelle, optional frisch von Sketchfab).
 app.get("/api/modelle", (req, res) => res.json(modelleStatus()));
