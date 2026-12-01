@@ -1348,6 +1348,7 @@
       <div class="werkstatt-brand">FRIDAY · WERKSTATT</div>
       <div id="werkstatt-title" class="werkstatt-title"></div>
       <span id="werkstatt-state" class="werkstatt-state">BEREIT</span>
+      <button id="werkstatt-quellen-open" class="werkstatt-go werkstatt-quellen-trigger" type="button" aria-expanded="false" aria-controls="werkstatt-quellen">◈ Bibliothek & Quellen</button>
       <button id="werkstatt-x" class="ghost small" title="Schließen">✕</button>
     </header>
     <aside class="werkstatt-side">
@@ -1384,6 +1385,27 @@
       <ul id="wp-liste" class="wp-liste"></ul>
     </section>
     <div id="werkstatt-info" class="werkstatt-info hidden" role="status"></div>
+    <aside id="werkstatt-quellen" class="werkstatt-quellen hidden" aria-label="3D-Bibliothek und technische Datenquellen">
+      <header class="wq-kopf">
+        <div><small>FRIDAY ENGINEERING HUB</small><b>Bibliothek & Datenquellen</b><span>3D-Modelle · CAD · Materialien · Fahrzeuge · Bau & Forschung</span></div>
+        <button id="werkstatt-quellen-close" class="ghost small" type="button" aria-label="Quellen schließen">✕</button>
+      </header>
+      <form id="werkstatt-quellen-form" class="wq-suche">
+        <input id="werkstatt-quellen-query" type="search" maxlength="120" placeholder="z. B. Turbine, BMW M4, Aluminium, Brücke …" autocomplete="off">
+        <select id="werkstatt-quellen-provider" aria-label="Datenquelle"><option value="sketchfab">3D-Modelle · Sketchfab</option><option value="alle">Alle Live-Quellen</option></select>
+        <button class="werkstatt-go" type="submit">Suchen</button>
+      </form>
+      <div id="werkstatt-quellen-status" class="wq-status" aria-live="polite">Wähle eine Datenquelle oder suche gleichzeitig in allen verfügbaren Live-APIs.</div>
+      <section class="wq-ergebnisse">
+        <div class="wq-abschnitt"><b>SUCHERGEBNISSE</b><span id="wq-treffer">0 Treffer</span></div>
+        <div id="werkstatt-quellen-results" class="wq-results"></div>
+      </section>
+      <section class="wq-katalog">
+        <div class="wq-abschnitt"><b>QUELLEN-KATALOG</b><span id="wq-quellen-count">Lade …</span></div>
+        <div id="werkstatt-quellen-catalog" class="wq-catalog"></div>
+      </section>
+      <p class="wq-fuss">Friday kennzeichnet offene APIs, Schlüsselpflicht und reine CAD-Portale getrennt. Externe Modelle behalten Urheber- und Lizenzangaben.</p>
+    </aside>
     <div id="werkstatt-vorlagen" class="werkstatt-vorlagen hidden" role="menu" aria-label="Vorlagen"></div>
     <div id="werkstatt-caption" class="werkstatt-caption">Sag mir, was ich bauen soll, Chef.</div>
     <form id="werkstatt-form" class="werkstatt-form">
@@ -1653,6 +1675,7 @@
   <script src="fotostudio.js"></script>
   <script src="autostudio.js"></script>
   <script src="werkstatt.js"></script>
+  <script src="werkstatt-quellen.js"></script>
   <script src="zerlegelabor.js"></script>
   <script src="sport.js"></script>
 </body>

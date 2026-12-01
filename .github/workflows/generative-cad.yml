@@ -31,11 +31,14 @@ jobs:
           node --check server/src/objektfamilien.test.js
           node --check server/src/haus.test.js
           node --check server/src/werkstatt.js
+          node --check server/src/werkstatt-quellen.js
+          node --check server/src/werkstatt-quellen.test.js
+          node --check dashboard/werkstatt-quellen.js
           node --check mac-agent/agent.js
           python3 -m py_compile mac-agent/cad/worker.py
           node --check server/src/haus.js
           node --check dashboard/werkstatt.js
-      - name: Parametric CAD tests
-        run: node --test server/src/konstruktion.test.js server/src/haus.test.js server/src/objektfamilien.test.js
+      - name: Parametric CAD and source catalog tests
+        run: node --test server/src/konstruktion.test.js server/src/haus.test.js server/src/objektfamilien.test.js server/src/werkstatt-quellen.test.js
       - name: Existing Friday security tests
         run: npm run test:mark13 --prefix server

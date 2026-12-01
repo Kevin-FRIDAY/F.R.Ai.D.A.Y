@@ -48,3 +48,17 @@ Der bestehende Hausgenerator ist weiterhin ein schematischer Architekturentwurf.
 - **Akkuschrauber:** echte Gehäusekontur mit Softgrip, Drehmomentring mit Rastrippen, Schnellspannfutter mit Backen, Bit, Akku mit Ladeanzeige.
 - **Optik „Massiv“:** Werkstoffe Aluminium, Titan, Kupfer, Gummi, Solarzelle, Ziegel und Holz; gefaste Kanten; weicheres Fülllicht; kleine Objekte werden nah gezeigt.
 - Der STEP/STL-Export übernimmt jetzt auch gedrehte Teile (Schaufeln, Dachsparren, Winglets).
+
+ 
+## Neu in 1.208.0: Engineering Hub / Datenquellen
+
+Die 3D-Werkstatt erhält eine integrierte Bibliothek mit kuratierten Quellen für 3D-Modelle, CAD-Bauteile, BIM, Werkstoffe, Fahrzeugdaten, Gelände und Forschung.
+
+- **Live-Suche ohne zusätzlichen Schlüssel:** Sketchfab (herunterladbare Modelle suchen; für den Download in Fridays lokale Modellbibliothek bleibt der Sketchfab-Token erforderlich), NASA NTRS, NHTSA vPIC, PubChem und OpenStreetMap/Nominatim.
+- **Weitere Quellen im Katalog:** Khronos glTF Sample Assets, TraceParts, 3D ContentCentral, buildingSMART bSDD, FreeCAD, Open CASCADE, CadQuery, Materials Project, OpenTopography, Copernicus Data Space und OpenRailwayMap.
+- **Klare Kennzeichnung:** API, lokaler CAD-Kern, Portal, Konto-/Schlüsselpflicht und Nutzungsbedingungen werden getrennt angezeigt. Nicht jede Quelle bietet eine offene Such-API oder frei weiterverwendbare CAD-Dateien.
+- **Bauauftrag übernehmen:** Ein Suchtreffer kann als natürlicher Bauauftrag in die vorhandene Friday-Werkstatt übernommen werden. Das erzeugt ein Friday-Konzeptmodell; die externe Datei wird dadurch nicht automatisch importiert.
+- **Sicherheit:** Server nutzt feste Provider-Allowlist, begrenzte Suchtexte, Zeitlimits und keine frei wählbaren Ziel-URLs. Externe Originalquellen bleiben verlinkt; Urheber- und Lizenzangaben sind zu prüfen.
+- **iPhone:** Quellenfenster passt sich an schmale Displays an; der bestehende 3D-Viewer bleibt unverändert nutzbar.
+
+Direkte Live-Suchen sind in dieser Stufe für Sketchfab, NASA NTRS, NHTSA vPIC, PubChem und OpenStreetMap/Nominatim implementiert. Andere Einträge sind geprüfte Katalog-/Dokumentationsverweise; API-Key- oder Konto-gebundene Dienste werden nicht als bereits verbunden ausgegeben.
