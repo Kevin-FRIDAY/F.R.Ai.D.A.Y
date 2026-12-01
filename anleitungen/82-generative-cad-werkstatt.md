@@ -38,3 +38,13 @@ Der bestehende Hausgenerator ist weiterhin ein schematischer Architekturentwurf.
 3. Native CAD-Kern vertiefen: boolesche Operationen, Verrundungen, Gewinde, Bemaßungen, FCStd-Export und Konstruktionsprüfungen.
 4. Vollständiger Architektur-Editor mit frei definierbaren Grundrissen, Treppenläufen, Aufzugsschächten, Türen/Fenstern und Geschossbeziehungen.
 5. Konstruktionsprüfung und Plausibilitätsregeln mit Warnungen statt erfundener Maße.
+
+## Neu in 1.207.0: mehr Details, schönere Optik
+
+- **Turbine:** 368 Teile, Schaufeln mit Anstellwinkel, mehr Schaufeln je Stufe, Gehäuse durchsichtig – du siehst Verdichter, Brennkammer und Turbinenstufen von außen.
+- **Tragfläche:** echtes NACA-2412-Profil, Holme, Rippen, Landeklappen, Querruder, Winglets, Tanks, Positionslichter. Die rechte Seite ist durchsichtig.
+- **Solarmodul:** 60 Zellen mit je 3 Busbars, Solarglas, Alu-Rahmen, Anschlussdose, Kabel mit MC4-Steckern, Montageschienen.
+- **Satteldach:** Sparren, Pfetten, Kehlbalken, Lattung, Ziegelreihen, Firstziegel, Dachrinnen, Dachfenster und Schornstein – jetzt richtig herum (vorher stand das Dach wie ein „V“).
+- **Akkuschrauber:** echte Gehäusekontur mit Softgrip, Drehmomentring mit Rastrippen, Schnellspannfutter mit Backen, Bit, Akku mit Ladeanzeige.
+- **Optik „Massiv“:** Werkstoffe Aluminium, Titan, Kupfer, Gummi, Solarzelle, Ziegel und Holz; gefaste Kanten; weicheres Fülllicht; kleine Objekte werden nah gezeigt.
+- Der STEP/STL-Export übernimmt jetzt auch gedrehte Teile (Schaufeln, Dachsparren, Winglets).

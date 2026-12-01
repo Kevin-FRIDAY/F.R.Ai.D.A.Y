@@ -22,14 +22,32 @@ def positive(v, default, maximum=MAX_COORD, allow_zero=False):
         raise ValueError("Ungültiges oder zu großes Maß")
     return n
 
-def make_part(p):
+def rotation(p):
+    """Friday-Drehung [x, y, z] in Grad wie three.js (Euler XYZ): erst z, dann y, dann x."""
+    d = p.get("drehung")
+    if not isinstance(d, list) or len(d) != 3:
+        return (0.0, 0.0, 0.0)
+    vals = [float(x or 0) for x in d]
+    if not all(math.isfinite(x) and abs(x) <= 3600 for x in vals):
+        raise ValueError("Ungültige Drehung")
+    return tuple(vals)
+
+def place(shape, p, pos):
+    """Lokal (um den Ursprung) gebautes Teil drehen und an seine Position schieben."""
+    rx, ry, rz = rotation(p)
+    o = cq.Vector(0, 0, 0)
+    if rz: shape = shape.rotate(o, cq.Vector(0, 0, 1), rz)
+    if ry: shape = shape.rotate(o, cq.Vector(0, 1, 0), ry)
+    if rx: shape = shape.rotate(o, cq.Vector(1, 0, 0), rx)
+    return shape.translate(pos)
+
+def local_part(p):
     form = str(p.get("form", "")).lower()
-    pos = vec3(p.get("pos"))
     if form == "box":
         size = p.get("groesse")
         if not isinstance(size, list) or len(size) != 3: raise ValueError("Quader ohne Maße")
         sx, sy, sz = [positive(x, 1, 100) for x in size]
-        return cq.Workplane("XY").box(sx, sy, sz).val().translate(pos)
+        return cq.Workplane("XY").box(sx, sy, sz).val()
     if form == "zylinder":
         r1 = positive(p.get("radius"), 0.25, 50)
         h = positive(p.get("hoehe"), 1, 200)
@@ -37,23 +55,26 @@ def make_part(p):
         axis = str(p.get("achse", "y")).lower()
         direction = {"x": cq.Vector(1,0,0), "y": cq.Vector(0,1,0), "z": cq.Vector(0,0,1)}.get(axis)
         if direction is None: raise ValueError("Ungültige Zylinderachse")
-        return cq.Solid.makeCone(r1, r2, h, pos - direction.multiply(h/2), direction) if abs(r1-r2)>1e-8 else cq.Solid.makeCylinder(r1,h,pos-direction.multiply(h/2),direction)
+        # Wie in der Werkstatt-Ansicht: bei Achse x liegt "radius" am +x-Ende, sonst am Anfang der Achse.
+        a, b = (r2, r1) if axis == "x" else (r1, r2)
+        base = direction.multiply(-h / 2)
+        return cq.Solid.makeCone(a, b, h, base, direction) if abs(a - b) > 1e-8 else cq.Solid.makeCylinder(a, h, base, direction)
     if form == "kugel":
         r = positive(p.get("radius"), 0.5, 50)
-        return cq.Solid.makeSphere(r, pos)
+        return cq.Solid.makeSphere(r, cq.Vector(0, 0, 0))
     if form == "profil":
         pts = p.get("punkte2d")
         if not isinstance(pts,list) or len(pts)<3 or len(pts)>200: raise ValueError("Ungültiges Profil")
         width = positive(p.get("breite"), 0.1, 100)
-        wire = cq.Workplane("XY").polyline([(float(q[0]),float(q[1])) for q in pts]).close()
-        return wire.extrude(width).val().translate(cq.Vector(0,0,pos.z-width/2))
+        wire = cq.Workplane("XY").polyline([(coord(q[0]), coord(q[1])) for q in pts]).close()
+        return wire.extrude(width).val().translate(cq.Vector(0, 0, -width / 2))
     if form == "flaeche":
         pts = p.get("punkte2d")
         if not isinstance(pts,list) or len(pts)<3 or len(pts)>200: raise ValueError("Ungültige Fläche")
         thick = positive(p.get("dicke"), 0.05, 100)
         # Draw in XZ and extrude symmetrically through Y.
-        wire = cq.Workplane("XZ").polyline([(float(q[0]),float(q[1])) for q in pts]).close()
-        return wire.extrude(thick/2, both=True).val().translate(pos)
+        wire = cq.Workplane("XZ").polyline([(coord(q[0]), coord(q[1])) for q in pts]).close()
+        return wire.extrude(thick/2, both=True).val()
     if form == "rohr":
         pts = p.get("punkte")
         if not isinstance(pts,list) or len(pts)<2 or len(pts)>200: raise ValueError("Ungültiger Rohrverlauf")
@@ -70,6 +91,20 @@ def make_part(p):
         if not solids: raise ValueError("Rohr hat keine Länge")
         return cq.Compound.makeCompound(solids)
     raise ValueError("Nicht unterstützte Bauteilform: "+form)
+
+def coord(v):
+    n = float(v)
+    if not math.isfinite(n) or abs(n) > MAX_COORD: raise ValueError("Koordinate außerhalb des erlaubten Bereichs")
+    return n
+
+def make_part(p):
+    form = str(p.get("form", "")).lower()
+    shape = local_part(p)
+    pos = vec3(p.get("pos"))
+    # Wie in der Werkstatt: Rohre liegen absolut, Profile nur über pos.z, alle anderen am Mittelpunkt pos.
+    if form == "rohr": pos = cq.Vector(0, 0, 0)
+    elif form == "profil": pos = cq.Vector(0, 0, pos.z)
+    return place(shape, p, pos)
 
 def main(source):
     data=json.loads(Path(source).read_text(encoding="utf-8"))
