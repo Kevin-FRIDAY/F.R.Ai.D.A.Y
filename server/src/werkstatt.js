@@ -144,6 +144,7 @@ function planHaus(text) {
   const plan = planHouse(text);
   const job = neuerJob(text, false);
   Object.assign(job, { plan, status: "fertig", ohneClaude: true });
+  cadAufMac(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
   eintragen({ bereich: "haus", titel: `Haus entworfen: ${plan.titel || text}`, details: `Wunsch: ${text}${eckdaten(plan)}` });
   return { ok: true, ...job };
 }
@@ -153,6 +154,7 @@ function planVorlage(text, art, opt = {}, grund = "") {
   const plan = baueVorlage(art, opt);
   const job = neuerJob(text, false);
   Object.assign(job, { plan, status: "fertig", ohneClaude: true, vorlage: art, ...(grund ? { hinweis: grund } : {}) });
+  cadAufMac(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
   eintragen({ bereich: "werkstatt", titel: `Vorlage gebaut: ${plan.titel}`, details: `Wunsch: ${text}${eckdaten(plan)}${grund ? ` · ${grund}` : ""}` });
   return { ok: true, ...job };
 }
