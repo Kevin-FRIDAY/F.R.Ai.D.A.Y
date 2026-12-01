@@ -75,10 +75,22 @@
     g.innerHTML = `<div class="set-g-head"><span class="set-g-ico">◆</span><div class="set-g-txt"><h3>Design ${DESIGNS.some(istNeu) ? neuSchild : ""}</h3><small>Kompletter Look: Farben, Glas, Menüs, Karten, Hintergrund</small></div></div>
       <div class="set-g-body">
         <div class="dz-raster">${DESIGNS.map(karteHtml).join("")}</div>
+        <label class="row-field dz-aufbau"><span>Startseiten-Aufbau<small>Kacheln wie im Vorlagebild: KI-Agenten, Aufgaben, Mac System, Markt, Wetter</small></span>
+          <select id="set-aufbau"><option value="auto">Automatisch (Kacheln bei Royal Purple + Platinum)</option><option value="bild">Immer Kacheln wie im Vorlagebild</option><option value="klassisch">Immer klassisch (großer Kopf)</option></select></label>
         <small class="muted small-text dz-tipp">Tipp: Beim Antippen klappt das Menü weg, damit du das Ergebnis sofort siehst. Unten kannst du dann speichern, verwerfen oder weiter umschalten.</small>
       </div>`;
     const kopf = pane.querySelector(".set-pane-kopf");
     kopf ? kopf.after(g) : pane.prepend(g);
+    const auf = g.querySelector("#set-aufbau");
+    if (auf) {
+      auf.value = get("friday_aufbau") || "auto";
+      auf.addEventListener("change", () => {
+        vorschauStart("Startseiten-Aufbau");
+        set("friday_aufbau", auf.value);
+        window.FridayAufbau?.setzen();
+        merken();
+      });
+    }
     g.addEventListener("click", (e) => {
       const k = e.target.closest(".dz-karte");
       if (!k) return;
@@ -91,6 +103,7 @@
     if (schnell && !schnell.querySelector(".dz-gruppe")) {
       const s = g.cloneNode(true);
       s.querySelector(".dz-tipp")?.remove();
+      s.querySelector(".dz-aufbau")?.remove();
       const sk = schnell.querySelector(".set-pane-kopf");
       sk ? sk.after(s) : schnell.prepend(s);
       s.addEventListener("click", (e) => { const k = e.target.closest(".dz-karte"); if (!k) return; vorschauStart(); titel = ""; anwenden(k.dataset.design); });
@@ -245,7 +258,10 @@
         feldSetzen(el, alt);
       });
       malen();
+      const auf = document.getElementById("set-aufbau");
+      if (auf) auf.value = get("friday_aufbau") || "auto";
       window.dispatchEvent(new Event("friday-settings"));
+      window.FridayAufbau?.setzen();
     } finally { still = false; }
     if (kopf) { still = true; feldSetzen(kopf[0], kopf[1]); still = false; }
   }

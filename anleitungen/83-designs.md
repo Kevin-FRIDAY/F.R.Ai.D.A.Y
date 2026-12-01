@@ -24,3 +24,22 @@ Das Gleiche passiert, wenn du die **Akzentfarbe**, die **eigene Farbe** oder die
 Das rote **NEU**-Schild zeigt, welche Designs neu sind. Es verschwindet nach ein paar Wochen von selbst.
 
 Tipp: Die Akzentfarbe kannst du auch innerhalb eines Designs noch ändern (z. B. Platinum mit Cyan).
+
+## Startseiten-Aufbau (ab 2.1.0)
+
+Royal Purple und Platinum haben jetzt auch den **Kachel-Aufbau aus der Vorlage**:
+Kopf in der Mitte, links **Welt live** (die wichtigste Meldung, meist der
+größte Welt-Alarm mit Karte), rechts "Lokal & privat", darunter eine Reihe mit
+Top-Schlagzeilen, Welt-Alarmen und Erdbeben, **Aktive Aufgaben**, **Mac System** (CPU, RAM, SSD, Friday),
+**Markt Überblick** (DAX, S&P 500, Apple, Bitcoin) und **Uhr & Wetter**.
+
+Umstellen: **Einstellungen → Aussehen → Design → Startseiten-Aufbau**
+
+- **Automatisch**: Royal Purple und Platinum mit Kacheln, Neon-Orange klassisch
+- **Kacheln (wie im Bild)**: immer Kacheln, auch bei Neon-Orange
+- **Klassisch**: immer der bisherige Aufbau
+
+Auch hier siehst du das Ergebnis sofort und drückst dann **✓ Speichern**
+oder **↺ Verwerfen**. Auf dem Handy stehen die Kacheln untereinander.
+Ein Tipp auf eine Kachel öffnet das passende Fenster (Aufgaben, System,
+Markt-Radar, Weltgeschehen: Schlagzeile → das Land, Alarm → Welt-Alarm, Erdbeben → Globus).
