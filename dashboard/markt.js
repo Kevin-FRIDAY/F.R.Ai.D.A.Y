@@ -219,6 +219,17 @@
         <div class="mx-pos-info"><span>${qty(p.menge)} ${escapeHtml(kurz(p.symbol))}</span><span>Einstieg ${kurs(p.einstieg)} € → ${q ? kurs(jetzt) + " €" : "lädt …"}</span><span>${seit(p.seit || Date.now())}</span></div>
       </div>`).join("") : `<div class="mx-leer gross">Keine offene Position.<small>Friday wartet auf ein passendes Signal.</small></div>`;
 
+    // Plus/Minus-Feld: Wo stehe ich gerade insgesamt?
+    const summe = $("mx-pos-summe");
+    summe.hidden = !posRows.length;
+    if (posRows.length) {
+      const plus = pnlSumme >= 0;
+      const proz = einsatzSumme ? pnlSumme / einsatzSumme * 100 : null;
+      summe.className = `mx-summe ${plus ? "plus" : "minus"}`;
+      summe.innerHTML = `<div class="mx-summe-links"><small>DU LIEGST GERADE IM</small><b>${plus ? "▲ PLUS" : "▼ MINUS"}</b></div>
+        <div class="mx-summe-rechts"><b>${plus ? "+" : "−"}${euro(Math.abs(pnlSumme))} €</b><span>${pct(proz)} · Einsatz ${euro(einsatzSumme)} € → jetzt ${euro(wertSumme)} €</span></div>`;
+    }
+
     // Einschätzung
     const analysis = b.analysen || [], best = analysis.find((x) => x.eligible), learning = b.lernen || {};
     const trained = Number(learning.sales || 0);
