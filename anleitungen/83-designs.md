@@ -28,8 +28,9 @@ Tipp: Die Akzentfarbe kannst du auch innerhalb eines Designs noch ändern (z. B.
 ## Startseiten-Aufbau (ab 2.1.0)
 
 Royal Purple und Platinum haben jetzt auch den **Kachel-Aufbau aus der Vorlage**:
-Kopf in der Mitte, daneben KI-Agenten und "Lokal & privat", darunter die
-Agenten-Reihe, **Aktive Aufgaben**, **Mac System** (CPU, RAM, SSD, Friday),
+Kopf in der Mitte, links **Welt live** (die wichtigste Meldung, meist der
+größte Welt-Alarm mit Karte), rechts "Lokal & privat", darunter eine Reihe mit
+Top-Schlagzeilen, Welt-Alarmen und Erdbeben, **Aktive Aufgaben**, **Mac System** (CPU, RAM, SSD, Friday),
 **Markt Überblick** (DAX, S&P 500, Apple, Bitcoin) und **Uhr & Wetter**.
 
 Umstellen: **Einstellungen → Aussehen → Design → Startseiten-Aufbau**
@@ -41,4 +42,4 @@ Umstellen: **Einstellungen → Aussehen → Design → Startseiten-Aufbau**
 Auch hier siehst du das Ergebnis sofort und drückst dann **✓ Speichern**
 oder **↺ Verwerfen**. Auf dem Handy stehen die Kacheln untereinander.
 Ein Tipp auf eine Kachel öffnet das passende Fenster (Aufgaben, System,
-Markt-Radar, Agenten-Team).
+Markt-Radar, Weltgeschehen: Schlagzeile → das Land, Alarm → Welt-Alarm, Erdbeben → Globus).

@@ -294,9 +294,9 @@ html[data-aufbau="bild"] #app .ka-karte { display: block; }
   html[data-aufbau="bild"] .center > .hud-bar { grid-area: bar; justify-content: flex-end; }
   html[data-aufbau="bild"] .center > .hero { grid-area: hero; gap: 8px; }
   html[data-aufbau="bild"] .center > .quick { grid-area: qk; }
-  html[data-aufbau="bild"] #ka-agenten { grid-area: ag; align-self: start; }
+  html[data-aufbau="bild"] #ka-top { grid-area: ag; align-self: start; }
   html[data-aufbau="bild"] #ka-privat { grid-area: pr; align-self: start; }
-  html[data-aufbau="bild"] #ka-modelle { grid-area: mod; }
+  html[data-aufbau="bild"] #ka-welt { grid-area: mod; }
   html[data-aufbau="bild"] #ka-aufgaben { grid-area: auf; }
   html[data-aufbau="bild"] #ka-mac { grid-area: mac; }
   html[data-aufbau="bild"] #ka-markt { grid-area: mkt; }
@@ -312,9 +312,9 @@ html[data-aufbau="bild"] #app .ka-karte { display: block; }
   html[data-aufbau="bild"] #app .center { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   html[data-aufbau="bild"] .center > * { grid-column: 1 / -1; }
   html[data-aufbau="bild"] .center > .hero { order: 1; }
-  html[data-aufbau="bild"] #ka-agenten { order: 2; grid-column: 1; }
-  html[data-aufbau="bild"] #ka-privat { order: 2; grid-column: 2; }
-  html[data-aufbau="bild"] #ka-modelle { order: 3; }
+  html[data-aufbau="bild"] #ka-top { order: 2; grid-column: 1 / -1; }
+  html[data-aufbau="bild"] #ka-privat { order: 2; grid-column: 1 / -1; }
+  html[data-aufbau="bild"] #ka-welt { order: 3; }
   html[data-aufbau="bild"] #ka-aufgaben { order: 4; }
   html[data-aufbau="bild"] #ka-mac { order: 5; }
   html[data-aufbau="bild"] #ka-markt { order: 6; }
@@ -348,7 +348,7 @@ html[data-aufbau="bild"] #app .ka-karte { display: block; }
 .ka-balken { display: flex; align-items: flex-end; gap: 2px; height: 46px; margin-top: 8px; }
 .ka-balken i { flex: 1; border-radius: 2px 2px 0 0; background: linear-gradient(180deg, var(--pt-blau, var(--cyan)), color-mix(in srgb, var(--pt-blau, var(--cyan)) 25%, transparent)); box-shadow: 0 0 6px color-mix(in srgb, var(--pt-blau, var(--cyan)) 45%, transparent); }
 
-/* Agenten-Reihe (wie die Modell-Kacheln im Bild) */
+/* Welt-live-Reihe (Kachel-Stil wie die Modell-Kacheln im Bild) */
 .ka-modelle { padding: 10px; background: none !important; border: 0 !important; box-shadow: none !important; clip-path: none; }
 .ka-modell-reihe { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 .ka-modell {
@@ -399,7 +399,7 @@ html[data-aufbau="bild"] #app .ka-karte { display: block; }
 .ka-wetter-innen { font-size: 12px; }
 .ka-wetter-innen .weather-days { display: none; }
 
-/* Royal Purple: Agenten-Kacheln mit kräftigerem Neon wie im Bild */
+/* Royal Purple: Welt-Kacheln mit kräftigerem Neon wie im Bild */
 html[data-design="royal"] .ka-modell { border-color: rgba(176, 102, 255, .45); background: linear-gradient(165deg, rgba(110, 45, 210, .28), rgba(14, 5, 30, .9)); }
 html[data-design="royal"] .ka-linie, html[data-design="royal"] .ka-r-wert { stroke: #b46bff; }
 html[data-design="royal"] .ka-flaeche { fill: rgba(170, 90, 255, .2); }
@@ -411,3 +411,23 @@ html[data-design="royal"][data-aufbau="bild"] .reactor::after {
   border: 1.5px solid rgba(190, 120, 255, .55); transform: rotate(-12deg) scaleY(.32);
   box-shadow: 0 0 18px rgba(160, 80, 255, .6), inset 0 0 18px rgba(160, 80, 255, .4);
 }
+
+/* Welt live (v2.1.0, Kevins Wahl statt der Agenten) */
+.ka-topkarte { cursor: pointer; }
+.ka-top-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-family: var(--font-ui, var(--font)); }
+.ka-top-kopf small { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ka-live { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #ff5b5b; }
+.ka-live i { width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 8px #ff3b3b; animation: dz-neu-puls 1.4s infinite; }
+.ka-top-innen { display: flex; gap: 12px; align-items: center; min-height: 64px; }
+.ka-top-bild { width: 92px; height: 64px; object-fit: cover; border-radius: 10px; flex: none; border: 1px solid var(--u-rand-soft, var(--line)); }
+.ka-top-ico { font-size: 34px; flex: none; width: 56px; text-align: center; }
+.ka-top-txt { min-width: 0; font-family: var(--font-ui, var(--font)); }
+.ka-top-txt b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; line-height: 1.3; }
+.ka-top-txt small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 4px; }
+.ka-welt-k { justify-content: flex-start; min-height: 104px; }
+.ka-welt-k b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; font-size: 12px; line-height: 1.3; }
+.ka-welt-k small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ka-welt-k .ka-emoji { font-size: 22px; }
+.ka-alarm { border-color: rgba(255, 80, 80, .45) !important; }
+.ka-punkt.ka-p-schlecht, .ka-punkt.ka-p-red { background: #ff4545; box-shadow: 0 0 6px #ff4545; }
+.ka-punkt.ka-p-gemischt, .ka-punkt.ka-p-orange, .ka-punkt.ka-p-beben { background: #ffb020; box-shadow: 0 0 6px #ffb020; }

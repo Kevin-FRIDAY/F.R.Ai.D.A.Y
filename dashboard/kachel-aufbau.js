@@ -1,8 +1,8 @@
 // Kachel-Aufbau (v2.1.0) nach Kevins Vorlagebild „02 Royal Purple / 04 Platinum“.
 // Startseite als Kommandozentrale: links/rechts vom Kopf zwei Kennzahl-Karten, darunter eine Reihe
-// KI-Agenten, „Aktive Aufgaben“, „Mac System“ (CPU/RAM/SSD-Ringe + Verlauf), „Markt Überblick“ und
-// „Uhr & Wetter“. Alles mit echten Daten aus Friday (keine erfundenen Werte):
-//   /api/agents, /api/tasks, /api/system/live, /api/status, /api/marktplus/uebersicht/*, #weather.
+// „Welt live“ (Schlagzeilen, Welt-Alarm, Erdbeben; Kevins Wahl statt der Agenten), „Aktive Aufgaben“,
+// „Mac System“ (CPU/RAM/SSD-Ringe + Verlauf), „Markt Überblick“ und „Uhr & Wetter“. Alles mit echten Daten:
+//   /api/lage, /api/lage-alarm, /api/lage-beben, /api/tasks, /api/system/live, /api/status, /api/marktplus/uebersicht/*, #weather.
 // Schalter: friday_aufbau = auto (Kacheln bei Royal Purple/Platinum, klassisch bei Neon-Orange) | klassisch | bild.
 // Gesetzt wird <html data-aufbau="bild|klassisch">. Nichts vom alten Aufbau wird gelöscht, nur umgestellt.
 (() => {
@@ -21,7 +21,7 @@
     const m = modus();
     const vorher = document.documentElement.dataset.aufbau;
     document.documentElement.dataset.aufbau = m;
-    if (m === "bild" && !gebaut) { bauen(); laden(); marktLaden(); }
+    if (m === "bild" && !gebaut) { bauen(); laden(); marktLaden(); weltLaden(); }
     if (vorher !== m) window.dispatchEvent(new Event("resize")); // Kopf/Globus passen ihre Größe an
   }
   window.FridayAufbau = { setzen, modus };
@@ -47,9 +47,9 @@
     const karte = (id, cls, html) => { const d = document.createElement("div"); d.id = id; d.className = "panel ka-karte " + cls; d.innerHTML = html; return d; };
     const vorQuick = center.querySelector(".quick");
     const neu = [
-      karte("ka-agenten", "ka-zahl", `<div class="ka-zahl-oben"><span class="ka-gross" id="ka-ag-zahl">–</span><span><b>KI-Agenten</b><small><i class="ka-punkt"></i>aktiv</small></span></div><svg class="ka-spark" id="ka-ag-spark" viewBox="0 0 120 36" preserveAspectRatio="none"></svg>`),
+      karte("ka-top", "ka-topkarte", `<div class="ka-top-kopf"><span class="ka-live"><i></i>Welt live</span><small id="ka-top-art">Wichtigste Meldung</small></div><div class="ka-top-innen" id="ka-top-innen"><span class="muted">Lade Weltlage …</span></div>`),
       karte("ka-privat", "ka-zahl", `<div class="ka-zahl-oben"><span class="ka-ico ka-ico-gross">${ICON.schloss}</span><span><b id="ka-pr-titel">Gesichert</b><small id="ka-pr-txt">Daten auf deinem Mac</small></span></div><div class="ka-balken" id="ka-pr-balken"></div>`),
-      karte("ka-modelle", "ka-modelle", `<div class="ka-modell-reihe" id="ka-modell-reihe"><span class="muted">Lade Agenten …</span></div>`),
+      karte("ka-welt", "ka-modelle", `<div class="ka-modell-reihe" id="ka-welt-reihe"><span class="muted">Lade Schlagzeilen, Welt-Alarm und Erdbeben …</span></div>`),
       karte("ka-aufgaben", "ka-liste", kopf("aufgabe", "Aktive Aufgaben", "Alle anzeigen", "aufgaben") + `<ul class="ka-aufg" id="ka-aufg-liste"><li class="muted">Lade …</li></ul>`),
       karte("ka-mac", "ka-system", kopf("mac", "Mac System", "Alle Details", "system") + `<div class="ka-ringe" id="ka-ringe"></div><svg class="ka-spark ka-spark-breit" id="ka-mac-spark" viewBox="0 0 240 40" preserveAspectRatio="none"></svg>`),
       karte("ka-markt", "ka-marktkarte", kopf("markt", "Markt Überblick", "Live", "markt") + `<div class="ka-markt-innen"><table class="ka-kurse" id="ka-kurse"><tr><td class="muted">Lade Kurse …</td></tr></table><svg class="ka-spark ka-spark-markt" id="ka-markt-spark" viewBox="0 0 160 70" preserveAspectRatio="none"></svg></div>`),
@@ -63,8 +63,8 @@
         document.querySelector(ziel)?.click();
         return;
       }
-      const ag = e.target.closest(".ka-modell");
-      if (ag || e.target.closest("#ka-agenten")) $("agents-open")?.click();
+      const k = e.target.closest("[data-welt]");
+      if (k) weltOeffnen(k.dataset.welt, k.dataset.land);
     });
     setInterval(uhr, 1000); uhr();
   }
@@ -85,15 +85,57 @@
     return `<div class="ka-ring"><svg viewBox="0 0 54 54"><circle class="ka-r-bg" cx="27" cy="27" r="22"/><circle class="ka-r-wert" cx="27" cy="27" r="22" stroke-dasharray="${(u * p) / 100} ${u}"/></svg><span><small>${name}</small><b>${p}%</b>${extra}</span></div>`;
   }
 
-  async function agenten() {
-    const d = await api("/api/agents");
-    const liste = d.agents || [];
-    const aktiv = liste.filter((a) => a.status === "aktiv");
-    $("ka-ag-zahl").textContent = aktiv.length;
-    // Agenten, die gerade arbeiten oder heute etwas getan haben, zuerst
-    const sortiert = [...aktiv].sort((a, b) => (b.arbeitet - a.arbeitet) || ((b.heute || 0) - (a.heute || 0)));
-    $("ka-modell-reihe").innerHTML = sortiert.slice(0, 6).map((a) => `<button type="button" class="ka-modell" title="${esc(a.purpose)}">
-      <span class="ka-emoji">${esc(a.emoji)}</span><b>${esc(a.name)}</b><small><i class="ka-punkt${a.arbeitet ? " ka-arbeitet" : ""}"></i>${a.arbeitet ? "arbeitet" : "Online"}</small></button>`).join("");
+  // ---------- Welt live ----------
+  const TYP = { EQ: ["〰️", "Erdbeben"], TC: ["🌀", "Wirbelsturm"], FL: ["🌊", "Flut"], VO: ["🌋", "Vulkan"], WF: ["🔥", "Waldbrand"], DR: ["☀️", "Dürre"] };
+  const STUFE = { Red: "Rot", Orange: "Orange", Green: "Grün" };
+  function weltOeffnen(art, land) {
+    const L = window.FridayLage;
+    if (!L) return;
+    if (art === "land" && land) { L.showCountry(land); return; }
+    L.open();
+    if (art === "alarm") setTimeout(() => $("lage-alarm-btn")?.click(), 400);
+  }
+  const vor = (iso) => { const t = Date.parse(iso || ""); if (!Number.isFinite(t)) return ""; const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `vor ${Math.max(1, m)} Min.` : m < 1440 ? `vor ${Math.round(m / 60)} Std.` : `vor ${Math.round(m / 1440)} T.`; };
+  const kachel = (art, land, ico, titel, unter, kl = "") => `<button type="button" class="ka-modell ka-welt-k ${kl}" data-welt="${art}"${land ? ` data-land="${esc(land)}"` : ""} title="${esc(titel)}">
+      <span class="ka-emoji">${ico}</span><b>${esc(titel)}</b><small>${unter}</small></button>`;
+  async function welt() {
+    const [lage, alarm, beben] = await Promise.all([
+      api("/api/lage").catch(() => null), api("/api/lage-alarm").catch(() => null), api("/api/lage-beben").catch(() => null),
+    ]);
+    const rang = { schlecht: 0, gemischt: 1, gut: 2 };
+    const zeilen = (lage?.laender || []).filter((c) => c.top)
+      .sort((a, b) => (rang[a.bewertung] ?? 1) - (rang[b.bewertung] ?? 1) || (b.meldungen || 0) - (a.meldungen || 0));
+    const ereignisse = alarm?.ereignisse || [];
+    const bebenListe = Array.isArray(beben) ? beben : [];
+
+    // Linke Karte: wichtigste Meldung (größte Katastrophe mit Karte, sonst die Top-Schlagzeile)
+    const top = $("ka-top-innen");
+    const e0 = ereignisse[0];
+    if (e0) {
+      const [ico, art] = TYP[e0.typ] || ["⚠️", "Ereignis"];
+      $("ka-top-art").textContent = `Welt-Alarm · ${STUFE[e0.stufe] || e0.stufe || ""}`;
+      top.innerHTML = `${e0.bild ? `<img class="ka-top-bild" src="${e0.bild}" alt="">` : `<span class="ka-top-ico">${ico}</span>`}
+        <div class="ka-top-txt"><b>${esc(e0.titel || e0.name || art)}</b><small>${esc([e0.laender, e0.menschen ? `${Number(e0.menschen).toLocaleString("de-DE")} Menschen betroffen` : "", vor(e0.von)].filter(Boolean).join(" · "))}</small></div>`;
+      top.dataset.welt = "alarm"; delete top.dataset.land;
+    } else if (zeilen[0]) {
+      $("ka-top-art").textContent = `Schlagzeile · ${zeilen[0].name}`;
+      top.innerHTML = `<span class="ka-top-ico">📰</span><div class="ka-top-txt"><b>${esc(zeilen[0].top)}</b><small>${esc(zeilen[0].name)} · ${zeilen[0].meldungen} Meldungen</small></div>`;
+      top.dataset.welt = "land"; top.dataset.land = zeilen[0].id;
+    } else {
+      $("ka-top-art").textContent = "Wichtigste Meldung";
+      top.innerHTML = '<span class="muted">Weltdaten gerade nicht erreichbar</span>';
+      top.dataset.welt = "lage";
+    }
+
+    // Reihe: 2 Schlagzeilen, 2 Welt-Alarme, 2 Erdbeben (fehlt etwas, füllen die anderen auf)
+    const k = {
+      zeile: zeilen.slice(0, 6).map((c) => kachel("land", c.id, "📰", c.top, `<i class="ka-punkt ka-p-${c.bewertung || "gemischt"}"></i>${esc(c.name)}`)),
+      alarm: ereignisse.slice(e0 ? 1 : 0, 6).map((e) => { const [ico, art] = TYP[e.typ] || ["⚠️", "Ereignis"]; return kachel("alarm", "", ico, e.titel || e.name || art, `<i class="ka-punkt ka-p-${(e.stufe || "").toLowerCase()}"></i>${esc(art)} · ${esc(STUFE[e.stufe] || e.stufe || "")}`, "ka-alarm"); }),
+      beben: bebenListe.slice(0, 6).map((q) => kachel("lage", "", "〰️", q.ort || "Erdbeben", `<i class="ka-punkt ka-p-beben"></i>M ${Number(q.staerke).toFixed(1)} · ${vor(q.zeit)}`)),
+    };
+    const reihe = [...k.zeile.splice(0, 2), ...k.alarm.splice(0, 2), ...k.beben.splice(0, 2)];
+    for (const rest of [k.zeile, k.alarm, k.beben]) while (reihe.length < 6 && rest.length) reihe.push(rest.shift());
+    $("ka-welt-reihe").innerHTML = reihe.length ? reihe.join("") : '<span class="muted">Schlagzeilen, Welt-Alarm und Erdbeben gerade nicht erreichbar</span>';
   }
   async function aufgaben() {
     const t = await api("/api/tasks");
@@ -112,7 +154,6 @@
       ring("FRIDAY", Math.min(100, ((s.friday?.ramMB || 0) / 1024) * 100), `<em>${Math.round(s.friday?.ramMB || 0)} MB</em>`);
     const v = (s.verlauf || []).map((x) => x.cpu);
     spark($("ka-mac-spark"), v, { w: 240, h: 40 });
-    spark($("ka-ag-spark"), v.slice(-24), { w: 120, h: 36 });
     // Balken für „Gesichert“: Arbeitsspeicher-Verlauf
     const rv = (s.verlauf || []).slice(-24).map((x) => x.ram + x.cpu / 4);
     const rmin = Math.min(...rv), rmax = Math.max(...rv), rsp = rmax - rmin || 1;
@@ -154,9 +195,15 @@
     clearTimeout(ladeTimer);
     if (document.documentElement.dataset.aufbau !== "bild" || !gebaut) return;
     if (!document.hidden && window.Friday?.api) {
-      await Promise.allSettled([agenten(), aufgaben(), system(), status()]);
+      await Promise.allSettled([aufgaben(), system(), status()]);
     }
     ladeTimer = setTimeout(laden, 15000);
+  }
+  let weltTimer = null;
+  async function weltLaden() {
+    clearTimeout(weltTimer);
+    if (document.documentElement.dataset.aufbau === "bild" && gebaut && window.Friday?.api && !document.hidden) await welt().catch(() => {});
+    weltTimer = setTimeout(weltLaden, 180000);
   }
   let marktTimer = null;
   async function marktLaden() {
@@ -166,9 +213,9 @@
   }
 
   function start() {
-    if (modus() === "bild") { bauen(); setTimeout(laden, 800); setTimeout(marktLaden, 1500); }
+    if (modus() === "bild") { bauen(); setTimeout(laden, 800); setTimeout(marktLaden, 1500); setTimeout(weltLaden, 1100); }
     setzen();
-    window.addEventListener("friday-settings", () => { const vor = document.documentElement.dataset.aufbau; setzen(); if (vor !== "bild" && modus() === "bild") { laden(); marktLaden(); } });
+    window.addEventListener("friday-settings", () => { const vor = document.documentElement.dataset.aufbau; setzen(); if (vor !== "bild" && modus() === "bild") { laden(); marktLaden(); weltLaden(); } });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) laden(); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
