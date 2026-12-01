@@ -477,3 +477,89 @@ export function getBuildJob(id) {
 export function getLatestBuild() {
   return latest;
 }
+
+
+/**
+ * Erstellt einen Bauplan direkt aus Fotos, technischen Zeichnungen oder extrahierten Videoframes.
+ * Die Bilddaten bleiben im Arbeitsspeicher; es werden keine Upload-Dateien dauerhaft abgelegt.
+ */
+export async function startBuildFromImages({ wunsch = "", bilder = [] } = {}) {
+  const text = String(wunsch || "Erstelle ein möglichst maßstabsgetreues 3D-Modell anhand der Referenzbilder.").trim().slice(0, 1000);
+  if (!Array.isArray(bilder) || bilder.length < 1 || bilder.length > 8) {
+    return { ok: false, error: "Bitte übermittle 1 bis 8 Bilder oder Videoframes." };
+  }
+  const erlaubteTypen = new Set(["image/jpeg", "image/png", "image/webp"]);
+  let gesamt = 0;
+  const bildBloecke = [];
+  for (const bild of bilder) {
+    const mimeType = String(bild?.mimeType || "");
+    const data = String(bild?.data || "");
+    if (!erlaubteTypen.has(mimeType) || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
+      return { ok: false, error: "Ein Bild hat ein ungültiges Format. Erlaubt sind JPEG, PNG und WebP." };
+    }
+    const bytes = Math.floor(data.length * 3 / 4);
+    gesamt += bytes;
+    if (bytes < 100 || bytes > 4 * 1024 * 1024) {
+      return { ok: false, error: "Jedes Bild muss kleiner als 4 MB sein." };
+    }
+    bildBloecke.push({ type: "image", source: { type: "base64", media_type: mimeType, data } });
+  }
+  if (gesamt > 10 * 1024 * 1024) return { ok: false, error: "Die Bildauswahl ist zu groß. Bitte weniger oder kleinere Bilder verwenden." };
+  if (!config.anthropicKey && !ersatzBereit()) {
+    return { ok: false, error: "Es ist kein unterstütztes KI-Gehirn verbunden. Verbinde Claude oder einen kompatiblen lokalen KI-Dienst." };
+  }
+  if (getEnergie().zustand === "leer" && config.anthropicKey) {
+    return { ok: false, error: "Das Claude-Guthaben ist leer. Prüfe in Friday, ob ein lokales Ersatz-Gehirn aktiviert werden kann." };
+  }
+
+  const job = neuerJob(text, false);
+  job.quelle = "bild-video";
+  job.status = "plant";
+  job.phase = "Analysiere Referenzbilder und Maße …";
+  try {
+    const gruendlich = getSettings().tempo === "gruendlich";
+    const model = brainModel(gruendlich ? config.model : "claude-sonnet-5-5");
+    const prompt = `Auftrag: Erzeuge einen vollständigen, räumlich plausiblen 3D-Bauplan aus den angehängten Referenzbildern. Sie können Standbilder aus einem Video, technische Zeichnungen, CAD-Screenshots, Architekturpläne oder mehrere Ansichten desselben Objekts sein.
+
+Nutzerwunsch: ${text}
+
+Arbeitsweise:
+- Identifiziere zuerst Objekt, Bauteile, Ansichten und erkennbare Maßangaben.
+- Nutze lesbare Maßketten, Maßstäbe und Beschriftungen als Priorität. Erfinde keine Maße. Wenn keine Maße erkennbar sind, schätze die Proportionen und kennzeichne die Maße in der Einleitung als Näherung.
+- Gleiche mehrere Ansichten miteinander ab. Vermeide doppelte Bauteile, die nur wegen verschiedener Ansichten mehrfach erscheinen.
+- Erzeuge 4 bis 7 sinnvolle Bauabschnitte mit mindestens 5 echten 3D-Teilen je Abschnitt. Verwende die Geometrieformen profil, flaeche, box, zylinder, kugel und rohr aus dem Werkzeug-Schema. Die Außenkontur muss zuerst entstehen.
+- Bei Architektur: Gebäudehülle, Geschosse, Öffnungen, Dach und erkennbare Innenstruktur. Bei Maschinen: Gehäuse, Rahmen, Wellen, Lager, Leitungen, Antrieb und erkennbare Baugruppen. Bei technischen Zeichnungen sind die Ansichten (Vorder-, Seiten-, Drauf- und Schnittansicht) zusammenzuführen.
+- Koordinaten in Metern, y nach oben, Objekt um x=0/z=0 zentriert. Maße und Teile müssen zueinander passen. Keine unverbundenen oder zufällig platzierten Formen.
+- Gib im Fazit an, ob das Modell maßhaltig aus lesbaren Maßen abgeleitet oder proportional geschätzt wurde.
+- Erstelle so viele Details, wie die Bilder tatsächlich hergeben; erfinde keine unsichtbaren Innereien.
+
+Rufe ausschließlich das Werkzeug bauplan genau einmal auf.`;
+    const msg = await client.messages.create({
+      model,
+      max_tokens: 20000,
+      system: SYSTEM + "\n\nZusatz für Referenzbilder: Die Bildanalyse ist die Grundlage des Bauplans. Halte dich an sichtbare Konturen und Maßangaben. Wenn die Bildqualität keine sichere Erkennung zulässt, sage das offen im Steckbrief und schätze nicht stillschweigend.",
+      tools: [BAUPLAN_TOOL],
+      tool_choice: { type: "auto" },
+      output_config: { effort: gruendlich ? "medium" : "low" },
+      messages: [{ role: "user", content: [{ type: "text", text: prompt }, ...bildBloecke] }],
+    }, { timeout: 120000 });
+    recordUsage(msg.model || model, msg.usage, "werkstatt-bildanalyse");
+    const block = (msg.content || []).find((b) => b.type === "tool_use" && b.name === "bauplan");
+    if (!block) throw new Error("Die Bildanalyse hat keinen verwendbaren 3D-Bauplan geliefert.");
+    uebernimm(job, block.input, true);
+    if (!job.plan.schritte.some((s) => Array.isArray(s.teile) && s.teile.length)) {
+      throw new Error("Aus den Bildern konnten keine brauchbaren 3D-Bauteile abgeleitet werden. Bitte lade schärfere Ansichten oder eine technische Zeichnung hoch.");
+    }
+    job.status = "fertig";
+    job.phase = "3D-Modell fertig";
+    job.quellenAnalyse = { bilder: bilder.length, methode: "KI-Bildanalyse", masse: "Aus sichtbaren Maßangaben abgeleitet; fehlende Maße proportional geschätzt." };
+    job.dauer_ms = Date.now() - job.start;
+    eintragen({ bereich: "werkstatt", titel: `3D-Modell aus Referenz erstellt: ${job.plan.titel || text}`, details: `${bilder.length} Referenzbild(er) analysiert · ${Math.round(job.dauer_ms / 1000)} s` });
+    return { ok: true, ...job };
+  } catch (err) {
+    if (isCreditError(err)) markEmpty();
+    job.status = "fehler";
+    job.error = String(err?.message || err).slice(0, 400);
+    return { ok: false, error: job.error, id: job.id };
+  }
+}
