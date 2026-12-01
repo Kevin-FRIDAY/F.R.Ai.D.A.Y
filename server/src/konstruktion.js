@@ -13,12 +13,13 @@ const ring = (name, x, r, farbe = "chrom", dicke = 0.045, count = 48) => {
   });
   return pipe(name, pts, dicke, farbe);
 };
-const vaneSet = (name, x, inner, outer, count, color, chord, offset = 0) => {
+// v1.207.0: Schaufeln mit Anstellwinkel (pitch, Grad) – dünn und schräg wie echte Schaufeln.
+const vaneSet = (name, x, inner, outer, count, color, chord, offset = 0, pitch = 0, dicke = 0.035) => {
   const out = [];
   for (let i = 0; i < count; i++) {
     const a = i / count * Math.PI * 2 + offset;
     const r = (inner + outer) / 2;
-    out.push(box(`${name} ${i + 1}`, [x, Math.cos(a) * r, Math.sin(a) * r], [0.07, outer - inner, chord], color, { drehung: [a * 180 / Math.PI, 0, 0] }));
+    out.push(box(`${name} ${i + 1}`, [x, Math.cos(a) * r, Math.sin(a) * r], [dicke, outer - inner, chord], color, { drehung: [round(a * 180 / Math.PI), pitch, 0] }));
   }
   return out;
 };
@@ -50,10 +51,12 @@ function turbine(text) {
 
   // Gehäuse / Einlass
   a = [];
-  a.push(cyl("Einlasskonus", [-L*.42,0,0], R*.72, L*.18, "chrom", { radius2:R }));
-  a.push(cyl("Verdichtergehäuse", [-L*.19,0,0], R, L*.34, "grau"));
-  a.push(cyl("Brennkammergehäuse", [L*.12,0,0], R, L*.26, "orange"));
-  a.push(cyl("Turbinengehäuse", [L*.34,0,0], R, L*.25, "grau", { radius2:R*.83 }));
+  // Gehäuse transparent (Glas), damit Schaufeln, Welle und Brennkammer sichtbar bleiben.
+  a.push(cyl("Einlasskonus", [-L*.42,0,0], R*.72, L*.18, "alu", { radius2:R }));
+  a.push(cyl("Einlass-Spinner", [-L*.44,0,0], R*.2, L*.1, "titan", { radius2:0.01 }));
+  a.push(cyl("Verdichtergehäuse (transparent)", [-L*.19,0,0], R, L*.34, "glas"));
+  a.push(cyl("Brennkammergehäuse (transparent)", [L*.12,0,0], R, L*.26, "glas"));
+  a.push(cyl("Turbinengehäuse (transparent)", [L*.34,0,0], R, L*.25, "glas", { radius2:R*.83 }));
   a.push(ring("Einlassflansch", -L*.42, R*.96, "chrom"));
   a.push(ring("Verdichter-Flansch vorn", -L*.36, R, "chrom"));
   a.push(ring("Gehäuse-Trennflansch", L*.02, R, "chrom"));
@@ -81,15 +84,15 @@ function turbine(text) {
     const x = -L*.31 + stage * L*.105;
     const r = R * (0.56 + stage*.035);
     a.push(ring(`Verdichter-Statorring ${stage+1}`, x, r, "chrom", .035));
-    a.push(...vaneSet(`Verdichter-Leitschaufel S${stage+1}`, x, R*.16, r*.92, 12, "blau", .12, stage*.12));
-    a.push(...vaneSet(`Verdichter-Rotorblatt R${stage+1}`, x + L*.045, R*.15, r*.88, 10, "chrom", .16, stage*.18));
+    a.push(...vaneSet(`Verdichter-Leitschaufel S${stage+1}`, x, R*.16, r*.92, 20, "blau", .12, stage*.12, -28));
+    a.push(...vaneSet(`Verdichter-Rotorblatt R${stage+1}`, x + L*.045, R*.15, r*.88, 18, "titan", .16, stage*.18, 38));
     a.push(cyl(`Verdichter-Radnabe ${stage+1}`, [x+L*.045,0,0], R*.18, .16, "orange"));
   }
   add("Mehrstufiger Verdichter", "Vier Verdichterstufen aus Rotorblättern, Leitschaufeln und Naben verdichten die einströmende Luft. Die Schaufeln sind als einzelne Bauteile modelliert und sichtbar voneinander getrennt.", a);
 
   // Brennkammer / Einspritzung
   a = [];
-  a.push(cyl("Flammrohr", [L*.105,0,0], R*.61, L*.22, "orange"));
+  a.push(cyl("Flammrohr", [L*.105,0,0], R*.61, L*.22, "kupfer"));
   a.push(cyl("Brennkammer-Innenliner", [L*.105,0,0], R*.52, L*.2, "chrom"));
   for (let i=0;i<8;i++) {
     const angle=i*Math.PI/4;
@@ -103,8 +106,8 @@ function turbine(text) {
   for (let stage=0; stage<2; stage++) {
     const x=L*.25+stage*L*.085, r=R*(.9-stage*.12);
     a.push(ring(`Turbinen-Statorring ${stage+1}`,x,r,"chrom",.04));
-    a.push(...vaneSet(`Turbinen-Leitschaufel ${stage+1}`,x,R*.2,r*.92,14,"orange",.22,stage*.1));
-    a.push(...vaneSet(`Turbinen-Rotorschaufel ${stage+1}`,x+L*.04,R*.18,r*.88,12,"chrom",.25,stage*.16));
+    a.push(...vaneSet(`Turbinen-Leitschaufel ${stage+1}`,x,R*.2,r*.92,22,"orange",.22,stage*.1,32,.04));
+    a.push(...vaneSet(`Turbinen-Rotorschaufel ${stage+1}`,x+L*.04,R*.18,r*.88,24,"titan",.25,stage*.16,-42,.04));
     a.push(cyl(`Turbinen-Rad ${stage+1}`,[x+L*.04,0,0],R*.2,.2,"chrom"));
   }
   a.push(cyl("Abgasstutzen",[L*.46,0,0],R*.48,L*.14,"chrom",{radius2:R*.34}));

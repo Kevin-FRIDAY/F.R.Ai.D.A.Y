@@ -8,11 +8,13 @@
   if (!box || !window.THREE) return;
   const THREE = window.THREE;
 
-  const COLORS = { cyan: 0x4fd8ff, weiss: 0xf2f6ff, rot: 0xff4d5e, orange: 0xff8a1e, gelb: 0xffd84d, gruen: 0x4dffa6, blau: 0x3d7dff, lila: 0xb57bff, grau: 0x9aa4b2, schwarz: 0x2a2f38, glas: 0x9fe8ff, chrom: 0xd8e2ee, braun: 0xc08850, hellorange: 0xffc078 };
+  const COLORS = { cyan: 0x4fd8ff, weiss: 0xf2f6ff, rot: 0xff4d5e, orange: 0xff8a1e, gelb: 0xffd84d, gruen: 0x4dffa6, blau: 0x3d7dff, lila: 0xb57bff, grau: 0x9aa4b2, schwarz: 0x2a2f38, glas: 0x9fe8ff, chrom: 0xd8e2ee, braun: 0xc08850, hellorange: 0xffc078,
+    // v1.207.0: Werkstoffe (im Hologramm als Farbton, in "Massiv" als echtes Material)
+    alu: 0xcfe3f5, titan: 0xa9b8c9, kupfer: 0xff9a5c, gummi: 0x5a6270, solar: 0x3d7dff, ziegel: 0xff6a4d, holz: 0xd7a066 };
   // Hausmodus: wie durchsichtig die Ebenen im Hologramm sind (viele Wände sollen nicht alles überstrahlen).
   const ALPHA = { struktur: 0.05, raeume: 0.1 };
   const EDGE = { struktur: 0.22, raeume: 0.18, moebel: 0.5 };
-  let ambient, sun, boden, umgebung = null, modellObj = null, modellId = "";
+  let ambient, sun, himmel, boden, umgebung = null, modellObj = null, modellId = "";
   let renderer, scene, camera, root, grid, raf = 0, plan = null, built = [], running = 0;
   let solid = (() => { try { return localStorage.getItem("friday_werkstatt_massiv") === "1"; } catch { return false; } })();
   let zoomMax = 80, yaw = 0.7, pitch = 0.42, dist = 9, target = new THREE.Vector3(0, 0.8, 0), autoSpin = true;
@@ -37,6 +39,9 @@
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.02;
     scene.add(sun, sun.target);
+    // v1.207.0: Himmel/Boden-Fülllicht, damit Schattenseiten nicht absaufen (nur "Massiv").
+    himmel = new THREE.HemisphereLight(0xdfeaff, 0x2a2118, 0);
+    scene.add(himmel);
     // v1.125.0: weicher Schatten unter dem Modell (nur "Massiv").
     boden = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.45 }));
     boden.rotation.x = -Math.PI / 2; boden.position.y = 0.002; boden.receiveShadow = true; boden.scale.setScalar(200);
@@ -87,7 +92,8 @@
     renderer.toneMapping = solid ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
     renderer.toneMappingExposure = 1.05;
     scene.environment = solid ? studioUmgebung() : null;
-    ambient.intensity = solid ? 0.25 : 0.55;
+    ambient.intensity = solid ? 0.18 : 0.55;
+    himmel.intensity = solid ? 0.45 : 0;
     sun.intensity = solid ? 1.6 : 0.9;
     boden.visible = solid;
     grid.material.opacity = solid ? 0.3 : 0.55;
@@ -101,6 +107,14 @@
     if (name === "schwarz") return new THREE.MeshStandardMaterial({ color: lin(0x17191d), metalness: 0, roughness: 0.82 });
     if (name === "grau") return new THREE.MeshStandardMaterial({ color: lin(0x8d939b), metalness: 0.55, roughness: 0.38 });
     if (name === "braun") return new THREE.MeshStandardMaterial({ color: lin(0x8a5a32), metalness: 0, roughness: 0.6 });
+    // v1.207.0: Werkstoffe für Konstruktionen
+    if (name === "alu") return new THREE.MeshStandardMaterial({ color: lin(0xc9ced4), metalness: 1, roughness: 0.3, envMapIntensity: 1.2 });
+    if (name === "titan") return new THREE.MeshStandardMaterial({ color: lin(0x8e939b), metalness: 1, roughness: 0.24, envMapIntensity: 1.25 });
+    if (name === "kupfer") return new THREE.MeshStandardMaterial({ color: lin(0xd08a5e), metalness: 1, roughness: 0.22, envMapIntensity: 1.2 });
+    if (name === "gummi") return new THREE.MeshStandardMaterial({ color: lin(0x1d1f23), metalness: 0, roughness: 0.92 });
+    if (name === "solar") return new THREE.MeshPhysicalMaterial({ color: lin(0x0f1f4d), metalness: 0.55, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.4 });
+    if (name === "ziegel") return new THREE.MeshStandardMaterial({ color: lin(0x7e2e1d), metalness: 0, roughness: 0.78 });
+    if (name === "holz") return new THREE.MeshStandardMaterial({ color: lin(0xb7864f), metalness: 0, roughness: 0.74 });
     // Lackfarben: metallic mit Klarlack-Schicht
     return new THREE.MeshPhysicalMaterial({ color: lin(hex), metalness: 0.45, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.1 });
   }
@@ -127,7 +141,7 @@
       if (drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) antippen(e);
       drag = null;
     });
-    el.addEventListener("wheel", (e) => { e.preventDefault(); dist = Math.max(2, Math.min(zoomMax, dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
+    el.addEventListener("wheel", (e) => { e.preventDefault(); dist = Math.max(0.25, Math.min(zoomMax, dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
   }
 
   function loop(t) {
@@ -190,7 +204,7 @@
     } else if (p.form === "flaeche") {
       geo = flaecheGeo(p);
       if (!geo) return null;
-    } else if (p.form === "box") geo = new THREE.BoxGeometry(v(p.groesse, 0, 1), v(p.groesse, 1, 1), v(p.groesse, 2, 1));
+    } else if (p.form === "box") geo = boxGeo(v(p.groesse, 0, 1), v(p.groesse, 1, 1), v(p.groesse, 2, 1));
     else if (p.form === "kugel") geo = new THREE.SphereGeometry(p.radius || 0.5, 20, 14);
     else if (p.form === "zylinder") {
       const r1 = Math.max(0.002, Number(p.radius) || 0.3), r2 = Number.isFinite(p.radius2) ? Math.max(0, p.radius2) : r1;
@@ -223,6 +237,20 @@
     if (Array.isArray(p.drehung)) group.rotation.set(...p.drehung.map((d) => (Number(d) || 0) * Math.PI / 180));
     if (Array.isArray(p.skala) && p.skala.length === 3 && p.skala.every((k) => Number.isFinite(k) && k > 0)) group.scale.set(...p.skala.map((k) => Math.min(20, k)));
     return { obj: group, edge, edgeBase: edge ? edge.userData.base : 0.35 };
+  }
+
+  // v1.207.0: In "Massiv" bekommen Quader leicht gefaste Kanten – Licht bricht an den Kanten wie bei
+  // echten Bauteilen. Nicht bei Häusern, sehr vielen Teilen, hauchdünnen Lagen oder im Flüssig-Modus.
+  function boxGeo(sx, sy, sz) {
+    const min = Math.min(sx, sy, sz);
+    const fluessig = document.documentElement.classList.contains("perf-fluessig");
+    if (!solid || haus || fluessig || built.length > 1500 || min < 0.004) return new THREE.BoxGeometry(sx, sy, sz);
+    const b = Math.min(min * 0.18, 0.03);
+    const shape = new THREE.Shape();
+    shape.moveTo(-sx / 2 + b, -sy / 2 + b); shape.lineTo(sx / 2 - b, -sy / 2 + b); shape.lineTo(sx / 2 - b, sy / 2 - b); shape.lineTo(-sx / 2 + b, sy / 2 - b); shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.0005, sz - 2 * b), bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 1 });
+    geo.translate(0, 0, -Math.max(0.0005, sz - 2 * b) / 2);
+    return geo;
   }
 
   // Seitenansicht als Umriss, in der Breite (z) ausgezogen, mit leicht gerundeten Kanten.
@@ -282,7 +310,8 @@
     if (bb.isEmpty()) return;
     const size = bb.getSize(new THREE.Vector3()), center = bb.getCenter(new THREE.Vector3());
     target.copy(center);
-    dist = Math.max(4, Math.max(size.x, size.y, size.z) * 1.9);
+    // v1.207.0: kleine Objekte (Akkuschrauber, 30 cm) nicht mehr aus 4 m Entfernung zeigen
+    dist = Math.max(0.45, Math.max(size.x, size.y, size.z) * 1.9);
     if (camera.aspect < 1) dist *= Math.min(2, 1.15 / camera.aspect); // Hochformat (Handy): weiter weg, damit alles reinpasst
     // Große Modelle (Schiffe mit 300 m): Sichtweite der Kamera mitziehen, sonst bleibt das Bild leer.
     zoomMax = Math.max(80, dist * 3);
@@ -294,7 +323,7 @@
     sun.shadow.camera.updateProjectionMatrix();
     grid.scale.setScalar(Math.max(1, Math.max(size.x, size.z) / 40)); // Raster wächst mit großen Modellen (Schiffe)
     const weit = Math.max(200, dist * 4 + Math.max(size.x, size.y, size.z));
-    if (camera.far !== weit) { camera.far = weit; camera.near = Math.max(0.05, dist / 400); camera.updateProjectionMatrix(); }
+    if (camera.far !== weit) { camera.far = weit; camera.near = Math.max(0.005, dist / 400); camera.updateProjectionMatrix(); }
   }
 
   // Gesamtmaße als Maßlinien mit Beschriftung.

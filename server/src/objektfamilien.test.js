@@ -42,3 +42,27 @@ test("Sprachbefehle brauchen ein Bau-Verb", () => {
  assert.match(planKonstruktion("Konstruiere einen Akkuschrauber", { streng: true }).titel, /Bohrschrauber/);
  assert.match(planKonstruktion("Baue mir eine Turbine", { streng: true }).titel, /turbine/i);
 });
+
+test("v1.207: Satteldach steht als A (Sparren steigen zum First an, nicht als V)", () => {
+ const p=planKonstruktion("Baue ein Satteldach mit 10 m Breite");
+ const teile=p.schritte.flatMap(x=>x.teile);
+ const links=teile.find(x=>x.name==="Dachsparren 1 links"), rechts=teile.find(x=>x.name==="Dachsparren 1 rechts");
+ // three.js: lokale z-Achse nach Drehung um x = (0, -sin θ, cos θ). Zum First (z→0) muss y steigen.
+ const steigt=(t,s)=>{const th=t.drehung[0]*Math.PI/180; return -Math.sin(th)*(-s) > 0;};
+ assert.ok(steigt(links,-1)); assert.ok(steigt(rechts,1));
+ assert.ok(teile.some(x=>x.name.startsWith("Ziegelreihe")) && teile.some(x=>x.name.startsWith("Firstziegel")));
+});
+test("v1.207: Tragfläche hat echtes Profil, Klappen und Querruder", () => {
+ const p=planKonstruktion("Konstruiere eine Tragfläche mit 12 m Spannweite");
+ const teile=p.schritte.flatMap(x=>x.teile);
+ const haut=teile.find(x=>x.name==="Beplankung links");
+ assert.equal(haut.form,"profil"); assert.ok(haut.punkte2d.length>30);
+ for (const n of ["Landeklappe links","Querruder rechts","Winglet links","Positionslicht rechts"]) assert.ok(teile.some(x=>x.name===n), n);
+ assert.ok(p.kennzahlen.some(x=>x.wert==="NACA 2412"));
+});
+test("v1.207: Werkstoff-Farben sind nur bekannte Namen", () => {
+ const bekannt=new Set(["cyan","weiss","rot","orange","gelb","gruen","blau","lila","grau","schwarz","glas","chrom","braun","hellorange","alu","titan","kupfer","gummi","solar","ziegel","holz"]);
+ for (const s of ["Baue mir eine Turbine","Konstruiere eine Tragfläche","Baue ein Solarmodul","Baue ein Satteldach","Konstruiere einen Akkuschrauber"]) {
+  for (const t of planKonstruktion(s).schritte.flatMap(x=>x.teile)) assert.ok(bekannt.has(t.farbe), `${s}: ${t.name} ${t.farbe}`);
+ }
+});
