@@ -1,0 +1,117 @@
+/* ==========================================================================
+   v2.2.0 – Navigation links + Werkzeug-Menü aufgeräumt (Kevins Wunsch)
+   Farbe folgt dem Design: --wz-c = Akzent (Platinum: Blau)
+   ========================================================================== */
+:root { --wz-c: var(--cyan); }
+html[data-design="platinum"] { --wz-c: var(--pt-blau, #4da3ff); }
+html[data-design="royal"] { --wz-c: #b46bff; }
+
+/* ---------------- Navigation links (Mac) ---------------- */
+@media (min-width: 901px) {
+  #app .sidebar .side-panel .nav-item {
+    gap: 12px; padding: 6px 10px 6px 6px; margin: 0 0 4px; min-height: 42px;
+    border: 1px solid transparent; border-radius: 12px; background: transparent; box-shadow: none;
+    color: var(--muted); font-size: 13.5px; font-weight: 500; letter-spacing: .01em;
+    transition: background .18s, border-color .18s, color .18s, transform .18s;
+  }
+  #app .sidebar .side-panel .nav-item::before { display: none; }
+  /* Symbol in einer kleinen leuchtenden Glas-Kachel */
+  #app .sidebar .side-panel .nav-item .ni {
+    box-sizing: content-box; width: 17px; height: 17px; padding: 6.5px; border-radius: 10px; flex: none;
+    color: color-mix(in srgb, var(--wz-c) 80%, #fff);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--wz-c) 20%, rgba(255,255,255,.04)), rgba(var(--tief-rgb), .6));
+    border: 1px solid color-mix(in srgb, var(--wz-c) 28%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+    transition: background .18s, box-shadow .18s, border-color .18s, color .18s;
+  }
+  #app .sidebar .side-panel .nav-item.nav-svc .ni { color: inherit; }
+  #app .sidebar .side-panel .nav-item:hover {
+    color: var(--text); transform: translateX(2px);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--wz-c) 12%, transparent), transparent 90%);
+    border-color: color-mix(in srgb, var(--wz-c) 22%, transparent);
+  }
+  #app .sidebar .side-panel .nav-item:hover .ni { border-color: color-mix(in srgb, var(--wz-c) 60%, transparent); box-shadow: 0 0 12px color-mix(in srgb, var(--wz-c) 35%, transparent); }
+  /* Aktiver Punkt: Glas-Leiste mit Leuchtkante rechts und gefüllter Kachel */
+  #app .sidebar .side-panel .nav-item.active {
+    color: #fff; font-weight: 600;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--wz-c) 26%, transparent), color-mix(in srgb, var(--wz-c) 6%, transparent) 75%, transparent);
+    border-color: color-mix(in srgb, var(--wz-c) 45%, transparent);
+    box-shadow: 0 0 18px -6px var(--wz-c), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  #app .sidebar .side-panel .nav-item.active .ni {
+    color: #fff; border-color: transparent;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--wz-c) 85%, #fff), color-mix(in srgb, var(--wz-c) 70%, #000));
+    box-shadow: 0 0 14px color-mix(in srgb, var(--wz-c) 70%, transparent), inset 0 1px 0 rgba(255,255,255,.35);
+    filter: none;
+  }
+  #app .sidebar .side-panel .nav-item.active::after {
+    content: ""; position: absolute; right: 10px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%;
+    background: var(--wz-c); box-shadow: 0 0 8px var(--wz-c), 0 0 2px #fff;
+  }
+}
+
+/* ---------------- Werkzeug-Menü ---------------- */
+#app .menu-pop .menu-row, #app .menu-pop .wz-text, .wz-titel small { font-family: var(--font-ui, var(--font)); letter-spacing: normal; text-transform: none; }
+.menu-pop .wz-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.menu-pop .wz-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-pop .wz-hint { color: var(--muted); font-size: 11px; font-weight: 400; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-pop .wz-weg { display: none !important; }
+.wz-leer { padding: 24px; text-align: center; color: var(--muted); font-size: 13px; }
+.wz-kopf { display: flex; align-items: center; gap: 12px; }
+.wz-titel { display: flex; flex-direction: column; line-height: 1.15; flex: none; }
+.wz-titel b { font: 700 15px var(--font-head, var(--font)); letter-spacing: .14em; text-transform: uppercase; color: var(--u-titel, var(--text)); text-shadow: 0 0 12px color-mix(in srgb, var(--wz-c) 60%, transparent); }
+.wz-titel small { color: var(--muted); font-size: 11px; }
+.wz-suche { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 12px; height: 38px; border-radius: 12px;
+  background: rgba(var(--tief-rgb), .7); border: 1px solid color-mix(in srgb, var(--wz-c) 30%, transparent); color: var(--muted); }
+.wz-suche:focus-within { border-color: var(--wz-c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--wz-c) 18%, transparent); color: var(--wz-c); }
+.wz-suche svg { width: 16px; height: 16px; flex: none; }
+#app .wz-suche input { flex: 1; min-width: 0; height: 100%; border: 0 !important; outline: 0; box-shadow: none !important; border-radius: 0; background: transparent !important; color: var(--text); font: 14px var(--font-ui, var(--font)); padding: 0; min-height: 0; }
+.wz-zu { flex: none; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--u-rand-soft, var(--line)); background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; }
+.wz-zu:hover { color: var(--text); border-color: var(--wz-c); }
+
+@media (min-width: 901px) {
+  /* Breites, deckendes Panel: liegt sicher über den Startseiten-Kacheln (Safari) */
+  #app .menu-pop {
+    z-index: 40; isolation: isolate; width: min(900px, calc(100vw - 250px)); max-height: calc(100vh - 84px);
+    display: flex; flex-direction: column; gap: 0; padding: 0; overflow-y: auto; border-radius: 20px;
+    background: linear-gradient(180deg, rgba(var(--glas-rgb), .985), rgba(var(--tief-rgb), .985));
+    border: 1px solid color-mix(in srgb, var(--wz-c) 40%, transparent);
+    box-shadow: 0 30px 80px rgba(0,0,0,.7), 0 0 40px -10px color-mix(in srgb, var(--wz-c) 50%, transparent), inset 0 1px 0 rgba(255,255,255,.06);
+    animation: wz-auf .18s ease-out;
+  }
+  #app .menu-pop.hidden { display: none; }
+  .wz-kopf { position: sticky; top: 0; z-index: 2; padding: 14px 16px; border-bottom: 1px solid var(--u-rand-soft, var(--line));
+    background: linear-gradient(180deg, rgba(var(--glas-rgb), 1), rgba(var(--glas-rgb), .96)); }
+  .wz-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px 16px 4px; }
+  .wz-gruppen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; padding: 12px 16px 16px; }
+  .wz-gruppe { margin: 0; padding: 6px 6px 4px; border-radius: 14px;
+    background: rgba(255,255,255,.025); border: 1px solid var(--u-rand-soft, var(--line)); }
+  #app .menu-pop .menu-sep { margin: 0; border: 0; padding: 6px 6px 6px; font-size: 10px; }
+  #app .menu-pop .menu-row { padding: 6px 8px; gap: 10px; min-height: 0; border: 1px solid transparent; border-radius: 10px; background: none; font-size: 13.5px; }
+  #app .menu-pop .menu-row .mi { width: 16px; height: 16px; }
+  #app .menu-pop .wz-top .menu-row {
+    padding: 12px; gap: 12px; border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--c, var(--wz-c)) 40%, transparent);
+    background: linear-gradient(150deg, color-mix(in srgb, var(--c, var(--wz-c)) 16%, transparent), rgba(var(--tief-rgb), .5));
+  }
+  #app .menu-pop .wz-top .menu-row .mi { width: 22px; height: 22px; }
+  #app .menu-pop .wz-top .wz-name { font-weight: 600; font-size: 14px; }
+}
+@keyframes wz-auf { from { opacity: 0; transform: translateY(-6px) scale(.985); } }
+@media (prefers-reduced-motion: reduce) { #app .menu-pop { animation: none; } }
+
+/* Handy: Kopf und Kästen im Blatt von unten (zweispaltig wie bisher) */
+@media (max-width: 900px) {
+  #app .menu-pop { display: flex !important; flex-direction: column; gap: 10px; background: linear-gradient(180deg, rgb(var(--glas-rgb)), rgb(var(--tief-rgb))) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .wz-titel b { font-size: 13px; letter-spacing: .1em; }
+  .wz-kopf { gap: 8px; }
+  #app .menu-pop.hidden { display: none !important; }
+  .wz-titel small { display: none; }
+  .wz-suche input { font-size: 16px; }
+  .wz-top, .wz-gruppe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .wz-top > .menu-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .wz-gruppe .menu-sep { grid-column: 1 / -1; }
+  .wz-gruppen { display: flex; flex-direction: column; gap: 10px; }
+  #app .menu-pop .menu-row { min-height: 54px; }
+  .menu-pop .wz-hint { font-size: 10.5px; }
+}

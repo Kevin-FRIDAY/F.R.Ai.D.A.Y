@@ -213,7 +213,7 @@ html.perf-fluessig .oe-kabel path.fluss { animation-duration: 2.4s; }
     let akt = { name: "Zentrale", werkzeuge: [] };
     gruppen.push(akt);
     if (!pop) return gruppen;
-    for (const el of pop.children) {
+    for (const el of pop.querySelectorAll(".menu-sep, .menu-row")) { // v2.2.0: Einträge liegen in Gruppen-Kästen
       if (el.classList.contains("menu-sep")) { akt = { name: el.textContent.trim(), werkzeuge: [] }; gruppen.push(akt); continue; }
       if (!el.classList.contains("menu-row") || el.dataset.target === "oekosystem-open") continue;
       const svg = el.querySelector("svg");
