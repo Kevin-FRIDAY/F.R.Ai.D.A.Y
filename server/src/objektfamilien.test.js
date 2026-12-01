@@ -66,3 +66,33 @@ test("v1.207: Werkstoff-Farben sind nur bekannte Namen", () => {
   for (const t of planKonstruktion(s).schritte.flatMap(x=>x.teile)) assert.ok(bekannt.has(t.farbe), `${s}: ${t.name} ${t.farbe}`);
  }
 });
+
+
+test("Motorrad erhält Rahmen, Räder, Kette, Motor und Verkleidung", () => {
+ const p=planKonstruktion("Baue ein Motorrad mit 1,42 m Radstand");
+ const names=p.schritte.flatMap(x=>x.teile).map(x=>x.name);
+ for(const n of ["Motorblock","Vorderrad Reifen","Hinterrad Reifen","Antriebskette oben","Kraftstofftank","Scheinwerfer"]) assert.ok(names.includes(n),n);
+});
+test("Zug hat Lokomotive, Drehgestelle und einzelne Personenwagen", () => {
+ const p=planKonstruktion("Baue einen Zug mit 4 Wagen");
+ const names=p.schritte.flatMap(x=>x.teile).map(x=>x.name);
+ assert.ok(p.kennzahlen.some(x=>x.label==="Personenwagen"&&x.wert==="4"));
+ assert.ok(names.includes("Lokomotiv-Stirnform"));
+ assert.ok(names.includes("Personenwagen 4"));
+ assert.ok(names.some(x=>x.startsWith("Wagenrad")));
+});
+test("Humanoider Roboter enthält Gelenke, Glieder und Sensoren", () => {
+ const p=planKonstruktion("Konstruiere einen humanoiden Roboter mit 1,8 m Höhe");
+ const names=p.schritte.flatMap(x=>x.teile).map(x=>x.name);
+ for(const n of ["Kopf","Schultergelenk links","Ellbogengelenk rechts","Kniegelenk links","Optischer Sensor L"]) assert.ok(names.includes(n),n);
+});
+test("Traggelenk wird als benannte Einzelbaugruppe modelliert", () => {
+ const p=planKonstruktion("Baue ein Traggelenk mit 55 mm Durchmesser");
+ const names=p.schritte.flatMap(x=>x.teile).map(x=>x.name);
+ for(const n of ["Kugelzapfen","Pfannenkörper","Staubschutzmanschette","Sicherungsmutter"]) assert.ok(names.includes(n),n);
+});
+test("Reihenmotor hat Zylinder, Kolben, Pleuel und Kurbelwelle", () => {
+ const p=planKonstruktion("Baue einen 4 Zylinder Reihenmotor");
+ const names=p.schritte.flatMap(x=>x.teile).map(x=>x.name);
+ for(const n of ["Motorblock","Zylinderlaufbuchse 4","Kolben 4","Pleuel 4","Kurbelwelle"]) assert.ok(names.includes(n),n);
+});
