@@ -53,9 +53,10 @@ function screwdriver(t) {
 }
 export function planObjektfamilie(wunsch) {
  const t=String(wunsch||"").toLowerCase();
- if(/(tragfläche|tragflaeche|flugzeugflügel|flugzeugfluegel|flügel|fluegel)/.test(t)) return wing(t);
- if(/(solarpanel|solarmodul|photovoltaik|pv-modul)/.test(t)) return solar(t);
- if(/(satteldach|dachkonstruktion|dach|dachstuhl)/.test(t)) return roof(t);
- if(/(akkuschrauber|bohrschrauber|akku-schrauber)/.test(t)) return screwdriver(t);
+ // Ganze Wörter statt Wortteile: "nachgedacht", "Dachau" oder "Klavierflügel" sind keine Bauaufträge.
+ if(/(?<![a-zäöüß])(tragfläche|tragflaeche|flugzeugflügel|flugzeugfluegel|flügel|fluegel)(?![a-zäöüß])/.test(t)) return wing(t);
+ if(/(?<![a-zäöüß])(solarpanel|solarmodul|photovoltaikmodul|photovoltaik|pv-modul)(?![a-zäöüß])/.test(t)) return solar(t);
+ if(/(?<![a-zäöüß])(satteldach|dachkonstruktion|dach|dachstuhl)(?![a-zäöüß])/.test(t)) return roof(t);
+ if(/(?<![a-zäöüß])(akkuschrauber|bohrschrauber|akku-schrauber)(?![a-zäöüß])/.test(t)) return screwdriver(t);
  return null;
 }

@@ -10,7 +10,7 @@ import { erkenneArt, erkenneFarbe, baueVorlage, istVorlagenBefehl, masseAusKennz
 import { findeLokal, holeModell, sketchfabToken, suchwort } from "./modelle.js";
 import { findeAuto, istStudioBefehl, studioPlan } from "./autostudio.js";
 import { planKonstruktion } from "./konstruktion.js";
-import { sendToAgent } from "./agent-hub.js";
+import { sendToAgent, isAgentOnline } from "./agent-hub.js";
 
 const client = kiClient();
 
@@ -118,9 +118,18 @@ function compact(plan) {
 }
 
 // Native CAD: Der Mac-Agent erzeugt aus demselben Bauplan echte OCCT-Körper und STEP/STL-Dateien.
+const CAD_MAX_TEILE = 1200; // gleiche Grenze wie mac-agent cad_export und worker.py
 async function cadAufMac(job) {
   const count = (job.plan?.schritte || []).reduce((n, s) => n + (s.teile || []).length, 0);
   if (!count) return;
+  if (count > CAD_MAX_TEILE) {
+    job.cad = { status: "nicht_exportiert", teile: count, grund: `Zu viele Bauteile für den CAD-Export (${count}, höchstens ${CAD_MAX_TEILE}).` };
+    return;
+  }
+  if (!isAgentOnline()) {
+    job.cad = { status: "nicht_exportiert", teile: count, grund: "Mac-Agent nicht verbunden." };
+    return;
+  }
   job.cad = { status: "wartet", teile: count };
   const result = await sendToAgent("cad_export", {
     value: JSON.stringify({ titel: job.plan.titel || job.wunsch, schritte: job.plan.schritte })
@@ -129,7 +138,7 @@ async function cadAufMac(job) {
     ? { status: "fertig", ...result }
     : { status: "nicht_exportiert", teile: count, grund: result?.error || "Mac-Agent nicht erreichbar" };
 }
- 
+
 function neuerJob(wunsch, erweiterung) {
   seq += 1;
   const job = { id: seq, planNr: 1, wunsch, erweiterung, status: "plant", plan: { titel: "", kennzahlen: [], schritte: [] }, zeit: new Date().toISOString(), start: Date.now() };
@@ -196,7 +205,7 @@ export function quickCommand(text) {
     const r = planStudio(String(text).trim().slice(0, 1000), auto);
     return { answer: "Einen Moment, Chef.", actions: ["werkstatt"], titel: r.plan.titel };
   }
-  if (planKonstruktion(text)) {
+  if (planKonstruktion(text, { streng: true })) {
     const r = startBuild(String(text).trim().slice(0, 1000));
     return { answer: "Einen Moment, Chef.", actions: ["werkstatt"], titel: r.plan?.titel || "Konstruktion" };
   }
@@ -287,6 +296,7 @@ function uebernimm(job, roh, alles = false) {
 export function startBuild(wunsch, basis = null) {
   const text = String(wunsch || "").trim().slice(0, 1000);
   if (!text) return { ok: false, error: "Was soll ich bauen, Chef?" };
+  if (!basis && isHausWunsch(text)) return planHaus(text); // "Haus mit Satteldach" bleibt ein Haus
   if (!basis) {
     const konstruktion = planKonstruktion(text);
     if (konstruktion) {
@@ -298,7 +308,6 @@ export function startBuild(wunsch, basis = null) {
       return { ok: true, ...job };
     }
   }
-  if (!basis && isHausWunsch(text)) return planHaus(text);
   if (!basis) { const auto = findeAuto(text); if (auto) return planStudio(text, auto); }
   const art = erkenneArt(text);
   const optAusText = { farbe: erkenneFarbe(text), elektro: /elektro|e-auto|tesla|taycan|e-tron|\bid\.? ?[3-7]\b/i.test(text) };
@@ -322,8 +331,9 @@ export function startBuild(wunsch, basis = null) {
   bauen(job, basis).catch((err) => {
     job.status = "fehler";
     job.error = String(err?.message || err).slice(0, 300);
-  }).finally(async () => {
-    if (job.status === "fertig") await cadAufMac(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
+  }).finally(() => {
+    // CAD läuft im Hintergrund weiter; Logbuch und Dauer warten nicht bis zu 3 Minuten darauf.
+    if (job.status === "fertig") cadAufMac(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
     job.dauer_ms = Date.now() - job.start;
     eintragen(job.status === "fertig"
       ? { bereich: "werkstatt", titel: `${job.erweiterung ? "Modell ergänzt" : "3D-Modell entworfen"}: ${job.plan.titel || job.wunsch}`, details: `Wunsch: ${job.wunsch}${eckdaten(job.plan)} · ${Math.round(job.dauer_ms / 1000)} s`, claude: true, dauer_ms: job.dauer_ms }

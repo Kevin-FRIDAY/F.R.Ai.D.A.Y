@@ -146,11 +146,20 @@ function turbine(text) {
   };
 }
 
-export function planKonstruktion(wunsch) {
+// Ein Bauauftrag braucht ein Bau-Verb als ganzes Wort ("bau mir", "konstruiere", "entwirf" …).
+// "Flugplan", "Bauhaus" oder "Modelleisenbahn" zählen nicht.
+const BAU_VERB = /(?<![a-zäöüß])(bau|baue|bauen|baust|erstell|erstelle|erstellen|konstruier|konstruiere|konstruieren|entwirf|entwerfe|entwerfen|modellier|modelliere|modellieren|zeichne|zeichnen|plane|planen)(?![a-zäöüß])/;
+export function istBauAuftrag(wunsch) {
+  return BAU_VERB.test(String(wunsch || "").toLowerCase());
+}
+
+// streng=true (Sprachbefehle): nur mit Bau-Verb. In der Werkstatt selbst reicht das Stichwort.
+export function planKonstruktion(wunsch, { streng = false } = {}) {
   const text=String(wunsch||"").trim();
+  if (streng && !istBauAuftrag(text)) return null;
   const familie=planObjektfamilie(text);
   if (familie) return familie;
   const t=text.toLowerCase();
-  if (/(turbine|turbinen|gasturbine|dampfturbine|axialturbine)/.test(t) && /(bau|baue|bauen|erstell|erstelle|konstrui|entwerf|plan|modell)/.test(t)) return turbine(text);
+  if (/(?<![a-zäöüß])(turbine|turbinen|gasturbine|dampfturbine|axialturbine)(?![a-zäöüß])/.test(t) && istBauAuftrag(t)) return turbine(text);
   return null;
 }

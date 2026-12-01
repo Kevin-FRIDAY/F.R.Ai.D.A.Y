@@ -10,7 +10,7 @@ const DECKE = 0.25; // Deckenstärke
 const LICHT = GH - DECKE; // lichte Raumhöhe 2,75 m
 const AW = 0.3; // Außenwand
 const IW = 0.12; // Innenwand
-const MAX_ETAGEN = 40;
+const MAX_ETAGEN = 12; // 12 Etagen ≈ 5.200 Bauteile – mehr ruckelt auf dem iPhone.
 const MAX_WHG_PRO_ETAGE = 4;
 
 export const HINWEIS = "Schematischer Entwurf zum Anschauen – kein genehmigungsfähiger Bauplan, keine Statik und keine Haustechnik-Planung (TGA). Für einen echten Bau brauchst du Architekt, Statiker und Fachplaner.";
@@ -71,7 +71,7 @@ export function parseHaus(text) {
   }
   if (!etagen) etagen = 4;
   if (!proEtage) proEtage = 2;
-  if (etagen > MAX_ETAGEN) { notes.push(`Ich begrenze auf ${MAX_ETAGEN} Etagen, als Obergrenze für diesen Architektur-Entwurf.`); etagen = MAX_ETAGEN; }
+  if (etagen > MAX_ETAGEN) { notes.push(`Ich begrenze auf ${MAX_ETAGEN} Etagen, damit das Hologramm auch auf dem iPhone flüssig bleibt.`); etagen = MAX_ETAGEN; }
   if (proEtage > MAX_WHG_PRO_ETAGE) { notes.push(`Mehr als ${MAX_WHG_PRO_ETAGE} Wohnungen pro Etage passen nicht sinnvoll, ich nehme ${MAX_WHG_PRO_ETAGE}.`); proEtage = MAX_WHG_PRO_ETAGE; }
   return { typ: "mfh", etagen: Math.max(1, etagen), whgProEtage: Math.max(1, proEtage), keller: !/ohne keller/.test(t), notes };
 }
