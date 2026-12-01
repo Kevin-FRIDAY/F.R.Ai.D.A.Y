@@ -1,0 +1,33 @@
+name: Werkstatt Video- und Zeichnungsanalyse
+
+on:
+  push:
+    branches:
+      - feature/video-zeichnung-3d-1.205.0
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  werkstatt-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Node.js einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Server-Abhängigkeiten installieren
+        run: npm ci --prefix server
+      - name: Syntax prüfen
+        run: |
+          node --check server/src/werkstatt.js
+          node --check server/src/index.js
+          node --check dashboard/werkstatt.js
+          node --check dashboard/werkstatt-quelle.js
+      - name: Friday-Sicherheitstests
+        run: npm run test:mark13 --prefix server
