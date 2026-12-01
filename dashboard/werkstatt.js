@@ -828,6 +828,70 @@
   $("wp-x")?.addEventListener("click", () => { $("werkstatt-plan").classList.add("hidden"); $("wh-plan").classList.remove("on"); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.classList.contains("hidden")) close(); });
 
+  // Export: triangulierte Geometrie als STL sowie editierbarer Friday-Bauplan als JSON.
+  function exportText(name, text, mime) {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+  function exportSTL() {
+    if (!root || !built.length) return false;
+    root.updateMatrixWorld(true);
+    const lines = ["solid friday_cad"];
+    let faces = 0;
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+    const AB = new THREE.Vector3(), AC = new THREE.Vector3(), N = new THREE.Vector3();
+    root.traverse((obj) => {
+      if (!obj.isMesh || !obj.visible || obj.userData?.noExport) return;
+      const g = obj.geometry;
+      const pos = g?.attributes?.position;
+      if (!pos) return;
+      const index = g.index;
+      const count = index ? index.count : pos.count;
+      for (let i = 0; i + 2 < count; i += 3) {
+        const ia = index ? index.getX(i) : i;
+        const ib = index ? index.getX(i + 1) : i + 1;
+        const ic = index ? index.getX(i + 2) : i + 2;
+        A.fromBufferAttribute(pos, ia).applyMatrix4(obj.matrixWorld);
+        B.fromBufferAttribute(pos, ib).applyMatrix4(obj.matrixWorld);
+        C.fromBufferAttribute(pos, ic).applyMatrix4(obj.matrixWorld);
+        AB.subVectors(B, A); AC.subVectors(C, A); N.crossVectors(AB, AC).normalize();
+        if (!Number.isFinite(N.x + N.y + N.z)) continue;
+        lines.push(` facet normal ${N.x} ${N.y} ${N.z}`, "  outer loop",
+          `   vertex ${A.x} ${A.y} ${A.z}`, `   vertex ${B.x} ${B.y} ${B.z}`,
+          `   vertex ${C.x} ${C.y} ${C.z}`, "  endloop", " endfacet");
+        faces++;
+      }
+    });
+    if (!faces) return false;
+    lines.push("endsolid friday_cad");
+    exportText(`${(plan?.titel || "friday-konstruktion").toLowerCase().replace(/[^a-z0-9äöü]+/gi,"-")}.stl`, lines.join("\n"), "model/stl");
+    return true;
+  }
+  function exportJSON() {
+    if (!plan) return false;
+    const data = { format:"Friday Parametric Build 1", version:"1.205.0", units:"m", createdAt:new Date().toISOString(), plan };
+    exportText(`${(plan.titel || "friday-konstruktion").toLowerCase().replace(/[^a-z0-9äöü]+/gi,"-")}.json`, JSON.stringify(data,null,2), "application/json");
+    return true;
+  }
+  function exportButtons() {
+    if (box.querySelector("#werkstatt-cad-export")) return;
+    const panel = document.createElement("div");
+    panel.id = "werkstatt-cad-export";
+    panel.style.cssText = "position:absolute;z-index:7;right:16px;bottom:18px;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 32px)";
+    panel.innerHTML = '<button type="button" id="werkstatt-export-stl" class="werkstatt-go">STL exportieren</button><button type="button" id="werkstatt-export-json" class="werkstatt-go">Bauplan JSON</button>';
+    box.appendChild(panel);
+    panel.querySelector("#werkstatt-export-stl").addEventListener("click", () => {
+      if (!exportSTL()) setCaption("Noch kein exportierbares Modell vorhanden.");
+      else setCaption("STL-Datei exportiert. Maßeinheit: Meter.");
+    });
+    panel.querySelector("#werkstatt-export-json").addEventListener("click", () => {
+      if (!exportJSON()) setCaption("Noch kein Bauplan vorhanden.");
+      else setCaption("Parametrischer Friday-Bauplan exportiert.");
+    });
+  }
   // Wenn Friday im Chat etwas gebaut hat: Werkstatt öffnen und abspielen.
   window.FridayWerkstatt = {
     async showLatest() {
@@ -840,5 +904,7 @@
       } catch { /* egal */ }
     },
     play(entry) { open(); play(entry); },
+    exportSTL,
+    exportJSON,
   };
 })();
