@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { berechneMaximalenEinsatz, pruefeRisikogrenzen } from "./revolut-x-bot.js";
+import { berechneMaximalenEinsatz, pruefeRisikogrenzen, rundeMenge } from "./revolut-x-bot.js";
 import { signalOf } from "./markt.js";
 
 test("Positionsgröße hält Gebührenreserve und Positionslimit ein", () => {
@@ -26,4 +26,14 @@ test("Marktprognose-Signale haben klare Schwellen", () => {
   assert.equal(signalOf({ hoeher: 70, anzahl: 100 }), "kaufen");
   assert.equal(signalOf({ hoeher: 30, anzahl: 100 }), "verkaufen");
   assert.equal(signalOf({ hoeher: 50, anzahl: 100 }), "abwarten");
+});
+
+test("Verkaufsmenge wird auf die Schrittweite abgerundet (v1.204.0)", () => {
+  assert.equal(rundeMenge(0.00597035, 0.0001), "0.0059");
+  assert.equal(rundeMenge(0.00597035, 0.00000001), "0.00597035");
+  assert.equal(rundeMenge(629430.7, 1), "629430");
+  assert.equal(rundeMenge(0.134869999, 0), "0.13486999");
+  assert.equal(rundeMenge(0, 0.01), "0");
+  assert.equal(rundeMenge(100, 1), "100");
+  assert.equal(rundeMenge(2.5, 0.5), "2.5");
 });

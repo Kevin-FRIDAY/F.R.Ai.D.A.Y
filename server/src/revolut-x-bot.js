@@ -53,8 +53,11 @@ async function signed(method, route, body) {
   const r = await fetch(API + route, { method, headers: { "X-Revx-API-Key": a.apiKey, "X-Revx-Timestamp": ts, "X-Revx-Signature": sig, Accept: "application/json", "Content-Type": "application/json" }, ...(raw ? { body: raw } : {}), signal: AbortSignal.timeout(12000) });
   const text = await r.text(); let data = {}; try { data = text ? JSON.parse(text) : {}; } catch { /* safe generic error below */ }
   if (!r.ok) {
-    const error = Error(`Revolut X antwortet mit Fehler ${r.status} bei ${method} ${route.split("?")[0]}.`);
+    // v1.204.0: Grund von Revolut X mitgeben (ohne Schlüssel), damit Kevin und das Log wissen, was falsch war.
+    const grund = String(data?.message || data?.error?.message || data?.error || text || "").replace(/\s+/g, " ").slice(0, 160);
+    const error = Error(`Revolut X antwortet mit Fehler ${r.status} bei ${method} ${route.split("?")[0]}${grund ? `: ${grund}` : "."}`);
     error.status = r.status;
+    console.log("Revolut X Fehler", r.status, method, route.split("?")[0], grund);
     throw error;
   }
   return data?.data ?? data;
@@ -117,14 +120,50 @@ async function orderDetails(venueOrderId, clientOrderId, symbol, createdAt) {
 async function order(side, q, price, position = null) {
   if (!LIVE_TRADING_ENABLED) throw Error("Echtgeldhandel ist aus Sicherheitsgründen gesperrt. Friday kann den Markt beobachten, aber keine echten Aufträge senden.");
   const clientOrderId = crypto.randomUUID();
-  const body = { client_order_id: clientOrderId, symbol: q.symbol, side, order_configuration: { market: side === "buy" ? { quote_size: String(Math.floor(price * 100) / 100) } : { base_size: String(position.menge) } } };
+  const sellSize = side === "sell" ? await verkaufsMenge(q.symbol, position.menge) : null;
+  const body = { client_order_id: clientOrderId, symbol: q.symbol, side, order_configuration: { market: side === "buy" ? { quote_size: String(Math.floor(price * 100) / 100) } : { base_size: sellSize } } };
   state.pending = { clientOrderId, symbol: q.symbol, side, seit: Date.now() }; save();
-  let result = await signed("POST", "/api/1.0/orders", body);
+  let result;
+  try { result = await signed("POST", "/api/1.0/orders", body); }
+  catch (e) {
+    // v1.204.0: 4xx = Revolut X hat den Auftrag abgelehnt, er existiert nicht. Keine Prüf-Sperre nötig,
+    // Position bleibt, Bot pausiert mit Grund. Bei Netzfehlern/5xx bleibt die Sperre (Ausgang unklar).
+    if (e.status >= 400 && e.status < 500) { state.pending = null; save(); }
+    throw e;
+  }
   if (!result?.venue_order_id && !result?.client_order_id) throw Error("Revolut-X-Antwort unklar; Bot pausiert, bitte Aufträge in Revolut X prüfen.");
   if (!Number(result.filled_quantity)) result = await orderDetails(result.venue_order_id, clientOrderId, q.symbol, state.pending.seit);
   if (!Number(result.filled_quantity || result.quantity)) throw Error("Ausführung nicht bestätigt; Bot pausiert. Bitte Auftrag in Revolut X prüfen.");
   state.pending = null; save();
   return result;
+}
+// v1.204.0: Verkaufsmenge an echten Bestand und Schrittweite des Paares anpassen.
+// Revolut X lehnt (422) ab, wenn mehr verkauft wird als verfügbar ist oder die Menge zu viele Nachkommastellen hat.
+const ohneNullen = (t) => (t.includes(".") ? t.replace(/\.?0+$/, "") : t);
+export function rundeMenge(menge, schritt) {
+  const m = Number(menge), st = Number(schritt);
+  if (!(m > 0)) return "0";
+  if (!(st > 0)) return ohneNullen((Math.floor(m * 1e8) / 1e8).toFixed(8));
+  const stellen = Math.max(0, Math.min(12, Math.ceil(-Math.log10(st) - 1e-9)));
+  const n = Math.floor(m / st + 1e-9) * st;
+  return ohneNullen(n.toFixed(stellen)) || "0";
+}
+async function verkaufsMenge(symbol, menge) {
+  const [base, quote] = symbol.split("-");
+  let verfuegbar = Number(menge), schritt = 0;
+  try {
+    const bal = await signed("GET", "/api/1.0/balances");
+    const row = (Array.isArray(bal) ? bal : []).find((b) => String(b.currency).toUpperCase() === base);
+    if (row && Number.isFinite(Number(row.available))) verfuegbar = Math.min(verfuegbar, Number(row.available));
+  } catch { /* Bestand nicht lesbar: gespeicherte Menge verwenden */ }
+  try {
+    const pairs = await signed("GET", "/api/1.0/configuration/pairs");
+    const p = pairs?.[`${base}/${quote}`] || pairs?.[symbol];
+    schritt = Number(p?.base_step || p?.base_increment || 0);
+  } catch { /* Regeln nicht lesbar: auf 8 Nachkommastellen abrunden */ }
+  const size = rundeMenge(verfuegbar, schritt);
+  if (!(Number(size) > 0)) throw Error(`Kein verkaufbarer ${base}-Bestand bei Revolut X gefunden; bitte in der App prüfen.`);
+  return size;
 }
 export function pruefeRisikogrenzen({ budget, verlustLimit, einsatz, investiert = 0, offenePositionen = 0, tradesHeute: anzahlTradesHeute = 0 } = {}) {
   const values = [budget, verlustLimit, einsatz, investiert, offenePositionen, anzahlTradesHeute].map(Number);
