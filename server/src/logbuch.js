@@ -30,7 +30,7 @@ export const BEREICHE = {
   route: ["🧭", "Routen & Verbindungen"],
   welt: ["🌍", "Weltgeschehen"],
   suche: ["🔎", "Suchen & Wissen"],
-  markt: ["📈", "Markt-Radar"],
+  markt: ["📈", "Traden"],
   webseite: ["🌐", "Webseiten"],
   spiel: ["🎮", "Spiele"],
   kuehlschrank: ["🧊", "Kühlschrank"],

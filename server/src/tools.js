@@ -353,7 +353,7 @@ export const toolDefinitions = [
   },
   {
     name: "markt_radar",
-    description: "Markt-Radar: Kronos rechnet lokal 100 mögliche Kursverläufe für die nächsten 24 Stunden (Gold, Bitcoin, Ethereum). action=prognose liefert Anteil steigender Verläufe, Median und Spanne (5.–95. Perzentil); eine neue Rechnung dauert 1–2 Minuten. Sag immer dazu, dass es eine Prognose ist und keine Gewissheit, und dass das Modell in Tests stark nach oben geneigt hat. Keine Anlageberatung. Friday kauft oder verkauft nie selbst.",
+    description: "Traden (früher Markt-Radar): Kronos rechnet lokal 100 mögliche Kursverläufe für die nächsten 24 Stunden (Gold, Bitcoin, Ethereum). action=prognose liefert Anteil steigender Verläufe, Median und Spanne (5.–95. Perzentil); eine neue Rechnung dauert 1–2 Minuten. Sag immer dazu, dass es eine Prognose ist und keine Gewissheit, und dass das Modell in Tests stark nach oben geneigt hat. Keine Anlageberatung. Friday kauft oder verkauft nie selbst.",
     input_schema: {
       type: "object",
       properties: { action: { type: "string", enum: ["prognose"] }, asset: { type: "string", enum: Object.keys(MAERKTE) } },
@@ -544,7 +544,7 @@ const LOGTITEL = {
   iss: () => "ISS-Position abgefragt",
   route_planen: (i) => `Route geplant: ${i.von ? `${i.von} → ` : ""}${i.nach || ""}`,
   welt_alarm: () => "Welt-Alarm abgefragt",
-  markt_radar: (i) => `Markt-Radar: ${i.action || ""} ${i.asset || ""}`,
+  markt_radar: (i) => `Traden: ${i.action || ""} ${i.asset || ""}`,
   markt_plus: (i) => `Markt-Radar Plus: ${i.action || ""} ${i.name || i.symbol || ""}`,
   dokument_erstellen: (i) => `Dokument erstellt: ${i.titel || ""}`,
   fragebogen_erstellen: (i) => `Fragebogen erstellt: ${i.titel || ""}`,
@@ -673,9 +673,9 @@ async function runToolIntern(name, input = {}, wer = {}) {
       return { baut: r.plan.titel || r.wunsch, hinweis: "Die Werkstatt baut das Modell jetzt live und erzählt selbst jedes Bauteil. Antworte nur mit einem ganz kurzen Satz wie 'Läuft, Chef.' (wird nicht vorgelesen) – keine Details, keine Zahlen." };
     }
     case "markt_radar": {
-      if (input.action === "depot") return { hinweis: "Das Papierdepot mit Spielgeld gibt es nicht mehr. Echte Kontostände zeigt das Markt-Radar selbst; Friday handelt nicht eigenständig." };
+      if (input.action === "depot") return { hinweis: "Das Papierdepot mit Spielgeld gibt es nicht mehr. Echte Kontostände zeigt das Fenster Traden selbst; Friday handelt nicht eigenständig." };
       const r = getForecast(input.asset || "gold");
-      if (!r.data) return { status: r.status, hinweis: r.status === "fehler" ? r.error : "Kronos rechnet gerade (1–2 Minuten). Das Ergebnis erscheint im Markt-Radar." };
+      if (!r.data) return { status: r.status, hinweis: r.status === "fehler" ? r.error : "Kronos rechnet gerade (1–2 Minuten). Das Ergebnis erscheint im Fenster Traden." };
       const d = r.data;
       return { markt: d.name, status: r.status, kurs_jetzt: d.jetzt, stunden: d.stunden, verlaeufe_hoeher: `${d.hoeher} von ${d.anzahl}`, median: d.median, spanne: [d.p5, d.p95], modell_signal: r.signal, warnung: "Prognose, keine Gewissheit. Im Backtest lag das Modell oft daneben und neigte stark nach oben." };
     }
