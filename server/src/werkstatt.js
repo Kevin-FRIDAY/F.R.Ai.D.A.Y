@@ -170,6 +170,10 @@ export function quickCommand(text) {
     const r = planStudio(String(text).trim().slice(0, 1000), auto);
     return { answer: "Einen Moment, Chef.", actions: ["werkstatt"], titel: r.plan.titel };
   }
+  if (planKonstruktion(text)) {
+    const r = startBuild(String(text).trim().slice(0, 1000));
+    return { answer: "Einen Moment, Chef.", actions: ["werkstatt"], titel: r.plan?.titel || "Konstruktion" };
+  }
   if (!istVorlagenBefehl(text)) return null;
   const r = startBuild(String(text).trim().slice(0, 1000)); // echtes Modell, falls vorhanden – sonst Vorlage
   if (!r.ok) return null;
