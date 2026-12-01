@@ -1,6 +1,6 @@
 // Fridays Werkzeuge: alles, was sie außer Reden noch kann.
 import * as logbuch from "./logbuch.js";
-import { pruefeWerkzeug, freigabeAnfordern } from "./kommando.js";
+import { pruefeWerkzeug, freigabeAnfordern, istEchtgeldWerkzeug } from "./kommando.js";
 import fs from "node:fs";
 import { dokumentErstellen, fragebogenErstellen } from "./dokumente.js";
 import { tabelleErstellen, WERKZEUG as TABELLE_WERKZEUG } from "./tabellen.js";
@@ -564,6 +564,12 @@ const LOGBUCH_SELBST = new Set(["agent_einsetzen", "werkzeugkasten", "spiel_baue
  * @param {{quelle?:string, kanal?:string}} [wer] - z. B. { quelle: "claude", kanal: "telegram" }
  */
 export async function runTool(name, input = {}, wer = {}) {
+  // Unconditional fail-closed gate: no caller (chat, mission, automation or module) may place live-money orders.
+  if (istEchtgeldWerkzeug(name)) {
+    const error = "Echtgeldaktionen und Geldtransfers sind in MARK XIII zentral gesperrt. Nutze vorerst nur Marktanalyse und Papierhandel.";
+    logWerkzeug(name, input, wer, { error }, 0);
+    return { error, blockiert: true, sicherheitsSperre: "mark13-echtgeld" };
+  }
   if (ACTLOG[name]) { try { store.logActivity(ACTLOG[name][0], ACTLOG[name][1](input), { logbuch: false }); } catch { /* egal */ } }
   const start = Date.now();
   // Regelwerk (v1.135.0): feste Regeln vor jedem Werkzeug – verboten heißt sofort Schluss (vor der Freigabe-Glocke).

@@ -10,12 +10,14 @@
   if (!H) return;
   const { esc, json } = H;
 
-  const LIB = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
-  // Mac: genaueres Modell (lite2, 12 MB). Handy/Tablet: schnelles Modell (lite0), damit es nicht heiß wird.
+  const LOKAL_LIB = "/vendor/mediapipe";
+  const ONLINE_LIB = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+  // Mac: genaueres Modell (lite2). Handy/Tablet: schnelleres Modell (lite0).
   const HANDY = /iPhone|iPad|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
-  const MODELL = HANDY
+  const LOKAL_MODELL = HANDY ? "/vendor/models/efficientdet_lite0.tflite" : "/vendor/models/efficientdet_lite2.tflite";
+  const ONLINE_MODELL = HANDY
     ? "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite"
-    : "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite2/float16/latest/efficientdet_lite2.tflite";
+    : "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite2/float16/1/efficientdet_lite2.tflite";
   const DE = {
     person: "Person", dog: "Hund", cat: "Katze", bird: "Vogel", "cell phone": "Handy", laptop: "Laptop", tv: "Fernseher",
     chair: "Stuhl", couch: "Sofa", bed: "Bett", cup: "Tasse", bottle: "Flasche", book: "Buch", backpack: "Rucksack",
@@ -205,13 +207,28 @@ button.kw-chip { cursor: pointer; font: inherit; font-size: 12px; } button.kw-ch
   const status = (text, fehler) => { const s = $("#kw-status"); s.textContent = text; s.classList.toggle("fehler", Boolean(fehler)); };
 
   // ---------- Erkennung (einmal laden, für alle Kameras) ----------
-  let detektor = null, ladeVersuch = null;
+  let detektor = null, ladeVersuch = null, visionLokal = false;
   function ladeErkennung() {
     ladeVersuch ??= (async () => {
-      if (window.FridayWacheTest?.detektor) { detektor = window.FridayWacheTest.detektor; return; }
-      const v = await import(`${LIB}/vision_bundle.mjs`);
-      const files = await v.FilesetResolver.forVisionTasks(`${LIB}/wasm`);
-      detektor = await v.ObjectDetector.createFromOptions(files, { baseOptions: { modelAssetPath: MODELL }, runningMode: "IMAGE", scoreThreshold: 0.35, maxResults: 15 });
+      if (window.FridayWacheTest?.detektor) { detektor = window.FridayWacheTest.detektor; visionLokal = true; return; }
+      const eveModus = /(?:^|;\s*)friday_eve=1(?:;|$)/.test(document.cookie || "");
+      let lokaleVisionFreigegeben = eveModus;
+      if (!lokaleVisionFreigegeben) {
+        try {
+          const r = await fetch("/api/eve", { credentials: "same-origin", cache: "no-store" });
+          const stand = r.ok ? await r.json() : null;
+          lokaleVisionFreigegeben = Boolean(stand?.funktionen?.find((f) => f.id === "mark13-local-vision-assets")?.frei);
+        } catch { /* ohne Freigabe bleibt Friday beim bisherigen Asset-Pfad */ }
+      }
+      const pruefe = (url) => fetch(url, { method: "HEAD", cache: "no-store" }).then((r) => r.ok).catch(() => false);
+      const assetsLokal = lokaleVisionFreigegeben ? await Promise.all([pruefe(`${LOKAL_LIB}/vision_bundle.mjs`), pruefe(`${LOKAL_MODELL}`), pruefe(`${LOKAL_LIB}/wasm/vision_wasm_internal.wasm`)]) : [false, false, false];
+      const lib = assetsLokal.every(Boolean) ? LOKAL_LIB : ONLINE_LIB;
+      const modell = assetsLokal.every(Boolean) ? LOKAL_MODELL : ONLINE_MODELL;
+      visionLokal = assetsLokal.every(Boolean);
+      if (!visionLokal) status("Offline-Vision-Paket fehlt – nutze vorübergehend Online-Assets. Für Offline-Betrieb scripts/install-vision-assets.sh ausführen.", true);
+      const v = await import(`${lib}/vision_bundle.mjs`);
+      const files = await v.FilesetResolver.forVisionTasks(`${lib}/wasm`);
+      detektor = await v.ObjectDetector.createFromOptions(files, { baseOptions: { modelAssetPath: modell }, runningMode: "IMAGE", scoreThreshold: 0.35, maxResults: 15 });
     })().catch((err) => { ladeVersuch = null; throw err; });
     return ladeVersuch;
   }
@@ -496,6 +513,8 @@ button.kw-chip { cursor: pointer; font: inherit; font-size: 12px; } button.kw-ch
     let st;
     try { st = await json("/api/wache/station", { body: { id: lese("wache_station"), name: raum } }); }
     catch (err) { stream.getTracks().forEach((t) => t.stop()); status(`Der Mac antwortet nicht: ${err.message}`, true); return; }
+    try { await json("/api/wache/kamera/" + encodeURIComponent(st.id) + "/freigabe", { body: { bestaetigt: true } }); }
+    catch (err) { stream.getTracks().forEach((t) => t.stop()); status("Kamera-Freigabe fehlgeschlagen: " + err.message, true); return; }
     merke("wache_station", st.id);
     merke("wache_laeuft", "1");
     const video = document.createElement("video");
@@ -510,7 +529,7 @@ button.kw-chip { cursor: pointer; font: inherit; font-size: 12px; } button.kw-ch
     wachHalten();
     $("#kw-start").classList.add("hidden"); $("#kw-stopp").classList.remove("hidden");
     status("Erkennung lädt …");
-    try { await ladeErkennung(); status(`📡 ${st.name} läuft. Friday passt auf.`); }
+    try { await ladeErkennung(); status(`📡 ${st.name} läuft. ${visionLokal ? "Lokale Vision-Assets aktiv." : "Online-Assets aktiv; Offline-Paket noch installieren."}`); }
     catch { status("Die Erkennung konnte nicht geladen werden (beim ersten Mal braucht Friday Internet). Bewegung und Feuerschein laufen trotzdem.", true); }
     laden();
   }
@@ -537,7 +556,7 @@ button.kw-chip { cursor: pointer; font: inherit; font-size: 12px; } button.kw-ch
   // IP-Kameras: Bild vom Mac holen (alle ~1,2 s) und hier auswerten.
   function ipAuswerten() { return lese("wache_ip_auswerten") === "1"; }
   function ipAbgleichen() {
-    const ips = (stand?.kameras || []).filter((k) => k.typ === "ip");
+    const ips = (stand?.kameras || []).filter((k) => k.typ === "ip" && k.freigegeben);
     for (const k of ips) {
       if (ipAuswerten() && !waechter.has(k.id)) {
         const img = new Image();
@@ -651,6 +670,15 @@ button.kw-chip { cursor: pointer; font: inherit; font-size: 12px; } button.kw-ch
       if (!k) continue;
       const wa = waechter.get(k.id);
       const bild = el.querySelector(".kw-bild");
+      if (!k.freigegeben) {
+        el.querySelector(".kw-img").hidden = true;
+        el.querySelector(".kw-ov").hidden = true;
+        const hinweis = el.querySelector(".kw-leer");
+        hinweis.hidden = false;
+        hinweis.textContent = "🔒 Keine Freigabe. In Einstellungen ausdrücklich freigeben.";
+        continue;
+      }
+      el.querySelector(".kw-ov").hidden = false;
       const img = el.querySelector(".kw-img");
       const ov = el.querySelector(".kw-ov");
       const leer = el.querySelector(".kw-leer");
@@ -815,10 +843,30 @@ button.kw-chip { cursor: pointer; font: inherit; font-size: 12px; } button.kw-ch
       <div class="hf-zeile" data-id="${esc(k.id)}"><span class="icon">${k.typ === "ip" ? "📷" : "📱"}</span>
         <input class="hf-input name" value="${esc(k.name)}" maxlength="40" aria-label="Name">
         ${k.typ === "ip" ? `<input class="hf-input name kw-url" value="${esc(k.url)}" aria-label="Adresse" spellcheck="false">` : `<span class="klein">${k.online ? "● an" : "○ aus"}</span>`}
+        <span class="klein">${k.freigegeben ? "🔓 freigegeben" : "🔒 nicht freigegeben"}</span>
+        <button class="hf-mini" data-consent type="button">${k.freigegeben ? "Freigabe entziehen" : "Freigabe erteilen"}</button>
         ${k.typ === "ip" ? '<button class="hf-mini" data-test type="button">Testen</button>' : ""}
         <button class="hf-mini" data-save type="button">Speichern</button><button class="hf-mini" data-del type="button">🗑</button></div>`).join("") : `<div class="hf-leer">Noch keine Kamera.</div>`;
     w.$$("#kw-kameras .hf-zeile").forEach((z) => {
       const id = z.dataset.id;
+      z.querySelector("[data-consent]").addEventListener("click", async (ev) => {
+        const kamera = stand.kameras.find((k) => k.id === id);
+        if (!kamera) return;
+        const frage = kamera.freigegeben
+          ? "Freigabe für " + kamera.name + " wirklich entziehen? Der Live-Zugriff wird sofort gestoppt."
+          : "Du bestätigst, dass " + kamera.name + " deine eigene oder ausdrücklich autorisierte Kamera ist und lokal von Friday ausgewertet werden darf.";
+        if (!confirm(frage)) return;
+        if (kamera.freigegeben && geraet?.id === id) stoppeGeraet();
+        ev.currentTarget.disabled = true;
+        try {
+          const aktion = kamera.freigegeben ? "freigabe-entziehen" : "freigabe";
+          await json("/api/wache/kamera/" + encodeURIComponent(id) + "/" + aktion, { body: { bestaetigt: true } });
+          fremdeBilder.delete(id);
+          status(kamera.freigegeben ? "Kamera-Freigabe entzogen." : "Kamera lokal freigegeben.");
+          await laden();
+        } catch (err) { status(err.message, true); }
+        finally { ev.currentTarget.disabled = false; }
+      });
       z.querySelector("[data-save]").addEventListener("click", async () => {
         try { await json("/api/wache/kamera", { body: { id, name: z.querySelector(".name").value, url: z.querySelector(".kw-url")?.value } }); status("Gespeichert."); laden(); } catch (err) { status(err.message, true); }
       });

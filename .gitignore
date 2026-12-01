@@ -5,3 +5,4 @@ server/data/
 server/eigene-protokolle.json
 
 __pycache__/
+dashboard/vendor/

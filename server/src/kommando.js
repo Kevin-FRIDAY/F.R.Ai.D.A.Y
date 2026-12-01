@@ -56,6 +56,19 @@ export const FRAGBAR = {
 };
 export const IMMER_FRAGEN_STANDARD = ["forget", "sort_mail", "update"];
 
+// Fail-closed-Sperre: Diese Werkzeugnamen dürfen niemals echte Geldbewegungen auslösen.
+// Erst nach eigener Broker-Prüfung, separatem Risikomodul und expliziter Freigabe entfernen.
+const ECHTGELD_WERKZEUGE = new Set([
+  "revolut_order", "revolut_trade", "revolut_buy", "revolut_sell", "revolut_transfer",
+  "broker_order", "broker_trade", "broker_transfer",
+  "live_trade", "trading_live", "echtgeld_trade",
+  "order_platzieren", "order_stornieren", "aktien_order", "krypto_order",
+  "bank_transfer", "konto_ueberweisung",
+]);
+export function istEchtgeldWerkzeug(name) {
+  return ECHTGELD_WERKZEUGE.has(String(name || "").trim().toLowerCase());
+}
+
 // Welche Bereiche (Module) welche Daten lesen dürfen. Friday hält sich daran, wenn sie Kontext sammelt.
 export const DATEN = {
   gedaechtnis: "Gedächtnis (was Friday über dich weiß)",
@@ -188,6 +201,15 @@ const AUTOMATISCH = new Set(["mission", "automation", "modul"]);
  * Entscheidet, ob ein Werkzeug sofort laufen darf.
  * @returns {{ok:true} | {blockiert:string} | {freigabe:true}}
  */
+
+/** Zentrale, zustandsfreie Freigabe-Policy. Kritische autonome Aktionen bleiben auch auf Stufe 3 geschützt. */
+export function freigabeNoetig({ autonomie = 2, automatisch = false, kritisch = false, immerFragen = false } = {}) {
+  if (immerFragen && autonomie < 3) return true;
+  return autonomie === 0
+    || (autonomie === 1 && (kritisch || automatisch))
+    || ((autonomie === 2 || autonomie === 3) && automatisch && kritisch);
+}
+
 export function pruefeWerkzeug(name, kanal = "") {
   if (NUR_LESEN.has(name)) return { ok: true };
   const d = laden();
@@ -197,7 +219,12 @@ export function pruefeWerkzeug(name, kanal = "") {
   const automatisch = AUTOMATISCH.has(String(kanal));
   const kritisch = KRITISCH.has(name);
   const st = d.autonomie;
-  const brauchtFreigabe = st === 0 || (st === 1 && (kritisch || automatisch)) || (st === 2 && automatisch && kritisch);
+  const brauchtFreigabe = freigabeNoetig({
+    autonomie: st,
+    automatisch,
+    kritisch,
+    immerFragen: d.immerFragen.includes(name),
+  });
   return brauchtFreigabe ? { freigabe: true } : { ok: true };
 }
 
@@ -223,6 +250,19 @@ export function freigabeAnfordern({ werkzeug, eingabe, kanal, grund }) {
   eintragen({ bereich: "system", titel: `Freigabe angefragt: ${g.titel}`, details: kurzText(g.eingabe), kanal: g.kanal, quelle: "automatisch" });
   for (const fn of zuhoerer) { try { Promise.resolve(fn(g)).catch(() => {}); } catch { /* egal */ } }
   return g;
+}
+
+/** Bricht eine offene Freigabe sicher ab, damit sie später nicht versehentlich ausgeführt wird. */
+export function freigabeAbbrechen(id, grund = "Aktion abgebrochen") {
+  const d = laden();
+  const g = d.genehmigungen.find((x) => x.id === id);
+  if (!g || g.status !== "offen") return false;
+  g.status = "abgebrochen";
+  g.entschieden = new Date().toISOString();
+  g.abbruchGrund = String(grund).slice(0, 240);
+  speichern(d);
+  eintragen({ bereich: "system", titel: `Freigabe abgebrochen: ${g.titel}`, details: g.abbruchGrund, ok: false, quelle: "mission" });
+  return true;
 }
 
 /** Freigabe erteilen oder ablehnen. Beim Erteilen führt `ausfuehren(werkzeug, eingabe)` die Aktion aus. */

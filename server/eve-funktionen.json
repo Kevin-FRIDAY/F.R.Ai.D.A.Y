@@ -1,4 +1,46 @@
 {
-  "_hinweis": "Funktionen, die gerade in Eve getestet werden. In Friday sind sie gesperrt (Schloss), bis Kevin sie in Eve freigibt. Neue Funktion = neuer Eintrag hier. 'ziele' sind CSS-Selektoren der Knöpfe/Bereiche, die in Friday das Schloss bekommen.",
-  "funktionen": []
+  "_hinweis": "Neue Funktionen werden zuerst in Eve getestet. In Friday bleiben sie standardmäßig gesperrt, bis Kevin sie ausdrücklich in Eve freigibt. Bestehende Friday-Funktionen bleiben unverändert. Sicherheits-Schutzmaßnahmen (z. B. Kamera-Einwilligung und Echtgeld-Sperre) bleiben global aktiv.",
+  "funktionen": [
+    {
+      "id": "mark13-testlab",
+      "name": "MARK XIII – Integrationslabor",
+      "version": "13.0",
+      "beschreibung": "Live-Status der neuen Module, Sicherheits-Gates und Schnellzugriff auf Kamera-Wache und Mission Control.",
+      "ziele": [
+        "#eve-mark13-panel"
+      ]
+    },
+    {
+      "id": "mark13-mission-agent-routing",
+      "name": "MARK XIII – automatische Agenten-Zuordnung",
+      "version": "13.0",
+      "beschreibung": "Neue automatische Spezialisten-Zuordnung in Mission Control; bis zur Freigabe nur in Eve aktiv.",
+      "ziele": []
+    },
+    {
+      "id": "mark13-agent-office",
+      "name": "MARK XIII – Friday Agentenbüro",
+      "version": "13.0",
+      "beschreibung": "Neue Live-Übersicht über einsatzbereite, pausierte und arbeitende Agenten.",
+      "ziele": [
+        ".zt-agentenbuero"
+      ]
+    },
+    {
+      "id": "mark13-local-vision-assets",
+      "name": "MARK XIII – lokale Vision-Modelle",
+      "version": "13.0",
+      "beschreibung": "Neue lokale MediaPipe-/EfficientDet-Laufzeit und Offline-Erkennung; Installation und Gerätetests bleiben erforderlich.",
+      "ziele": [
+        "#eve-mark13-panel"
+      ]
+    },
+    {
+      "id": "mark13-mission-progress",
+      "name": "MARK XIII – Missionsfortschritt",
+      "version": "13.0",
+      "beschreibung": "Neue Fortschrittsanzeige mit Prozentwerten, Freigaben und Fehlerstatus in Mission Control.",
+      "ziele": []
+    }
+  ]
 }

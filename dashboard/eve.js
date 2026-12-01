@@ -13,6 +13,7 @@
   const lies = () => { try { return localStorage.getItem(SCHLUESSEL) === "1"; } catch { return false; } };
   let eve = window.EveStart ? window.EveStart.eve : lies();
   let stand = null;
+  let fridayIntegrationsStand = null;
   const html = document.documentElement;
 
   // Bereichsnamen so, wie Kevin sie kennt
@@ -75,6 +76,8 @@
     chip();
     abzeichen();
     chatBauen();
+    dashboardBauen();
+    menueGruppieren();
     schloesser();
     pruefeBereich();
   }
@@ -159,7 +162,48 @@
   }
 
   async function laden() {
-    try { stand = await json("/api/eve"); zeichneChat(); schloesser(); zeichneTests(); } catch { /* noch nicht angemeldet */ }
+    try { stand = await json("/api/eve"); zeichneChat(); schloesser(); zeichneTests(); await ladeFridayIntegration(); } catch { /* noch nicht angemeldet */ }
+  }
+
+  async function ladeFridayIntegration() {
+    const moduleBox = document.getElementById("et-mark13-module");
+    if (!moduleBox) return;
+    try {
+      fridayIntegrationsStand = await json("/api/friday/status");
+      zeichneFridayIntegration();
+    } catch (err) {
+      moduleBox.innerHTML = '<div class="hf-leer">Friday-Status gerade nicht erreichbar. Tippe auf „Status prüfen“.</div>';
+      const sicher = document.getElementById("et-mark13-sicherheit");
+      if (sicher) sicher.textContent = err.message || "Status nicht verfügbar.";
+    }
+  }
+
+  function zeichneFridayIntegration() {
+    const moduleBox = document.getElementById("et-mark13-module");
+    const sicher = document.getElementById("et-mark13-sicherheit");
+    if (!moduleBox || !sicher) return;
+    if (!fridayIntegrationsStand) { moduleBox.innerHTML = '<div class="hf-leer">Noch kein Status geladen.</div>'; return; }
+    const banner = document.querySelector("#eve-mark13-panel .eve-lab-banner");
+    if (banner) banner.textContent = fridayIntegrationsStand.modus === "eve"
+      ? "EVE TESTMODUS · Neue Funktionen sind hier testbar und bleiben in Friday gesperrt, bis du sie ausdrücklich freigibst."
+      : "FRIDAY-SCHUTZ · Neue Funktionen bleiben gesperrt, bis du sie ausdrücklich in Eve testest und freigibst.";
+    const s = fridayIntegrationsStand.sicherheit || {};
+    sicher.innerHTML = `<b>${fridayIntegrationsStand.produktivFreigegeben ? "⚠ Produktivfreigabe erteilt" : "🛡 Sicherheitsmodus aktiv"}</b><br>
+      Biometrische Identifizierung: ${s.biometrischeIdentifizierung ? "AN" : "gesperrt"} · Unbekannte Personen: ${s.unbekanntePersonenIdentifizieren ? "AN" : "gesperrt"} · Echtgeld-Automatik: ${s.tradingEchtgeldAutomatik ? "AN" : "gesperrt"} · Kritische Aktionen ohne Freigabe: ${s.kritischeAktionenOhneFreigabe ? "AN" : "gesperrt"}`;
+    moduleBox.innerHTML = (fridayIntegrationsStand.module || []).map((m) => {
+      const fehlt = m.status === "fehlt";
+      const label = fehlt ? "Dateien fehlen" : m.status === "grundlage" ? "Grundlage · Praxistest offen" : m.status;
+      return `<div class="hf-zeile"><span class="icon">${fehlt ? "⚠️" : "🧪"}</span><span class="name"><b>${esc(m.name)}</b><br><span class="klein">${esc(label)} · ${esc(m.hinweis || "")}</span></span></div>`;
+    }).join("") || '<div class="hf-leer">Keine Module gemeldet.</div>';
+    const freigabenBox = document.getElementById("et-mark13-freigaben");
+    if (freigabenBox) {
+      const gates = fridayIntegrationsStand.funktionsFreigaben || [];
+      freigabenBox.innerHTML = '<div class="eve-gate-titel">FUNKTIONEN & FREIGABEN · ' + gates.length + '</div>' + (gates.map((f) => {
+        const frei = f.status === "freigegeben";
+        const status = fridayIntegrationsStand.modus === "eve" ? "IN EVE TESTBAR" : frei ? "IN FRIDAY FREIGEGEBEN" : "IN FRIDAY GESPERRT";
+        return '<div class="eve-gate-zeile"><span class="eve-gate-punkt ' + (frei ? "frei" : "test") + '"></span><span class="eve-gate-name"><b>' + esc(f.name || f.id) + '</b><small>' + esc(f.id) + (f.version ? ' · v' + esc(f.version) : '') + '</small></span><span class="eve-gate-status ' + (frei ? "frei" : "test") + '">' + status + '</span></div>';
+      }).join("") || '<div class="hf-leer">Noch keine Testfunktionen registriert.</div>');
+    }
   }
 
   async function sammle(text, bereich) {
@@ -196,11 +240,92 @@
     } catch (err) { chatStatus(err.message, true); }
   }
 
+  // ---------- Neue Funktionen: zentraler Eve-Testbereich ----------
+  function funktionsHubBauen() {
+    const vorhanden = document.getElementById("eve-neuheiten");
+    if (!eve) { vorhanden?.remove(); return; }
+    const ziel = document.querySelector(".hero-text") || document.querySelector(".quick");
+    if (!ziel) return;
+    let hub = vorhanden;
+    if (!hub) {
+      hub = document.createElement("section");
+      hub.id = "eve-neuheiten";
+      hub.setAttribute("aria-label", "Neue Funktionen in Eve");
+      ziel.insertAdjacentElement("afterend", hub);
+    }
+    const karten = [
+      { id: "ai", titel: "AI Brain & Agenten", text: "KI-Modelle koordinieren und Aufgaben an Spezial-Agenten verteilen.", stand: "Basis vorhanden · Ausbau offen", ziel: "#gehirn-open", fallback: "[data-target=\"gehirn-open\"]" },
+      { id: "vision", titel: "Face Intelligence & Vision", text: "Lokale Kamera- und Bilderkennung. Einrichtung, Einwilligung und Kameratests sind weiterhin erforderlich.", stand: "Vision-Basis vorhanden · Praxistest offen", ziel: "#camera-live-btn", fallback: "[data-target=\"wache-open\"]" },
+      { id: "world", titel: "World Intelligence", text: "Weltlage, öffentliche Daten und Meldungen an einem Ort auswerten.", stand: "Bestehende Weltlage-Basis", ziel: "#lage-btn", fallback: "[data-target=\"lage-btn\"]" },
+      { id: "predict", titel: "Tactical & Predictive Intelligence", text: "Risiken, Entwicklungen und mögliche Szenarien strukturiert analysieren.", stand: "Ausbau / Praxistest offen", ziel: "#briefing-btn", fallback: "[data-target=\"briefing-btn\"]" },
+      { id: "device", titel: "Device Control & Systemdiagnose", text: "Systemzustände prüfen und unterstützte Geräte kontrolliert verwalten.", stand: "Diagnose-Basis vorhanden · Geräteaktionen teils Simulation", ziel: "#syscheck-btn", fallback: "[data-target=\"syscheck-btn\"]" },
+      { id: "mission", titel: "Autonomous Mission Control", text: "Aufgaben planen, in Schritte zerlegen und den Fortschritt überwachen.", stand: "Agenten-/Zentralen-Basis vorhanden", ziel: "#zentrale-open", fallback: "[data-target=\"zentrale-open\"]" },
+      { id: "trading", titel: "Trading Engine", text: "Markt-Radar und Paper-Trading testen. Echtgeld-Automatik bleibt gesperrt.", stand: "Markt-Basis vorhanden · Echtgeld gesperrt", ziel: "#markt-open", fallback: "[data-target=\"markt-open\"]" },
+      { id: "command", titel: "Command Center", text: "Zentrale Übersicht für Status, Agenten, Missionen und neue Testmodule.", stand: "Cockpit-Basis vorhanden · Ausbau offen", ziel: "#cockpit-open", fallback: "[data-target=\"cockpit-open\"]" }
+    ];
+    hub.innerHTML = '<div class="enh-kopf"><div><span class="enh-ueber">EVE · NEUE FUNKTIONEN</span><h2>Dein Testbereich</h2><p>Alle neuen Entwicklungsbereiche an einem Ort. Jedes Modul ist mit NEU markiert; der Status zeigt, was bereits vorhanden ist und was noch ausgebaut werden muss.</p></div><span class="enh-count">' + karten.length + ' MODULE</span></div><div class="enh-grid">' + karten.map(k => '<article class="enh-karte" data-modul="' + k.id + '"><div class="enh-zeile"><span class="enh-new">✦ NEW</span><span class="enh-status">' + k.stand + '</span></div><h3>' + k.titel + '</h3><p>' + k.text + '</p><button type="button" class="enh-oeffnen" data-eve-ziel="' + k.ziel + '" data-eve-fallback="' + k.fallback.replace(/"/g, '&quot;') + '">Bereich öffnen ↗</button></article>').join('') + '</div>';
+    if (!hub.dataset.gebunden) {
+      hub.dataset.gebunden = "1";
+      hub.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-eve-ziel]");
+        if (!b) return;
+        const zielEl = document.querySelector(b.dataset.eveZiel);
+        const fallbackEl = document.querySelector(b.dataset.eveFallback);
+        (zielEl || fallbackEl)?.click();
+        if (!zielEl && !fallbackEl) schild("Dieser Bereich ist vorbereitet, aber der direkte Einstieg ist noch nicht verfügbar.");
+      });
+    }
+  }
+
+  // ---------- Eve-Menü: übersichtliche Funktionsgruppen ----------
+  function dashboardBauen() {
+    // Orange Core bleibt entfernt. Neue Entwicklungsbereiche erscheinen gesammelt in Eve.
+    document.getElementById("eve-orange-dashboard")?.remove();
+    funktionsHubBauen();
+  }
+
+  function menueGruppieren() {
+    const menu = document.getElementById("menu-pop");
+    if (!menu || !eve || menu.dataset.eveGruppiert === "1") return;
+    menu.dataset.eveGruppiert = "1";
+    const abschnitte = [...menu.querySelectorAll(".menu-sep")];
+    const archiv = abschnitte.find((x) => /Daten\s*&\s*Archiv/i.test(x.textContent));
+    const alltag = abschnitte.find((x) => /Alltag/i.test(x.textContent));
+    if (archiv) archiv.textContent = "Master Archiv";
+    if (alltag) alltag.textContent = "Apps & Verbindungen";
+    const label = (target, text) => {
+      const row = menu.querySelector(`.menu-row[data-target="${target}"]`);
+      if (row) row.lastChild.textContent = text;
+    };
+    label("archiv-open", "Archiv & Dateien");
+    label("logbuch-open", "Aktivitäts-Logbuch");
+    label("dokwissen-open", "Dokumenten-Wissen");
+    label("backups-btn", "Backups & Sicherungen");
+    label("apple-open", "Apple Apps");
+    label("apps-open", "Apps & Integrationen");
+    label("routen-open", "Routen");
+    label("dienste-open", "Verbindungsdienste");
+    label("alexa-open", "Alexa & Smart Home");
+  }
+
   // ---------- Fenster „Eve-Tests“ (Schloss) ----------
   const tests = H.fenster({
     id: "eve-tests", titel: "🔒 Eve-Tests: Freigabe für Friday", klasse: "eve-tests-box",
     html: `
       <div class="hf-status" id="et-status">Neue Funktionen kommen zuerst nur in Eve. In Friday liegen sie hinter einem Schloss, bis du sie hier freigibst.</div>
+      <div class="hf-karte" id="eve-mark13-panel">
+        <div class="hf-reihe eve-lab-kopf" style="justify-content:space-between;align-items:center"><h3>🧪 Friday – Integrationslabor</h3><span class="eve-neu-badge">✦ NEU · TESTLABOR</span><button class="hf-mini" type="button" data-mark13="refresh">↻ Status prüfen</button></div>
+        <div class="eve-lab-banner">EVE TESTMODUS · Neue Funktionen bleiben in Friday gesperrt, bis du sie ausdrücklich freigibst.</div>
+        <p class="hf-hinweis">Hier siehst du die neuen Friday-Bausteine und kannst die wichtigsten Testbereiche direkt öffnen. „Grundlage“ bedeutet: Code vorhanden, Praxistest noch offen.</p>
+        <div id="et-mark13-sicherheit" class="hf-status">Lade Sicherheitsstatus …</div>
+        <div id="et-mark13-module" class="hf-liste"></div>
+        <div id="et-mark13-freigaben" class="hf-liste eve-neu-liste" aria-live="polite"></div>
+        <div class="hf-reihe" style="margin-top:10px;flex-wrap:wrap">
+          <button class="hf-btn haupt" type="button" data-mark13="wache">🛡 Kamera-Wache testen</button>
+          <button class="hf-btn leise" type="button" data-mark13="zentrale">🚀 Mission Control / Agenten testen</button>
+        </div>
+        <p class="hf-hinweis">Kameratest: nur eigene/freigegebene Geräte. Revolut-X-Echtgeldhandel und biometrische Identifizierung bleiben gesperrt. Externe Geräteaktionen werden in Eve simuliert.</p>
+      </div>
       <div class="hf-karte"><h3>Gerade im Test</h3><div id="et-liste" class="hf-liste"></div></div>
       <div class="hf-karte"><h3>Eves eigene Daten</h3>
         <p class="et-daten" id="et-daten">–</p>
@@ -229,6 +354,14 @@
       </div>`).join("") : '<div class="hf-leer">Gerade ist nichts im Test. Sobald Claude etwas Neues für dich baut, steht es hier.</div>';
   }
   tests.sheet.addEventListener("click", async (e) => {
+    const mark13Aktion = e.target.closest("[data-mark13]");
+    if (mark13Aktion) {
+      const aktion = mark13Aktion.dataset.mark13;
+      if (aktion === "refresh") await ladeFridayIntegration();
+      if (aktion === "wache") window.FridayWache?.open();
+      if (aktion === "zentrale") document.getElementById("zentrale-open")?.click();
+      return;
+    }
     if (e.target.closest("#et-reset")) {
       if (!confirm("Eve auf den heutigen Stand von Friday zurücksetzen? Alles, was du in Eve zum Testen angelegt hast, ist dann weg. Friday bleibt unverändert.")) return;
       tests.$("#et-status").textContent = "Setze Eve zurück …";
@@ -354,6 +487,24 @@
   // ---------- Stil ----------
   const st = document.createElement("style");
   st.textContent = `
+/* Orange Core entfernt; neuer, kompakter Funktions-Hub nur in Eve. */
+#eve-neuheiten { margin: 18px auto 24px; width: min(1120px, calc(100% - 24px)); padding: 18px; border: 1px solid rgba(255,112,35,.38); border-radius: 20px; background: linear-gradient(145deg, rgba(28,14,7,.94), rgba(7,9,12,.96)); box-shadow: 0 0 28px rgba(255,102,0,.12), inset 0 1px rgba(255,255,255,.05); color: #f5eee8; }
+.enh-kopf { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:14px; }
+.enh-ueber { color:#ff8a3d; font:700 10px/1.4 var(--font-head,monospace); letter-spacing:.2em; }
+.enh-kopf h2 { margin:5px 0; font-size:clamp(20px,3vw,27px); }
+.enh-kopf p { margin:0; max-width:720px; color:rgba(255,255,255,.68); font-size:13px; line-height:1.5; }
+.enh-count { flex:none; padding:6px 9px; border:1px solid rgba(255,130,55,.4); border-radius:999px; color:#ff9b5b; font:700 10px monospace; }
+.enh-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.enh-karte { min-width:0; padding:13px; border:1px solid rgba(255,255,255,.1); border-radius:14px; background:rgba(255,255,255,.035); }
+.enh-zeile { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
+.enh-new { padding:4px 7px; border-radius:5px; background:#ff7a24; color:#1b0b02; font:800 10px/1 monospace; letter-spacing:.08em; box-shadow:0 0 12px rgba(255,112,35,.35); }
+.enh-status { color:#ffbd91; font-size:10px; }
+.enh-karte h3 { margin:10px 0 5px; font-size:15px; }
+.enh-karte p { min-height:38px; margin:0 0 11px; color:rgba(255,255,255,.67); font-size:12px; line-height:1.45; }
+.enh-oeffnen { padding:7px 10px; border:1px solid rgba(255,125,48,.55); border-radius:9px; background:rgba(255,112,35,.1); color:#ffad75; font:600 12px inherit; cursor:pointer; }
+.enh-oeffnen:hover { background:rgba(255,112,35,.2); box-shadow:0 0 14px rgba(255,112,35,.18); }
+@media(max-width:620px) { #eve-neuheiten { padding:13px; } .enh-grid { grid-template-columns:1fr; } .enh-kopf { flex-direction:column; } .enh-karte p { min-height:0; } }
+/* Orange-Core-Styling entfernt: Dashboard bleibt bewusst frei. */
 html.eve-modus { --cyan: #38e1ff !important; --cyan-soft: rgba(56,225,255,.12) !important; --line: rgba(56,225,255,.24) !important; --gold: #38e1ff !important; }
 html.eve-wechsel body { animation: eve-blitz .7s ease; }
 @keyframes eve-blitz { 0% { filter: brightness(1); } 30% { filter: brightness(1.8) saturate(.4); } 100% { filter: none; } }

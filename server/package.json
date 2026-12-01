@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node src/index.js",
     "passwort": "node src/set-password.js",
+    "test:mark13": "node --test src/mark13.test.js",
     "test:news": "node --test src/lagezentrum.test.js",
     "test:trading": "node --test src/trading.test.js",
     "test": "node --test src/*.test.js"

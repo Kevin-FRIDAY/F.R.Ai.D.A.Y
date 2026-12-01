@@ -1,0 +1,33 @@
+name: Friday safety tests
+
+on:
+  push:
+    branches:
+      - friday-mark-xiii
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  friday-unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install server dependencies
+        run: npm ci --prefix server
+      - name: Run Friday status and safety tests
+        run: |
+          npm run test:mark13 --prefix server
+          node --check dashboard/wache.js
+          node --check dashboard/zentrale.js
+          node --check dashboard/eve.js
+          node -e "JSON.parse(require('node:fs').readFileSync('server/eve-funktionen.json', 'utf8'))"
+          bash -n scripts/install-vision-assets.sh

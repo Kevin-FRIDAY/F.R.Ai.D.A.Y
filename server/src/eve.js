@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { config, DATA_DIR, ROOT } from "./config.js";
+import { config, DATA_DIR, ROOT, IST_EVE } from "./config.js";
 import { githubToken } from "./updater.js";
 import { eintragen } from "./logbuch.js";
 import { eveZustand, eveZuruecksetzen } from "./eve-prozess.js";
@@ -40,8 +40,12 @@ export function katalog() {
   } catch { return []; }
 }
 
-/** Darf Friday (nicht Eve) diese Funktion schon benutzen? Unbekannte Funktionen sind frei. */
+/** Darf Friday (nicht Eve) diese Funktion schon benutzen? Funktionen im Eve-Katalog bleiben gesperrt, bis Kevin sie freigibt.
+ *  Funktionen, die nicht im Katalog stehen, sind bestehende Friday-Funktionen und bleiben frei (sonst wären z. B.
+ *  App-Zentrale, Sport, „Friday recherchiert“ und Markt-Plus nach dem Update plötzlich gesperrt). */
 export function istFrei(id) {
+  // Eve darf alle Testfunktionen ausführen. Neue Funktionen im Katalog bleiben in Friday geschlossen.
+  if (IST_EVE) return true;
   if (!katalog().some((f) => f.id === id)) return true;
   return Boolean(lesen().freigegeben[id]);
 }
@@ -50,7 +54,7 @@ export function stand() {
   const d = lesen();
   const tok = githubToken();
   return {
-    funktionen: katalog().map((f) => ({ ...f, frei: Boolean(d.freigegeben[f.id]), freiAm: d.freigegeben[f.id]?.am || null })),
+    funktionen: katalog().map((f) => ({ ...f, frei: IST_EVE || Boolean(d.freigegeben[f.id]), freiAm: d.freigegeben[f.id]?.am || null })),
     wuensche: d.wuensche.slice(-MAX_WUENSCHE),
     offen: d.wuensche.filter((w) => w.status === "offen").length,
     sendungen: d.sendungen.slice(-10).reverse(),

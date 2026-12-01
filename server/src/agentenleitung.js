@@ -328,10 +328,16 @@ export function agentenleitungRouten(app, asyncRoute) {
   const ok = (res, r) => (r && r.error ? res.status(400).json(r) : res.json(r));
   app.get("/api/agentenleitung", asyncRoute(async (req, res) => {
     const { EINSAETZE, einsatzLaeuft } = await einsatz();
-    const { AGENTS } = await import("./agents.js");
+    const { AGENTS, agentsWithStatus } = await import("./agents.js");
     const auto = await import("./automationen.js");
+    const kpi = leitung();
+    const statusAgenten = agentsWithStatus().agents.map((a) => {
+      const statistik = kpi.agenten.find((x) => x.id === a.id);
+      return { ...a, ...(statistik?.pause_bis ? { status: "pausiert", pause_bis: statistik.pause_bis } : {}) };
+    });
     res.json({
-      ...leitung(),
+      ...kpi,
+      statusAgenten,
       eigene: eigeneAgenten(),
       grundagenten: Object.entries(EINSAETZE).map(([id, e]) => ({ id, name: AGENTS.find((a) => a.id === id)?.name || id, emoji: AGENTS.find((a) => a.id === id)?.emoji || "🤖", knopf: e.knopf, eingabe: e.eingabe || null, pflicht: Boolean(e.pflicht), regel: REGELN[id]?.text || "" })),
       laufend: [...einsatzLaeuft().entries()].map(([id, x]) => ({ id, seit: new Date(x.seit).toISOString(), text: x.text })),
