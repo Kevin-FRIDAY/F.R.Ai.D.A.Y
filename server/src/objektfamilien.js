@@ -31,9 +31,9 @@ function solar(t) {
  return result("Photovoltaikmodul – parametrisches Konzeptmodell","Energietechnik · Solarmodul",parts,[{label:"Breite",wert:`${r3(w)} m`},{label:"Höhe",wert:`${r3(h)} m`},{label:"Zellen",wert:String(rows*cols)}],"Elektrische Verschaltung, Zellkennwerte und Tragwerksbefestigung sind nicht ausgelegt.");
 }
 function roof(t) {
- const width=read(t,/(?:breite)\\s*(?:von\\s*)?(\\d+(?:[.,]\\d+)?)|(\\d+(?:[.,]\\d+)?)\\s*m?\\s*breite/,10,3,40);
- const length=read(t,/(?:länge|laenge)\\s*(?:von\\s*)?(\\d+(?:[.,]\\d+)?)|(\\d+(?:[.,]\\d+)?)\\s*m?\\s*(?:länge|laenge)/,12,3,60);
- const height=read(t,/(?:firsthöhe|firsthoehe|höhe|hoehe)\\s*(?:von\\s*)?(\\d+(?:[.,]\\d+)?)|(\\d+(?:[.,]\\d+)?)\\s*m?\\s*(?:firsthöhe|firsthoehe|höhe|hoehe)/,2.4,.5,12);
+ const width=read(t,/(?:breite)\s*(?:von\s*)?(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*m?\s*breite/,10,3,40);
+ const length=read(t,/(?:länge|laenge)\s*(?:von\s*)?(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*m?\s*(?:länge|laenge)/,12,3,60);
+ const height=read(t,/(?:firsthöhe|firsthoehe|höhe|hoehe)\s*(?:von\s*)?(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*m?\s*(?:firsthöhe|firsthoehe|höhe|hoehe)/,2.4,.5,12);
  const half=width/2, slope=Math.atan2(height,half), side=Math.hypot(half,height), parts=[
   box("Firstbalken",[0,height,0],[.18,.22,length],"chrom"),
   box("Dachfläche links",[0,height/2,-half/2],[length,.12,side],"grau",{drehung:[slope*180/Math.PI,0,0]}),
