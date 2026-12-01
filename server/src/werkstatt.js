@@ -499,16 +499,16 @@ export async function startBuildFromImages({ wunsch = "", bilder = [] } = {}) {
     }
     const bytes = Math.floor(data.length * 3 / 4);
     gesamt += bytes;
-    if (bytes < 100 || bytes > 4 * 1024 * 1024) {
-      return { ok: false, error: "Jedes Bild muss kleiner als 4 MB sein." };
+    if (bytes < 100 || bytes > 3 * 1024 * 1024) {
+      return { ok: false, error: "Jedes Bild muss kleiner als 3 MB sein." };
     }
     bildBloecke.push({ type: "image", source: { type: "base64", media_type: mimeType, data } });
   }
-  if (gesamt > 10 * 1024 * 1024) return { ok: false, error: "Die Bildauswahl ist zu groß. Bitte weniger oder kleinere Bilder verwenden." };
+  if (gesamt > 8 * 1024 * 1024) return { ok: false, error: "Die Bildauswahl ist zu groß. Bitte weniger oder kleinere Bilder verwenden (maximal 8 MB insgesamt)." };
   if (!config.anthropicKey && !ersatzBereit()) {
     return { ok: false, error: "Es ist kein unterstütztes KI-Gehirn verbunden. Verbinde Claude oder einen kompatiblen lokalen KI-Dienst." };
   }
-  if (getEnergie().zustand === "leer" && config.anthropicKey) {
+  if (getEnergie().zustand === "leer" && config.anthropicKey && !ersatzBereit()) {
     return { ok: false, error: "Das Claude-Guthaben ist leer. Prüfe in Friday, ob ein lokales Ersatz-Gehirn aktiviert werden kann." };
   }
 
