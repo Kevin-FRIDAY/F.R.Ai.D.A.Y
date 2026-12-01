@@ -1,4 +1,4 @@
-// Friday Markt-Radar (v1.199.0): übersichtliche Ansicht für Mac und iPhone.
+// Friday Markt-Radar (v1.200.0): übersichtliche Ansicht für Mac und iPhone.
 // Drei Reiter: Übersicht (Kontostand, Positionen, Live-Verlauf, Einschätzung), Kurse (Tabelle mit Suche) und Verlauf (Aufträge).
 // Daten: echter Revolut-X-Kontostand, Handelsstatus und Auftragsverlauf. Einstellungen liegen im eigenen Fenster "Handelsbudget".
 (() => {
