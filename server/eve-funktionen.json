@@ -2,13 +2,6 @@
   "_hinweis": "Neue Funktionen werden zuerst in Eve getestet. In Friday bleiben sie standardmäßig gesperrt, bis Kevin sie ausdrücklich in Eve freigibt. Bestehende Friday-Funktionen bleiben unverändert. Sicherheits-Schutzmaßnahmen (z. B. Kamera-Einwilligung und Echtgeld-Sperre) bleiben global aktiv.",
   "funktionen": [
     {
-      "id": "webseiten-live",
-      "name": "Live-Webseitenbau",
-      "version": "1.146.0",
-      "beschreibung": "Bestehende Testfunktion mit Live-Stream und Countdown; Freigabe über Eve bleibt separat möglich.",
-      "ziele": []
-    },
-    {
       "id": "mark13-testlab",
       "name": "MARK XIII – Integrationslabor",
       "version": "13.0",

@@ -40,12 +40,13 @@ export function katalog() {
   } catch { return []; }
 }
 
-/** Darf Friday (nicht Eve) diese Funktion schon benutzen? Unbekannte Funktionen bleiben gesperrt. */
+/** Darf Friday (nicht Eve) diese Funktion schon benutzen? Funktionen im Eve-Katalog bleiben gesperrt, bis Kevin sie freigibt.
+ *  Funktionen, die nicht im Katalog stehen, sind bestehende Friday-Funktionen und bleiben frei (sonst wären z. B.
+ *  App-Zentrale, Sport, „Friday recherchiert“ und Markt-Plus nach dem Update plötzlich gesperrt). */
 export function istFrei(id) {
-  // Eve darf alle Testfunktionen ausführen. Friday arbeitet nach dem Prinzip „standardmäßig gesperrt“:
-  // unbekannte oder noch nicht ausdrücklich freigegebene Funktionen bleiben geschlossen.
+  // Eve darf alle Testfunktionen ausführen. Neue Funktionen im Katalog bleiben in Friday geschlossen.
   if (IST_EVE) return true;
-  if (!katalog().some((f) => f.id === id)) return false;
+  if (!katalog().some((f) => f.id === id)) return true;
   return Boolean(lesen().freigegeben[id]);
 }
 

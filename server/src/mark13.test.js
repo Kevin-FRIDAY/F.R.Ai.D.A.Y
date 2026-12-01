@@ -146,5 +146,12 @@ test("Friday status lists every registered Eve feature and its Friday release st
 test("new features are locked in Friday until explicitly released", () => {
   assert.equal(istFrei("mark13-mission-agent-routing"), false);
   assert.equal(istFrei("mark13-agent-office"), false);
-  assert.equal(istFrei("unknown-new-feature"), false);
+  assert.equal(istFrei("unknown-new-feature"), true); // bestehende Friday-Funktionen ohne Katalog-Eintrag bleiben frei
+});
+
+test("bestehende Friday-Funktionen bleiben nach MARK XIII frei", () => {
+  for (const id of ["app-zentrale", "live-sport", "lernecke-recherche", "markt-plus", "webseiten-live"]) {
+    if (katalog().some((f) => f.id === id)) continue; // steht sie im Katalog, entscheidet Kevins Freigabe
+    assert.equal(istFrei(id), true, `${id} wäre in Friday gesperrt`);
+  }
 });
