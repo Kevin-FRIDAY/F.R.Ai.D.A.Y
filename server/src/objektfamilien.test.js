@@ -28,3 +28,17 @@ test("Gable roof exposes measured roof parts and fasteners", () => {
  assert.ok(names.some(x=>x.startsWith("Dachsparren")));
  assert.ok(names.includes("Dachbefestigung 12"));
 });
+
+test("Wortteile und Alltagsfragen lösen keinen Bau aus", () => {
+ for (const satz of ["Ich habe nachgedacht, was machen wir heute?","Ich hab's mir gedacht","Wie wird das Wetter in Dachau?","Spiel Musik mit Klavierflügel","Wie geht es den Obdachlosen?"]) {
+  assert.equal(planKonstruktion(satz), null, satz);
+ }
+});
+test("Sprachbefehle brauchen ein Bau-Verb", () => {
+ for (const satz of ["Was kostet eine Photovoltaikanlage?","Wo ist mein Akkuschrauber?","Ist das Dach dicht?","Wann geht mein Flugplan los, Turbine?"]) {
+  assert.equal(planKonstruktion(satz, { streng: true }), null, satz);
+ }
+ assert.match(planKonstruktion("Friday, bau mir ein Satteldach", { streng: true }).titel, /Satteldach/);
+ assert.match(planKonstruktion("Konstruiere einen Akkuschrauber", { streng: true }).titel, /Bohrschrauber/);
+ assert.match(planKonstruktion("Baue mir eine Turbine", { streng: true }).titel, /turbine/i);
+});

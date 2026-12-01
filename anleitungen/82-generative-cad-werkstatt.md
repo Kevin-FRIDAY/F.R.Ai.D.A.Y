@@ -10,9 +10,9 @@ Die 3D-Werkstatt soll nicht Videoinhalte nachzeichnen. Friday soll selbst Konstr
 - Sieben Baugruppen: Fundament/Rahmen, Gehäuse/Strömungskanal, Welle/Lager, mehrstufiger Verdichter, Brennkammer/Einspritzung, Turbinenstufen/Abgas und Anbauteile/Sensorik.
 - Einzelne Bauteile mit Positionen, Abmessungen und Namen; Durchmesser und Länge werden aus dem Bauauftrag gelesen und auf sichere Modellgrenzen beschränkt.
 - Sprachbefehl und Werkstatt-Eingabe starten denselben Konstruktionsablauf.
-- Lokaler nativer CAD-Kern auf dem Mac: Der Mac-Agent übergibt den validierten Bauplan an CadQuery/OpenCascade und erstellt echte STEP- (B-Rep) und STL-Dateien. Die Quelldaten verlassen den Mac-Agenten nicht; exportiert wird nach `~/Friday/Konstruktionen`.
+- Lokaler nativer CAD-Kern auf dem Mac: Der Mac-Agent übergibt den validierten Bauplan an CadQuery/OpenCascade und erstellt echte STEP- (B-Rep) und STL-Dateien. Die Quelldaten verlassen den Mac-Agenten nicht; exportiert wird nach `~/Friday/Konstruktionen`. Export nur bis 1.200 Bauteile und nur bei verbundenem Mac; größere Modelle (z. B. Wohnhäuser) bleiben Hologramm.
 - Der native Export läuft automatisch nach einem fertigen Bauplan, wenn der Mac-Agent verbunden und CadQuery eingerichtet ist. Ohne Verbindung bleibt das interaktive Friday-Hologramm verfügbar und der Job meldet den fehlenden CAD-Export.
-- Wohnkomplex-Generator: bis zu 40 oberirdische Etagen; Treppenstufen, Aufzugskabine, Führungsschienen, Schacht-/Kabinentüren und Rufknopf je Etage.
+- Wohnkomplex-Generator: bis zu 12 oberirdische Etagen (iPhone-flüssig); Treppenstufen, Aufzugskabine, Führungsschienen, Schacht-/Kabinentüren und Rufknopf je Etage.
 - Lokale parametrische Objektfamilien für Tragflächen (Spannweite/Flügeltiefe), Satteldächer (First, Sparren, Dachlatten, Befestigungen), Photovoltaikmodule (60 einzeln benannte Zellen, Rahmen, Befestigungen) und Akkuschrauber (Gehäuse, Motor-/Getriebegehäuse, Futter, Griff, Akku, Schrauben).
 - Friday nutzt zusätzlich seine vorhandenen parametrischen Vorlagen und den generischen Bauplan-Modus für Fahrzeug-, Flugzeug-, Schiffs- und Maschinenmodelle. Die Abdeckung ist je Objektfamilie unterschiedlich und wird schrittweise durch echte lokale Vorlagen erweitert.
 
@@ -20,7 +20,7 @@ Die 3D-Werkstatt soll nicht Videoinhalte nachzeichnen. Friday soll selbst Konstr
 
 Werkzeug-Menü → Werkstatt (3D), danach beispielsweise:
 - „Baue eine Axialturbine mit 3 m Durchmesser und 8 m Länge.“
-- „Baue einen Wohnkomplex mit 40 Etagen.“
+- „Baue einen Wohnkomplex mit 12 Etagen.“ (höchstens 12 Etagen, damit das Hologramm auf dem iPhone flüssig bleibt)
 - „Konstruiere eine Tragfläche mit 18 m Spannweite.“ (generischer Bauplan-Modus; Maße und Geometrie werden als Konzeptmodell ausgegeben.)
 
 Nach dem Aufbau erzeugt der verbundene Mac-Agent zusätzlich `*.step` und `*.stl` unter `~/Friday/Konstruktionen`. Einmalige Einrichtung auf dem Mac: im Friday-Projektordner `bash mac-agent/cad/install.command` ausführen und danach Friday/Mac-Agent neu starten. Der Installer richtet eine getrennte Python-3.12-Umgebung mit CadQuery ein; Fridays vorhandenes Python bleibt unverändert.
