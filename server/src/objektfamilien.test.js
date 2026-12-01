@@ -96,3 +96,10 @@ test("Reihenmotor hat Zylinder, Kolben, Pleuel und Kurbelwelle", () => {
  const names=p.schritte.flatMap(x=>x.teile).map(x=>x.name);
  for(const n of ["Motorblock","Zylinderlaufbuchse 4","Kolben 4","Pleuel 4","Kurbelwelle"]) assert.ok(names.includes(n),n);
 });
+
+test("Zug und Roboter nur bei echten Bauaufträgen, nicht in Alltagssätzen", () => {
+ for (const s of ["plane eine Route mit dem Zug nach Hamburg","erstelle eine Erinnerung für den Zug um 8","plane meine Fahrt mit dem Zug nach Berlin","erstelle eine Aufgabe: Roboter-Staubsauger reinigen","erstelle eine Erinnerung für das Android-Update","plane eine Fahrt mit der Eisenbahn"])
+  assert.equal(planKonstruktion(s, { streng: true }), null, s);
+ for (const [s, typ] of [["baue mir einen Zug","Zug"],["erstelle einen Zug mit 3 Wagen","Zug"],["bau eine Lokomotive","Zug"],["baue mir einen Roboter","Roboter"],["konstruiere einen humanoiden Roboter","Roboter"],["entwirf einen Android","Roboter"]])
+  assert.match(planKonstruktion(s, { streng: true })?.titel || "", new RegExp(typ, "i"), s);
+});
