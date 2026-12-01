@@ -10,7 +10,7 @@ const LIVE_TRADING_ENABLED = process.env.FRIDAY_LIVE_TRADING_ENABLED === "true";
 const FILE = path.join(DATA_DIR, "revolut-x", "autohandel.json");
 const API = "https://revx.revolut.com";
 const MIN_VOLUME_EUR = 25000;
-const MAX_OPEN_POSITIONS = 5;
+const MAX_OPEN_POSITIONS = 7; // v1.202.0: auf Kevins Wunsch 7 statt 5 gleichzeitige Positionen
 const MAX_POSITION_SHARE = 0.4;
 const FEE_RESERVE_EUR = 1;
 const TRADE_INTERVAL_MS = 60000;
@@ -335,7 +335,17 @@ export function revxBotStart() {
   try { auth(); } catch { return { ok: false, error: "Bitte zuerst Revolut X verbinden." }; }
   state.einsatz = Math.max(0, state.budget - invested());
   state.startKapital = state.budget;
-  state.an = true; state.meldung = "Läuft; Friday prüft alle liquiden EUR-Kryptopaare und kann bis zu fünf passende Positionen parallel aufbauen."; save(); scheduleObservation(); schedule(); tick();
+  state.an = true; state.meldung = `Läuft; Friday prüft alle liquiden EUR-Kryptopaare und kann bis zu ${MAX_OPEN_POSITIONS} passende Positionen parallel aufbauen.`; save(); scheduleObservation(); schedule(); tick();
+  return { ok: true, status: revxBotStatus() };
+}
+// v1.202.0: Kevin bestätigt, dass er den unklaren Auftrag in Revolut X selbst geprüft hat.
+// Löscht nur die Sperre; der Handel bleibt aus und muss danach bewusst neu gestartet werden.
+export function revxBotPendingGeprueft() {
+  if (!state.pending) return { ok: true, status: revxBotStatus() };
+  console.log("Revolut X: unklarer Auftrag von Kevin als geprüft markiert", state.pending.symbol, state.pending.side);
+  state.pending = null; state.an = false;
+  state.meldung = "Auftrag als geprüft markiert. Handel ist pausiert; starte ihn im Handelsbudget neu, wenn alles stimmt.";
+  save();
   return { ok: true, status: revxBotStatus() };
 }
 export function revxBotStop() { state.an = false; if (timer) clearInterval(timer); timer = null; state.meldung = "Gestoppt. Offene Positionen bleiben bestehen; Friday verkauft sie nicht automatisch beim Stoppen."; save(); return revxBotStatus(); }
@@ -353,4 +363,5 @@ export function revolutXBotRouten(app) {
   app.post("/api/revolut-x/bot/einstellen", (req, res) => { const r = revxBotEinstellen(req.body || {}); res.status(r.ok ? 200 : 400).json(r); });
   app.post("/api/revolut-x/bot/start", (_req, res) => { const r = revxBotStart(); res.status(r.ok ? 200 : 400).json(r); });
   app.post("/api/revolut-x/bot/stop", (_req, res) => res.json(revxBotStop()));
+  app.post("/api/revolut-x/bot/pending-geprueft", (_req, res) => res.json(revxBotPendingGeprueft()));
 }

@@ -224,3 +224,5 @@
   #markt.mx .mx-summe-rechts b { font-size: 20px; }
   #markt.mx .mx-summe-rechts span { font-size: 10px; }
 }
+
+#markt.mx .mx-warnung .mx-knopf { align-self: flex-start; margin-top: 6px; border-color: rgba(255,93,108,.6); background: rgba(255,93,108,.12); color: #ffd0d4; }
