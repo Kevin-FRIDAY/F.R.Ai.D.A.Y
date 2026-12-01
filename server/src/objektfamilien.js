@@ -30,6 +30,20 @@ function solar(t) {
  for(let i=0;i<4;i++) parts.push(cyl(`Rahmenschraube ${i+1}`,[i%2?w/2:-w/2,.055,i<2?h/2:-h/2],.012,.03,"chrom"));
  return result("Photovoltaikmodul – parametrisches Konzeptmodell","Energietechnik · Solarmodul",parts,[{label:"Breite",wert:`${r3(w)} m`},{label:"Höhe",wert:`${r3(h)} m`},{label:"Zellen",wert:String(rows*cols)}],"Elektrische Verschaltung, Zellkennwerte und Tragwerksbefestigung sind nicht ausgelegt.");
 }
+function roof(t) {
+ const width=read(t,/(?:breite)\\s*(?:von\\s*)?(\\d+(?:[.,]\\d+)?)|(\\d+(?:[.,]\\d+)?)\\s*m?\\s*breite/,10,3,40);
+ const length=read(t,/(?:länge|laenge)\\s*(?:von\\s*)?(\\d+(?:[.,]\\d+)?)|(\\d+(?:[.,]\\d+)?)\\s*m?\\s*(?:länge|laenge)/,12,3,60);
+ const height=read(t,/(?:firsthöhe|firsthoehe|höhe|hoehe)\\s*(?:von\\s*)?(\\d+(?:[.,]\\d+)?)|(\\d+(?:[.,]\\d+)?)\\s*m?\\s*(?:firsthöhe|firsthoehe|höhe|hoehe)/,2.4,.5,12);
+ const half=width/2, slope=Math.atan2(height,half), side=Math.hypot(half,height), parts=[
+  box("Firstbalken",[0,height,0],[.18,.22,length],"chrom"),
+  box("Dachfläche links",[0,height/2,-half/2],[length,.12,side],"grau",{drehung:[slope*180/Math.PI,0,0]}),
+  box("Dachfläche rechts",[0,height/2,half/2],[length,.12,side],"grau",{drehung:[-slope*180/Math.PI,0,0]})
+ ];
+ for(const z of [-half*.8,-half*.4,0,half*.4,half*.8]) parts.push(box(`Dachsparren ${parts.length-2}`,[0,height/2,z],[.12,height*.95,.14],"braun"));
+ for(let i=0;i<8;i++) {const x=-length/2+(i+.5)*length/8;parts.push(box(`Dachlatte ${i+1} links`,[x,height*.55,-half*.5],[.08,.08,side*.95],"braun"),box(`Dachlatte ${i+1} rechts`,[x,height*.55,half*.5],[.08,.08,side*.95],"braun"));}
+ for(let i=0;i<12;i++) parts.push(cyl(`Dachbefestigung ${i+1}`,[-length/2+(i%6)*length/5,height*.75,(i<6?-1:1)*half*.65],.012,.035,"chrom"));
+ return result("Satteldach – parametrisches Konzeptmodell","Architektur · Dachkonstruktion",parts,[{label:"Breite",wert:`${r3(width)} m`},{label:"Länge",wert:`${r3(length)} m`},{label:"Firsthöhe",wert:`${r3(height)} m`},{label:"Dachneigung",wert:`${r3(slope*180/Math.PI)}°`}],"Querschnitte, Schnee-/Windlasten, Entwässerung und Anschlussdetails sind nicht statisch bemessen.");
+}
 function screwdriver(t) {
  const L=read(t,/(?:länge|laenge)\s*(?:von\s*)?(\d+(?:[.,]\d+)?)/,.28,.15,.6), parts=[];
  parts.push(box("Akkugehäuse",[0,.05,0],[.09,.12,.07],"schwarz"),box("Motor-Gehäuse",[0,.13,.0],[.075,.12,.075],"orange"),cyl("Getriebegehäuse",[0,.13,.055],.035,.09,"chrom","z"),cyl("Spannfutter",[0,.13,.115],.018,.055,"chrom","z"),cyl("Bitaufnahme",[0,.13,.155],.006,.04,"schwarz","z"),box("Handgriff",[0,-.055,-.015],[.075,.19,.065],"schwarz"),box("Akku-Pack",[0,-.16,-.015],[.09,.055,.075],"gruen"),box("Abzug",[.05,.02,.025],[.018,.045,.02],"orange"));
@@ -41,6 +55,7 @@ export function planObjektfamilie(wunsch) {
  const t=String(wunsch||"").toLowerCase();
  if(/(tragfläche|tragflaeche|flugzeugflügel|flugzeugfluegel|flügel|fluegel)/.test(t)) return wing(t);
  if(/(solarpanel|solarmodul|photovoltaik|pv-modul)/.test(t)) return solar(t);
+ if(/(satteldach|dachkonstruktion|dach|dachstuhl)/.test(t)) return roof(t);
  if(/(akkuschrauber|bohrschrauber|akku-schrauber)/.test(t)) return screwdriver(t);
  return null;
 }
