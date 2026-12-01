@@ -14,7 +14,7 @@
   "use strict";
   if (window.FridayStil) return;
 
-  const FARBE = { zentrale: "#ff8a2a", welt: "#2ee6d0", erschaffen: "#a978ff", friday: "#ff9d3c", alltag: "#4f8dff", system: "#ffc44d" };
+  const FARBE = { zentrale: "#ff8a2a", welt: "#2ee6d0", erschaffen: "#a978ff", friday: "#ff9d3c", alltag: "#4f8dff", system: "#ffc44d", sehen: "#ff5fa2", "zuhause & apps": "#38c6ff", "daten & archiv": "#ffb347" };
   const NAME = { zentrale: "ZENTRALE", welt: "WELT", erschaffen: "ERSCHAFFEN", friday: "KERN", alltag: "ALLTAG", system: "SYSTEM" };
   // Fenster-ID → Bereich (wie im Werkzeug-Menü gruppiert)
   const BEREICH = {
@@ -314,7 +314,7 @@ body.diag-aus .side-diag-panel { display: none !important; }
     pop.dataset.gs = "1";
     pop.classList.add("gs-menu");
     let gruppe = "zentrale";
-    for (const el of pop.children) {
+    for (const el of pop.querySelectorAll(".menu-sep, .menu-row")) { // v2.2.0: Einträge liegen in Gruppen-Kästen
       if (el.classList.contains("menu-sep")) {
         gruppe = String(el.textContent || "").trim().toLowerCase();
         el.style.setProperty("--c", FARBE[gruppe] || FARBE.friday);

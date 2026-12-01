@@ -43,3 +43,16 @@ Auch hier siehst du das Ergebnis sofort und drückst dann **✓ Speichern**
 oder **↺ Verwerfen**. Auf dem Handy stehen die Kacheln untereinander.
 Ein Tipp auf eine Kachel öffnet das passende Fenster (Aufgaben, System,
 Markt-Radar, Weltgeschehen: Schlagzeile → das Land, Alarm → Welt-Alarm, Erdbeben → Globus).
+
+## Navigation und Werkzeug-Menü (ab 2.2.0)
+
+- **Navigation links**: jedes Symbol sitzt in einer kleinen Leucht-Kachel, der
+  aktive Punkt ist hervorgehoben (Farbe passt sich dem Design an).
+- **Werkzeug-Menü** (Knopf ☰ neben „FRIDAY“): breites Fenster mit
+  **Suchfeld** oben (einfach lostippen, Enter öffnet den ersten Treffer, Esc
+  schließt), drei großen Kacheln (Gehirn-Cockpit, Modul-Zentrale,
+  Tool-Ökosystem) und den Bereichen Welt, Erschaffen, Daten & Archiv, Friday,
+  Sehen, Alltag, Zuhause & Apps, System. Unter jedem Werkzeug steht kurz,
+  wofür es da ist.
+- Das Menü liegt jetzt immer deckend über der Startseite (vorher schien
+  „Welt live“ durch).
