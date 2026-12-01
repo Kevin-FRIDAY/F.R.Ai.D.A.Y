@@ -72,7 +72,7 @@ export function pruefeOrdner(ordner, { node = process.execPath } = {}) {
       }
     }
     for (const m of text.matchAll(/import\(\s*["'](\.{1,2}\/[^"']+)["']\s*\)/g)) {
-      if (lies(path.resolve(path.dirname(datei), m[1])) == null) fehler.push(`${path.relative(ordner, datei)}: dynamischer Import „${m[1]}“ fehlt`);
+      if (lies(path.resolve(path.dirname(datei), m[1].replace(/[?#].*$/, ""))) == null) fehler.push(`${path.relative(ordner, datei)}: dynamischer Import „${m[1]}“ fehlt`);
     }
   }
   // Skripte im Dashboard
