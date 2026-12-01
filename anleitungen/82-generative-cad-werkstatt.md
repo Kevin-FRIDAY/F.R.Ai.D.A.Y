@@ -1,4 +1,4 @@
-# Friday – generative CAD / engineering workshop (v1.206.0)
+# Friday – generative CAD / engineering workshop (v1.206.1)
 
 ## Ziel
 
@@ -12,6 +12,7 @@ Die 3D-Werkstatt soll nicht Videoinhalte nachzeichnen. Friday soll selbst Konstr
 - Sprachbefehl und Werkstatt-Eingabe starten denselben Konstruktionsablauf.
 - Export des sichtbaren 3D-Modells als STL (Dreiecksnetz) und des editierbaren Friday-Bauplans als JSON.
 - Wohnkomplex-Generator: bis zu 40 oberirdische Etagen; Treppenstufen, Aufzugskabine, Führungsschienen, Schacht-/Kabinentüren und Rufknopf je Etage.
+- Lokale parametrische Objektfamilien für Tragflächen (Spannweite/Flügeltiefe), Photovoltaikmodule (einzelne 60 Zellen, Rahmen, Befestigungen) und Akkuschrauber (Gehäuse, Motor-/Getriebegehäuse, Futter, Griff, Akku, Schrauben).
 - Friday nutzt zusätzlich seine vorhandenen parametrischen Vorlagen und den generischen Bauplan-Modus für Fahrzeug-, Flugzeug-, Schiffs- und Maschinenmodelle. Die Abdeckung ist je Objektfamilie unterschiedlich und wird schrittweise durch echte lokale Vorlagen erweitert.
 
 ## Bedienung
@@ -31,7 +32,7 @@ Der bestehende Hausgenerator ist weiterhin ein schematischer Architekturentwurf.
 
 ## Nächste Ausbaustufen
 
-1. Objektfamilien systematisch ausbauen: Tragflächen/Aerodynamik, Dächer/PV, Elektrowerkzeuge, Motoren/Getriebe, Autos/Züge und Landmarken; jeweils mit wiederverwendbaren Baugruppen und Stücklisten.
+1. Objektfamilien systematisch ausbauen: Dächer, komplexere PV-Anlagen, Motoren/Getriebe, Autos/Züge und Landmarken; jeweils mit wiederverwendbaren Baugruppen und Stücklisten.
 2. Generischer parametrischer Bauteilbaukasten (Profile, Bohrungen, Flansche, Lager, Wellen, Schraubverbindungen, Wand-/Deckenöffnungen).
 3. Native CAD-Kernintegration für boolesche Operationen, Verrundungen, Gewinde, Bemaßungen und STEP/FCStd-Export.
 4. Vollständiger Architektur-Editor mit frei definierbaren Grundrissen, Treppenläufen, Aufzugsschächten, Türen/Fenstern und Geschossbeziehungen.
