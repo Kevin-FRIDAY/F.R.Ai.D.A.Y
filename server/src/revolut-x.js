@@ -8,6 +8,8 @@ const DIR = path.join(DATA_DIR, "revolut-x");
 const F_CONFIG = path.join(DIR, "zugang.json");
 const F_KEY = path.join(DIR, "private.pem");
 const API = "https://revx.revolut.com";
+// MARK XIII: Live-Orders bleiben bis zur separaten Risiko- und Sicherheitsabnahme gesperrt.
+const LIVE_TRADING_ENABLED = false;
 const SUBACCOUNTS_PATH = "/api/1.0/sub-accounts";
 const SUBACCOUNTS_QUERY = "convert_to=EUR";
 const orderEntwuerfe = new Map();
@@ -128,6 +130,7 @@ function signierteAnfrage(auth, method, pathname, body) {
 }
 
 export function revxAuftragVorbereiten(input = {}) {
+  if (!LIVE_TRADING_ENABLED) return { ok: false, status: 423, error: "Echtgeldhandel ist in MARK XIII derzeit gesperrt. Nutze Marktanalyse oder Papierhandel." };
   const symbol = String(input.symbol || "").trim().toUpperCase();
   const seite = String(input.seite || "").trim().toLowerCase();
   const menge = String(input.menge || "").trim();
@@ -144,6 +147,7 @@ export function revxAuftragVorbereiten(input = {}) {
 }
 
 export async function revxAuftragBestaetigen(id) {
+  if (!LIVE_TRADING_ENABLED) return { ok: false, status: 423, error: "Echtgeldhandel ist in MARK XIII derzeit gesperrt." };
   const entwurf = orderEntwuerfe.get(String(id || ""));
   orderEntwuerfe.delete(String(id || "")); // Einmalig, auch bei unklarem Netzwerkresultat niemals automatisch erneut senden.
   if (!entwurf || entwurf.ablauf < Date.now()) return { ok: false, status: 410, error: "Der Auftrag ist abgelaufen. Bitte neu vorbereiten." };
@@ -177,7 +181,7 @@ export function revolutXRouten(app, asyncRoute) {
   });
   app.post("/api/revolut-x/auftrag/vorbereiten", (req, res) => {
     const r = revxAuftragVorbereiten(req.body || {});
-    res.status(r.ok ? 200 : 400).json(r);
+    res.status(r.ok ? 200 : r.status || 400).json(r);
   });
   app.post("/api/revolut-x/auftrag/bestaetigen", asyncRoute(async (req, res) => {
     const r = await revxAuftragBestaetigen(req.body?.bestaetigungsId);

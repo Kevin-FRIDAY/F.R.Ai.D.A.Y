@@ -8,10 +8,12 @@
 // Gespeichert in server/data/missionen.json.
 import * as store from "./store.js";
 import { eintragen } from "./logbuch.js";
-import { notfallAktiv, stand as kommandoStand, darf } from "./kommando.js";
+import { notfallAktiv, stand as kommandoStand, darf, freigabeAbbrechen } from "./kommando.js";
 import { denke, jsonAus } from "./denker.js";
 import { AGENTS } from "./agents.js";
 import { notifyAll } from "./notify.js";
+import { IST_EVE } from "./config.js";
+import { istFrei } from "./eve.js";
 
 const NAME = "missionen";
 const MAX = 150;
@@ -27,6 +29,33 @@ let busy = null;  // id der Mission, an der gerade gearbeitet wird
 function alle() { return store.load(NAME, []); }
 function speichern(liste) { store.save(NAME, liste.slice(-MAX)); }
 function finde(liste, id) { return liste.find((m) => m.id === id); }
+/** Offene Freigaben dürfen weder durch Neustart noch durch Überspringen umgangen werden. */
+export function hatOffeneFreigaben(m = {}) {
+  return (m.schritte || []).some((s) => s.status === "wartet_freigabe" || (s.freigaben || []).length > 0);
+}
+
+/** Kompakter, stabiler Fortschrittsvertrag für Dashboard und Agentenübersicht. */
+export function missionFortschritt(m = {}) {
+  const schritte = Array.isArray(m.schritte) ? m.schritte : [];
+  const abgeschlossen = schritte.filter((s) => ["fertig", "uebersprungen"].includes(s.status)).length;
+  return {
+    gesamt: schritte.length,
+    abgeschlossen,
+    prozent: schritte.length ? Math.round(abgeschlossen / schritte.length * 100) : 0,
+    inArbeit: schritte.filter((s) => s.status === "laeuft").length,
+    wartetFreigabe: schritte.filter((s) => s.status === "wartet_freigabe").length,
+    fehler: schritte.filter((s) => ["fehler", "haengt"].includes(s.status)).length,
+  };
+}
+
+function freigabenAbbrechen(m, grund) {
+  for (const s of m.schritte || []) {
+    for (const id of s.freigaben || []) freigabeAbbrechen(id, grund);
+    if (s.freigaben?.length) s.freigaben = [];
+    if (s.status === "wartet_freigabe") { s.status = "fehler"; s.letzterFehler = "Freigabe wurde abgebrochen."; }
+  }
+}
+
 function version(m, was) {
   m.versionen = [...(m.versionen || []), { at: jetzt(), was: String(was).slice(0, 200) }].slice(-60);
   m.geaendert = jetzt();
@@ -53,13 +82,60 @@ export function erkennePrioritaet(text = "") {
   return { prio: 2, grund: "nichts Dringendes erkannt" };
 }
 
+// ---- Agenten-Routing: Fähigkeiten, Verfügbarkeit und Zuverlässigkeit ----
+const AGENT_SCHLUESSEL = [
+  { re: /wetter|regen|sonne|temperatur|unwetter|pollen|luftqualität/i, ids: ["wetter", "pollen"] },
+  { re: /nachricht|news|weltlage|krise|lagebild|politik/i, ids: ["nachrichten", "lage", "recherche"] },
+  { re: /recherch|hintergrund|dossier|quelle|wissen|erklär/i, ids: ["recherche", "wissen"] },
+  { re: /route|karte|fahrt|verkehr|autobahn|reise/i, ids: ["karten", "verkehr"] },
+  { re: /krypto|bitcoin|ethereum|kurs|börse|markt|gold|aktie|etf/i, ids: ["krypto", "markt"] },
+  { re: /kalender|termin|erinner|datum|ferien|feiertag/i, ids: ["kalender", "feiertage"] },
+  { re: /mail|e-mail|nachricht schreiben|postfach/i, ids: ["mail"] },
+  { re: /datei|dokument|ordner|pdf|rechnung|archiv/i, ids: ["dateien", "recherche"] },
+  { re: /musik|spotify|song|playlist/i, ids: ["musik"] },
+  { re: /licht|lampe|heizung|rollo|smart.?home|steckdose/i, ids: ["smarthome", "licht", "alexa"] },
+  { re: /code|programmier|github|software|fehler beheben|implementier/i, ids: ["code", "system"] },
+  { re: /system|server|diagnose|sicherung|update/i, ids: ["system", "code"] },
+  { re: /video|schnitt|clip|film/i, ids: ["video"] },
+  { re: /design|entwurf|oberfläche|hud|grafik/i, ids: ["design", "dreid"] },
+];
+
+export function waehleMissionsAgent(text = "", kandidaten = [], kennzahlen = {}) {
+  const aktiv = kandidaten.filter((a) => a && a.status === "aktiv" && !a.pausiert);
+  if (!aktiv.length) return null;
+  const regel = AGENT_SCHLUESSEL.find((x) => x.re.test(String(text)));
+  const ids = regel?.ids || [];
+  const score = (a) => {
+    const k = kennzahlen[a.id] || {};
+    const quote = Number.isFinite(k.quote) ? k.quote : 70;
+    const einsaetze = Number(k.einsaetze) || 0;
+    return (ids.includes(a.id) ? 100 : 0) + (a.bevorzugt ? 15 : 0) + Math.min(20, quote / 5) + Math.min(10, einsaetze);
+  };
+  return aktiv.slice().sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0]?.id || null;
+}
+
+async function missionsAgentenKontext() {
+  try {
+    const [{ agentsWithStatus }, { leitung }] = await Promise.all([import("./agents.js"), import("./agentenleitung.js")]);
+    const status = agentsWithStatus().agents;
+    const kpiListe = leitung().agenten;
+    const kennzahlen = Object.fromEntries(kpiListe.map((x) => [x.id, x]));
+    const erweitert = status.map((a) => ({ ...a, pausiert: Boolean(kennzahlen[a.id]?.pause_bis) }));
+    return { status: erweitert, kennzahlen };
+  } catch {
+    return { status: [], kennzahlen: {} };
+  }
+}
 // ---- Planen (Ziel → Schritte) ----
 /**
  * Zerlegt ein Ziel in konkrete Schritte. Mit Claude, sonst einfache Ersatz-Planung.
  * @returns {Promise<{schritte:{text:string, agent?:string, frist?:string}[], mitClaude:boolean, hinweis?:string}>}
  */
 export async function planeSchritte(ziel, { art = "mission", kontext = "" } = {}) {
-  const agenten = AGENTS.map((a) => `${a.id}: ${a.name}`).join(", ");
+  const { status: agentenStatus, kennzahlen } = (IST_EVE || istFrei("mark13-mission-agent-routing"))
+    ? await missionsAgentenKontext()
+    : { status: [], kennzahlen: {} };
+  const agenten = agentenStatus.map((a) => `${a.id}: ${a.name} [${a.status}]`).join(", ");
   const system = art === "ziel"
     ? "Du bist Fridays Ziel-Navigator. Übersetze ein langfristiges Ziel in 4 bis 8 konkrete, machbare Schritte mit sinnvoller Reihenfolge. Jeder Schritt beginnt mit einem Verb und ist in einer Woche oder weniger schaffbar. Antworte NUR mit JSON: {\"schritte\":[{\"text\":\"…\",\"frist\":\"in 1 Woche\"}],\"hinweis\":\"ein Satz, worauf es ankommt\"}"
     : `Du bist Fridays Mission Control. Zerlege den Auftrag in 2 bis 6 Schritte, die eine KI mit Werkzeugen (Websuche, Dokumente erstellen, Erinnerungen, Aufgaben, Mac, Smart Home …) nacheinander erledigen kann. Der letzte Schritt fasst das Ergebnis in einem Dokument zusammen. Ordne jedem Schritt den passenden Agenten zu (${agenten}). Antworte NUR mit JSON: {"schritte":[{"text":"…","agent":"<id>"}],"hinweis":"ein Satz"}`;
@@ -72,7 +148,7 @@ export async function planeSchritte(ziel, { art = "mission", kontext = "" } = {}
       hinweis: typeof j?.hinweis === "string" ? j.hinweis.slice(0, 300) : "",
       schritte: schritte.slice(0, 10).map((s) => ({
         text: String(s?.text || s || "").slice(0, 400),
-        ...(s?.agent && AGENTS.some((a) => a.id === s.agent) ? { agent: s.agent } : {}),
+        ...(() => { const bevorzugt = s?.agent && AGENTS.some((a) => a.id === s.agent) ? s.agent : null; const kandidaten = agentenStatus.map((a) => ({ ...a, bevorzugt: a.id === bevorzugt })); const agent = waehleMissionsAgent(String(s?.text || s || ""), kandidaten, kennzahlen); return agent ? { agent } : {}; })(),
         ...(s?.frist ? { frist: String(s.frist).slice(0, 40) } : {}),
       })).filter((s) => s.text),
     };
@@ -98,7 +174,7 @@ export function liste() {
   pruefeFortschritt(l);
   const reihenfolge = warteschlange(l).map((m) => m.id);
   return {
-    missionen: l.slice().reverse(),
+    missionen: l.slice().reverse().map((m) => ({ ...m, fortschritt: missionFortschritt(m) })),
     warteschlange: reihenfolge,
     aktiv: busy,
     notfall: notfallAktiv(),
@@ -155,6 +231,7 @@ export function aendern(id, patch = {}) {
   if (!m) return { error: "Mission nicht gefunden." };
   if (typeof patch.titel === "string" && patch.titel.trim()) { m.titel = patch.titel.trim().slice(0, 100); version(m, "Titel geändert"); }
   if ([1, 2, 3].includes(Number(patch.prioritaet)) && Number(patch.prioritaet) !== m.prioritaet) { m.prioritaet = Number(patch.prioritaet); version(m, `Priorität: ${PRIO[m.prioritaet]}`); }
+  if (Array.isArray(patch.schritte) && hatOffeneFreigaben(m)) return { error: "Schritte können erst geändert werden, wenn alle offenen Freigaben entschieden sind." };
   if (Array.isArray(patch.schritte)) {
     const alt = new Map(m.schritte.map((s) => [s.id, s]));
     m.schritte = patch.schritte.map((s) => {
@@ -179,26 +256,31 @@ export async function steuern(id, aktion) {
   switch (aktion) {
     case "start": case "weiter":
       if (notfallAktiv()) return { error: "Der Notfallmodus ist an. Beende ihn zuerst." };
+      if (hatOffeneFreigaben(m)) return { error: "Diese Mission wartet noch auf deine Freigabe. Entscheide zuerst alle offenen Anfragen im Genehmigungsmanager." };
       m.status = "wartet"; m.problem = ""; version(m, aktion === "start" ? "Gestartet" : "Fortgesetzt");
       for (const s of m.schritte) if (s.status === "fehler" || s.status === "haengt" || s.status === "wartet_freigabe") { s.status = "offen"; s.versuche = 0; }
       break;
     case "pause": m.status = "pausiert"; version(m, "Pausiert"); break;
-    case "stopp": m.status = "gestoppt"; version(m, "Gestoppt"); break;
+    case "stopp": freigabenAbbrechen(m, "Mission gestoppt"); m.status = "gestoppt"; version(m, "Gestoppt – offene Freigaben abgebrochen"); break;
     case "neu":
+      if (hatOffeneFreigaben(m)) return { error: "Die Mission kann nicht neu gestartet werden, solange Freigaben offen sind. Entscheide oder stoppe die Freigabe zuerst." };
       for (const s of m.schritte) { s.status = "offen"; s.versuche = 0; delete s.ergebnis; }
       m.status = "wartet"; m.problem = ""; version(m, "Von vorn gestartet"); break;
     case "ueberspringen": {
       const s = m.schritte.find((x) => x.status !== "fertig" && x.status !== "uebersprungen");
+      if (s?.status === "wartet_freigabe" || (s?.freigaben || []).length) return { error: "Ein Schritt mit offener Freigabe kann nicht übersprungen werden. Entscheide zuerst die Anfrage." };
       if (s) { s.status = "uebersprungen"; version(m, `Schritt übersprungen: ${s.text.slice(0, 60)}`); }
       if (m.status === "fehler") m.status = "pausiert";
       break;
     }
     case "loeschen":
       if (busy === id) return { error: "Daran arbeitet Friday gerade. Erst pausieren." };
+      freigabenAbbrechen(m, "Mission gelöscht");
       speichern(l.filter((x) => x.id !== id));
       eintragen({ bereich: "aufgabe", titel: `Mission gelöscht: ${m.titel}`, quelle: "dashboard" });
       return { ok: true };
     case "schritt":
+      if (hatOffeneFreigaben(m)) return { error: "Diese Mission wartet noch auf Freigabe. Entscheide zuerst alle offenen Anfragen." };
       speichern(l);
       return schrittAusfuehren(id, { vonHand: true });
     default: return { error: "Unbekannte Aktion." };

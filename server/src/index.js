@@ -106,6 +106,7 @@ import { zwillingRouten, zwillingStart } from "./zwilling.js";
 import { zuhauseRouten, zuhauseStart } from "./zuhause.js";
 import { tagesplanRouten, tagesplanStart } from "./tagesplan.js";
 import { funktionstestStart } from "./funktionstest.js";
+import { mark13Routen } from "./mark13.js";
 import { faceIntelligenceRouten } from "./face-intelligence.js";
 
 const missing = checkConfig();
@@ -801,6 +802,8 @@ app.post("/api/protocols/:name/run", asyncRoute(async (req, res) => res.json(awa
 
 // Modul-Zentrale: Kontrolle, Missionen, Automationen, Labor, Rechnen, Sicherheit, Module, Netzwerk.
 zentraleRouten(app, asyncRoute);
+// MARK XIII: zentraler Integrations- und Sicherheitsstatus.
+mark13Routen(app);
 
 // Helfer-Paket: Kühlschrank, Kaufberater, Advocatus Diaboli, Ideen-Schmiede (v1.106.0).
 helferRouten(app, asyncRoute);
