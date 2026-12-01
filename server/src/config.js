@@ -17,6 +17,8 @@ const envFile = path.join(ROOT, ".env");
 const fileEnv = fs.existsSync(envFile) ? parseEnv(fs.readFileSync(envFile, "utf8")) : {};
 
 const env = (name, fallback = "") => (fileEnv[name] ?? process.env[name] ?? "").trim() || fallback;
+/** Liest einen Wert aus server/.env (Vorrang) oder der Umgebung. v1.203.0: für Module außerhalb von config. */
+export const envWert = (name, fallback = "") => env(name, fallback);
 
 export const config = {
   port: IST_EVE ? Number(process.env.FRIDAY_EVE_PORT || 0) : Number(env("PORT", "3000")),

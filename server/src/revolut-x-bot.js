@@ -2,10 +2,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { DATA_DIR } from "./config.js";
+import { DATA_DIR, IST_EVE, envWert } from "./config.js";
 
 // Real-money orders are fail-closed. Enable only after separate security review and explicit server-side configuration.
-const LIVE_TRADING_ENABLED = process.env.FRIDAY_LIVE_TRADING_ENABLED === "true";
+// v1.203.0: Der Schalter steht in server/.env. Früher wurde nur process.env gelesen, die .env-Datei aber nie
+// in process.env übernommen, darum blieb der Handel trotz Freigabe gesperrt. Eve (Testkopie) handelt nie.
+const LIVE_TRADING_ENABLED = !IST_EVE && envWert("FRIDAY_LIVE_TRADING_ENABLED") === "true";
 
 const FILE = path.join(DATA_DIR, "revolut-x", "autohandel.json");
 const API = "https://revx.revolut.com";
@@ -75,6 +77,13 @@ async function quotes() {
   })();
   try { return await quoteRequest; }
   finally { quoteRequest = null; }
+}
+function startWert() {
+  const kurse = state.kurse || [];
+  return Number(state.einsatz || 0) + state.positions.reduce((sum, p) => {
+    const q = kurse.find((x) => x.symbol === p.symbol);
+    return sum + Number(p.menge || 0) * Number(q?.bid || q?.mid || p.einstieg || 0);
+  }, 0);
 }
 function invested() { return state.positions.reduce((sum, p) => sum + Number(p.einsatz || 0), 0); }
 function portfolioValue(qs) {
@@ -325,7 +334,11 @@ export function revxBotEinstellen({ budget, verlustLimit } = {}) {
   if (!Number.isFinite(l) || l < 1 || l > b) return { ok: false, error: "Die Verlustgrenze muss zwischen 1 € und dem Budget liegen." };
   state.budget = b; state.verlustLimit = l;
   if (invested() > b - FEE_RESERVE_EUR) { state.an = false; state.meldung = "Budget liegt unter dem bereits eingesetzten Betrag; Bot pausiert, offene Positionen bleiben bestehen."; }
-  else state.einsatz = Math.max(0, b - invested());
+  else {
+    state.einsatz = Math.max(0, b - invested());
+    // v1.203.0: alte Warnung nicht stehen lassen, wenn das neue Budget passt.
+    if (/^Budget liegt unter/.test(state.meldung || "")) state.meldung = state.an ? "Budget angepasst; Handel läuft weiter." : "Budget gespeichert. Autohandel ist pausiert.";
+  }
   save();
   return { ok: true, status: revxBotStatus() };
 }
@@ -334,7 +347,9 @@ export function revxBotStart() {
   if (state.pending) { state.an = false; state.meldung = "Ein Auftrag muss erst in Revolut X geprüft werden; kein automatischer Neuversuch."; save(); return { ok: false, error: state.meldung }; }
   try { auth(); } catch { return { ok: false, error: "Bitte zuerst Revolut X verbinden." }; }
   state.einsatz = Math.max(0, state.budget - invested());
-  state.startKapital = state.budget;
+  // v1.203.0: Startwert = freies Geld + heutiger Wert der offenen Positionen (nicht das Budget).
+  // Sonst würde der Verluststopp sofort alles verkaufen, wenn alte Positionen leicht im Minus liegen.
+  state.startKapital = startWert();
   state.an = true; state.meldung = `Läuft; Friday prüft alle liquiden EUR-Kryptopaare und kann bis zu ${MAX_OPEN_POSITIONS} passende Positionen parallel aufbauen.`; save(); scheduleObservation(); schedule(); tick();
   return { ok: true, status: revxBotStatus() };
 }
