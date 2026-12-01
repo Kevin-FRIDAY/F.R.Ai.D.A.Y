@@ -31,6 +31,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@400;500;600&family=Exo+2:wght@500;700&family=Audiowide&family=Chakra+Petch:wght@500;600&family=Oxanium:wght@500;700&family=Michroma&family=Saira:wght@500;600&display=swap">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="markt.css">
   <script src="eve-start.js"></script>
   <script src="einstellungen-sync.js"></script>
   <script src="gespeichert.js"></script>
@@ -1276,24 +1277,48 @@
   <!-- Friday Markt-Radar: ausschließlich echter Revolut-X-Handel -->
   <button id="markt-open" class="hidden" aria-hidden="true"></button>
   <button id="handelsbudget-open" class="hidden" aria-hidden="true"></button>
-  <section id="markt" class="markt hidden" aria-label="Markt-Radar">
-    <header class="markt-top">
-      <div class="markt-title">FRIDAY · HANDELSZENTRALE</div>
-      <div class="markt-tabs"><span>REVOLUT X · SPOT</span><span>ALLE AKTIVEN EUR-KRYPTOPAARE</span></div>
-      <button id="markt-x" class="ghost small" title="Schließen">✕</button>
+  <section id="markt" class="markt mx hidden" aria-label="Markt-Radar">
+    <header class="markt-top mx-top">
+      <div class="mx-titel"><div class="markt-title">MARKT-RADAR</div><small>Revolut X · echtes Geld · EUR-Krypto</small></div>
+      <span id="markt-live-state" class="mx-state">VERBINDE …</span>
+      <button id="mx-budget" class="mx-knopf" type="button" title="Einsatzlimit und Not-Stopp">⚙ <span>Budget</span></button>
+      <button id="markt-x" class="ghost small" title="Schließen" aria-label="Markt-Radar schließen">✕</button>
     </header>
-    <div class="markt-terminal">
-      <section class="markt-overview">
-        <div class="markt-overview-head"><div><small>FRIDAY AUTOTRADE</small><h2>Echter Handel · vollständige Übersicht</h2></div><span id="markt-live-state" class="markt-live-state">VERBINDE …</span></div>
-        <div id="markt-live-stats" class="markt-live-stats"></div>
-        <div id="markt-live-analysis" class="markt-live-analysis" aria-live="polite">Friday lädt die EUR-Kryptomärkte …</div>
-        <div id="markt-live-quotes" class="markt-live-quotes"><div class="muted">Kurse werden geladen …</div></div>
-        <canvas id="markt-live-chart" class="markt-live-chart" aria-label="Live-Kursverlauf der stärksten beobachteten Kryptomärkte"></canvas>
-        <div id="markt-live-position" class="markt-live-position"></div>
-        <div class="markt-live-log-head"><b>AUFTRÄGE &amp; HANDELSVERLAUF</b><span id="markt-live-count"></span></div>
-        <div id="markt-live-log" class="markt-live-log"><div class="muted">Lade Handelsverlauf …</div></div>
+    <nav class="markt-tabs mx-tabs" role="tablist">
+      <button type="button" data-markt-tab="uebersicht" class="on" role="tab">Übersicht</button>
+      <button type="button" data-markt-tab="kurse" role="tab">Kurse <em id="mx-n-kurse"></em></button>
+      <button type="button" data-markt-tab="verlauf" role="tab">Verlauf <em id="mx-n-verlauf"></em></button>
+    </nav>
+    <div class="mx-body">
+      <section class="mx-pane on" data-markt-pane="uebersicht">
+        <div id="mx-warnung" class="mx-warnung" hidden></div>
+        <div id="markt-live-stats" class="mx-kpis"></div>
+        <p id="mx-meldung" class="mx-meldung" aria-live="polite">Friday lädt die Märkte …</p>
+        <div class="mx-raster">
+          <article class="mx-karte mx-chartkarte">
+            <div class="mx-karte-kopf"><h3>LIVE-VERLAUF</h3><div id="mx-chart-wahl" class="mx-chips"></div></div>
+            <div class="mx-chart-box"><div id="mx-chart-info" class="mx-chart-info"></div><canvas id="markt-live-chart" aria-label="Live-Kursverlauf"></canvas></div>
+            <div id="markt-live-analysis" class="mx-einschaetzung"></div>
+          </article>
+          <article class="mx-karte">
+            <div class="mx-karte-kopf"><h3>OFFENE POSITIONEN</h3><span id="mx-n-pos" class="mx-zahl"></span></div>
+            <div id="markt-live-position" class="mx-positionen"></div>
+            <div id="mx-pos-summe" class="mx-summe" hidden></div>
+          </article>
+        </div>
       </section>
-      
+      <section class="mx-pane" data-markt-pane="kurse">
+        <div class="mx-leiste">
+          <input id="mx-suche" type="search" placeholder="Markt suchen, z. B. BTC" autocomplete="off" enterkeyhint="search" aria-label="Markt suchen">
+          <div class="mx-sort" id="mx-sort"><button type="button" data-sort="d24" class="on">24 Std.</button><button type="button" data-sort="h1">1 Std.</button><button type="button" data-sort="vol">Umsatz</button></div>
+        </div>
+        <div class="mx-tabelle-kopf"><span>Markt</span><span>Kurs</span><span>1 Std.</span><span>24 Std.</span><span>Umsatz 24 Std.</span></div>
+        <div id="markt-live-quotes" class="mx-tabelle"><div class="mx-leer">Kurse werden geladen …</div></div>
+      </section>
+      <section class="mx-pane" data-markt-pane="verlauf">
+        <div id="mx-bilanz" class="mx-bilanz"></div>
+        <div id="markt-live-log" class="mx-log"><div class="mx-leer">Lade Handelsverlauf …</div></div>
+      </section>
     </div>
   </section>
 
