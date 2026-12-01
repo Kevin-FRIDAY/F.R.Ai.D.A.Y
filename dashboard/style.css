@@ -4431,3 +4431,38 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
   }
   #markt .markt-control-note { display: none; }
 }
+
+
+/* Friday 3D Workshop – Quellenbibliothek / Engineering Hub */
+.werkstatt-quellen-trigger{pointer-events:auto;flex:0 0 auto;padding:8px 12px;font-size:11px}
+.werkstatt-quellen{position:absolute;z-index:8;top:62px;right:14px;bottom:84px;width:min(440px,calc(100% - 28px));display:flex;flex-direction:column;gap:12px;padding:14px;overflow:hidden;color:#ffe8d2;background:linear-gradient(155deg,rgba(28,17,9,.96),rgba(4,9,15,.96));border:1px solid rgba(255,138,30,.58);border-radius:18px;box-shadow:0 18px 70px rgba(0,0,0,.62),0 0 28px rgba(255,119,24,.12);backdrop-filter:blur(24px) saturate(145%);-webkit-backdrop-filter:blur(24px) saturate(145%)}
+.werkstatt-quellen.hidden{display:none}
+.wq-kopf{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.wq-kopf>div{display:grid;gap:4px;min-width:0}
+.wq-kopf small{color:#ff9b42;font:700 9px ui-monospace,Menlo,monospace;letter-spacing:.2em}
+.wq-kopf b{color:#fff;font:700 17px var(--font-ui,sans-serif)}
+.wq-kopf span{color:#b9a18b;font:11px/1.4 var(--font-ui,sans-serif)}
+.wq-suche{display:grid;grid-template-columns:minmax(0,1fr) 142px auto;gap:7px}
+.wq-suche input,.wq-suche select{min-width:0;width:100%;padding:10px 12px;border:1px solid rgba(255,155,66,.3);border-radius:10px;background:rgba(0,0,0,.38);color:#fff;font:12px var(--font-ui,sans-serif)}
+.wq-suche button{padding:8px 12px;border-radius:10px;font-size:11px}
+.wq-status{padding:8px 10px;border-left:2px solid #ff8a1e;background:rgba(255,138,30,.08);color:#e7c7a8;font:11px/1.45 var(--font-ui,sans-serif)}
+.wq-ergebnisse,.wq-katalog{display:flex;flex-direction:column;gap:8px;min-height:0}
+.wq-ergebnisse{flex:0 0 auto;max-height:43%}.wq-katalog{flex:1 1 auto}
+.wq-abschnitt{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#ffad63;font:700 9px ui-monospace,Menlo,monospace;letter-spacing:.16em}
+.wq-abschnitt span{color:#a98d73;font-weight:500;letter-spacing:0}
+.wq-results,.wq-catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:auto;min-height:0;padding:1px 3px 4px 1px;overscroll-behavior:contain}
+.wq-result,.wq-source{min-width:0;padding:10px;border:1px solid rgba(255,155,66,.18);border-radius:12px;background:rgba(255,255,255,.035)}
+.wq-result{display:flex;flex-direction:column;gap:6px}
+.wq-result b,.wq-source b{color:#fff1e3;font:600 12px/1.35 var(--font-ui,sans-serif);overflow-wrap:anywhere}
+.wq-result p,.wq-source p{margin:0;color:#bba58e;font:10px/1.4 var(--font-ui,sans-serif);overflow-wrap:anywhere}
+.wq-result small,.wq-source small{color:#d28a4b;font:9px/1.35 ui-monospace,Menlo,monospace}
+.wq-result-foot,.wq-source-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-top:auto;padding-top:5px}
+.wq-link{color:#ffad63;font:600 10px var(--font-ui,sans-serif);text-decoration:none}.wq-link:hover{color:#fff;text-decoration:underline}
+.wq-build{padding:6px 8px;border-radius:8px;background:rgba(255,138,30,.12);border-color:rgba(255,138,30,.35);color:#ffd3aa;font-size:9px}
+.wq-source{display:flex;flex-direction:column;gap:6px}
+.wq-source-head{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.wq-source-head span{flex:0 0 auto;color:#ffb36b;font:9px ui-monospace,Menlo,monospace}
+.wq-source-foot span{color:#83d9b2;font:9px ui-monospace,Menlo,monospace}
+.wq-empty{grid-column:1/-1;margin:0;padding:12px;color:#bba58e;font:11px var(--font-ui,sans-serif)}
+.wq-fuss{margin:0;color:#9e8873;font:9px/1.4 var(--font-ui,sans-serif)}
+@media(max-width:700px){.werkstatt-quellen{top:58px;right:6px;bottom:145px;width:calc(100% - 12px);padding:10px;gap:8px}.werkstatt-quellen-trigger{padding:7px 8px;font-size:9px}.wq-kopf b{font-size:14px}.wq-kopf span{font-size:9px}.wq-suche{grid-template-columns:minmax(0,1fr) 112px}.wq-suche button{grid-column:1/-1}.wq-ergebnisse{max-height:36%}.wq-results,.wq-catalog{grid-template-columns:1fr;gap:6px}.wq-result,.wq-source{padding:8px}}
