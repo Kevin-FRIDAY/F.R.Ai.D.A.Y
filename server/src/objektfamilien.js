@@ -278,6 +278,162 @@ function screwdriver(t) {
     "Motorleistung, Getriebeübersetzung, Akkuschutz und Drehmoment sind nicht spezifiziert oder geprüft.");
 }
 
+// ---------- Motorrad: Rahmen, Fahrwerk, Antrieb und sichtbare Anbauteile ----------
+function motorcycle(t) {
+  const L=read(t,/(?:radstand|wheelbase)\s*(?:von\s*)?(\d+(?:[.,]\d+)?)/,1.42,1.1,1.8);
+  const k=L/1.42, wheelR=0.34*k, front=L/2, rear=-L/2, y=wheelR;
+  const rahmen=[], fahrwerk=[], antrieb=[], aufbau=[];
+  for(const z of [-0.12,0.12]) {
+    rahmen.push(pipe("Hauptrahmen "+(z<0?"links":"rechts"),[[rear+0.12,y+0.08,z],[rear+0.42,y+0.62*k,z],[0.12,y+0.76*k,z],[front-0.18,y+0.72*k,z]],0.045*k,"titan"));
+    rahmen.push(pipe("Unterzug "+(z<0?"links":"rechts"),[[rear+0.42,y+0.62*k,z],[0.02,y+0.28*k,z],[0.42,y+0.24*k,z]],0.035*k,"alu"));
+  }
+  rahmen.push(box("Schwingenlager",[rear+0.42,y+0.62*k,0],[0.2*k,0.18*k,0.32],"chrom"));
+  rahmen.push(box("Motorblock",[0.02,y+0.35*k,0],[0.62*k,0.48*k,0.48],"alu"));
+  rahmen.push(box("Zylinderkopf",[0.18,y+0.68*k,0],[0.34*k,0.18*k,0.42],"titan"));
+  rahmen.push(box("Ölwanne",[0.0,y+0.08*k,0],[0.4*k,0.12*k,0.36],"schwarz"));
+  for(let i=0;i<2;i++) {
+    const x=i===0?front:rear, label=i===0?"Vorderrad":"Hinterrad";
+    fahrwerk.push(cyl(label+" Reifen",[x,y,0],wheelR,0.16*k,"gummi","z"));
+    fahrwerk.push(cyl(label+" Felge",[x,y,0.086*k],wheelR*0.68,0.18*k,"chrom","z"));
+    fahrwerk.push(cyl(label+" Bremsscheibe",[x,y,0.13*k],wheelR*0.48,0.018*k,"alu","z"));
+    for(let n=0;n<8;n++){const a=n*Math.PI/4;fahrwerk.push(pipe(label+" Speiche "+(n+1),[[x,y+Math.cos(a)*wheelR*0.12,0.09*k],[x,y+Math.cos(a)*wheelR*0.62,0.09*k]],0.009*k,"chrom"));}
+  }
+  fahrwerk.push(pipe("Vorderradgabel links",[[front,y, -0.1],[front-0.28*k,y+0.92*k,-0.1]],0.055*k,"chrom"));
+  fahrwerk.push(pipe("Vorderradgabel rechts",[[front,y, 0.1],[front-0.28*k,y+0.92*k,0.1]],0.055*k,"chrom"));
+  fahrwerk.push(pipe("Hinterradschwinge",[[rear,y,0],[rear+0.42,y+0.62*k,0]],0.07*k,"alu"));
+  fahrwerk.push(pipe("Federbein",[[rear+0.08,y+0.1,0],[rear+0.35,y+0.72*k,0]],0.045*k,"orange"));
+  antrieb.push(cyl("Kettenritzel vorn",[rear+0.42,y+0.62*k,0],0.13*k,0.035*k,"chrom","z"));
+  antrieb.push(cyl("Kettenrad hinten",[rear,y,0],0.19*k,0.035*k,"chrom","z"));
+  antrieb.push(pipe("Antriebskette oben",[[rear+0.42,y+0.75*k,0.1],[rear+0.05,y+0.77*k,0.1],[rear,y+0.19*k,0.1]],0.018*k,"chrom"));
+  antrieb.push(pipe("Antriebskette unten",[[rear,y-0.19*k,0.1],[rear+0.42,y+0.49*k,0.1]],0.018*k,"chrom"));
+  antrieb.push(pipe("Auspuffkrümmer",[[0.18,y+0.42*k,0.18],[0.38,y+0.2*k,0.2],[0.58,y+0.22*k,0.2],[0.76,y+0.28*k,0.2]],0.055*k,"chrom"));
+  antrieb.push(cyl("Endschalldämpfer",[0.58,y+0.28*k,0.22],0.075*k,0.55*k,"titan","x"));
+  aufbau.push(profil("Kraftstofftank",[[-0.12,0.72*k],[0.02,0.98*k],[0.34,1.02*k],[0.5,0.88*k],[0.42,0.72*k],[0.08,0.68*k]],0,0.46*k,"orange",{rundung:0.04*k}));
+  aufbau.push(box("Fahrersitz",[rear+0.62,y+0.9*k,0],[0.72*k,0.12*k,0.34],"schwarz"));
+  aufbau.push(box("Heckverkleidung",[rear+0.88,y+0.82*k,0],[0.48*k,0.2*k,0.38],"orange"));
+  aufbau.push(pipe("Lenker",[[front-0.42*k,y+1.02*k,-0.34],[front-0.32*k,y+1.06*k,0.34]],0.035*k,"chrom"));
+  aufbau.push(cyl("Scheinwerfer",[front-0.2*k,y+0.88*k,0],0.12*k,0.08*k,"weiss","z"));
+  aufbau.push(box("Instrumentendisplay",[front-0.32*k,y+1.02*k,0],[0.12*k,0.07*k,0.2*k],"schwarz"));
+  aufbau.push(box("Kennzeichenhalter",[rear+1.02,y+0.56*k,0],[0.025*k,0.18*k,0.22*k],"chrom"));
+  const steps=[
+    {status:"Rahmen & Motor",sagen:"Der Doppelschleifenrahmen trägt den Motorblock mit Zylinderkopf und Ölwanne.",teile:rahmen},
+    {status:"Fahrwerk",sagen:"Vorn sitzen Teleskopgabel, Bremsscheibe und Speichenrad. Hinten Schwinge, Federbein und das breite Hinterrad.",teile:fahrwerk},
+    {status:"Antrieb",sagen:"Kette, Ritzel, Kettenrad und Auspuffanlage bilden den sichtbaren Antriebsstrang.",teile:antrieb},
+    {status:"Verkleidung",sagen:"Tank, Sitzbank, Heck, Lenker, Instrumente und Frontscheinwerfer vervollständigen das Motorrad.",teile:aufbau}
+  ];
+  return result("Motorrad – parametrisches Konzeptmodell","Fahrzeug · Motorrad",steps,[{label:"Radstand",wert:r3(L)+" m"},{label:"Baugruppen",wert:"Rahmen, Motor, Fahrwerk, Antrieb, Aufbau"}],"Geometrie ist ein anschauliches Konzeptmodell; Bremsen, Fahrdynamik, Festigkeit und Zulassung sind nicht geprüft.");
+}
+
+// ---------- Zug: Lokomotive mit Personenwagen und Drehgestellen ----------
+function train(t) {
+  const count=Math.round(read(t,/(\\d+)\\s*(?:wagen|waggons)/,3,1,8));
+  const carL=3.4, width=2.8, height=2.45, parts=[], bogies=[], details=[];
+  parts.push(box("Lokomotiv-Unterrahmen",[1.1,0.78,0],[5.8,0.34,width],"titan"));
+  parts.push(profil("Lokomotiv-Stirnform",[[ -2.0,0.55],[-1.85,1.25],[-1.4,1.95],[-0.9,2.4],[2.5,2.4],[2.8,0.7]],0,width,"orange"));
+  parts.push(box("Führerstand",[1.65,2.35,0],[1.7,1.45,width],"orange"));
+  for(let z of [-0.72,0.72]) parts.push(box("Führerstandsfenster "+(z<0?"links":"rechts"),[2.05,2.65,z],[0.05,0.72,0.68],"glas"));
+  parts.push(box("Lokomotiv-Dach",[1.1,3.18,0],[4.2,0.16,width],"titan"));
+  parts.push(box("Frontkupplung",[-1.9,0.62,0],[0.42,0.18,0.22],"chrom"));
+  for(let i=0;i<2;i++){
+    const x=-0.8+i*3.2;
+    bogies.push(box("Lok-Drehgestell "+(i+1),[x,0.62,0],[1.15,0.2,2.25],"schwarz"));
+    for(let w=0;w<2;w++)for(let z of [-1,1]){
+      const wx=x+(w===0?-0.38:0.38);
+      bogies.push(cyl("Lok-Radsatz "+(i+1)+"-"+(w+1)+" "+(z<0?"L":"R"),[wx,0.52,z*0.98],0.43,0.18,"chrom","z"));
+    }
+  }
+  for(let n=0;n<count;n++){
+    const x=-4.5-n*(carL+0.55);
+    parts.push(box("Personenwagen "+(n+1),[x,1.75,0],[carL,height,width],"weiss"));
+    parts.push(box("Wagendach "+(n+1),[x,3.02,0],[carL+0.08,0.14,width+0.08],"grau"));
+    for(let w=0;w<6;w++)for(let z of [-1,1]){
+      const wx=x-carL/2+0.34+w*0.55;
+      details.push(box("Fenster Wagen "+(n+1)+" "+(w+1)+" "+(z<0?"L":"R"),[wx,2.08,z*1.405],[0.035,0.58,0.018],"glas"));
+    }
+    for(let i=0;i<2;i++){
+      const bx=x+(i===0?-1.15:1.15);
+      bogies.push(box("Drehgestell Wagen "+(n+1)+" "+(i+1),[bx,0.62,0],[0.82,0.18,2.15],"schwarz"));
+      for(let z of [-1,1]) bogies.push(cyl("Wagenrad "+(n+1)+" "+(i+1)+" "+(z<0?"L":"R"),[bx,0.5,z*0.95],0.39,0.16,"chrom","z"));
+    }
+    details.push(box("Wagenkupplung "+(n+1),[x-carL/2-0.26,0.7,0],[0.5,0.12,0.2],"chrom"));
+  }
+  for(let z of [-0.82,0.82]) details.push(cyl("Lok-Frontscheinwerfer "+(z<0?"L":"R"),[-1.75,1.0,z],0.12,0.07,"weiss","z"));
+  const steps=[{status:"Lokomotive",sagen:"Zuerst entstehen Lokrahmen, Stirnpartie, Führerstand, Dach und Frontkupplung.",teile:parts.slice(0,4)},{status:"Radsätze",sagen:"Die Drehgestelle tragen die Radsätze der Lok und der Wagen.",teile:bogies},{status:"Wagen & Fenster",sagen:"Die Personenwagen erhalten Dach, Fensterreihen und Kupplungen.",teile:parts.slice(4).concat(details)}];
+  return result("Zug – parametrisches Konzeptmodell","Schienenfahrzeug · Zug",steps,[{label:"Personenwagen",wert:String(count)},{label:"Gesamtlänge (ca.)",wert:r3(6+count*(carL+0.55))+" m"},{label:"Spurweite (Modell)",wert:"1,435 m"}],"Wagenabmessungen und Spurweite sind schematische Modellwerte; keine Bahnzulassung oder Fahrwerksberechnung.");
+}
+
+// ---------- Humanoider Roboter: Gelenke, Antriebe, Sensorik ----------
+function robot(t) {
+  const scale=read(t,/(?:höhe|hoehe)\s*(?:von\s*)?(\d+(?:[.,]\d+)?)/,1.8,0.8,3.2)/1.8;
+  const frame=[],joints=[],sensors=[];
+  frame.push(box("Becken",[0,0.92*scale,0],[0.48*scale,0.28*scale,0.34*scale],"titan"));
+  frame.push(box("Brustkorb",[0,1.38*scale,0],[0.66*scale,0.64*scale,0.4*scale],"alu"));
+  frame.push(box("Rückenmodul",[0,1.4*scale,-0.23*scale],[0.42*scale,0.42*scale,0.12*scale],"schwarz"));
+  frame.push(cyl("Hals",[0,1.78*scale,0],0.09*scale,0.12*scale,"chrom"));
+  frame.push(kugel("Kopf",[0,1.98*scale,0],0.22*scale,"alu"));
+  for(const s of [-1,1]){
+    const side=s<0?"links":"rechts",x=s*0.43*scale;
+    joints.push(kugel("Schultergelenk "+side,[x,1.62*scale,0],0.12*scale,"chrom"));
+    frame.push(pipe("Oberarm "+side,[[x,1.6*scale,0],[s*0.53*scale,1.24*scale,0]],0.13*scale,"titan"));
+    joints.push(kugel("Ellbogengelenk "+side,[s*0.53*scale,1.22*scale,0],0.1*scale,"orange"));
+    frame.push(pipe("Unterarm "+side,[[s*0.53*scale,1.2*scale,0],[s*0.55*scale,0.86*scale,0]],0.11*scale,"alu"));
+    joints.push(kugel("Handgelenk "+side,[s*0.55*scale,0.83*scale,0],0.07*scale,"chrom"));
+    frame.push(box("Greifhand "+side,[s*0.55*scale,0.72*scale,0],[0.17*scale,0.18*scale,0.13*scale],"schwarz"));
+    joints.push(kugel("Hüftgelenk "+side,[s*0.17*scale,0.8*scale,0],0.12*scale,"chrom"));
+    frame.push(pipe("Oberschenkel "+side,[[s*0.17*scale,0.78*scale,0],[s*0.19*scale,0.42*scale,0]],0.17*scale,"titan"));
+    joints.push(kugel("Kniegelenk "+side,[s*0.19*scale,0.4*scale,0],0.1*scale,"orange"));
+    frame.push(pipe("Unterschenkel "+side,[[s*0.19*scale,0.38*scale,0],[s*0.19*scale,0.08*scale,0]],0.13*scale,"alu"));
+    frame.push(box("Fuß "+side,[s*0.19*scale,0.06*scale,0.09*scale],[0.32*scale,0.12*scale,0.46*scale],"schwarz"));
+  }
+  sensors.push(box("Visier",[0,2.0*scale,0.19*scale],[0.28*scale,0.09*scale,0.035*scale],"schwarz"));
+  for(const s of [-1,1]) sensors.push(kugel("Optischer Sensor "+(s<0?"L":"R"),[s*0.07*scale,2.0*scale,0.215*scale],0.025*scale,"cyan"));
+  sensors.push(box("Brust-Statusdisplay",[0,1.48*scale,0.21*scale],[0.22*scale,0.13*scale,0.025*scale],"orange"));
+  sensors.push(box("Akku-Einschub",[0,1.08*scale,-0.2*scale],[0.3*scale,0.22*scale,0.08*scale],"schwarz"));
+  return result("Humanoider Roboter – Konzeptmodell","Robotik · humanoider Roboter",[{status:"Chassis",sagen:"Der zentrale Rahmen verbindet Becken, Brustkorb, Rückenmodul und Kopf.",teile:frame},{status:"Gelenke & Glieder",sagen:"Schulter, Ellbogen, Handgelenk, Hüfte und Knie sind als einzelne Gelenkbaugruppen sichtbar.",teile:joints},{status:"Sensorik",sagen:"Visier, optische Sensoren, Statusdisplay und Akku-Einschub ergänzen den Roboter.",teile:sensors}],[{label:"Bauhöhe",wert:r3(1.8*scale)+" m"},{label:"Gelenkgruppen",wert:"10"},{label:"Sensoren",wert:"2 optische Sensoren"}],"Das Modell zeigt die Mechanik schematisch; Aktuatorauslegung, Steuerung, Stabilität und Sicherheitszertifizierung fehlen.");
+}
+
+// ---------- Traggelenk: Kugelzapfen, Pfanne, Manschette und Befestigung ----------
+function ballJoint(t) {
+  const d=read(t,/(?:durchmesser|ø)\s*(?:von\s*)?(\d+(?:[.,]\d+)?)/,0.055,0.025,0.12);
+  const r=d/2, parts=[], rings=[];
+  parts.push(kugel("Kugelzapfen", [0,0.18,0], r*0.82,"chrom"));
+  parts.push(cyl("Konischer Gewindezapfen",[0,0.28,0],r*0.32,0.22,"titan","y",{radius2:r*0.48}));
+  parts.push(cyl("Sicherungsmutter",[0,0.37,0],r*0.65,0.045,"chrom"));
+  parts.push(box("Gelenkgehäuse",[0,0.04,0],[r*2.7,r*1.1,r*2.7],"alu"));
+  parts.push(kugel("Pfannenkörper",[0,0.1,0],r*1.12,"schwarz"));
+  parts.push(cyl("Staubschutzmanschette",[0,0.19,0],r*1.15,0.09,"gummi","y",{radius2:r*0.72}));
+  parts.push(cyl("Manschettenschelle oben",[0,0.23,0],r*0.76,0.012,"chrom"));
+  parts.push(cyl("Manschettenschelle unten",[0,0.14,0],r*1.12,0.012,"chrom"));
+  for(let i=0;i<4;i++){const a=i*Math.PI/2;const x=Math.cos(a)*r*1.05,z=Math.sin(a)*r*1.05;parts.push(cyl("Gehäuseschraube "+(i+1),[x,0.045,z],r*0.13,0.045,"chrom"));}
+  for(let i=0;i<32;i++){const a=i/32*Math.PI*2;rings.push(pipe("Dichtringsegment "+(i+1),[[Math.cos(a)*r*0.9,0.16,Math.sin(a)*r*0.9],[Math.cos(a+0.03)*r*0.9,0.16,Math.sin(a+0.03)*r*0.9]],0.004,"orange"));}
+  return result("Traggelenk – Einzelteil-Konzept","Fahrwerk · Kugelgelenk",[{status:"Gehäuse & Pfanne",sagen:"Das Gehäuse nimmt die Kugelpfanne auf und wird über vier Schraubpunkte befestigt.",teile:parts.slice(3,5).concat(parts.slice(8))},{status:"Kugelzapfen",sagen:"Der gehärtete Kugelzapfen überträgt die Bewegung; oben sitzt der konische Gewindezapfen mit Sicherungsmutter.",teile:parts.slice(0,3)},{status:"Dichtung",sagen:"Die elastische Staubschutzmanschette schützt das Gelenk, Schellen halten sie an Ort und Stelle.",teile:parts.slice(5,8).concat(rings)}],[{label:"Kugel-Durchmesser",wert:r3(d)+" m"},{label:"Befestigung",wert:"4 Schraubpunkte"},{label:"Baugruppen",wert:"Gehäuse, Pfanne, Zapfen, Dichtung"}],"Kein Ersatzteilmaß und keine Festigkeits-/Dauerhaltbarkeitsprüfung. Vor realer Fahrzeugverwendung müssen Herstellerdaten und OE-Nummer maßgeblich sein.");
+}
+
+// ---------- Vierzylinder-Reihenmotor: Block, Kopf, Kurbeltrieb und Nebenaggregate ----------
+function engine(t) {
+  const cylinders=Math.round(read(t,/(\\d+)\\s*(?:zylinder|zylindern)/,4,2,8)),parts=[],rotating=[],systems=[];
+  const blockL=cylinders*0.22, start=-blockL/2;
+  parts.push(box("Motorblock",[0,0.02,0],[blockL,0.48,0.48],"alu"));
+  parts.push(box("Zylinderkopf",[0,0.3,0],[blockL*0.98,0.18,0.5],"titan"));
+  parts.push(box("Ölwanne",[0,-0.25,0],[blockL*0.86,0.12,0.42],"schwarz"));
+  for(let i=0;i<cylinders;i++){
+    const x=start+(i+0.5)*0.22;
+    parts.push(cyl("Zylinderlaufbuchse "+(i+1),[x,0.08,0],0.082,0.38,"chrom"));
+    parts.push(cyl("Kolben "+(i+1),[x,0.16,0],0.07,0.08,"titan"));
+    parts.push(pipe("Pleuel "+(i+1),[[x,0.12,0],[x+0.035,-0.12,0]],0.035,"chrom"));
+    parts.push(cyl("Zündkerze "+(i+1),[x,0.43,0.12],0.018,0.1,"chrom"));
+    systems.push(cyl("Ansaugkanal "+(i+1),[x,0.42,0.29],0.035,0.22,"schwarz","z"));
+    systems.push(cyl("Auspuffkanal "+(i+1),[x,0.15,-0.29],0.035,0.22,"chrom","z"));
+  }
+  rotating.push(cyl("Kurbelwelle",[0,-0.13,0],0.045,blockL*1.18,"chrom","x"));
+  rotating.push(cyl("Schwungrad",[-blockL*0.58,-0.13,0],0.18,0.06,"titan","x"));
+  rotating.push(cyl("Riemenscheibe",[blockL*0.58,-0.13,0],0.13,0.06,"chrom","x"));
+  systems.push(box("Ansaugkrümmer",[0,0.55,0.27],[blockL,0.09,0.12],"schwarz"));
+  systems.push(box("Abgaskrümmer",[0,0.1,-0.32],[blockL,0.09,0.12],"kupfer"));
+  systems.push(box("Ventildeckel",[0,0.43,0],[blockL*0.9,0.07,0.42],"schwarz"));
+  return result("Reihenmotor – parametrisches Konzeptmodell","Maschinenbau · Verbrennungsmotor",[{status:"Block & Kopf",sagen:"Motorblock, Zylinderkopf und Ölwanne bilden das Grundgehäuse.",teile:parts},{status:"Kurbeltrieb",sagen:"Kolben und Pleuel übertragen die Bewegung auf Kurbelwelle, Schwungrad und Riemenscheibe.",teile:rotating},{status:"Ansaugung & Abgas",sagen:"Ansaugkanäle, Abgaskanäle und Krümmer ergänzen die vier Zylinder.",teile:systems}],[{label:"Zylinder",wert:String(cylinders)},{label:"Bauart",wert:"Reihenmotor"},{label:"Baugruppen",wert:"Block, Kopf, Kurbeltrieb, Ansaugung, Abgas"}],"Keine Leistungs-, Verbrennungs-, Kühlungs-, Schmierungs- oder Festigkeitsberechnung; das Modell ist nicht betriebsfähig.");
+}
+
 export function planObjektfamilie(wunsch) {
   const t = String(wunsch || "").toLowerCase();
   // Ganze Wörter statt Wortteile: "nachgedacht", "Dachau" oder "Klavierflügel" sind keine Bauaufträge.
@@ -285,5 +441,10 @@ export function planObjektfamilie(wunsch) {
   if (/(?<![a-zäöüß])(solarpanel|solarmodul|photovoltaikmodul|photovoltaik|pv-modul)(?![a-zäöüß])/.test(t)) return solar(t);
   if (/(?<![a-zäöüß])(satteldach|dachkonstruktion|dach|dachstuhl)(?![a-zäöüß])/.test(t)) return roof(t);
   if (/(?<![a-zäöüß])(akkuschrauber|bohrschrauber|akku-schrauber)(?![a-zäöüß])/.test(t)) return screwdriver(t);
+  if (/(?<![a-zäöüß])(motorrad|motorbike|motorcycle)(?![a-zäöüß])/.test(t)) return motorcycle(t);
+  if (/(?<![a-zäöüß])(zug|lokomotive|personenwagen|eisenbahn)(?![a-zäöüß])/.test(t)) return train(t);
+  if (/(?<![a-zäöüß])(roboter|android|humanoider)(?![a-zäöüß])/.test(t)) return robot(t);
+  if (/(?<![a-zäöüß])(traggelenk|kugelgelenk|fuehrungsgelenk|führungsgelenk)(?![a-zäöüß])/.test(t)) return ballJoint(t);
+  if (/(?<![a-zäöüß])(reihenmotor|verbrennungsmotor|motorblock|viertaktmotor)(?![a-zäöüß])/.test(t)) return engine(t);
   return null;
 }
