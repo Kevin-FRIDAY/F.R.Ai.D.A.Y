@@ -10,6 +10,7 @@ import { erkenneArt, erkenneFarbe, baueVorlage, istVorlagenBefehl, masseAusKennz
 import { findeLokal, holeModell, sketchfabToken, suchwort } from "./modelle.js";
 import { findeAuto, istStudioBefehl, studioPlan } from "./autostudio.js";
 import { planKonstruktion } from "./konstruktion.js";
+import { sendToAgent } from "./agent-hub.js";
 
 const client = kiClient();
 
@@ -116,6 +117,19 @@ function compact(plan) {
   return JSON.stringify({ titel: plan.titel, kennzahlen: plan.kennzahlen, schritte: (plan.schritte || []).map((s) => s.status || s.sagen) });
 }
 
+// Native CAD: Der Mac-Agent erzeugt aus demselben Bauplan echte OCCT-Körper und STEP/STL-Dateien.
+async function cadAufMac(job) {
+  const count = (job.plan?.schritte || []).reduce((n, s) => n + (s.teile || []).length, 0);
+  if (!count) return;
+  job.cad = { status: "wartet", teile: count };
+  const result = await sendToAgent("cad_export", {
+    value: JSON.stringify({ titel: job.plan.titel || job.wunsch, schritte: job.plan.schritte })
+  }, 180000);
+  job.cad = result?.ok
+    ? { status: "fertig", ...result }
+    : { status: "nicht_exportiert", teile: count, grund: result?.error || "Mac-Agent nicht erreichbar" };
+}
+ 
 function neuerJob(wunsch, erweiterung) {
   seq += 1;
   const job = { id: seq, planNr: 1, wunsch, erweiterung, status: "plant", plan: { titel: "", kennzahlen: [], schritte: [] }, zeit: new Date().toISOString(), start: Date.now() };
@@ -276,6 +290,7 @@ export function startBuild(wunsch, basis = null) {
     if (konstruktion) {
       const job = neuerJob(text, false);
       Object.assign(job, { plan: konstruktion, status: "fertig", ohneClaude: true, lokalKonstruiert: true });
+      cadAufMac(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
       job.dauer_ms = Date.now() - job.start;
       eintragen({ bereich: "werkstatt", titel: `Lokal konstruiert: ${konstruktion.titel}`, details: `${konstruktion.konstruktion?.einzelteile || 0} Einzelteile · ohne Cloud-KI` });
       return { ok: true, ...job };
@@ -305,7 +320,8 @@ export function startBuild(wunsch, basis = null) {
   bauen(job, basis).catch((err) => {
     job.status = "fehler";
     job.error = String(err?.message || err).slice(0, 300);
-  }).finally(() => {
+  }).finally(async () => {
+    if (job.status === "fertig") await cadAufMac(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
     job.dauer_ms = Date.now() - job.start;
     eintragen(job.status === "fertig"
       ? { bereich: "werkstatt", titel: `${job.erweiterung ? "Modell ergänzt" : "3D-Modell entworfen"}: ${job.plan.titel || job.wunsch}`, details: `Wunsch: ${job.wunsch}${eckdaten(job.plan)} · ${Math.round(job.dauer_ms / 1000)} s`, claude: true, dauer_ms: job.dauer_ms }
