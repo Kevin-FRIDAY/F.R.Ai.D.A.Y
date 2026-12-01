@@ -1403,7 +1403,9 @@
     showCountry: async (id, opts = {}) => {
       leicht = Boolean(opts.leicht);
       if (leicht) detailAus();
-      open(opts); await mapReady; await select(String(id));
+      // v2.0.1: Auf dem iPhone bricht ein startendes Video (auch stumm) Fridays Stimme ab. Spricht sie
+      // gleich (stumm = Friday erzählt selbst, z. B. Welt-Runde), starten Videos und Live-Kamera erst per Tipp.
+      open(opts); await mapReady; await select(String(id), { ohneAutoplay: AUF_IOS && Boolean(opts.stumm) });
       if (opts.bewertung) zeigeBewertung(id, opts.bewertung);
     },
   };
@@ -1508,7 +1510,10 @@
   $("lage-videos-btn")?.addEventListener("click", openWorldVideos);
   $("lage-vids-x")?.addEventListener("click", closeWorldVideos);
 
-  async function select(id) {
+  // iPhone/iPad (auch iPad mit "Desktop-Seite"): Video-Wiedergabe nimmt dort der Stimme den Ton.
+  const AUF_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  async function select(id, { ohneAutoplay = false } = {}) {
     selected = id;
     showSide(true);
     document.querySelectorAll(".lage-region-tab.active").forEach((b) => b.classList.remove("active"));
@@ -1537,7 +1542,7 @@
       $("lage-assess-btn").addEventListener("click", () => assess(id));
       box.querySelector(".lage-satview")?.addEventListener("click", () => { if (c) openSat(c.lon, c.lat, 6, c.name); });
       loadInfo(id);
-      loadMedia(id);
+      loadMedia(id, { ohneAutoplay });
       if (!leicht) {
         loadShipsFor({ near: `${c?.lon},${c?.lat}` });
         loadPlanesFor({ near: `${c?.lon},${c?.lat}` });
@@ -1591,7 +1596,7 @@
   }
 
   // Öffentliche Kameras/Videos als Links + Fotos als Rückfall, falls keine Nachrichtenbilder.
-  async function loadMedia(id) {
+  async function loadMedia(id, { ohneAutoplay = false } = {}) {
     const wrap = $("lage-media");
     if (!wrap) return;
     try {
@@ -1603,6 +1608,33 @@
       if (vbox) {
         // Echte Live-Kamera (Windy) automatisch, darunter aktuelle Videos (erstes spielt automatisch).
         let html = "";
+        if (ohneAutoplay && (m.webcam?.embed || vids.length)) {
+          // v2.0.1 iPhone: nichts von selbst abspielen, solange Friday spricht. Ein Tipp startet das Video
+          // (und hält die Welt-Runde an, damit Video und Stimme sich nicht gegenseitig abwürgen).
+          const vorschau = vids.slice(0, 8);
+          vbox.innerHTML = `${m.webcam?.embed ? `<button type="button" class="chip lz-cam-tipp">📹 Live-Kamera${m.webcam.titel ? " · " + escapeHtml(m.webcam.titel) : ""} ansehen</button>` : ""}
+            ${vorschau.length ? `<div class="lz-thumbs lz-tipp">${vorschau.map((vid) =>
+              `<button type="button" class="lz-thumb" data-vid="${escapeHtml(vid)}" title="Video abspielen">
+                 <img loading="lazy" src="https://img.youtube.com/vi/${encodeURIComponent(vid)}/mqdefault.jpg" alt="Video" onerror="this.closest('button').remove()">
+                 <span class="play">▶</span></button>`).join("")}</div>
+              <p class="muted lz-tipp-hinweis">Antippen zum Abspielen</p>` : ""}`;
+          const anhalten = () => { try { window.FridayWelttour?.pause?.(); } catch { /* egal */ } };
+          vbox.querySelector(".lz-cam-tipp")?.addEventListener("click", (e) => {
+            anhalten();
+            e.currentTarget.outerHTML = `<div class="lage-player livecam"><iframe src="${escapeHtml(m.webcam.embed)}" title="Live-Kamera" allow="autoplay; fullscreen"></iframe>
+              <span class="vlabel">📹 Live-Kamera · ${escapeHtml(m.webcam.titel || "")}</span></div>`;
+          });
+          vbox.querySelectorAll(".lz-tipp .lz-thumb").forEach((b) => b.addEventListener("click", async () => {
+            anhalten();
+            const start = b.dataset.vid;
+            const rest = vorschau.filter((v) => v !== start);
+            vbox.querySelector(".lz-tipp")?.remove(); vbox.querySelector(".lz-tipp-hinweis")?.remove();
+            const ziel = document.createElement("div");
+            ziel.className = "lage-player lz-main"; ziel.id = "lage-mainvid";
+            vbox.append(ziel);
+            await mountYtPlayer(ziel, [start, ...rest], { muted: false });
+          }));
+        } else {
         if (m.webcam && m.webcam.embed) {
           html += `<div class="lage-player livecam">
             <iframe src="${escapeHtml(m.webcam.embed)}" title="Live-Kamera" allow="autoplay; fullscreen" loading="lazy"></iframe>
@@ -1622,6 +1654,7 @@
           const markActive = (vid) => vbox.querySelectorAll(".lz-thumb").forEach((x) => x.classList.toggle("on", x.dataset.vid === vid));
           const cvp = await mountYtPlayer($("lage-mainvid"), vids, { muted: true, onActive: markActive });
           vbox.querySelectorAll(".lz-thumb").forEach((b) => b.addEventListener("click", () => cvp?.play(b.dataset.vid)));
+        }
         }
       }
       if (m.nachrichten_videos && vbox) vbox.insertAdjacentHTML("beforeend", `<a class="lz-more" href="${escapeHtml(m.nachrichten_videos)}" target="_blank" rel="noopener noreferrer">Mehr Videos ansehen ↗</a>`);
