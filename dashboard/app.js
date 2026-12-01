@@ -972,7 +972,7 @@
   applyFont(storage.get("friday_font") || "1");
 
   // ---------- Design: Farb-Themes + AMOLED ----------
-  const THEMES = { orange: "#ff8a1e", cyan: "#4fd8ff", gruen: "#46e0a0", rot: "#ff5d6c", lila: "#b57bff", gold: "#ffcc4d", pink: "#ff6ec7", eis: "#8fb6ff" };
+  const THEMES = { orange: "#ff8a1e", cyan: "#4fd8ff", gruen: "#46e0a0", rot: "#ff5d6c", lila: "#b57bff", gold: "#ffcc4d", pink: "#ff6ec7", eis: "#8fb6ff", royal: "#a855ff", platin: "#c9d4e4" };
   const hexRgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   function applyTheme(name) {
     const eigen = /^#[0-9a-f]{6}$/i.test(storage.get("friday_themefarbe") || "") ? storage.get("friday_themefarbe") : THEMES.orange;
@@ -980,11 +980,13 @@
     const [r, g, b] = hexRgb(hex);
     const root = document.documentElement.style;
     root.setProperty("--cyan", hex);
+    root.setProperty("--akzent-rgb", `${r}, ${g}, ${b}`);
     root.setProperty("--cyan-soft", `rgba(${r},${g},${b},0.12)`);
     root.setProperty("--line", `rgba(${r},${g},${b},0.24)`);
     root.setProperty("--gold", hex);
     storage.set("friday_theme", name);
     document.querySelectorAll(".swatch").forEach((sw) => sw.classList.toggle("on", sw.dataset.theme === name || (name === "eigen" && sw.classList.contains("swatch-eigen"))));
+    window.dispatchEvent(new CustomEvent("friday-theme", { detail: name }));
   }
   window.FridayTheme = applyTheme;
   $("theme-swatches")?.addEventListener("click", (e) => { const sw = e.target.closest(".swatch"); if (sw) applyTheme(sw.dataset.theme); });

@@ -56,7 +56,7 @@
 
   // ---- Ist der Kopf gerade überhaupt zu sehen? ----
   // Ein offenes Fenster (Einstellungen, Weltgeschehen, Archiv …) liegt über ihm → nicht zeichnen.
-  const VERDECKER = ".sheet:not(.hidden), #lage:not(.hidden), #call:not(.hidden), .arc-gross, .lz-lightbox, .dok-huelle";
+  const VERDECKER = ".sheet:not(.hidden):not(.set-mini), #lage:not(.hidden), #call:not(.hidden), .arc-gross, .lz-lightbox, .dok-huelle";
   let verdeckt = false;
   function pruefeVerdeckt() {
     try {

@@ -25,6 +25,7 @@
   }
   readColor();
   setInterval(readColor, 1500);
+  window.addEventListener("friday-theme", () => setTimeout(readColor, 20));
   const col = (a) => `rgba(${COL.r},${COL.g},${COL.b},${a})`;
 
   // ---- Kopf-Profil: Querschnitte von oben (Scheitel) nach unten (Schultern) ----
