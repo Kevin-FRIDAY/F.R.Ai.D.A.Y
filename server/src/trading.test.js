@@ -16,7 +16,8 @@ test("Risikoprüfung akzeptiert nur gültige Budget- und Positionswerte", () => 
   assert.equal(pruefeRisikogrenzen({ budget: 100, verlustLimit: 10, einsatz: 90, investiert: 20 }).ok, false);
   assert.equal(pruefeRisikogrenzen({ budget: 100, verlustLimit: 101, einsatz: 90 }).ok, false);
   assert.equal(pruefeRisikogrenzen({ budget: 100, verlustLimit: 10, einsatz: -1 }).ok, false);
-  assert.equal(pruefeRisikogrenzen({ budget: 100, verlustLimit: 10, einsatz: 90, offenePositionen: 5 }).ok, false);
+  assert.equal(pruefeRisikogrenzen({ budget: 100, verlustLimit: 10, einsatz: 90, offenePositionen: 6 }).ok, true); // v1.202.0: bis zu 7 Positionen
+  assert.equal(pruefeRisikogrenzen({ budget: 100, verlustLimit: 10, einsatz: 90, offenePositionen: 7 }).ok, false);
   assert.equal(pruefeRisikogrenzen({ budget: 100, verlustLimit: 10, einsatz: 90, tradesHeute: 10 }).ok, false);
   assert.equal(pruefeRisikogrenzen({ budget: 100, verlustLimit: 10, einsatz: Infinity }).ok, false);
 });

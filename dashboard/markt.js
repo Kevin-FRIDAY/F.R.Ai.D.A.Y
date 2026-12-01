@@ -1,4 +1,4 @@
-// Friday Markt-Radar (v1.200.0): übersichtliche Ansicht für Mac und iPhone.
+// Friday Traden (früher "Markt-Radar", v1.200.0/v1.202.0): übersichtliche Ansicht für Mac und iPhone.
 // Drei Reiter: Übersicht (Kontostand, Positionen, Live-Verlauf, Einschätzung), Kurse (Tabelle mit Suche) und Verlauf (Aufträge).
 // Daten: echter Revolut-X-Kontostand, Handelsstatus und Auftragsverlauf. Einstellungen liegen im eigenen Fenster "Handelsbudget".
 (() => {
@@ -207,7 +207,7 @@
     // Warnung / Meldung
     const warn = $("mx-warnung");
     warn.hidden = !pending;
-    if (pending) warn.innerHTML = `<b>⚠ Auftrag muss geprüft werden</b><span>${escapeHtml(pending.side || "")} ${escapeHtml(pending.symbol || "")} seit ${new Date(pending.seit || Date.now()).toLocaleString("de-DE")}. ${escapeHtml(b.meldung || "Bitte in Revolut X nachsehen. Friday versucht ihn nicht erneut.")}</span>`;
+    if (pending) warn.innerHTML = `<b>⚠ Auftrag muss geprüft werden</b><span>${escapeHtml(pending.side || "")} ${escapeHtml(pending.symbol || "")} seit ${new Date(pending.seit || Date.now()).toLocaleString("de-DE")}. ${escapeHtml(b.meldung || "Bitte in Revolut X nachsehen. Friday versucht ihn nicht erneut.")}</span><span>Schau in der Revolut-X-App unter Aufträge nach, ob er ausgeführt wurde. Danach hier bestätigen.</span><button type="button" id="mx-geprueft" class="mx-knopf">✓ Ich habe es in Revolut X geprüft</button>`;
     $("mx-meldung").textContent = b.meldung || (active ? "Friday beobachtet den Markt." : "Autohandel pausiert. Starten im Fenster Budget.");
 
     // Positionen
@@ -304,7 +304,15 @@
   const budgetBox = $("handelsbudget");
   function openBudget() { budgetBox?.classList.remove("hidden"); refresh(); }
   function closeBudget() { budgetBox?.classList.add("hidden"); }
-  window.FridayMarkt = { open, refresh, zeigeTab };
+  window.FridayMarkt = { open, refresh, zeigeTab, openBudget };
+  // Unklaren Auftrag als geprüft markieren (nur nach Kevins Bestätigung)
+  $("mx-warnung")?.addEventListener("click", async (e) => {
+    const b = e.target.closest("#mx-geprueft"); if (!b) return;
+    if (!window.confirm("Hast du in Revolut X nachgesehen, ob der Auftrag ausgeführt wurde? Friday hebt dann die Sperre auf. Der Handel bleibt aus, bis du ihn selbst neu startest.")) return;
+    b.disabled = true;
+    try { await send("/api/revolut-x/bot/pending-geprueft"); } catch (err) { $("mx-meldung").textContent = `⚠ ${err.message}`; }
+    await refresh();
+  });
   $("markt-open")?.addEventListener("click", open);
   $("markt-x")?.addEventListener("click", close);
   $("mx-budget")?.addEventListener("click", openBudget);

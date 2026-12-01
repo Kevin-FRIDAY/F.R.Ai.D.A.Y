@@ -48,7 +48,7 @@ export async function runSystemCheck() {
       return { ok: e.zustand === "voll", detail: `${e.prozent} % (ca. ${e.rest.toFixed(2)} $)${e.zustand === "spar" ? " – Sparmodus" : ""}` };
     }),
     timed("Schnitt-Team (Whisper + ffmpeg)", async () => ({ ok: videoTeamReady(), detail: videoTeamReady() ? "installiert" : "Python-Umgebung fehlt" })),
-    timed("Markt-Radar (Kronos)", async () => ({ ok: marktReady(), detail: marktReady() ? "installiert" : "Kronos fehlt" })),
+    timed("Traden: Prognose (Kronos)", async () => ({ ok: marktReady(), detail: marktReady() ? "installiert" : "Kronos fehlt" })),
     timed("Welt-Alarm (GDACS)", async () => { await ping("https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP", { timeout: 9000 }); return { ok: true, detail: "erreichbar" }; }),
     // Osiris
     timed("Osiris", async () => {

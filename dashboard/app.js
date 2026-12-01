@@ -746,6 +746,8 @@
         else if (hat("studio")) window.FridayStudio?.open({ tab: "erstellen" });
         else if (hat("video_schnitt")) window.FridayStudio?.open({ tab: "schneiden" });
         if (hat("archiv")) window.FridayArchiv?.open();
+        if (hat("traden")) window.FridayMarkt?.open();
+        if (hat("handelsbudget")) window.FridayMarkt?.openBudget();
         if (hat("gehirn")) window.FridayGehirn?.open();
         // Gehirn-Cockpit (v1.178.0): "cockpit" oder "cockpit:<reiter>"
         const cockpitA = data.actions?.find((a) => a === "cockpit" || (typeof a === "string" && a.startsWith("cockpit:")));
