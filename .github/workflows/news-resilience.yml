@@ -46,6 +46,8 @@ jobs:
           node --check server/src/face-intelligence.js
           node --check server/src/face-intelligence.test.js
           node --check dashboard/cockpit-welt.js
+      - name: Update-Testlabor (dieselbe Prüfung wie beim Update auf dem Mac)
+        run: node server/src/testlabor.js "$GITHUB_WORKSPACE"
       - name: Server startet wirklich (findet fehlende Importe)
         run: |
           cd server

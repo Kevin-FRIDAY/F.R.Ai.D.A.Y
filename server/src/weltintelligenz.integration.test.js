@@ -18,7 +18,7 @@ test("World news feed records successful source metadata and first-load failures
   const previous = process.env.FRIDAY_TEST_NEWS;
   process.env.FRIDAY_TEST_NEWS = `http://127.0.0.1:${server.address().port}`;
   try {
-    const lz = await import("./lagezentrum.js?world-feed-e2e");
+    const lz = await import("./lagezentrum.js");
     const ok = await lz.getCountryNews({ id: "ZZ-TEST", name: "Testland" });
     assert.equal(ok.stale, false);
     assert.equal(ok.roh, 2);
