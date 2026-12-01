@@ -9,6 +9,7 @@ import { isHausWunsch, isHausBefehl, planHouse } from "./haus.js";
 import { erkenneArt, erkenneFarbe, baueVorlage, istVorlagenBefehl, masseAusKennzahlen } from "./bauvorlagen.js";
 import { findeLokal, holeModell, sketchfabToken, suchwort } from "./modelle.js";
 import { findeAuto, istStudioBefehl, studioPlan } from "./autostudio.js";
+import { planKonstruktion } from "./konstruktion.js";
 
 const client = kiClient();
 
@@ -256,6 +257,16 @@ function uebernimm(job, roh, alles = false) {
 export function startBuild(wunsch, basis = null) {
   const text = String(wunsch || "").trim().slice(0, 1000);
   if (!text) return { ok: false, error: "Was soll ich bauen, Chef?" };
+  if (!basis) {
+    const konstruktion = planKonstruktion(text);
+    if (konstruktion) {
+      const job = neuerJob(text, false);
+      Object.assign(job, { plan: konstruktion, status: "fertig", ohneClaude: true, lokalKonstruiert: true });
+      job.dauer_ms = Date.now() - job.start;
+      eintragen({ bereich: "werkstatt", titel: `Lokal konstruiert: ${konstruktion.titel}`, details: `${konstruktion.konstruktion?.einzelteile || 0} Einzelteile · ohne Cloud-KI` });
+      return { ok: true, ...job };
+    }
+  }
   if (!basis && isHausWunsch(text)) return planHaus(text);
   if (!basis) { const auto = findeAuto(text); if (auto) return planStudio(text, auto); }
   const art = erkenneArt(text);
