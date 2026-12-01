@@ -269,3 +269,145 @@ html[data-design="platinum"] .sheet .gs-fenster > .sheet-top.gs-kopf {
   html[data-design="royal"] #settings .sheet-box.gs-fenster > .sheet-top.gs-kopf { background-color: #14062a; }
   html[data-design="platinum"] #settings .sheet-box.gs-fenster > .sheet-top.gs-kopf { background-color: #0c1018; }
 }
+
+/* ==========================================================================
+   Kachel-Aufbau (v2.1.0) – Startseite wie im Vorlagebild, html[data-aufbau="bild"]
+   ========================================================================== */
+#app .ka-karte { display: none; }
+.dz-aufbau { margin-top: 12px; }
+html[data-aufbau="bild"] #app .ka-karte { display: block; }
+
+@media (min-width: 901px) {
+  html[data-aufbau="bild"] .hud { grid-template-columns: 210px minmax(0, 1fr); grid-template-areas: "side center"; }
+  html[data-aufbau="bild"] .rightcol { display: none; }
+  html[data-aufbau="bild"] #app .center {
+    display: grid; gap: 14px; align-items: stretch; align-content: start;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-areas:
+      "bar bar bar bar bar bar bar bar bar bar bar bar"
+      "ag ag ag hero hero hero hero hero hero pr pr pr"
+      "mod mod mod mod mod mod mod mod mod mod mod mod"
+      "auf auf auf auf auf auf mac mac mac mac mac mac"
+      "mkt mkt mkt mkt mkt mkt mkt mkt wet wet wet wet"
+      "qk qk qk qk qk qk qk qk qk qk qk qk";
+  }
+  html[data-aufbau="bild"] .center > .hud-bar { grid-area: bar; justify-content: flex-end; }
+  html[data-aufbau="bild"] .center > .hero { grid-area: hero; gap: 8px; }
+  html[data-aufbau="bild"] .center > .quick { grid-area: qk; }
+  html[data-aufbau="bild"] #ka-agenten { grid-area: ag; align-self: start; }
+  html[data-aufbau="bild"] #ka-privat { grid-area: pr; align-self: start; }
+  html[data-aufbau="bild"] #ka-modelle { grid-area: mod; }
+  html[data-aufbau="bild"] #ka-aufgaben { grid-area: auf; }
+  html[data-aufbau="bild"] #ka-mac { grid-area: mac; }
+  html[data-aufbau="bild"] #ka-markt { grid-area: mkt; }
+  html[data-aufbau="bild"] #ka-wetter { grid-area: wet; }
+  html[data-aufbau="bild"] .reactor { width: min(250px, 30vh, 22vw) !important; }
+  html[data-aufbau="bild"] #greeting, html[data-aufbau="bild"] .hero-text h1 { font-size: clamp(18px, 1.9vw, 26px); margin: 0 0 4px; }
+  html[data-aufbau="bild"] .hero-input { max-width: 100%; }
+  html[data-aufbau="bild"] .quick-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html[data-aufbau="bild"] .quick-card { min-height: 0; padding: 10px 14px; }
+}
+@media (max-width: 900px) {
+  html[data-aufbau="bild"] #app #ka-wetter { display: none; }
+  html[data-aufbau="bild"] #app .center { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  html[data-aufbau="bild"] .center > * { grid-column: 1 / -1; }
+  html[data-aufbau="bild"] .center > .hero { order: 1; }
+  html[data-aufbau="bild"] #ka-agenten { order: 2; grid-column: 1; }
+  html[data-aufbau="bild"] #ka-privat { order: 2; grid-column: 2; }
+  html[data-aufbau="bild"] #ka-modelle { order: 3; }
+  html[data-aufbau="bild"] #ka-aufgaben { order: 4; }
+  html[data-aufbau="bild"] #ka-mac { order: 5; }
+  html[data-aufbau="bild"] #ka-markt { order: 6; }
+  html[data-aufbau="bild"] .center > .hud-bar { order: 7; }
+  html[data-aufbau="bild"] .center > .quick { order: 8; }
+  html[data-aufbau="bild"] .ka-modell-reihe { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 30%; overflow-x: auto; scrollbar-width: none; }
+  html[data-aufbau="bild"] .ka-markt-innen { grid-template-columns: 1fr; }
+  html[data-aufbau="bild"] .ka-ring { width: 58px; }
+}
+
+.ka-karte { padding: 12px 14px; min-width: 0; }
+.ka-kopf { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-family: var(--font-ui, var(--font)); }
+.ka-kopf b { font-size: 14px; font-weight: 600; color: var(--u-titel, var(--text)); }
+.ka-ico { display: inline-grid; place-items: center; width: 20px; height: 20px; color: var(--pt-blau, var(--cyan)); }
+.ka-ico svg { width: 100%; height: 100%; }
+.ka-ico-gross { width: 30px; height: 30px; color: var(--text); }
+.ka-link { margin-left: auto; background: none; border: 0; padding: 2px 4px; color: var(--pt-blau, var(--cyan)); font: 600 11.5px var(--font-ui, var(--font)); cursor: pointer; }
+.ka-link:hover { text-decoration: underline; }
+.ka-punkt { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok-gruen, #38e08c); box-shadow: 0 0 6px var(--ok-gruen, #38e08c); margin-right: 5px; vertical-align: middle; }
+.ka-punkt.ka-arbeitet { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); animation: dz-neu-puls 1.2s infinite; }
+
+/* Kennzahl-Karten neben dem Kopf */
+.ka-zahl { cursor: pointer; }
+.ka-zahl-oben { display: flex; align-items: center; gap: 10px; font-family: var(--font-ui, var(--font)); }
+.ka-zahl-oben b { display: block; font-size: 14px; }
+.ka-zahl-oben small { color: var(--muted); font-size: 12px; }
+.ka-gross { font: 700 34px/1 var(--font-head, var(--font)); color: var(--text); text-shadow: 0 0 14px var(--cyan); }
+.ka-spark { display: block; width: 100%; height: 42px; margin-top: 8px; overflow: visible; }
+.ka-linie { fill: none; stroke: var(--pt-blau, var(--cyan)); stroke-width: 1.6; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 3px var(--pt-blau, var(--cyan))); }
+.ka-flaeche { fill: color-mix(in srgb, var(--pt-blau, var(--cyan)) 18%, transparent); }
+.ka-balken { display: flex; align-items: flex-end; gap: 2px; height: 46px; margin-top: 8px; }
+.ka-balken i { flex: 1; border-radius: 2px 2px 0 0; background: linear-gradient(180deg, var(--pt-blau, var(--cyan)), color-mix(in srgb, var(--pt-blau, var(--cyan)) 25%, transparent)); box-shadow: 0 0 6px color-mix(in srgb, var(--pt-blau, var(--cyan)) 45%, transparent); }
+
+/* Agenten-Reihe (wie die Modell-Kacheln im Bild) */
+.ka-modelle { padding: 10px; background: none !important; border: 0 !important; box-shadow: none !important; clip-path: none; }
+.ka-modell-reihe { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.ka-modell {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px 10px; cursor: pointer;
+  background: var(--u-glas); border: 1px solid var(--u-rand-soft, var(--line)); border-radius: 14px; color: var(--text);
+  font-family: var(--font-ui, var(--font)); box-shadow: var(--u-glow, none); transition: transform .15s, border-color .15s;
+}
+.ka-modell:hover { transform: translateY(-2px); border-color: var(--u-rand, var(--cyan)); }
+.ka-emoji { font-size: 26px; line-height: 1; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--cyan) 60%, transparent)); }
+.ka-modell b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ka-modell small { font-size: 11px; color: var(--muted); }
+
+/* Aufgaben */
+.ka-aufg { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; font-family: var(--font-ui, var(--font)); font-size: 13px; }
+.ka-aufg li { display: grid; grid-template-columns: 18px minmax(0, 1fr) 30% 34px; align-items: center; gap: 8px; }
+.ka-aufg li.ka-leer { display: block; font-size: 12.5px; }
+.ka-check { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--u-rand, var(--cyan)); }
+.ka-aufg-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ka-aufg li:not(:has(.ka-fort)) .ka-aufg-txt { grid-column: 2 / -1; }
+.ka-fort { height: 4px; border-radius: 3px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.ka-fort i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--pt-blau, var(--cyan))); box-shadow: 0 0 6px var(--cyan); }
+.ka-aufg small { color: var(--muted); text-align: right; }
+
+/* Mac System: Ringe */
+.ka-ringe { display: flex; justify-content: space-around; gap: 6px; }
+.ka-ring { position: relative; width: 64px; aspect-ratio: 1; }
+.ka-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ka-r-bg { fill: none; stroke: rgba(255, 255, 255, .08); stroke-width: 4; }
+.ka-r-wert { fill: none; stroke: var(--pt-blau, var(--cyan)); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 4px var(--pt-blau, var(--cyan))); transition: stroke-dasharray .6s; }
+.ka-ring > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--font-ui, var(--font)); line-height: 1.1; }
+.ka-ring small { font-size: 9px; color: var(--muted); letter-spacing: .06em; }
+.ka-ring b { font-size: 13px; }
+.ka-ring em { position: absolute; bottom: -14px; font-style: normal; font-size: 9px; color: var(--muted); white-space: nowrap; }
+.ka-spark-breit { height: 40px; margin-top: 16px; }
+
+/* Markt */
+.ka-markt-innen { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; align-items: center; }
+.ka-kurse { width: 100%; border-collapse: collapse; font-family: var(--font-ui, var(--font)); font-size: 12.5px; }
+.ka-kurse td { padding: 3px 0; }
+.ka-kurse .ka-r { text-align: right; font-variant-numeric: tabular-nums; padding-left: 8px; }
+.ka-plus { color: var(--ok-gruen, #38e08c); }
+.ka-minus { color: var(--bad, #ff5d6c); }
+.ka-spark-markt { height: 70px; margin: 0; }
+
+/* Uhr & Wetter */
+.ka-uhr { font: 700 30px/1 var(--font-head, var(--font)); color: var(--text); text-shadow: 0 0 14px color-mix(in srgb, var(--cyan) 60%, transparent); }
+.ka-datum { color: var(--muted); font-size: 12px; margin: 4px 0 8px; }
+.ka-wetter-innen { font-size: 12px; }
+.ka-wetter-innen .weather-days { display: none; }
+
+/* Royal Purple: Agenten-Kacheln mit kräftigerem Neon wie im Bild */
+html[data-design="royal"] .ka-modell { border-color: rgba(176, 102, 255, .45); background: linear-gradient(165deg, rgba(110, 45, 210, .28), rgba(14, 5, 30, .9)); }
+html[data-design="royal"] .ka-linie, html[data-design="royal"] .ka-r-wert { stroke: #b46bff; }
+html[data-design="royal"] .ka-flaeche { fill: rgba(170, 90, 255, .2); }
+html[data-design="royal"] .ka-balken i { background: linear-gradient(180deg, #c27bff, rgba(140, 60, 255, .25)); }
+html[data-design="royal"] .ka-ico, html[data-design="royal"] .ka-link { color: #c7a4ff; }
+/* Royal Purple: Hologramm-Bahnen um den Kopf (wie der Globus im Bild) */
+html[data-design="royal"][data-aufbau="bild"] .reactor::after {
+  content: ""; position: absolute; inset: -12% -38%; pointer-events: none; border-radius: 50%;
+  border: 1.5px solid rgba(190, 120, 255, .55); transform: rotate(-12deg) scaleY(.32);
+  box-shadow: 0 0 18px rgba(160, 80, 255, .6), inset 0 0 18px rgba(160, 80, 255, .4);
+}
