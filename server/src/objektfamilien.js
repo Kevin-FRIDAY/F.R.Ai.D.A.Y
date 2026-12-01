@@ -13,7 +13,7 @@ function result(titel,typ,teile,kennzahlen,hinweis) {
  return {titel,einleitung:`Ich erstelle ein parametrisches ${typ}-Konzeptmodell mit einzeln benannten Bauteilen.`,steckbrief:{typ,baujahr:"–",preis:"–",kurz:"Lokales parametrisches Konzeptmodell; keine geprüfte Fertigungskonstruktion."},kennzahlen:[...kennzahlen,{label:"Einzelteile",wert:String(teile.length)}],schritte,fazit:`Das Modell enthält ${teile.length} einzeln benannte Bauteile. ${hinweis}`,konstruktion:{typ:"objektfamilie",einzelteile:teile.length,einheiten:"m"}};
 }
 function wing(t) {
- const span=read(t,/(?:spannweite|breite)\\s*(?:von\\s*)?(\\d+(?:[.,]\\d+)?)|(\\d+(?:[.,]\\d+)?)\\s*m?\\s*(?:spannweite|breite)/,18,2,80), chord=read(t,/(?:flügeltiefe|fluegeltiefe|tiefe)\\s*(?:von\\s*)?(\\d+(?:[.,]\\d+)?)|(\\d+(?:[.,]\\d+)?)\\s*m?\\s*(?:flügeltiefe|fluegeltiefe)/,3.2,.5,12), half=span/2;
+ const span=read(t,/(?:spannweite|breite)\s*(?:von\s*)?(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*m?\s*(?:spannweite|breite)/,18,2,80), chord=read(t,/(?:flügeltiefe|fluegeltiefe|tiefe)\s*(?:von\s*)?(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*m?\s*(?:flügeltiefe|fluegeltiefe)/,3.2,.5,12), half=span/2;
  const p=[[-chord*.45,0],[chord*.55,0],[chord*.2,half*.12],[-chord*.3,half*.12]];
  const parts=[box("Tragflächen-Mittelholm",[0,.0,0],[chord*.9,.18,.35],"chrom"),poly("Linke Tragflächenschale",p,[0,0,-half*.5],.12,"grau"),poly("Rechte Tragflächenschale",p,[0,0,half*.5],.12,"grau")];
  for(const side of [-1,1]) {
@@ -24,14 +24,14 @@ function wing(t) {
  return result("Tragfläche – parametrisches Konzeptmodell","Luftfahrt · Tragfläche",parts,[{label:"Spannweite",wert:`${r3(span)} m`},{label:"Flügeltiefe (Referenz)",wert:`${r3(chord)} m`}],"Profil, Holme, Rippen und Ruder sind schematisch; Aerodynamik und Strukturfestigkeit sind nicht nachgewiesen.");
 }
 function solar(t) {
- const w=read(t,/breite\\s*(?:von\\s*)?(\\d+(?:[.,]\\d+)?)|(\\d+(?:[.,]\\d+)?)\\s*m?\\s*breite/,1.15,.4,3), h=read(t,/(?:höhe|hoehe|länge|laenge)\\s*(?:von\\s*)?(\\d+(?:[.,]\\d+)?)|(\\d+(?:[.,]\\d+)?)\\s*m?\\s*(?:höhe|hoehe|länge|laenge)/,1.75,.6,4), cols=6, rows=10, parts=[box("Modulrahmen",[0,0,0],[w,.045,h],"chrom"),box("Rückseitenplatte",[0,-.025,0],[w-.04,.025,h-.04],"schwarz")];
+ const w=read(t,/breite\s*(?:von\s*)?(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*m?\s*breite/,1.15,.4,3), h=read(t,/(?:höhe|hoehe|länge|laenge)\s*(?:von\s*)?(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*m?\s*(?:höhe|hoehe|länge|laenge)/,1.75,.6,4), cols=6, rows=10, parts=[box("Modulrahmen",[0,0,0],[w,.045,h],"chrom"),box("Rückseitenplatte",[0,-.025,0],[w-.04,.025,h-.04],"schwarz")];
  for(let y=0;y<rows;y++) for(let x=0;x<cols;x++) parts.push(box(`Solarzelle R${y+1} C${x+1}`,[-w/2+(x+.5)*(w/cols),.03,-h/2+(y+.5)*(h/rows)],[w/cols-.008,.012,h/rows-.008],"blau"));
  for(const x of [-1,1]) parts.push(box(`Montageschiene ${x<0?"links":"rechts"}`,[x*(w/2+.08),-.12,0],[.06,.16,h*.92],"chrom"));
  for(let i=0;i<4;i++) parts.push(cyl(`Rahmenschraube ${i+1}`,[i%2?w/2:-w/2,.055,i<2?h/2:-h/2],.012,.03,"chrom"));
  return result("Photovoltaikmodul – parametrisches Konzeptmodell","Energietechnik · Solarmodul",parts,[{label:"Breite",wert:`${r3(w)} m`},{label:"Höhe",wert:`${r3(h)} m`},{label:"Zellen",wert:String(rows*cols)}],"Elektrische Verschaltung, Zellkennwerte und Tragwerksbefestigung sind nicht ausgelegt.");
 }
 function screwdriver(t) {
- const L=read(t,/(?:länge|laenge)\\s*(?:von\\s*)?(\\d+(?:[.,]\\d+)?)/,.28,.15,.6), parts=[];
+ const L=read(t,/(?:länge|laenge)\s*(?:von\s*)?(\d+(?:[.,]\d+)?)/,.28,.15,.6), parts=[];
  parts.push(box("Akkugehäuse",[0,.05,0],[.09,.12,.07],"schwarz"),box("Motor-Gehäuse",[0,.13,.0],[.075,.12,.075],"orange"),cyl("Getriebegehäuse",[0,.13,.055],.035,.09,"chrom","z"),cyl("Spannfutter",[0,.13,.115],.018,.055,"chrom","z"),cyl("Bitaufnahme",[0,.13,.155],.006,.04,"schwarz","z"),box("Handgriff",[0,-.055,-.015],[.075,.19,.065],"schwarz"),box("Akku-Pack",[0,-.16,-.015],[.09,.055,.075],"gruen"),box("Abzug",[.05,.02,.025],[.018,.045,.02],"orange"));
  for(let i=0;i<6;i++) parts.push(box(`Gehäuseschraube ${i+1}`,[-.047,.12-i*.035,.039],[.008,.008,.008],"chrom"));
  for(let i=0;i<3;i++) parts.push(box(`Lüftungsschlitz ${i+1}`,[.039,.17-i*.025,.001],[.003,.012,.045],"chrom"));
