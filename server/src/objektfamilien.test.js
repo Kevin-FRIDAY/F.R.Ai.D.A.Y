@@ -18,3 +18,13 @@ test("Cordless screwdriver includes motor, gearbox, battery and named screws", (
  for (const n of ["Motor-Gehäuse","Getriebegehäuse","Akku-Pack","Gehäuseschraube 6"]) assert.ok(names.includes(n));
 });
 test("Unmatched prompts are not falsely classified", () => assert.equal(planKonstruktion("Erkläre mir Quantenphysik"),null));
+
+test("Gable roof exposes measured roof parts and fasteners", () => {
+ const p=planKonstruktion("Baue ein Satteldach mit 10 m Breite und 14 m Länge");
+ assert.match(p.titel,/Satteldach/);
+ assert.ok(p.kennzahlen.some(x=>x.label==="Breite" && x.wert==="10 m"));
+ const names=p.schritte.flatMap(x=>x.teile).map(x=>x.name);
+ assert.ok(names.includes("Firstbalken"));
+ assert.ok(names.some(x=>x.startsWith("Dachsparren")));
+ assert.ok(names.includes("Dachbefestigung 12"));
+});
