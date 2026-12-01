@@ -111,9 +111,7 @@ import { faceIntelligenceRouten } from "./face-intelligence.js";
 
 const missing = checkConfig();
 if (missing.length) {
-  console.error("Friday kann nicht starten. In der .env fehlt:
- - " + missing.join("
- - "));
+  console.error("Friday kann nicht starten. In der .env fehlt:\n - " + missing.join("\n - "));
   process.exit(1);
 }
 
