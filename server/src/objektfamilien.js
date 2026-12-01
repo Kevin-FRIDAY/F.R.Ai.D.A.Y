@@ -326,7 +326,7 @@ function motorcycle(t) {
 
 // ---------- Zug: Lokomotive mit Personenwagen und Drehgestellen ----------
 function train(t) {
-  const count=Math.round(read(t,/(\\d+)\\s*(?:wagen|waggons)/,3,1,8));
+  const count=Math.round(read(t,/(\d+)\s*(?:wagen|waggons)/,3,1,8));
   const carL=3.4, width=2.8, height=2.45, parts=[], bogies=[], details=[];
   parts.push(box("Lokomotiv-Unterrahmen",[1.1,0.78,0],[5.8,0.34,width],"titan"));
   parts.push(profil("Lokomotiv-Stirnform",[[ -2.0,0.55],[-1.85,1.25],[-1.4,1.95],[-0.9,2.4],[2.5,2.4],[2.8,0.7]],0,width,"orange"));
@@ -411,7 +411,7 @@ function ballJoint(t) {
 
 // ---------- Vierzylinder-Reihenmotor: Block, Kopf, Kurbeltrieb und Nebenaggregate ----------
 function engine(t) {
-  const cylinders=Math.round(read(t,/(\\d+)\\s*(?:zylinder|zylindern)/,4,2,8)),parts=[],rotating=[],systems=[];
+  const cylinders=Math.round(read(t,/(\d+)\s*(?:zylinder|zylindern)/,4,2,8)),parts=[],rotating=[],systems=[];
   const blockL=cylinders*0.22, start=-blockL/2;
   parts.push(box("Motorblock",[0,0.02,0],[blockL,0.48,0.48],"alu"));
   parts.push(box("Zylinderkopf",[0,0.3,0],[blockL*0.98,0.18,0.5],"titan"));
