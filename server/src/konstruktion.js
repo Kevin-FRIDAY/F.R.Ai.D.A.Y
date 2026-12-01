@@ -37,8 +37,9 @@ function turbine(text) {
   const add = (status, sagen, teile) => steps.push({ status, sagen, teile });
   let a = [];
   // Fundament und tragende Struktur
-  a.push(box("Grundrahmen links", [-L*.12, -R-0.42, 0], [L*.78, .22, D*.95], "grau"));
-  a.push(box("Grundrahmen rechts", [-L*.12, -R-0.42, 0], [L*.78, .22, D*.95], "grau", { drehung:[0,0,0] }));
+  a.push(box("Grundrahmen links", [-L*.12, -R-0.42, -D*.32], [L*.78, .22, .18], "grau"));
+  a.push(box("Grundrahmen rechts", [-L*.12, -R-0.42, D*.32], [L*.78, .22, .18], "grau"));
+  for (const x of [-L*.38, L*.12, L*.38]) a.push(box("Querträger", [x, -R-0.42, 0], [.2,.22,D*.78], "chrom"));
   for (const x of [-L*.38, L*.12, L*.38]) {
     a.push(box("Auflager links", [x, -R-.16, -D*.34], [.42,.55,.42], "chrom"));
     a.push(box("Auflager rechts", [x, -R-.16, D*.34], [.42,.55,.42], "chrom"));
