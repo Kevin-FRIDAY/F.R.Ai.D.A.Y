@@ -2,8 +2,8 @@
    Schwarz + Neon-Orange, Glas-Optik, folgt der Themenfarbe (--cyan) wie der Einheitsstil (--u-*). */
 #markt.mx {
   --mx-a: var(--cyan, #ff8a1e);
-  --mx-rand: var(--u-rand-soft, rgba(255, 138, 30, .24));
-  --mx-rand-stark: var(--u-rand, rgba(255, 138, 30, .45));
+  --mx-rand: var(--u-rand-soft, rgba(var(--akzent-rgb), .24));
+  --mx-rand-stark: var(--u-rand, rgba(var(--akzent-rgb), .45));
   --mx-karte: linear-gradient(150deg, color-mix(in srgb, var(--mx-a) 9%, rgba(255,255,255,.02)), rgba(255,255,255,.012));
   --mx-gruen: #4dffa6; --mx-rot: #ff5d6c; --mx-gelb: #ffcc4d;
   position: fixed; inset: 0; z-index: 58;
@@ -203,7 +203,7 @@
 /* ---------- Fenster Handelsbudget (Kopf oben, Glas-Karte) ---------- */
 #handelsbudget.handelsbudget { background: radial-gradient(ellipse at 15% -10%, color-mix(in srgb, var(--cyan, #ff8a1e) 16%, #000) 0, #080503 45%, #040201 100%); justify-content: flex-start; }
 #handelsbudget .handelsbudget-top { order: 0; }
-#handelsbudget .markt-controls { order: 1; margin: 0 auto; border-color: var(--u-rand-soft, rgba(255,138,30,.24)); background: linear-gradient(150deg, color-mix(in srgb, var(--cyan, #ff8a1e) 9%, rgba(255,255,255,.02)), rgba(255,255,255,.012)); }
+#handelsbudget .markt-controls { order: 1; margin: 0 auto; border-color: var(--u-rand-soft, rgba(var(--akzent-rgb), .24)); background: linear-gradient(150deg, color-mix(in srgb, var(--cyan, #ff8a1e) 9%, rgba(255,255,255,.02)), rgba(255,255,255,.012)); }
 
 /* ---------- Plus/Minus-Feld unter Offene Positionen (v1.200.0) ---------- */
 #markt.mx .mx-summe { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 12px; border: 1px solid; }

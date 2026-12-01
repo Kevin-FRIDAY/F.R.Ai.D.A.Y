@@ -668,7 +668,7 @@
     try { new IntersectionObserver((e) => { imBild = e[e.length - 1].isIntersecting; }).observe(host); } catch {}
   }
   const pausiert = () => document.hidden || !imBild || LEISTUNG.verdeckt;
-  setInterval(() => {
+  const faerben = () => {
     const c = themeColor();
     uniforms.uColor.value.copy(c);
     if (wireMat) wireMat.color.copy(c);
@@ -679,7 +679,9 @@
     if (wolke) wolke.mat.color.copy(c);
     if (kern) kern.mats.forEach((m) => m.color.copy(c));
     if (neuro) { neuro.uni.uColor.value.copy(c); neuro.schein.material.color.copy(c); }
-  }, 1500);
+  };
+  setInterval(faerben, 1500);
+  window.addEventListener("friday-theme", () => setTimeout(faerben, 20)); // Design/Farbe sofort übernehmen
 
   // ---- Einstellungen (localStorage) ----
   const flag = (k, def) => { try { const v = localStorage.getItem(k); return v === null ? def : v === "1"; } catch { return def; } };
