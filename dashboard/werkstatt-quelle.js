@@ -55,10 +55,11 @@
     const times = Array.from({ length: count }, (_, i) => Math.min(Math.max(.05, duration * (i + .5) / count), Math.max(.05, duration - .05)));
     for (const time of times) {
       await new Promise((resolve, reject) => {
-        const done = () => { video.removeEventListener("seeked", done); resolve(); };
+        let timer;
+        const done = () => { clearTimeout(timer); video.removeEventListener("seeked", done); resolve(); };
         video.addEventListener("seeked", done, { once: true });
+        timer = setTimeout(() => { video.removeEventListener("seeked", done); reject(new Error("Video-Frame konnte nicht gelesen werden.")); }, 12000);
         video.currentTime = time;
-        setTimeout(() => { video.removeEventListener("seeked", done); reject(new Error("Video-Frame konnte nicht gelesen werden.")); }, 12000);
       });
       result.push(frame(canvas, video));
     }
