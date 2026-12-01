@@ -1,3 +1,4 @@
+import { planObjektfamilie } from "./objektfamilien.js";
 // Parametrische, lokale Konstruktionsvorlagen für wiederholbare Maschinenbau-Baugruppen.
 // Koordinaten: Meter; Turbinenachse X; Y ist oben. Keine externen Modelle oder API-Schlüssel nötig.
 const round = (n) => Math.round(n * 1000) / 1000;
@@ -147,6 +148,8 @@ function turbine(text) {
 
 export function planKonstruktion(wunsch) {
   const text=String(wunsch||"").trim();
+  const familie=planObjektfamilie(text);
+  if (familie) return familie;
   const t=text.toLowerCase();
   if (/(turbine|turbinen|gasturbine|dampfturbine|axialturbine)/.test(t) && /(bau|baue|bauen|erstell|erstelle|konstrui|entwerf|plan|modell)/.test(t)) return turbine(text);
   return null;
