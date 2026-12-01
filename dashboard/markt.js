@@ -276,9 +276,14 @@
   async function busyAction(button, action) {
     if (busy) return;
     busy = true; button.disabled = true;
-    try { await action(); await refresh(); }
-    catch (e) { $("markt-live-message").textContent = `⚠ ${e.message}`; }
-    finally { busy = false; await refresh(); }
+    let fehler = "";
+    try { await action(); }
+    catch (e) { fehler = e.message; }
+    finally {
+      busy = false; button.disabled = false; await refresh();
+      // v1.203.0: Fehler sichtbar lassen (refresh überschrieb ihn sonst mit der alten Server-Meldung)
+      if (fehler && $("markt-live-message")) $("markt-live-message").textContent = `⚠ ${fehler}`;
+    }
   }
 
   $("markt-budget")?.addEventListener("input", () => { $("markt-verlust").max = String(Math.max(1, Number($("markt-budget").value) || 1)); });
