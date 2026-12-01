@@ -1,0 +1,206 @@
+/* Friday Markt-Radar v1.199.0 – übersichtliche Ansicht für Mac und iPhone.
+   Schwarz + Neon-Orange, Glas-Optik, folgt der Themenfarbe (--cyan) wie der Einheitsstil (--u-*). */
+#markt.mx {
+  --mx-a: var(--cyan, #ff8a1e);
+  --mx-rand: var(--u-rand-soft, rgba(255, 138, 30, .24));
+  --mx-rand-stark: var(--u-rand, rgba(255, 138, 30, .45));
+  --mx-karte: linear-gradient(150deg, color-mix(in srgb, var(--mx-a) 9%, rgba(255,255,255,.02)), rgba(255,255,255,.012));
+  --mx-gruen: #4dffa6; --mx-rot: #ff5d6c; --mx-gelb: #ffcc4d;
+  position: fixed; inset: 0; z-index: 58;
+  display: flex; flex-direction: column; gap: 0;
+  padding: 0; overflow: hidden;
+  background: radial-gradient(ellipse at 15% -10%, color-mix(in srgb, var(--mx-a) 16%, #000) 0, #080503 45%, #040201 100%);
+  color: var(--text, #f4e6d8);
+}
+#markt.mx.hidden { display: none; }
+
+/* ---------- Kopfzeile ---------- */
+#markt.mx .mx-top {
+  position: relative; display: flex; align-items: center; gap: 12px; flex-wrap: nowrap;
+  min-height: 0; margin: 0; padding: max(14px, env(safe-area-inset-top)) var(--mx-seite) 12px;
+  border-bottom: 1px solid var(--mx-rand); background: rgba(4, 2, 1, .55);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+#markt.mx .mx-titel { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+#markt.mx .markt-title { flex: none; font-size: 15px; letter-spacing: .22em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--mx-a); text-shadow: 0 0 10px color-mix(in srgb, var(--mx-a) 70%, transparent); }
+#markt.mx .mx-titel small { color: var(--muted); font: 10px ui-monospace, Menlo, monospace; letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#markt.mx .mx-state { flex: none; padding: 7px 11px; border: 1px solid rgba(255,204,77,.35); border-radius: 999px; color: var(--mx-gelb); font: 700 10px ui-monospace, Menlo, monospace; letter-spacing: .1em; white-space: nowrap; }
+#markt.mx .mx-state.on { color: var(--mx-gruen); border-color: rgba(77,255,166,.4); text-shadow: 0 0 8px rgba(77,255,166,.5); box-shadow: 0 0 14px rgba(77,255,166,.12); }
+#markt.mx .mx-state.warn { color: var(--mx-rot); border-color: rgba(255,93,108,.55); }
+#markt.mx .mx-knopf { flex: none; min-height: 36px; padding: 0 13px; border: 1px solid var(--mx-rand-stark); border-radius: 999px; background: color-mix(in srgb, var(--mx-a) 10%, transparent); color: #ffd1a1; font: 600 12px ui-monospace, Menlo, monospace; cursor: pointer; }
+#markt.mx .mx-knopf:hover { background: color-mix(in srgb, var(--mx-a) 20%, transparent); }
+#markt.mx #markt-x { flex: none; }
+
+/* ---------- Reiter ---------- */
+#markt.mx .mx-top, #markt.mx .mx-tabs { --mx-seite: max(clamp(14px, 3vw, 32px), calc((100% - 1280px) / 2)); }
+#markt.mx .mx-tabs { display: flex; gap: 6px; width: auto; order: 0; margin: 0; padding: 10px var(--mx-seite); border-bottom: 1px solid color-mix(in srgb, var(--mx-a) 12%, transparent); }
+#markt.mx .mx-tabs button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 16px; border: 1px solid var(--mx-rand); border-radius: 999px; background: transparent; color: var(--muted); font: 600 12px ui-monospace, Menlo, monospace; letter-spacing: .06em; cursor: pointer; transition: background .15s, color .15s; }
+#markt.mx .mx-tabs button:hover { color: #ffd1a1; border-color: var(--mx-rand-stark); }
+#markt.mx .mx-tabs button.on { color: #140a02; background: linear-gradient(135deg, color-mix(in srgb, var(--mx-a) 75%, #fff 25%), var(--mx-a)); border-color: transparent; box-shadow: 0 0 16px color-mix(in srgb, var(--mx-a) 35%, transparent); }
+#markt.mx .mx-tabs em { font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,.08); }
+#markt.mx .mx-tabs em:empty { display: none; }
+#markt.mx .mx-tabs button.on em { background: rgba(0,0,0,.18); }
+#markt.mx .mx-tabs .mr-plus-tab { display: none; } /* altes Eve-Zusatzfeld, hat in dieser Ansicht keinen Platz */
+
+/* ---------- Inhalt ---------- */
+#markt.mx .mx-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 16px clamp(14px, 3vw, 32px) max(20px, env(safe-area-inset-bottom)); }
+#markt.mx .mx-pane { display: none; flex-direction: column; gap: 14px; max-width: 1280px; margin: 0 auto; }
+#markt.mx .mx-pane.on { display: flex; animation: mx-rein .2s ease-out; }
+@keyframes mx-rein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+#markt.mx .mx-leer { padding: 18px 4px; color: var(--muted); font: 12px ui-monospace, Menlo, monospace; text-align: center; }
+#markt.mx .mx-leer.gross { display: flex; flex-direction: column; gap: 6px; padding: 28px 8px; font-size: 13px; color: #ffd1a1; }
+#markt.mx .mx-leer small { color: var(--muted); font-size: 11px; }
+#markt.mx .pos { color: var(--mx-gruen); }
+#markt.mx .neg { color: var(--mx-rot); }
+
+/* Kennzahlen */
+#markt.mx .mx-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#markt.mx .mx-kpi { position: relative; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid var(--mx-rand); border-radius: 14px; background: var(--mx-karte); box-shadow: inset 0 1px 0 rgba(255,220,180,.1); overflow: hidden; }
+#markt.mx .mx-kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--mx-a); box-shadow: 0 0 10px var(--mx-a); opacity: .8; }
+#markt.mx .mx-kpi small { color: color-mix(in srgb, var(--mx-a) 70%, #fff 30%); font: 700 10px ui-monospace, Menlo, monospace; letter-spacing: .16em; }
+#markt.mx .mx-kpi b { font: 600 clamp(18px, 2vw, 24px) ui-monospace, Menlo, monospace; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#markt.mx .mx-kpi b.pos { color: var(--mx-gruen); } #markt.mx .mx-kpi b.neg { color: var(--mx-rot); }
+#markt.mx .mx-kpi span { color: var(--muted); font: 11px ui-monospace, Menlo, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+#markt.mx .mx-meldung { margin: 0; padding: 10px 14px 10px 36px; position: relative; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--mx-a) 18%, transparent); background: rgba(0,0,0,.25); color: #ffd1a1; font-size: 13px; line-height: 1.45; }
+#markt.mx .mx-meldung::before { content: "◆"; position: absolute; left: 14px; top: 10px; color: var(--mx-a); font-size: 11px; text-shadow: 0 0 8px var(--mx-a); }
+#markt.mx .mx-warnung { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid rgba(255,93,108,.55); border-radius: 12px; background: rgba(255,45,65,.1); color: #ffb3ba; font-size: 13px; }
+#markt.mx .mx-warnung[hidden] { display: none; }
+#markt.mx .mx-warnung b { color: var(--mx-rot); }
+
+/* Karten-Raster */
+#markt.mx .mx-raster { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+#markt.mx .mx-karte { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--mx-rand); border-radius: 16px; background: var(--mx-karte); box-shadow: var(--u-schein, inset 0 1px 0 rgba(255,220,180,.12)), 0 14px 40px rgba(0,0,0,.3); }
+#markt.mx .mx-karte-kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+#markt.mx .mx-karte h3 { margin: 0; color: var(--u-titel, #ffd8b0); font: 700 11px ui-monospace, Menlo, monospace; letter-spacing: .18em; }
+#markt.mx .mx-zahl { min-width: 22px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--mx-a) 20%, transparent); color: #ffd1a1; font: 700 11px ui-monospace, Menlo, monospace; text-align: center; }
+#markt.mx .mx-zahl:empty { display: none; }
+#markt.mx .mx-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+#markt.mx .mx-chips button, #markt.mx .mx-sort button { min-height: 28px; padding: 0 11px; border: 1px solid var(--mx-rand); border-radius: 999px; background: transparent; color: var(--muted); font: 600 11px ui-monospace, Menlo, monospace; cursor: pointer; }
+#markt.mx .mx-chips button.on, #markt.mx .mx-sort button.on { color: #ffd1a1; border-color: var(--mx-rand-stark); background: color-mix(in srgb, var(--mx-a) 16%, transparent); }
+
+/* Live-Verlauf */
+#markt.mx .mx-chart-box { position: relative; }
+#markt.mx #markt-live-chart { display: block; width: 100%; height: 210px; border: 1px solid rgba(255,255,255,.06); border-radius: 12px; background: rgba(0,0,0,.28); }
+#markt.mx .mx-chart-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-height: 18px; margin-bottom: 8px; font: 11px ui-monospace, Menlo, monospace; }
+#markt.mx .mx-chart-info b { color: #fff; font-size: 14px; }
+#markt.mx .mx-chart-info span { color: var(--muted); }
+#markt.mx .mx-chart-info span.pos { color: var(--mx-gruen); } #markt.mx .mx-chart-info span.neg { color: var(--mx-rot); }
+#markt.mx .mx-chart-info small { color: var(--muted); font-size: 10px; }
+
+/* Einschätzung */
+#markt.mx .mx-einschaetzung { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#markt.mx .mx-e-zeile { min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 9px 12px; border-radius: 10px; background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.05); }
+#markt.mx .mx-e-zeile span { color: var(--muted); font: 10px ui-monospace, Menlo, monospace; letter-spacing: .08em; }
+#markt.mx .mx-e-zeile b { font: 600 13px ui-monospace, Menlo, monospace; color: #fff; }
+#markt.mx .mx-e-zeile em { font-style: normal; font-size: 11px; }
+#markt.mx .mx-e-zeile small { color: var(--muted); font-weight: 400; font-size: 10px; }
+
+/* Positionen */
+#markt.mx .mx-positionen { display: flex; flex-direction: column; gap: 10px; }
+#markt.mx .mx-pos { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.07); border-radius: 12px; background: rgba(0,0,0,.24); }
+#markt.mx .mx-pos-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+#markt.mx .mx-pos-kopf b { font: 700 16px ui-monospace, Menlo, monospace; color: #fff; letter-spacing: .04em; }
+#markt.mx .mx-pnl { display: flex; align-items: baseline; gap: 6px; font: 700 14px ui-monospace, Menlo, monospace; }
+#markt.mx .mx-pnl small { font-size: 11px; font-weight: 500; opacity: .85; }
+#markt.mx .mx-pos-wert { font: 600 20px ui-monospace, Menlo, monospace; color: #ffd1a1; }
+#markt.mx .mx-pos-info { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font: 11px ui-monospace, Menlo, monospace; }
+
+/* ---------- Kurse ---------- */
+#markt.mx .mx-leiste { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+#markt.mx #mx-suche { flex: 1 1 220px; min-width: 0; min-height: 40px; padding: 0 14px; border: 1px solid var(--mx-rand); border-radius: 12px; background: rgba(0,0,0,.35); color: var(--text); font: 15px ui-monospace, Menlo, monospace; outline: none; }
+#markt.mx #mx-suche:focus { border-color: var(--mx-a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mx-a) 18%, transparent); }
+#markt.mx .mx-sort { display: flex; gap: 5px; }
+#markt.mx .mx-tabelle-kopf, #markt.mx .mx-zeile { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, .9fr); gap: 10px; align-items: center; }
+#markt.mx .mx-tabelle-kopf { padding: 0 14px; color: var(--muted); font: 700 10px ui-monospace, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; }
+#markt.mx .mx-tabelle-kopf span:not(:first-child), #markt.mx .mx-zeile > span:not(.mx-sym) { text-align: right; }
+#markt.mx .mx-tabelle { display: flex; flex-direction: column; gap: 6px; }
+#markt.mx .mx-zeile { width: 100%; min-height: 54px; padding: 8px 14px; border: 1px solid rgba(255,255,255,.07); border-radius: 12px; background: rgba(0,0,0,.24); color: inherit; font: 13px ui-monospace, Menlo, monospace; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+#markt.mx .mx-zeile:hover { border-color: var(--mx-rand-stark); background: color-mix(in srgb, var(--mx-a) 7%, rgba(0,0,0,.24)); }
+#markt.mx .mx-zeile.kandidat { border-color: rgba(77,255,166,.45); background: rgba(77,255,166,.05); }
+#markt.mx .mx-sym { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; }
+#markt.mx .mx-sym b { font-size: 14px; color: #fff; letter-spacing: .03em; }
+#markt.mx .mx-sym small { flex-basis: 100%; color: var(--muted); font-size: 10px; }
+#markt.mx .mx-badge { font-style: normal; padding: 1px 6px; border-radius: 999px; font: 700 9px ui-monospace, Menlo, monospace; letter-spacing: .05em; }
+#markt.mx .mx-badge.kandidat { color: #04180e; background: var(--mx-gruen); }
+#markt.mx .mx-badge.offen { color: #140a02; background: var(--mx-a); }
+#markt.mx .mx-kurs { color: #fff; font-weight: 600; white-space: nowrap; }
+#markt.mx .mx-p, #markt.mx .mx-vol { white-space: nowrap; }
+#markt.mx .mx-vol { color: var(--muted); }
+#markt.mx .mx-zeile small { font-size: 10px; }
+#markt.mx .mx-p small, #markt.mx .mx-vol small { display: none; }
+
+/* ---------- Verlauf ---------- */
+#markt.mx .mx-bilanz { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+#markt.mx .mx-bilanz div { display: flex; flex-direction: column; gap: 5px; padding: 12px 14px; border: 1px solid var(--mx-rand); border-radius: 12px; background: var(--mx-karte); }
+#markt.mx .mx-bilanz small { color: color-mix(in srgb, var(--mx-a) 70%, #fff 30%); font: 700 10px ui-monospace, Menlo, monospace; letter-spacing: .14em; }
+#markt.mx .mx-bilanz b { font: 600 18px ui-monospace, Menlo, monospace; color: #fff; }
+#markt.mx .mx-bilanz b.pos { color: var(--mx-gruen); } #markt.mx .mx-bilanz b.neg { color: var(--mx-rot); }
+#markt.mx .mx-log { display: flex; flex-direction: column; gap: 8px; }
+#markt.mx .mx-trade { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 14px; border: 1px solid rgba(255,255,255,.07); border-radius: 12px; background: rgba(0,0,0,.24); }
+#markt.mx .mx-trade-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 13px; color: #140a02; background: var(--mx-a); box-shadow: 0 0 12px color-mix(in srgb, var(--mx-a) 40%, transparent); }
+#markt.mx .mx-trade.verkauf .mx-trade-ico { background: var(--mx-gruen); color: #04180e; box-shadow: 0 0 12px rgba(77,255,166,.35); }
+#markt.mx .mx-trade-haupt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+#markt.mx .mx-trade-haupt b { font: 700 13px ui-monospace, Menlo, monospace; color: #fff; }
+#markt.mx .mx-trade-haupt small { color: var(--muted); font: 11px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+#markt.mx .mx-trade-wert { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font: 11px ui-monospace, Menlo, monospace; white-space: nowrap; }
+#markt.mx .mx-trade-wert b { font-size: 14px; color: #ffd1a1; }
+#markt.mx .mx-trade-wert em { font-style: normal; font-weight: 700; }
+#markt.mx .mx-trade-wert time { color: var(--muted); font-size: 10px; }
+
+/* ---------- Tablet ---------- */
+@media (max-width: 1000px) {
+  #markt.mx .mx-raster { grid-template-columns: minmax(0, 1fr); }
+  #markt.mx .mx-raster > .mx-karte:last-child { order: -1; } /* Positionen vor dem Verlauf */
+  #markt.mx .mx-kpis, #markt.mx .mx-bilanz { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- iPhone / Handy ---------- */
+@media (max-width: 600px) {
+  #markt.mx { height: 100dvh; }
+  #markt.mx .mx-top { position: relative; top: auto; gap: 8px; padding: calc(env(safe-area-inset-top) + 10px) 12px 10px; flex-wrap: nowrap; }
+  #markt.mx .markt-title { font-size: 13px; letter-spacing: .16em; }
+  #markt.mx .mx-titel small { font-size: 9px; }
+  #markt.mx .mx-state { padding: 6px 8px; font-size: 9px; letter-spacing: .04em; }
+  #markt.mx .mx-knopf { min-height: 34px; padding: 0 10px; }
+  #markt.mx .mx-knopf span { display: none; }
+  #markt.mx .mx-tabs { padding: 8px 12px; gap: 6px; }
+  #markt.mx .mx-tabs button { flex: 1 1 0; justify-content: center; min-height: 38px; padding: 0 6px; font-size: 12px; }
+  #markt.mx .mx-body { padding: 12px 12px calc(env(safe-area-inset-bottom) + 24px); }
+  #markt.mx .mx-pane { gap: 12px; }
+  #markt.mx .mx-kpis { gap: 8px; }
+  #markt.mx .mx-kpi { padding: 11px 12px; gap: 4px; border-radius: 12px; }
+  #markt.mx .mx-kpi small { font-size: 9px; letter-spacing: .1em; }
+  #markt.mx .mx-kpi b { font-size: 17px; }
+  #markt.mx .mx-kpi span { font-size: 10px; white-space: normal; }
+  #markt.mx .mx-meldung { font-size: 12px; }
+  #markt.mx .mx-karte { padding: 12px; border-radius: 14px; }
+  #markt.mx #markt-live-chart { height: 170px; }
+  #markt.mx .mx-einschaetzung { gap: 6px; }
+  #markt.mx .mx-e-zeile { padding: 8px 10px; }
+  #markt.mx .mx-e-zeile b { font-size: 12px; }
+  /* Kurse als kompakte Karten: oben Markt + Kurs, unten 1 Std. / 24 Std. / Umsatz */
+  #markt.mx .mx-tabelle-kopf { display: none; }
+  #markt.mx .mx-sort { width: 100%; }
+  #markt.mx .mx-sort button { flex: 1; min-height: 34px; }
+  #markt.mx .mx-zeile { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "sym sym kurs" "h1 d24 vol"; gap: 6px 8px; padding: 10px 12px; }
+  #markt.mx .mx-sym { grid-area: sym; }
+  #markt.mx .mx-kurs { grid-area: kurs; font-size: 14px; }
+  #markt.mx .mx-zeile > .mx-p:nth-of-type(3) { grid-area: h1; text-align: left; }
+  #markt.mx .mx-zeile > .mx-p:nth-of-type(4) { grid-area: d24; text-align: center; }
+  #markt.mx .mx-vol { grid-area: vol; }
+  #markt.mx .mx-p small, #markt.mx .mx-vol small { display: block; color: var(--muted); font-size: 9px; letter-spacing: .06em; }
+  #markt.mx .mx-bilanz { gap: 8px; }
+  #markt.mx .mx-bilanz div { padding: 10px 12px; }
+  #markt.mx .mx-bilanz b { font-size: 16px; }
+  #markt.mx .mx-trade { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; }
+  #markt.mx .mx-trade-ico { width: 30px; height: 30px; font-size: 11px; }
+}
+@media (max-width: 360px) {
+  #markt.mx .mx-titel small { display: none; }
+}
+
+/* ---------- Fenster Handelsbudget (Kopf oben, Glas-Karte) ---------- */
+#handelsbudget.handelsbudget { background: radial-gradient(ellipse at 15% -10%, color-mix(in srgb, var(--cyan, #ff8a1e) 16%, #000) 0, #080503 45%, #040201 100%); justify-content: flex-start; }
+#handelsbudget .handelsbudget-top { order: 0; }
+#handelsbudget .markt-controls { order: 1; margin: 0 auto; border-color: var(--u-rand-soft, rgba(255,138,30,.24)); background: linear-gradient(150deg, color-mix(in srgb, var(--cyan, #ff8a1e) 9%, rgba(255,255,255,.02)), rgba(255,255,255,.012)); }

@@ -1,4 +1,6 @@
-// Friday Markt-Radar: real Revolut-X account balance, trade limits and order history.
+// Friday Markt-Radar (v1.199.0): übersichtliche Ansicht für Mac und iPhone.
+// Drei Reiter: Übersicht (Kontostand, Positionen, Live-Verlauf, Einschätzung), Kurse (Tabelle mit Suche) und Verlauf (Aufträge).
+// Daten: echter Revolut-X-Kontostand, Handelsstatus und Auftragsverlauf. Einstellungen liegen im eigenen Fenster "Handelsbudget".
 (() => {
   "use strict";
 
@@ -7,96 +9,228 @@
   const box = $("markt");
   if (!box) return;
 
-  const euro = (v) => Number(v || 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const qty = (v) => Number(v || 0).toLocaleString("de-DE", { maximumFractionDigits: 8 });
-  const lines = Object.create(null);
-  let poll = null, busy = false, lastAnalysis = [];
+  const de = (v, min, max) => Number(v || 0).toLocaleString("de-DE", { minimumFractionDigits: min, maximumFractionDigits: max });
+  const euro = (v) => de(v, 2, 2);
+  const qty = (v) => de(v, 0, 8);
+  // Kurse: große Werte mit 2, kleine (unter 1 €) mit mehr Nachkommastellen
+  const kurs = (v) => { const n = Number(v || 0); return n >= 1 ? euro(n) : de(n, 2, 6); };
+  const pct = (v, digits = 2) => (v == null || !Number.isFinite(Number(v)) ? "–" : `${v >= 0 ? "+" : "−"}${de(Math.abs(v), digits, digits)} %`);
+  const cls = (v) => (v == null || !Number.isFinite(Number(v)) ? "" : v >= 0 ? "pos" : "neg");
+  const kompakt = new Intl.NumberFormat("de-DE", { notation: "compact", maximumFractionDigits: 1 });
+  const kurz = (sym) => String(sym || "").replace(/-EUR$/, "");
+  const seit = (t) => {
+    const min = Math.max(0, Math.round((Date.now() - Number(new Date(t))) / 60000));
+    if (min < 1) return "gerade eben";
+    if (min < 60) return `vor ${min} Min.`;
+    const h = Math.round(min / 60);
+    if (h < 24) return `vor ${h} Std.`;
+    const d = Math.round(h / 24);
+    return `vor ${d} ${d === 1 ? "Tag" : "Tagen"}`;
+  };
 
-  function chart(analysis = []) {
-    const cv = $("markt-live-chart"), dpr = window.devicePixelRatio || 1;
-    const W = cv.clientWidth || 600, H = cv.clientHeight || 170;
+  const lines = Object.create(null);
+  let poll = null, busy = false, last = null, tab = "uebersicht", sortBy = "d24", chartSym = "";
+
+  // ---------- Reiter ----------
+  function zeigeTab(name) {
+    tab = name;
+    box.querySelectorAll("[data-markt-tab]").forEach((b) => { const on = b.dataset.marktTab === name; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+    box.querySelectorAll("[data-markt-pane]").forEach((p) => p.classList.toggle("on", p.dataset.marktPane === name));
+    box.querySelector(".mx-body")?.scrollTo?.({ top: 0 });
+    if (name === "uebersicht") requestAnimationFrame(() => chart());
+  }
+  box.querySelectorAll("[data-markt-tab]").forEach((b) => b.addEventListener("click", () => zeigeTab(b.dataset.marktTab)));
+
+  // ---------- Live-Verlauf ----------
+  function chartKandidaten() {
+    if (!last) return [];
+    const pos = (last.positions || []).map((p) => p.symbol);
+    const best = (last.analysen || []).find((x) => x.eligible)?.symbol;
+    const top = (last.kurse || []).slice().sort((a, b) => Number(b.quoteVolume24h || 0) - Number(a.quoteVolume24h || 0))[0]?.symbol;
+    return [...new Set([...pos, best, top].filter(Boolean))].slice(0, 4);
+  }
+
+  function chart() {
+    const cv = $("markt-live-chart");
+    if (!cv || box.classList.contains("hidden") || tab !== "uebersicht") return;
+    const dpr = window.devicePixelRatio || 1;
+    const W = cv.clientWidth || 600, H = cv.clientHeight || 180;
     cv.width = W * dpr; cv.height = H * dpr;
     const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    const rows = analysis.filter((x) => lines[x.symbol]?.length > 1).sort((a, b) => Number(b.eligible) - Number(a.eligible) || Number(b.score || -Infinity) - Number(a.score || -Infinity)).slice(0, 2);
-    const colors = ["#ff9a36", "#6da9ff"];
-    for (const [i, item] of rows.entries()) {
-      const symbol = item.symbol, points = lines[symbol];
-      if (points.length < 2) continue;
-      const vals = points.map((p) => p.mid), low = Math.min(...vals), high = Math.max(...vals), span = high - low || high * 0.001;
-      const top = i === 0 ? 22 : 98, height = 48;
-      g.strokeStyle = colors[i]; g.lineWidth = 2; g.beginPath();
-      vals.forEach((v, i) => { const x = 12 + i * (W - 24) / (vals.length - 1), y = top + height - (v - low) / span * height; if (!i) g.moveTo(x, y); else g.lineTo(x, y); }); g.stroke();
-      g.fillStyle = colors[i]; g.font = "11px ui-monospace,Menlo,monospace";
-      g.fillText(`${symbol} · ${euro(vals.at(-1))} €`, 12, top - 5);
+    const info = $("mx-chart-info");
+    const pts = lines[chartSym] || [];
+    // dezentes Raster
+    g.strokeStyle = "rgba(255,170,90,.08)"; g.lineWidth = 1;
+    for (let i = 1; i < 4; i++) { const y = Math.round(H * i / 4) + .5; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    if (pts.length < 2) {
+      info.innerHTML = chartSym ? `<b>${escapeHtml(kurz(chartSym))}</b><span>Verlauf wird aufgebaut … (alle 15 Sek. ein Punkt)</span>` : "";
+      return;
     }
-    if (!rows.length) { g.fillStyle = "rgba(255,255,255,.5)"; g.font = "12px ui-monospace,Menlo,monospace"; g.fillText("Live-Kursverlauf wird aufgebaut …", 12, 24); }
+    const vals = pts.map((p) => p.mid), lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || hi * 0.001 || 1;
+    const pad = 14, x = (i) => pad + i * (W - pad * 2) / (vals.length - 1), y = (v) => pad + (H - pad * 2) * (1 - (v - lo) / span);
+    const up = vals.at(-1) >= vals[0], farbe = up ? "#4dffa6" : "#ff5d6c";
+    const grad = g.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, up ? "rgba(77,255,166,.28)" : "rgba(255,93,108,.28)"); grad.addColorStop(1, "rgba(0,0,0,0)");
+    g.beginPath(); vals.forEach((v, i) => (i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v))));
+    g.lineTo(x(vals.length - 1), H); g.lineTo(x(0), H); g.closePath(); g.fillStyle = grad; g.fill();
+    g.beginPath(); vals.forEach((v, i) => (i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v))));
+    g.strokeStyle = farbe; g.lineWidth = 2; g.shadowColor = farbe; g.shadowBlur = 8; g.stroke(); g.shadowBlur = 0;
+    g.fillStyle = farbe; g.beginPath(); g.arc(x(vals.length - 1), y(vals.at(-1)), 3.5, 0, Math.PI * 2); g.fill();
+    const diff = (vals.at(-1) / vals[0] - 1) * 100;
+    const min = Math.max(1, Math.round((pts.at(-1).at - pts[0].at) / 60000));
+    info.innerHTML = `<b>${escapeHtml(kurz(chartSym))} · ${kurs(vals.at(-1))} €</b><span class="${cls(diff)}">${pct(diff)} in ${min} Min.</span><small>Hoch ${kurs(hi)} € · Tief ${kurs(lo)} €</small>`;
   }
 
-  function renderQuotes(quotes, analysis) {
+  function chartWahl() {
+    const liste = chartKandidaten();
+    if (!liste.includes(chartSym)) chartSym = liste[0] || "";
+    $("mx-chart-wahl").innerHTML = liste.map((s) => `<button type="button" data-sym="${escapeHtml(s)}" class="${s === chartSym ? "on" : ""}">${escapeHtml(kurz(s))}</button>`).join("");
+  }
+  $("mx-chart-wahl").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sym]"); if (!b) return;
+    chartSym = b.dataset.sym; chartWahl(); chart();
+  });
+
+  // ---------- Kurse ----------
+  function renderKurse() {
     const list = $("markt-live-quotes");
-    if (!quotes?.length) { list.innerHTML = '<div class="muted">Kursdaten vorübergehend nicht verfügbar.</div>'; return; }
-    const bySymbol = new Map((analysis || []).map((x) => [x.symbol, x]));
-    list.innerHTML = quotes.map((q) => {
-      const sym = String(q.symbol || ""), last = Number(q.mid || 0);
-      if (last > 0) { lines[sym] ||= []; lines[sym].push({ at: Date.now(), mid: last }); lines[sym] = lines[sym].slice(-120); }
-      const a = bySymbol.get(sym), day = Number(q.change24h ?? q.day ?? 0), h = a?.change1h;
-      const volume = Number(q.quoteVolume24h || 0);
-      return `<article class="markt-quote ${a?.eligible ? "candidate" : ""}"><span>${escapeHtml(sym.replace("-EUR", ""))}<small>1 Std. ${h == null ? "Daten sammeln …" : `${h >= 0 ? "+" : ""}${(h * 100).toLocaleString("de-DE", { maximumFractionDigits: 2 })} %`} · 24 Std. ${day >= 0 ? "+" : ""}${day.toLocaleString("de-DE", { maximumFractionDigits: 2 })} %</small></span><b>${euro(last)} €<small>Spread ${a ? (a.spread * 100).toLocaleString("de-DE", { maximumFractionDigits: 2 }) : "–"} % · Vol. ${new Intl.NumberFormat("de-DE", { notation: "compact", maximumFractionDigits: 1 }).format(volume)} €</small></b></article>`;
-    }).join("");
+    const quotes = last?.kurse || [];
+    if (!quotes.length) { list.innerHTML = '<div class="mx-leer">Kursdaten vorübergehend nicht verfügbar.</div>'; return; }
+    const bySymbol = new Map((last.analysen || []).map((x) => [x.symbol, x]));
+    const offen = new Set((last.positions || []).map((p) => p.symbol));
+    const q = ($("mx-suche").value || "").trim().toUpperCase();
+    const rows = quotes.map((k) => {
+      const a = bySymbol.get(k.symbol);
+      return { k, a, h1: a?.change1h == null ? null : a.change1h * 100, d24: Number(k.change24h ?? k.day ?? 0), vol: Number(k.quoteVolume24h || 0) };
+    }).filter((r) => !q || String(r.k.symbol).toUpperCase().includes(q));
+    rows.sort((a, b) => (b[sortBy] ?? -Infinity) - (a[sortBy] ?? -Infinity));
+    list.innerHTML = rows.length ? rows.map(({ k, a, h1, d24, vol }) => {
+      const badges = `${a?.eligible ? '<i class="mx-badge kandidat">Kandidat</i>' : ""}${offen.has(k.symbol) ? '<i class="mx-badge offen">Im Depot</i>' : ""}`;
+      return `<button type="button" class="mx-zeile ${a?.eligible ? "kandidat" : ""}" data-sym="${escapeHtml(k.symbol)}">
+        <span class="mx-sym"><b>${escapeHtml(kurz(k.symbol))}</b>${badges}<small>Spread ${a ? de(a.spread * 100, 2, 2) + " %" : "–"}</small></span>
+        <span class="mx-kurs">${kurs(k.mid)} €</span>
+        <span class="mx-p ${cls(h1)}"><small>1 Std.</small>${h1 == null ? "…" : pct(h1)}</span>
+        <span class="mx-p ${cls(d24)}"><small>24 Std.</small>${pct(d24)}</span>
+        <span class="mx-vol"><small>Umsatz</small>${kompakt.format(vol)} €</span>
+      </button>`;
+    }).join("") : '<div class="mx-leer">Kein Markt passt zur Suche.</div>';
+  }
+  $("mx-suche").addEventListener("input", renderKurse);
+  $("mx-sort").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sort]"); if (!b) return;
+    sortBy = b.dataset.sort;
+    $("mx-sort").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    renderKurse();
+  });
+  // Tipp auf einen Markt: im Live-Verlauf anzeigen
+  $("markt-live-quotes").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sym]"); if (!b) return;
+    chartSym = b.dataset.sym;
+    const liste = chartKandidaten();
+    $("mx-chart-wahl").innerHTML = [...new Set([chartSym, ...liste])].slice(0, 4).map((s) => `<button type="button" data-sym="${escapeHtml(s)}" class="${s === chartSym ? "on" : ""}">${escapeHtml(kurz(s))}</button>`).join("");
+    zeigeTab("uebersicht");
+  });
+
+  // ---------- Verlauf ----------
+  function renderVerlauf() {
+    const trades = last?.trades || [];
+    $("mx-n-verlauf").textContent = trades.length ? String(trades.length) : "";
+    const kaeufe = trades.filter((t) => t.art === "Kauf").length;
+    const mitErgebnis = trades.filter((t) => t.pnl != null);
+    const summe = mitErgebnis.reduce((s, t) => s + Number(t.pnl || 0), 0);
+    const gewinne = mitErgebnis.filter((t) => Number(t.pnl) > 0).length;
+    $("mx-bilanz").innerHTML = `
+      <div><small>KÄUFE</small><b>${kaeufe}</b></div>
+      <div><small>VERKÄUFE</small><b>${trades.length - kaeufe}</b></div>
+      <div><small>ERGEBNIS VERKÄUFE</small><b class="${cls(summe)}">${summe >= 0 ? "+" : "−"}${euro(Math.abs(summe))} €</b></div>
+      <div><small>MIT GEWINN</small><b>${mitErgebnis.length ? `${gewinne} von ${mitErgebnis.length}` : "–"}</b></div>`;
+    $("markt-live-log").innerHTML = trades.length ? trades.map((t) => {
+      const kauf = t.art === "Kauf";
+      const datum = new Date(t.zeit).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      return `<article class="mx-trade ${kauf ? "kauf" : "verkauf"}">
+        <span class="mx-trade-ico">${kauf ? "▲" : "▼"}</span>
+        <div class="mx-trade-haupt"><b>${kauf ? "Kauf" : "Verkauf"} · ${escapeHtml(kurz(t.symbol))}</b><small>${qty(t.menge)} ${escapeHtml(kurz(t.symbol))} zu ${kurs(t.preis)} €${t.grund ? ` · ${escapeHtml(t.grund)}` : ""}</small></div>
+        <div class="mx-trade-wert"><b>${euro(t.betrag)} €</b>${t.pnl != null ? `<em class="${cls(Number(t.pnl))}">${Number(t.pnl) >= 0 ? "+" : "−"}${euro(Math.abs(Number(t.pnl)))} €</em>` : ""}<time title="${escapeHtml(new Date(t.zeit).toLocaleString("de-DE"))}">${datum}${t.status && t.status !== "ausgeführt" ? ` · ${escapeHtml(t.status)}` : ""}</time></div>
+      </article>`;
+    }).join("") : '<div class="mx-leer">Noch keine ausgeführten Aufträge.</div>';
   }
 
+  // ---------- Übersicht ----------
   function render(b, konten) {
+    last = b;
     const active = Boolean(b.an), pending = b.pending;
-    const state = $("markt-live-state"); state.textContent = active ? "● HANDEL LÄUFT" : pending ? "! AUFTRAG PRÜFEN" : "○ PAUSIERT";
-    state.className = `markt-live-state ${active ? "on" : pending ? "warn" : ""}`;
-    $("markt-budget").value = b.budget;
-    $("markt-verlust").value = b.verlustLimit;
-    $("markt-verlust").max = b.budget;
-    const positions = Array.isArray(b.positions) ? b.positions : (b.position ? [b.position] : []);
-    const marketValue = positions.reduce((sum, p) => {
-      const q = (b.kurse || []).find((x) => x.symbol === p.symbol);
-      return sum + Number(p.menge) * Number(q?.bid || q?.mid || p.einstieg);
-    }, 0);
-    const balances = new Map();
-    for (const konto of (konten?.konten || [])) {
-      const currency = String(konto.waehrung || konten.waehrung || "EUR").toUpperCase();
-      const amount = Number(konto.betrag);
-      if (Number.isFinite(amount)) balances.set(currency, (balances.get(currency) || 0) + amount);
-    }
-    const balanceLabel = konten?.fehler ? "Abruf fehlgeschlagen"
-      : !konten?.eingerichtet ? "Nicht verbunden"
-      : balances.size ? [...balances.entries()].map(([currency, amount]) => euro(amount) + " " + currency).join(" · ")
-      : "Keine Kontostände gemeldet";
-    $("markt-live-stats").innerHTML =
-      '<div><small>ECHTER REVOLUT-X-KONTOSTAND</small><b>' + escapeHtml(balanceLabel) + '</b></div>' +
-      '<div><small>' + positions.length + ' OFFENE POSITION' + (positions.length === 1 ? '' : 'EN') + '</small><b>' + euro(marketValue) + ' €</b></div>' +
-      '<div><small>LETZTER REVOLUT-X-ABRUF</small><b>' + (konten?.abgerufen ? new Date(konten.abgerufen).toLocaleTimeString("de-DE") : "–") + '</b></div>';
-    const analysis = b.analysen || [], best = analysis.find((x) => x.eligible), learning = b.lernen || {};
-    lastAnalysis = analysis;
-    const trained = Number(learning.sales || 0);
-    $("markt-live-analysis").innerHTML = `<div><b>${Number(b.anzahlMaerkte || analysis.length)} EUR-Kryptomärkte</b> geprüft · Mindestumsatz 25.000 € / Tag · maximaler Spread 0,30 %</div><div>${best ? `<b>Bester Kandidat: ${escapeHtml(best.symbol)}</b> · 1 Std. ${(best.change1h * 100).toLocaleString("de-DE", { maximumFractionDigits: 2 })} % · 24 Std. ${Number(best.day).toLocaleString("de-DE", { maximumFractionDigits: 2 })} % · Signalstärke ${Number(best.score).toFixed(4)}` : "Kein Kandidat erfüllt gerade alle Trend-, Liquiditäts- und Spread-Regeln; Friday wartet."}</div><small>${trained ? `Lernbasis: letzte ${trained} Verkäufe · Trefferquote ${Math.round((learning.winRate || 0) * 100)} % · nächste Kauf-Schwelle ${(Number(b.eintrittsschwelle || 0) * 100).toLocaleString("de-DE", { maximumFractionDigits: 2 })} %` : `Lernbasis wird aufgebaut · Grundschwelle ${(Number(b.eintrittsschwelle || 0) * 100).toLocaleString("de-DE", { maximumFractionDigits: 2 })} %`}</small>`;
-    renderQuotes(b.kurse || [], analysis); chart(analysis);
-    $("markt-live-position").innerHTML = pending
-      ? `<div class="markt-live-pos-head"><b>AUFTRAG MUSS GEPRÜFT WERDEN</b><span>${escapeHtml(b.meldung || "Kein automatischer Neuversuch. Prüfe den Auftrag in Revolut X.")}</span><span>${escapeHtml(pending.side || "")} · ${escapeHtml(pending.symbol || "")} · ${new Date(pending.seit || Date.now()).toLocaleString("de-DE")}</span></div>`
-      : positions.length
-        ? positions.map((p) => {
-          const q = (b.kurse || []).find((x) => x.symbol === p.symbol);
-          const value = Number(p.menge) * Number(q?.bid || q?.mid || p.einstieg);
-          const pnl = value - Number(p.einsatz || 0);
-          return `<div class="markt-live-pos-head"><b>OFFENE POSITION · ${escapeHtml(p.symbol)}</b><span>${escapeHtml(b.meldung || "")}</span></div><div class="markt-live-pos-grid"><span>Menge</span><b>${qty(p.menge)} ${escapeHtml(String(p.symbol).split("-")[0])}</b><span>Einstieg</span><b>${euro(p.einstieg)} €</b><span>Verkaufskurs</span><b>${q ? euro(q.bid) + " €" : "Kurs lädt …"}</b><span>Aktueller Wert</span><b>${euro(value)} €</b><span>Ergebnis</span><b class="${pnl >= 0 ? "pos" : "neg"}">${pnl >= 0 ? "+" : "−"}${euro(Math.abs(pnl))} €</b><span>Seit</span><b>${new Date(p.seit || Date.now()).toLocaleString("de-DE")}</b></div>`;
-        }).join("")
-        : `<div class="markt-live-pos-head"><b>KEINE OFFENE POSITION</b><span>${escapeHtml(b.meldung || "Friday wartet auf ein Handelssignal.")}</span></div>`;
-    $("markt-live-message").textContent = pending
+    const state = $("markt-live-state");
+    state.textContent = active ? "● HANDEL LÄUFT" : pending ? "! AUFTRAG PRÜFEN" : "○ PAUSIERT";
+    state.className = `mx-state ${active ? "on" : pending ? "warn" : ""}`;
+
+    // Handelsbudget-Fenster (eigener Menüpunkt) mit aktuellen Werten füllen
+    if ($("markt-budget") && document.activeElement !== $("markt-budget")) $("markt-budget").value = b.budget;
+    if ($("markt-verlust") && document.activeElement !== $("markt-verlust")) { $("markt-verlust").value = b.verlustLimit; $("markt-verlust").max = b.budget; }
+    if ($("markt-start")) $("markt-start").disabled = active || Boolean(pending);
+    if ($("markt-stop")) $("markt-stop").disabled = !active && !pending;
+    if ($("markt-live-message")) $("markt-live-message").textContent = pending
       ? "Auftrag in Revolut X prüfen. Friday versucht ihn nicht erneut."
       : (b.meldung || (active ? "Friday beobachtet den Markt." : "Autohandel pausiert."));
-    $("markt-start").disabled = active || Boolean(pending);
-    $("markt-stop").disabled = !active && !pending;
-    const trades = b.trades || [];
-    $("markt-live-count").textContent = `${trades.length} Einträge`;
-    $("markt-live-log").innerHTML = trades.length ? trades.map((t) => {
-      const date = new Date(t.zeit).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      return `<article class="markt-live-trade ${t.art === "Kauf" ? "buy" : "sell"}"><div class="markt-live-trade-top"><b>${t.art === "Kauf" ? "▲ KAUF" : "▼ VERKAUF"} · ${escapeHtml(t.symbol || "")}</b><time>${date}</time></div><div class="markt-live-trade-data"><span>${qty(t.menge)} ${escapeHtml(String(t.symbol || "").split("-")[0])}</span><span>${euro(t.preis)} €/Stk.</span><b>${euro(t.betrag)} € · ${escapeHtml(t.status || "")}</b></div><div class="markt-live-trade-note">${escapeHtml(t.grund || "")}${t.pnl != null ? ` · Ergebnis ${t.pnl >= 0 ? "+" : "−"}${euro(Math.abs(Number(t.pnl)))} €` : ""}</div></article>`;
-    }).join("") : '<div class="muted">Noch keine ausgeführten Aufträge.</div>';
+
+    // Live-Punkte sammeln
+    for (const q of b.kurse || []) {
+      const mid = Number(q.mid || 0);
+      if (mid > 0) { (lines[q.symbol] ||= []).push({ at: Date.now(), mid }); lines[q.symbol] = lines[q.symbol].slice(-240); }
+    }
+
+    // Kennzahlen
+    const positions = Array.isArray(b.positions) ? b.positions : (b.position ? [b.position] : []);
+    const quote = (sym) => (b.kurse || []).find((x) => x.symbol === sym);
+    const posRows = positions.map((p) => {
+      const q = quote(p.symbol), jetzt = Number(q?.bid || q?.mid || p.einstieg);
+      const wert = Number(p.menge) * jetzt, pnl = wert - Number(p.einsatz || 0);
+      return { p, q, jetzt, wert, pnl, pnlPct: Number(p.einsatz) ? pnl / Number(p.einsatz) * 100 : null };
+    });
+    const wertSumme = posRows.reduce((s, r) => s + r.wert, 0), pnlSumme = posRows.reduce((s, r) => s + r.pnl, 0);
+    const einsatzSumme = positions.reduce((s, p) => s + Number(p.einsatz || 0), 0);
+    const balances = new Map();
+    for (const konto of (konten?.konten || [])) {
+      const cur = String(konto.waehrung || konten.waehrung || "EUR").toUpperCase(), amount = Number(konto.betrag);
+      if (Number.isFinite(amount)) balances.set(cur, (balances.get(cur) || 0) + amount);
+    }
+    const eur = balances.get("EUR");
+    const andere = [...balances.entries()].filter(([c]) => c !== "EUR").map(([c, v]) => `${qty(v)} ${escapeHtml(c)}`).join(" · ");
+    const kontoWert = eur != null && !konten?.fehler ? `${euro(eur)} €` : "–";
+    const kontoKlein = konten?.fehler ? "Abruf fehlgeschlagen" : !konten?.eingerichtet ? "Revolut X nicht verbunden"
+      : konten?.abgerufen ? `${andere ? andere + " · " : ""}Stand ${new Date(konten.abgerufen).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}` : (andere || "Revolut X");
+    $("markt-live-stats").innerHTML = `
+      <div class="mx-kpi"><small>KONTOSTAND</small><b>${kontoWert}</b><span>${kontoKlein}</span></div>
+      <div class="mx-kpi"><small>IN POSITIONEN</small><b>${euro(wertSumme)} €</b><span>${positions.length} offen · Einsatz ${euro(einsatzSumme)} €</span></div>
+      <div class="mx-kpi"><small>ERGEBNIS OFFEN</small><b class="${positions.length ? cls(pnlSumme) : ""}">${positions.length ? `${pnlSumme >= 0 ? "+" : "−"}${euro(Math.abs(pnlSumme))} €` : "–"}</b><span>${positions.length && einsatzSumme ? pct(pnlSumme / einsatzSumme * 100) : "keine offene Position"}</span></div>
+      <div class="mx-kpi"><small>HANDEL</small><b class="${active ? "pos" : pending ? "neg" : ""}">${active ? "Läuft" : pending ? "Prüfen!" : "Pausiert"}</b><span>Limit ${euro(b.budget)} € · Stopp ${euro(b.verlustLimit)} €</span></div>`;
+
+    // Warnung / Meldung
+    const warn = $("mx-warnung");
+    warn.hidden = !pending;
+    if (pending) warn.innerHTML = `<b>⚠ Auftrag muss geprüft werden</b><span>${escapeHtml(pending.side || "")} ${escapeHtml(pending.symbol || "")} seit ${new Date(pending.seit || Date.now()).toLocaleString("de-DE")}. ${escapeHtml(b.meldung || "Bitte in Revolut X nachsehen. Friday versucht ihn nicht erneut.")}</span>`;
+    $("mx-meldung").textContent = b.meldung || (active ? "Friday beobachtet den Markt." : "Autohandel pausiert. Starten im Fenster Budget.");
+
+    // Positionen
+    $("mx-n-pos").textContent = positions.length ? String(positions.length) : "";
+    $("markt-live-position").innerHTML = posRows.length ? posRows.map(({ p, q, jetzt, wert, pnl, pnlPct }) => `
+      <div class="mx-pos">
+        <div class="mx-pos-kopf"><b>${escapeHtml(kurz(p.symbol))}</b><span class="mx-pnl ${cls(pnl)}">${pnl >= 0 ? "+" : "−"}${euro(Math.abs(pnl))} €<small>${pct(pnlPct)}</small></span></div>
+        <div class="mx-pos-wert">${euro(wert)} €</div>
+        <div class="mx-pos-info"><span>${qty(p.menge)} ${escapeHtml(kurz(p.symbol))}</span><span>Einstieg ${kurs(p.einstieg)} € → ${q ? kurs(jetzt) + " €" : "lädt …"}</span><span>${seit(p.seit || Date.now())}</span></div>
+      </div>`).join("") : `<div class="mx-leer gross">Keine offene Position.<small>Friday wartet auf ein passendes Signal.</small></div>`;
+
+    // Einschätzung
+    const analysis = b.analysen || [], best = analysis.find((x) => x.eligible), learning = b.lernen || {};
+    const trained = Number(learning.sales || 0);
+    const schwelle = de(Number(b.eintrittsschwelle || 0) * 100, 2, 2);
+    $("markt-live-analysis").innerHTML = `
+      <div class="mx-e-zeile"><span>Geprüft</span><b>${Number(b.anzahlMaerkte || analysis.length)} Märkte</b></div>
+      <div class="mx-e-zeile"><span>Bester Kandidat</span><b>${best ? `${escapeHtml(kurz(best.symbol))} <em class="${cls(best.change1h)}">${pct(best.change1h * 100)} / 1 Std.</em>` : "keiner – Friday wartet"}</b></div>
+      <div class="mx-e-zeile"><span>Trefferquote</span><b>${trained ? `${Math.round((learning.winRate || 0) * 100)} % <small>(letzte ${trained} Verkäufe)</small>` : "wird noch gelernt"}</b></div>
+      <div class="mx-e-zeile"><span>Kauf-Schwelle</span><b>${schwelle} %</b></div>`;
+
+    $("mx-n-kurse").textContent = (b.kurse || []).length ? String(b.kurse.length) : "";
+    chartWahl(); chart(); renderKurse(); renderVerlauf();
   }
 
   async function refresh() {
@@ -114,10 +248,13 @@
       render(await r.json(), konten);
     } catch (e) {
       $("markt-live-state").textContent = "NICHT VERBUNDEN";
-      $("markt-live-message").textContent = e.message || "Status konnte nicht geladen werden.";
+      $("markt-live-state").className = "mx-state warn";
+      $("mx-meldung").textContent = e.message || "Status konnte nicht geladen werden.";
+      if ($("markt-live-message")) $("markt-live-message").textContent = e.message || "Status konnte nicht geladen werden.";
     }
   }
 
+  // ---------- Handelsbudget (eigenes Fenster) ----------
   async function send(path, body) {
     const r = await api(path, { method: "POST", body: JSON.stringify(body || {}) });
     const data = await r.json();
@@ -133,17 +270,17 @@
     finally { busy = false; await refresh(); }
   }
 
-  $("markt-budget").addEventListener("input", () => { $("markt-verlust").max = String(Math.max(1, Number($("markt-budget").value) || 1)); });
-  $("markt-budget-save").addEventListener("click", (e) => busyAction(e.currentTarget, async () => {
+  $("markt-budget")?.addEventListener("input", () => { $("markt-verlust").max = String(Math.max(1, Number($("markt-budget").value) || 1)); });
+  $("markt-budget-save")?.addEventListener("click", (e) => busyAction(e.currentTarget, async () => {
     await send("/api/revolut-x/bot/einstellen", { budget: $("markt-budget").value, verlustLimit: $("markt-verlust").value });
     $("markt-live-message").textContent = "Budget und Verluststopp gespeichert.";
   }));
-  $("markt-start").addEventListener("click", (e) => busyAction(e.currentTarget, async () => {
+  $("markt-start")?.addEventListener("click", (e) => busyAction(e.currentTarget, async () => {
     await send("/api/revolut-x/bot/einstellen", { budget: $("markt-budget").value, verlustLimit: $("markt-verlust").value });
     await send("/api/revolut-x/bot/start");
     $("markt-live-message").textContent = "Autohandel gestartet. Friday wartet auf ein bestätigtes Signal.";
   }));
-  $("markt-stop").addEventListener("click", (e) => busyAction(e.currentTarget, async () => {
+  $("markt-stop")?.addEventListener("click", (e) => busyAction(e.currentTarget, async () => {
     await send("/api/revolut-x/bot/stop");
     $("markt-live-message").textContent = "Not-Stopp gesetzt. Es werden keine neuen Aufträge gestartet.";
   }));
@@ -156,10 +293,12 @@
   const budgetBox = $("handelsbudget");
   function openBudget() { budgetBox?.classList.remove("hidden"); refresh(); }
   function closeBudget() { budgetBox?.classList.add("hidden"); }
+  window.FridayMarkt = { open, refresh, zeigeTab };
   $("markt-open")?.addEventListener("click", open);
   $("markt-x")?.addEventListener("click", close);
+  $("mx-budget")?.addEventListener("click", openBudget);
   $("handelsbudget-open")?.addEventListener("click", openBudget);
   $("handelsbudget-x")?.addEventListener("click", closeBudget);
-  window.addEventListener("resize", () => { if (!box.classList.contains("hidden")) chart(lastAnalysis); });
+  window.addEventListener("resize", () => { if (!box.classList.contains("hidden")) chart(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (budgetBox && !budgetBox.classList.contains("hidden")) closeBudget(); else if (!box.classList.contains("hidden")) close(); } });
 })();
