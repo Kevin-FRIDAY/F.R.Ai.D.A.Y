@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { berechneMaximalenEinsatz, pruefeRisikogrenzen } from "./revolut-x-bot.js";
+import { signalOf } from "./markt.js";
+
+test("Positionsgröße hält Gebührenreserve und Positionslimit ein", () => {
+  assert.equal(berechneMaximalenEinsatz(10, 20), 8);
+  assert.equal(berechneMaximalenEinsatz(100, 20), 8);
+  assert.equal(berechneMaximalenEinsatz(1, 20), 0);
+  assert.equal(berechneMaximalenEinsatz(-5, 20), 0);
+  assert.equal(berechneMaximalenEinsatz(100, Number.NaN), 0);
+});
+
+test("Risikoprüfung akzeptiert nur gültige Budget- und Positionswerte", () => {
+  assert.equal(pruefeRisikogrenzen({ budget: 100, verlustLimit: 10, einsatz: 80, investiert: 20, offenePositionen: 2, tradesHeute: 3 }).ok, true);
+  assert.equal(pruefeRisikogrenzen({ budget: 100, verlustLimit: 10, einsatz: 90, investiert: 20 }).ok, false);
+  assert.equal(pruefeRisikogrenzen({ budget: 100, verlustLimit: 101, einsatz: 90 }).ok, false);
+  assert.equal(pruefeRisikogrenzen({ budget: 100, verlustLimit: 10, einsatz: -1 }).ok, false);
+  assert.equal(pruefeRisikogrenzen({ budget: 100, verlustLimit: 10, einsatz: 90, offenePositionen: 5 }).ok, false);
+  assert.equal(pruefeRisikogrenzen({ budget: 100, verlustLimit: 10, einsatz: 90, tradesHeute: 10 }).ok, false);
+  assert.equal(pruefeRisikogrenzen({ budget: 100, verlustLimit: 10, einsatz: Infinity }).ok, false);
+});
+
+test("Marktprognose-Signale haben klare Schwellen", () => {
+  assert.equal(signalOf({ hoeher: 70, anzahl: 100 }), "kaufen");
+  assert.equal(signalOf({ hoeher: 30, anzahl: 100 }), "verkaufen");
+  assert.equal(signalOf({ hoeher: 50, anzahl: 100 }), "abwarten");
+});

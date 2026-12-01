@@ -16,7 +16,7 @@ import { getVideoJob, startVideoJob, openVideoDir } from "./videoteam.js";
 import { getStudio, starteStudio, listeVideos, zeigeImFinder, posterPfad } from "./videostudio.js";
 import { leseAnweisung } from "./regieplan.js";
 import { komponiere, STIMMUNG_IDS } from "./musik.js";
-import { getForecast, getDepot, paperTrade, resetDepot } from "./markt.js";
+import { getForecast } from "./markt.js";
 import { planBuild, getLatestBuild, getBuildJob } from "./werkstatt.js";
 import { status as modelleStatus, modellDatei, sketchfabVerbinden, sketchfabTrennen, startmodelleLaden, autoModell } from "./modelle.js";
 import { getEnergie, aufladen, einnahme } from "./energie.js";
@@ -98,6 +98,7 @@ import { vorausRouten, vorausStart } from "./vorausschau.js";
 import { kontextRouten, kontextStart } from "./kontext.js";
 import { selbstlernenRouten, selbstlernenStart } from "./selbstlernen.js";
 import { entscheidenRouten, entscheidenStart } from "./entscheiden.js";
+import { taktikRouten } from "./taktik.js";
 import { unternehmenRouten, unternehmenStart } from "./unternehmen.js";
 import { entwicklungRouten, entwicklungStart } from "./entwicklung.js";
 import { forschungRouten, forschungStart } from "./forschung.js";
@@ -106,6 +107,7 @@ import { zuhauseRouten, zuhauseStart } from "./zuhause.js";
 import { tagesplanRouten, tagesplanStart } from "./tagesplan.js";
 import { funktionstestStart } from "./funktionstest.js";
 import { mark13Routen } from "./mark13.js";
+import { faceIntelligenceRouten } from "./face-intelligence.js";
 
 const missing = checkConfig();
 if (missing.length) {
@@ -224,6 +226,7 @@ app.get("/api/studio/poster/:name", (req, res) => {
 kontenRueckrufRoute(app, asyncRoute);
 
 app.use("/api", requireAuth);
+faceIntelligenceRouten(app);
 // Aktivität merken (für automatische Updates nur in ruhigen Momenten).
 app.use("/api", (req, res, next) => { if (req.method !== "GET") markActive(); next(); });
 
@@ -240,8 +243,6 @@ const DASHBOARD_LOG = [
   ["POST", /^\/webseite\/([^/]+)\/verkauft$/, "energie", (q) => `Webseite verkauft für ${nr(q.body?.betrag)} €`],
   ["POST", /^\/energie\/aufgeladen$/, "energie", (q) => `Guthaben aufgeladen: ${nr(q.body?.betrag)} $`],
   ["POST", /^\/energie\/einnahme$/, "energie", (q) => `Einnahme eingetragen: ${nr(q.body?.betrag)} € ${String(q.body?.wofuer || "").slice(0, 60)}`],
-  ["POST", /^\/papierdepot\/freigeben$/, "markt", (q) => `Spielgeld-Handel: ${String(q.body?.richtung || "")} ${String(q.body?.asset || "")}`],
-  ["POST", /^\/papierdepot\/zuruecksetzen$/, "markt", () => "Spielgeld-Depot zurückgesetzt"],
   ["POST", /^\/markt\/([^/]+)\/neu$/, "markt", (q, m) => `Prognose neu berechnet: ${m[1]}`],
   ["POST", /^\/marktplus\/wache\/markt$/, "markt", (q) => `Markt-Wache: ${String(q.body?.name || q.body?.symbol || "").slice(0, 60)} eingestellt`],
   ["POST", /^\/marktplus\/wache\/entfernen$/, "markt", () => "Markt-Wache: Markt entfernt"],
@@ -631,7 +632,6 @@ app.get("/api/studio/hoerprobe/:stimmung", (req, res) => {
 app.post("/api/studio/finder", (req, res) => res.json(zeigeImFinder(req.body?.name)));
 app.get("/api/markt/:asset", (req, res) => res.json(getForecast(req.params.asset)));
 app.post("/api/markt/:asset/neu", (req, res) => res.json(getForecast(req.params.asset, { force: true })));
-app.get("/api/papierdepot", (req, res) => res.json(getDepot()));
 app.post("/api/werkstatt", asyncRoute(async (req, res) => {
   const r = await planBuild(req.body?.wunsch, req.body?.basis || null);
   res.status(r.ok ? 200 : 400).json(r);
@@ -693,8 +693,6 @@ app.post("/api/webseite/:id/verkauft", asyncRoute(async (req, res) => { const r 
 app.post("/api/webseite/:id/ordner", (req, res) => res.json(openSiteDir(req.params.id)));
 app.post("/api/energie/aufgeladen", (req, res) => { const r = aufladen(req.body?.betrag); res.status(r.ok ? 200 : 400).json(r); });
 app.post("/api/energie/einnahme", (req, res) => { const r = einnahme(req.body?.betrag, req.body?.wofuer); res.status(r.ok ? 200 : 400).json(r); });
-app.post("/api/papierdepot/freigeben", (req, res) => { const r = paperTrade(String(req.body?.asset || ""), String(req.body?.richtung || "")); res.status(r.ok ? 200 : 400).json(r); });
-app.post("/api/papierdepot/zuruecksetzen", (req, res) => res.json(resetDepot()));
 
 // Fridays Kern (Orb auf dem Zweitgerät, /core.html): das Dashboard meldet den Zustand,
 // der Kern wartet per Long-Poll auf Änderungen.
@@ -845,6 +843,7 @@ vorausRouten(app, asyncRoute);
 kontextRouten(app, asyncRoute);
 selbstlernenRouten(app, asyncRoute);
 entscheidenRouten(app, asyncRoute);
+taktikRouten(app, asyncRoute);
 unternehmenRouten(app, asyncRoute);
 entwicklungRouten(app, asyncRoute);
 forschungRouten(app, asyncRoute);

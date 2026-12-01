@@ -4,10 +4,11 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { DATA_DIR } from "./config.js";
 
+// Real-money orders are fail-closed. Enable only after separate security review and explicit server-side configuration.
+const LIVE_TRADING_ENABLED = process.env.FRIDAY_LIVE_TRADING_ENABLED === "true";
+
 const FILE = path.join(DATA_DIR, "revolut-x", "autohandel.json");
 const API = "https://revx.revolut.com";
-// MARK XIII: Echtgeld-Automatik ist bis zur separaten Freigabe grundsätzlich deaktiviert.
-const LIVE_TRADING_ENABLED = false;
 const MIN_VOLUME_EUR = 25000;
 const MAX_OPEN_POSITIONS = 5;
 const MAX_POSITION_SHARE = 0.4;
@@ -105,7 +106,7 @@ async function orderDetails(venueOrderId, clientOrderId, symbol, createdAt) {
   throw Error("Auftrag ist bei Revolut X noch nicht sicher bestätigt. Friday bleibt pausiert; bitte Auftrag in Revolut X prüfen. Kein Neuversuch.");
 }
 async function order(side, q, price, position = null) {
-  if (!LIVE_TRADING_ENABLED) throw Error("Echtgeldhandel ist in MARK XIII zentral gesperrt.");
+  if (!LIVE_TRADING_ENABLED) throw Error("Echtgeldhandel ist aus Sicherheitsgründen gesperrt. Friday kann den Markt beobachten, aber keine echten Aufträge senden.");
   const clientOrderId = crypto.randomUUID();
   const body = { client_order_id: clientOrderId, symbol: q.symbol, side, order_configuration: { market: side === "buy" ? { quote_size: String(Math.floor(price * 100) / 100) } : { base_size: String(position.menge) } } };
   state.pending = { clientOrderId, symbol: q.symbol, side, seit: Date.now() }; save();
@@ -115,6 +116,22 @@ async function order(side, q, price, position = null) {
   if (!Number(result.filled_quantity || result.quantity)) throw Error("Ausführung nicht bestätigt; Bot pausiert. Bitte Auftrag in Revolut X prüfen.");
   state.pending = null; save();
   return result;
+}
+export function pruefeRisikogrenzen({ budget, verlustLimit, einsatz, investiert = 0, offenePositionen = 0, tradesHeute: anzahlTradesHeute = 0 } = {}) {
+  const values = [budget, verlustLimit, einsatz, investiert, offenePositionen, anzahlTradesHeute].map(Number);
+  if (!values.every(Number.isFinite)) return { ok: false, error: "Risikoprüfung abgebrochen: ungültige Zahlenwerte." };
+  const [b, limit, cash, used, positions, dailyTrades] = values;
+  if (b < 5 || b > 500 || limit < 1 || limit > b) return { ok: false, error: "Risikoprüfung abgebrochen: Budget oder Verlustgrenze außerhalb der erlaubten Grenzen." };
+  if (cash < 0 || used < 0 || cash + used > b + 0.01) return { ok: false, error: "Risikoprüfung abgebrochen: Budgetüberschreitung oder negativer Kassenbestand." };
+  if (!Number.isInteger(positions) || positions < 0 || positions >= MAX_OPEN_POSITIONS) return { ok: false, error: "Risikoprüfung abgebrochen: maximale Zahl offener Positionen erreicht." };
+  if (!Number.isInteger(dailyTrades) || dailyTrades < 0 || dailyTrades >= 10) return { ok: false, error: "Risikoprüfung abgebrochen: Tageslimit von 10 Trades erreicht." };
+  return { ok: true };
+}
+
+export function berechneMaximalenEinsatz(einsatz, budget) {
+  const cash = Number(einsatz), cap = Number(budget);
+  if (!Number.isFinite(cash) || !Number.isFinite(cap) || cash <= FEE_RESERVE_EUR || cap <= 0) return 0;
+  return Math.max(0, Math.floor(Math.min(cash - FEE_RESERVE_EUR, cap * MAX_POSITION_SHARE) * 100) / 100);
 }
 function eintrittsschwelle() {
   return lernProfil().threshold;
@@ -222,7 +239,6 @@ async function hydrateHistory(qs) {
   } finally { historyHydrationRunning = false; }
 }
 async function tick() {
-  if (!LIVE_TRADING_ENABLED) { state.an = false; state.meldung = "Echtgeldhandel ist durch MARK XIII gesperrt."; save(); return; }
   if (!state.an || tickLaeuft) return;
   tickLaeuft = true;
   try {
@@ -268,7 +284,12 @@ async function tick() {
     let bought = 0;
     while (candidates.length && state.positions.length < MAX_OPEN_POSITIONS && state.einsatz > FEE_RESERVE_EUR && tradesHeute() < 10) {
       const q = candidates.shift();
-      const spend = Math.floor(Math.min(state.einsatz - FEE_RESERVE_EUR, state.budget * MAX_POSITION_SHARE) * 100) / 100;
+      const risk = pruefeRisikogrenzen({
+        budget: state.budget, verlustLimit: state.verlustLimit, einsatz: state.einsatz,
+        investiert: invested(), offenePositionen: state.positions.length, tradesHeute: tradesHeute(),
+      });
+      if (!risk.ok) { state.meldung = risk.error; break; }
+      const spend = berechneMaximalenEinsatz(state.einsatz, state.budget);
       if (spend < 1) break;
       state.meldung = `Kauf ${q.symbol} wird verarbeitet …`; save();
       const result = await order("buy", q, spend);
@@ -309,7 +330,7 @@ export function revxBotEinstellen({ budget, verlustLimit } = {}) {
   return { ok: true, status: revxBotStatus() };
 }
 export function revxBotStart() {
-  if (!LIVE_TRADING_ENABLED) { state.an = false; state.meldung = "Echtgeldhandel ist durch MARK XIII gesperrt."; save(); return { ok: false, error: state.meldung }; }
+  if (!LIVE_TRADING_ENABLED) return { ok: false, error: "Echtgeldhandel ist gesperrt. Erst Sicherheitsprüfung und separate Freigabe abschließen." };
   if (state.pending) { state.an = false; state.meldung = "Ein Auftrag muss erst in Revolut X geprüft werden; kein automatischer Neuversuch."; save(); return { ok: false, error: state.meldung }; }
   try { auth(); } catch { return { ok: false, error: "Bitte zuerst Revolut X verbinden." }; }
   state.einsatz = Math.max(0, state.budget - invested());
@@ -318,7 +339,7 @@ export function revxBotStart() {
   return { ok: true, status: revxBotStatus() };
 }
 export function revxBotStop() { state.an = false; if (timer) clearInterval(timer); timer = null; state.meldung = "Gestoppt. Offene Positionen bleiben bestehen; Friday verkauft sie nicht automatisch beim Stoppen."; save(); return revxBotStatus(); }
-export function revxBotStartBeiNeustart() { scheduleObservation(); if (!LIVE_TRADING_ENABLED) { state.an = false; state.meldung = "Echtgeldhandel ist durch MARK XIII gesperrt."; save(); return; } if (state.pending) { state.an = false; state.meldung = "Neustart mit unklarem Auftrag; bitte Revolut X prüfen."; save(); } else if (state.an) schedule(); }
+export function revxBotStartBeiNeustart() { scheduleObservation(); if (!LIVE_TRADING_ENABLED && state.an) { state.an = false; state.meldung = "Autohandel beim Start aus Sicherheitsgründen pausiert; Echtgeldhandel ist gesperrt."; save(); } if (state.pending) { state.an = false; state.meldung = "Neustart mit unklarem Auftrag; bitte Revolut X prüfen."; save(); } else if (state.an) schedule(); }
 export function revolutXBotRouten(app) {
   app.get("/api/revolut-x/bot", async (_req, res) => {
     try {

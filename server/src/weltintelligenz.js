@@ -41,19 +41,59 @@ function tagesWerteMerken(d, zaehl) {
 const normWort = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 const median = (l) => { const s = l.slice().sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 
+/** Feed-Zustand aus dem Länder-News-Cache: alte Cache-Daten werden nicht als frisch ausgegeben. */
+export function feedStatusErmitteln(snapshot, laenderGesamt = 0) {
+  const status = { geladen: 0, veraltet: 0, ohneDaten: Math.max(0, Number(laenderGesamt) || 0), fehler: 0, roh: 0, letzterAbruf: null };
+  for (const [, , meta = {}] of Array.isArray(snapshot) ? snapshot : []) {
+    if (meta.geladen) {
+      status.geladen++;
+      status.ohneDaten = Math.max(0, status.ohneDaten - 1);
+    }
+    if (meta.stale) status.veraltet++;
+    if (meta.fehler) status.fehler++;
+    status.roh += Number(meta.roh) || 0;
+    const zeit = Date.parse(meta.geladen || "");
+    if (Number.isFinite(zeit) && (!status.letzterAbruf || zeit > Date.parse(status.letzterAbruf))) status.letzterAbruf = new Date(zeit).toISOString();
+  }
+  return status;
+}
+
+/** Transparente Zeitqualität: undatierte/ungültige/zukünftige Meldungen werden nie als aktuell gezählt. */
+export function nachrichtenAktualitaet(items, jetzt = Date.now()) {
+  const ergebnis = { gesamt: 0, letzte24h: 0, bis72h: 0, aelter72h: 0, ohneDatum: 0, ungueltig: 0, zukuenftig: 0, anteilLetzte24h: 0 };
+  for (const item of Array.isArray(items) ? items : []) {
+    ergebnis.gesamt++;
+    if (item?.date == null || item.date === "") { ergebnis.ohneDatum++; continue; }
+    const zeit = new Date(item.date).getTime();
+    if (!Number.isFinite(zeit)) { ergebnis.ungueltig++; continue; }
+    const alter = jetzt - zeit;
+    if (alter < -5 * 60 * 1000) { ergebnis.zukuenftig++; continue; }
+    if (alter <= 24 * 60 * 60 * 1000) ergebnis.letzte24h++;
+    else if (alter <= 72 * 60 * 60 * 1000) ergebnis.bis72h++;
+    else ergebnis.aelter72h++;
+  }
+  ergebnis.anteilLetzte24h = ergebnis.gesamt ? Math.round(ergebnis.letzte24h / ergebnis.gesamt * 100) : 0;
+  return ergebnis;
+}
+
 export async function weltLage({ merken = true } = {}) {
   const lz = await lagezentrum();
   const snap = lz.newsSnapshot();
   const alle = [];
   const zaehl = {};
-  for (const [id, items] of snap) {
-    zaehl[id] = items.length;
+  const feedStatus = feedStatusErmitteln(snap, lz.COUNTRIES.length);
+  for (const [id, items, status = {}] of snap) {
+    if (status.geladen) zaehl[id] = items.length;
     const land = lz.COUNTRIES.find((c) => c.id === id);
-    // Gebündelte Länder-Meldungen wieder in ihre Quellen auffächern, damit die Weltlage alle Bestätigungen zählt.
-    for (const it of items) for (const q of it.quellenNamen?.length ? it.quellenNamen : [it.source]) alle.push({ ...it, source: q, land: land?.name || id, landId: id });
+    // Quellenbezogene Datumswerte verwenden, statt das Datum des besten Artikels auf alle Quellen zu übertragen.
+    for (const it of items) {
+      const quellen = it.quellenDetails?.length ? it.quellenDetails : (it.quellenNamen?.length ? it.quellenNamen.map((name) => ({ name, date: it.date, link: it.link })) : [{ name: it.source, date: it.date, link: it.link }]);
+      for (const q of quellen) alle.push({ ...it, source: q.name, date: q.date || it.date, link: q.link || it.link, land: land?.name || id, landId: id });
+    }
   }
+  const aktualitaet = nachrichtenAktualitaet(alle);
   const d = lade();
-  if (merken && snap.length >= 20) { tagesWerteMerken(d, zaehl); sichere(d); }
+  if (merken && feedStatus.geladen >= 20) { tagesWerteMerken(d, zaehl); sichere(d); }
   // Weltweit bündeln: gleiche Meldung aus mehreren Ländern/Quellen = eine Geschichte.
   // Länder im Titel erkennen (ganze Namen, deutsch/englisch/Hauptstadt), damit Meldungen über verschiedene Länder getrennt bleiben.
   const muster = lz.COUNTRIES.flatMap((c) => [c.name, c.en, c.cap].filter((n) => n && n.length > 3).map((n) => [c.id, normWort(n)]));
@@ -79,12 +119,12 @@ export async function weltLage({ merken = true } = {}) {
   for (const it of alle) for (const w of kernWoerter(it.title)) if (!laenderWorte.has(w) && w.length > 3) woerter.set(w, (woerter.get(w) || 0) + 1);
   const themen = [...woerter.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([w, n]) => ({ wort: w, anzahl: n }));
   return {
-    stand: new Date().toISOString(), laender: snap.length, schlagzeilen: alle.length, meldungen: cluster.length,
+    stand: new Date().toISOString(), laender: feedStatus.geladen, schlagzeilen: alle.length, meldungen: cluster.length,
     dubletten: Math.max(0, alle.length - cluster.length),
     bestaetigt: cluster.filter((c) => c.bestaetigt).length,
     geschichten, auffaellig: auffaellig.slice(0, 8), themen,
     quellenMix: Object.entries(mix).map(([art, n]) => ({ art, name: QUELLEN_ARTEN[art]?.name || art, stufe: QUELLEN_ARTEN[art]?.stufe || 3, anzahl: n, anteil: alle.length ? Math.round((n / alle.length) * 100) : 0 })).sort((a, b) => b.stufe - a.stufe),
-    tage_gemerkt: Object.keys(d.tage).length,
+    tage_gemerkt: Object.keys(d.tage).length, aktualitaet, feedStatus,
   };
 }
 

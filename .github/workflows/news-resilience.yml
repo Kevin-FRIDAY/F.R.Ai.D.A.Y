@@ -1,0 +1,67 @@
+name: Friday server tests
+
+on:
+  push:
+    branches:
+      - main
+      - integration/news-cache-fallback
+      - tactical-predictive-intelligence
+      - world-intelligence
+      - face-intelligence
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  server-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install server dependencies
+        run: npm ci --prefix server
+      - name: Run server test suite
+        run: npm test --prefix server
+      - name: Check trading modules
+        run: |
+          node --check server/src/revolut-x-bot.js
+          node --check server/src/markt.js
+          node --check server/src/index.js
+          node --check server/src/trading.test.js
+          node --check server/src/entscheiden.js
+          node --check server/src/kontext.js
+          node --check server/src/vorausschau.js
+          node --check server/src/tactical-predictive.test.js
+          node --check server/src/taktik.js
+          node --check server/src/taktik.test.js
+          node --check dashboard/markt.js
+          node --check dashboard/cockpit-denken.js
+          node --check server/src/weltintelligenz.js
+          node --check server/src/weltintelligenz.test.js
+          node --check server/src/face-intelligence.js
+          node --check server/src/face-intelligence.test.js
+          node --check dashboard/cockpit-welt.js
+      - name: Server startet wirklich (findet fehlende Importe)
+        run: |
+          cd server
+          {
+            echo "ANTHROPIC_API_KEY=sk-ant-ci-dummy"
+            echo "PASSWORD_HASH=$(node --input-type=module -e "import {hashPassword} from './src/auth.js'; console.log(hashPassword('ci-test-passwort'))")"
+            echo "SESSION_SECRET=$(node -e "console.log(require('crypto').randomBytes(24).toString('hex'))")"
+            echo "AGENT_TOKEN=$(node -e "console.log(require('crypto').randomBytes(24).toString('hex'))")"
+            echo "SHORTCUT_TOKEN=$(node -e "console.log(require('crypto').randomBytes(24).toString('hex'))")"
+            echo "PORT=3999"
+            echo "HOST=127.0.0.1"
+          } > .env
+          node src/index.js > /tmp/friday-ci.log 2>&1 &
+          for i in $(seq 1 30); do
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3999/)" = "200" ]; then echo "Friday läuft"; kill %1; exit 0; fi
+            sleep 1
+          done
+          cat /tmp/friday-ci.log
+          exit 1
