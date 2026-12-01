@@ -17,7 +17,7 @@ import { COUNTRIES, findCountry, getCountryNews, getOverview, getCountryInfo } f
 import { getVideoJob, startVideoJob, openVideoDir, LOOKS } from "./videoteam.js";
 import { starteStudio, getStudio, FORMATE as STUDIO_FORMATE, BILDQUELLEN } from "./videostudio.js";
 import { STIMMUNG_IDS } from "./musik.js";
-import { getForecast, getDepot, MAERKTE } from "./markt.js";
+import { getForecast, MAERKTE } from "./markt.js";
 import { WERKZEUG as MARKT_PLUS, werkzeug as marktPlus } from "./marktplus.js";
 import { planBuild, getLatestBuild } from "./werkstatt.js";
 import { getAlarm } from "./lagezentrum.js";
@@ -353,10 +353,10 @@ export const toolDefinitions = [
   },
   {
     name: "markt_radar",
-    description: "Markt-Radar: Kronos rechnet lokal 100 mögliche Kursverläufe für die nächsten 24 Stunden (Gold, Bitcoin, Ethereum). action=prognose liefert Anteil steigender Verläufe, Median und Spanne (5.–95. Perzentil); eine neue Rechnung dauert 1–2 Minuten. action=depot zeigt das Papierdepot mit Spielgeld und die Trefferquote. Sag immer dazu, dass es eine Prognose ist und keine Gewissheit, und dass das Modell in Tests stark nach oben geneigt hat. Keine Anlageberatung. Handeln kann nur der Nutzer selbst per Klick auf Freigeben im Markt-Radar, und nur mit Spielgeld.",
+    description: "Markt-Radar: Kronos rechnet lokal 100 mögliche Kursverläufe für die nächsten 24 Stunden (Gold, Bitcoin, Ethereum). action=prognose liefert Anteil steigender Verläufe, Median und Spanne (5.–95. Perzentil); eine neue Rechnung dauert 1–2 Minuten. Sag immer dazu, dass es eine Prognose ist und keine Gewissheit, und dass das Modell in Tests stark nach oben geneigt hat. Keine Anlageberatung. Friday kauft oder verkauft nie selbst.",
     input_schema: {
       type: "object",
-      properties: { action: { type: "string", enum: ["prognose", "depot"] }, asset: { type: "string", enum: Object.keys(MAERKTE) } },
+      properties: { action: { type: "string", enum: ["prognose"] }, asset: { type: "string", enum: Object.keys(MAERKTE) } },
       required: ["action"],
     },
   },
@@ -667,7 +667,7 @@ async function runToolIntern(name, input = {}, wer = {}) {
       return { baut: r.plan.titel || r.wunsch, hinweis: "Die Werkstatt baut das Modell jetzt live und erzählt selbst jedes Bauteil. Antworte nur mit einem ganz kurzen Satz wie 'Läuft, Chef.' (wird nicht vorgelesen) – keine Details, keine Zahlen." };
     }
     case "markt_radar": {
-      if (input.action === "depot") return getDepot();
+      if (input.action === "depot") return { hinweis: "Das Papierdepot mit Spielgeld gibt es nicht mehr. Echte Kontostände zeigt das Markt-Radar selbst; Friday handelt nicht eigenständig." };
       const r = getForecast(input.asset || "gold");
       if (!r.data) return { status: r.status, hinweis: r.status === "fehler" ? r.error : "Kronos rechnet gerade (1–2 Minuten). Das Ergebnis erscheint im Markt-Radar." };
       const d = r.data;
