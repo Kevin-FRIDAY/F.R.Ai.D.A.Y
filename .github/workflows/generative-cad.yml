@@ -1,0 +1,41 @@
+name: Friday Generative CAD
+
+on:
+  push:
+    branches:
+      - feature/generative-cad-1.205.0
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  cad-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install server dependencies
+        run: npm ci --prefix server
+      - name: Syntax checks
+        run: |
+          node --check server/src/konstruktion.js
+          node --check server/src/konstruktion.test.js
+          node --check server/src/objektfamilien.js
+          node --check server/src/objektfamilien.test.js
+          node --check server/src/haus.test.js
+          node --check server/src/werkstatt.js
+          node --check mac-agent/agent.js
+          python3 -m py_compile mac-agent/cad/worker.py
+          node --check server/src/haus.js
+          node --check dashboard/werkstatt.js
+      - name: Parametric CAD tests
+        run: node --test server/src/konstruktion.test.js server/src/haus.test.js server/src/objektfamilien.test.js
+      - name: Existing Friday security tests
+        run: npm run test:mark13 --prefix server

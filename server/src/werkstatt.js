@@ -9,6 +9,8 @@ import { isHausWunsch, isHausBefehl, planHouse } from "./haus.js";
 import { erkenneArt, erkenneFarbe, baueVorlage, istVorlagenBefehl, masseAusKennzahlen } from "./bauvorlagen.js";
 import { findeLokal, holeModell, sketchfabToken, suchwort } from "./modelle.js";
 import { findeAuto, istStudioBefehl, studioPlan } from "./autostudio.js";
+import { planKonstruktion } from "./konstruktion.js";
+import { sendToAgent, isAgentOnline } from "./agent-hub.js";
 
 const client = kiClient();
 
@@ -92,6 +94,16 @@ So wird es genau:
 - Erzählen: Friday liest einleitung, dann bei jedem Abschnitt "sagen" und am Ende fazit vor, während das Modell entsteht. Erkläre wie ein Ingenieur, der Kevin sein Modell zeigt: "Das ist der Motor …", "Hier sitzt die Batterie …", mit echten Werten. Natürliches Deutsch, sprich ihn mit "Chef" an.
 - steckbrief und kennzahlen: echte Werte des genannten Modells (Baujahr/Bauzeit, Neupreis, Leistung, Maße, Gewicht). Schätzungen mit "ca." kennzeichnen.
 
+INGENIEUR- UND ARCHITEKTURMODUS (für alle nicht durch lokale Parametervorlagen abgedeckten Bauaufträge):
+- Maschinen und technische Anlagen nicht als dekorative Fantasieobjekte behandeln. Zuerst eine nachvollziehbare Baugruppenstruktur planen: Grundrahmen, Gehäuse, Wellen, Lager, Rotor/Stator, Flansche, Befestigungen, Leitungen, Anschlüsse, Schutzhauben und Sensorik – soweit für den konkreten Maschinentyp passend.
+- Bei Turbinen Luft-/Gasweg in Einlass, Verdichter, Brennkammer, Turbinenstufen und Auslass gliedern. Rotor- und Leitschaufeln getrennt modellieren; Welle, Lager und Gehäuse konzentrisch ausrichten. Keine willkürlichen Einzelteile.
+- Bei Pumpen/Motoren/Getrieben die funktionale Kraft- bzw. Fluidübertragung sichtbar machen: Ein-/Auslass, Laufrad oder Rotor, Welle, Lagerstellen, Gehäusehälften, Dichtungsbereiche, Kupplung und Montagefüße.
+- Architektur: zuerst Achsraster, Außenkontur, tragende Struktur, Geschossdecken und Erschließung. Treppenhaus und Aufzugsschacht müssen durch alle Geschosse fluchten; Treppenläufe brauchen einzelne Stufen und Podeste; Aufzug braucht Schacht, Führungsschienen, Fahrkorb und Haltestellentüren. Räume, Innenwände, Türen, Fenster und Installationsschächte anschließend ergänzen.
+- Alle Bauteile müssen im selben metrischen Koordinatensystem liegen. Teile einer Baugruppe müssen räumlich zusammenpassen; Achsen, Flansche, Lager und Schächte müssen fluchten. Jede Baugruppe bekommt einen eigenen Bauabschnitt.
+- Mindestens 6 Bauabschnitte und 50 bis 180 einzeln benannte Teile bei komplexen Maschinen/Gebäuden. Einfache Objekte dürfen kleiner bleiben. Keine bloßen Hüllen, wenn der Nutzer ausdrücklich den Innenaufbau verlangt.
+- Maße aus dem Auftrag priorisieren. Fehlende Maße als plausible Konzeptannahme kennzeichnen; keine scheinbar exakten Fertigungsmaße erfinden. Wenn entscheidende Angaben fehlen, im Steckbrief offene Annahmen nennen.
+- Konzeptmodelle klar von Fertigungskonstruktionen unterscheiden. Keine Behauptung über Statik, thermische Belastbarkeit, Strömung, Toleranzen oder Normkonformität ohne entsprechende Berechnung.
+
 PFLICHT: "schritte" ist eine echte Liste (kein Text!) mit 4 bis 7 Abschnitten, und jeder Abschnitt hat in "teile" mindestens 5 Bauteile. Ein Bauplan ohne Teile ist wertlos. Schreib zuerst titel und einleitung kurz, dann sofort die schritte.
 
 Antworte nur, indem du das Werkzeug "bauplan" genau einmal aufrufst. Kein Text daneben. Keine Waffen-Konstruktion, keine Sprengstoffe, keine Anleitungen zum Schaden anderer.`;
@@ -103,6 +115,28 @@ const jobs = new Map();
 function compact(plan) {
   // Kurzfassung eines bestehenden Plans für Erweiterungen (ohne alle Koordinaten).
   return JSON.stringify({ titel: plan.titel, kennzahlen: plan.kennzahlen, schritte: (plan.schritte || []).map((s) => s.status || s.sagen) });
+}
+
+// Native CAD: Der Mac-Agent erzeugt aus demselben Bauplan echte OCCT-Körper und STEP/STL-Dateien.
+const CAD_MAX_TEILE = 1200; // gleiche Grenze wie mac-agent cad_export und worker.py
+async function cadAufMac(job) {
+  const count = (job.plan?.schritte || []).reduce((n, s) => n + (s.teile || []).length, 0);
+  if (!count) return;
+  if (count > CAD_MAX_TEILE) {
+    job.cad = { status: "nicht_exportiert", teile: count, grund: `Zu viele Bauteile für den CAD-Export (${count}, höchstens ${CAD_MAX_TEILE}).` };
+    return;
+  }
+  if (!isAgentOnline()) {
+    job.cad = { status: "nicht_exportiert", teile: count, grund: "Mac-Agent nicht verbunden." };
+    return;
+  }
+  job.cad = { status: "wartet", teile: count };
+  const result = await sendToAgent("cad_export", {
+    value: JSON.stringify({ titel: job.plan.titel || job.wunsch, schritte: job.plan.schritte })
+  }, 180000);
+  job.cad = result?.ok
+    ? { status: "fertig", ...result }
+    : { status: "nicht_exportiert", teile: count, grund: result?.error || "Mac-Agent nicht erreichbar" };
 }
 
 function neuerJob(wunsch, erweiterung) {
@@ -119,6 +153,7 @@ function planHaus(text) {
   const plan = planHouse(text);
   const job = neuerJob(text, false);
   Object.assign(job, { plan, status: "fertig", ohneClaude: true });
+  cadAufMac(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
   eintragen({ bereich: "haus", titel: `Haus entworfen: ${plan.titel || text}`, details: `Wunsch: ${text}${eckdaten(plan)}` });
   return { ok: true, ...job };
 }
@@ -128,6 +163,7 @@ function planVorlage(text, art, opt = {}, grund = "") {
   const plan = baueVorlage(art, opt);
   const job = neuerJob(text, false);
   Object.assign(job, { plan, status: "fertig", ohneClaude: true, vorlage: art, ...(grund ? { hinweis: grund } : {}) });
+  cadAufMac(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
   eintragen({ bereich: "werkstatt", titel: `Vorlage gebaut: ${plan.titel}`, details: `Wunsch: ${text}${eckdaten(plan)}${grund ? ` · ${grund}` : ""}` });
   return { ok: true, ...job };
 }
@@ -168,6 +204,10 @@ export function quickCommand(text) {
   if (auto) {
     const r = planStudio(String(text).trim().slice(0, 1000), auto);
     return { answer: "Einen Moment, Chef.", actions: ["werkstatt"], titel: r.plan.titel };
+  }
+  if (planKonstruktion(text, { streng: true })) {
+    const r = startBuild(String(text).trim().slice(0, 1000));
+    return { answer: "Einen Moment, Chef.", actions: ["werkstatt"], titel: r.plan?.titel || "Konstruktion" };
   }
   if (!istVorlagenBefehl(text)) return null;
   const r = startBuild(String(text).trim().slice(0, 1000)); // echtes Modell, falls vorhanden – sonst Vorlage
@@ -256,7 +296,18 @@ function uebernimm(job, roh, alles = false) {
 export function startBuild(wunsch, basis = null) {
   const text = String(wunsch || "").trim().slice(0, 1000);
   if (!text) return { ok: false, error: "Was soll ich bauen, Chef?" };
-  if (!basis && isHausWunsch(text)) return planHaus(text);
+  if (!basis && isHausWunsch(text)) return planHaus(text); // "Haus mit Satteldach" bleibt ein Haus
+  if (!basis) {
+    const konstruktion = planKonstruktion(text);
+    if (konstruktion) {
+      const job = neuerJob(text, false);
+      Object.assign(job, { plan: konstruktion, status: "fertig", ohneClaude: true, lokalKonstruiert: true });
+      cadAufMac(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
+      job.dauer_ms = Date.now() - job.start;
+      eintragen({ bereich: "werkstatt", titel: `Lokal konstruiert: ${konstruktion.titel}`, details: `${konstruktion.konstruktion?.einzelteile || 0} Einzelteile · ohne Cloud-KI` });
+      return { ok: true, ...job };
+    }
+  }
   if (!basis) { const auto = findeAuto(text); if (auto) return planStudio(text, auto); }
   const art = erkenneArt(text);
   const optAusText = { farbe: erkenneFarbe(text), elektro: /elektro|e-auto|tesla|taycan|e-tron|\bid\.? ?[3-7]\b/i.test(text) };
@@ -281,6 +332,8 @@ export function startBuild(wunsch, basis = null) {
     job.status = "fehler";
     job.error = String(err?.message || err).slice(0, 300);
   }).finally(() => {
+    // CAD läuft im Hintergrund weiter; Logbuch und Dauer warten nicht bis zu 3 Minuten darauf.
+    if (job.status === "fertig") cadAufMac(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
     job.dauer_ms = Date.now() - job.start;
     eintragen(job.status === "fertig"
       ? { bereich: "werkstatt", titel: `${job.erweiterung ? "Modell ergänzt" : "3D-Modell entworfen"}: ${job.plan.titel || job.wunsch}`, details: `Wunsch: ${job.wunsch}${eckdaten(job.plan)} · ${Math.round(job.dauer_ms / 1000)} s`, claude: true, dauer_ms: job.dauer_ms }

@@ -10,7 +10,7 @@ const DECKE = 0.25; // Deckenstärke
 const LICHT = GH - DECKE; // lichte Raumhöhe 2,75 m
 const AW = 0.3; // Außenwand
 const IW = 0.12; // Innenwand
-const MAX_ETAGEN = 8;
+const MAX_ETAGEN = 12; // 12 Etagen ≈ 5.200 Bauteile – mehr ruckelt auf dem iPhone.
 const MAX_WHG_PRO_ETAGE = 4;
 
 export const HINWEIS = "Schematischer Entwurf zum Anschauen – kein genehmigungsfähiger Bauplan, keine Statik und keine Haustechnik-Planung (TGA). Für einen echten Bau brauchst du Architekt, Statiker und Fachplaner.";
@@ -71,7 +71,7 @@ export function parseHaus(text) {
   }
   if (!etagen) etagen = 4;
   if (!proEtage) proEtage = 2;
-  if (etagen > MAX_ETAGEN) { notes.push(`Ich begrenze auf ${MAX_ETAGEN} Etagen, damit das Hologramm flüssig bleibt.`); etagen = MAX_ETAGEN; }
+  if (etagen > MAX_ETAGEN) { notes.push(`Ich begrenze auf ${MAX_ETAGEN} Etagen, damit das Hologramm auch auf dem iPhone flüssig bleibt.`); etagen = MAX_ETAGEN; }
   if (proEtage > MAX_WHG_PRO_ETAGE) { notes.push(`Mehr als ${MAX_WHG_PRO_ETAGE} Wohnungen pro Etage passen nicht sinnvoll, ich nehme ${MAX_WHG_PRO_ETAGE}.`); proEtage = MAX_WHG_PRO_ETAGE; }
   return { typ: "mfh", etagen: Math.max(1, etagen), whgProEtage: Math.max(1, proEtage), keller: !/ohne keller/.test(t), notes };
 }
@@ -411,12 +411,28 @@ export function buildHouse(p) {
       const zl = (v) => -T / 2 + v;
       out.push(lauf([k.x0 + 1.3, y0, zl(4.4)], [k.x0 + 1.3, y0 + GH / 2, zl(1.4)], 2.0, "struktur", i));
       out.push(lauf([k.x0 + 3.5, y0 + GH / 2, zl(1.4)], [k.x0 + 3.5, y0 + GH, zl(4.4)], 2.0, "struktur", i));
+      // Einzelne Stufen statt nur zwei schräger Rampen.
+      for (let st = 0; st < 9; st++) {
+        const y1 = y0 + (st + 0.5) * (GH / 2 / 9);
+        const z1 = zl(4.4 - (st + 0.5) * (3 / 9));
+        out.push(box([k.x0 + 1.3, y1, z1], [1.85, 0.09, 0.34], "chrom", "struktur", i));
+        const y2 = y0 + GH / 2 + (st + 0.5) * (GH / 2 / 9);
+        const z2 = zl(1.4 + (st + 0.5) * (3 / 9));
+        out.push(box([k.x0 + 3.5, y2, z2], [1.85, 0.09, 0.34], "chrom", "struktur", i));
+      }
       out.push(box([(k.x0 + k.x1) / 2, y0 + GH / 2 - 0.1, zl(0.85)], [MFH_KERN - 0.4, 0.2, 1.1], "cyan", "struktur", i)); // Zwischenpodest
-      out.push(box([k.x0 + 1.4, y0 + LICHT / 2, zl(8.4)], [1.8, LICHT, 1.9], "glas", "struktur", i)); // Aufzug
+      // Aufzugsschacht, Führungsschienen, Fahrkorb, Tür und Bedienelemente je Haltestelle.
+      out.push(box([k.x0 + 1.4, y0 + LICHT / 2, zl(8.4)], [1.8, LICHT, 1.9], "glas", "struktur", i)); // Schachtverglasung
+      out.push(box([k.x0 + 1.4, y0 + 1.12, zl(8.4)], [1.25, 2.05, 1.35], "chrom", "raeume", i)); // Fahrkorb
+      out.push(box([k.x0 + 1.4, y0 + 1.08, zl(7.68)], [1.08, 1.95, 0.045], "glas", "raeume", i)); // Kabinentür
+      out.push(box([k.x0 + 0.82, y0 + LICHT / 2, zl(8.4)], [0.07, LICHT, 0.07], "chrom", "struktur", i)); // Führungsschiene links
+      out.push(box([k.x0 + 1.98, y0 + LICHT / 2, zl(8.4)], [0.07, LICHT, 0.07], "chrom", "struktur", i)); // Führungsschiene rechts
+      out.push(box([k.x0 + 1.4, y0 + 1.02, zl(7.43)], [1.35, 2.05, 0.08], "chrom", "struktur", i)); // Schachttür
+      out.push(box([k.x0 + 2.28, y0 + 1.12, zl(7.35)], [0.12, 0.22, 0.06], "gelb", "raeume", i)); // Rufknopf
       out.push(box([k.x0 + 4.1, y0 + LICHT / 2, zl(10.1)], [0.8, LICHT, 0.8], "gelb", "struktur", i)); // Elektroschacht
       out.push(box([(k.x0 + k.x1) / 2, y0 + 1.6, -T / 2 + 0.02], [1.6, 2.2, 0.06], "glas", "struktur", i)); // Treppenhausfenster
       out.push(box([(k.x0 + k.x1) / 2, y0 + 0.01, 0], [MFH_KERN - 0.15, 0.02, T - 0.15], "grau", "raeume", i));
-      out.push(text([(k.x0 + k.x1) / 2, y0 + 2.2, zl(6)], "Treppenhaus + Aufzug", "weiss", "raeume", i, { nurEtage: true }));
+      out.push(text([(k.x0 + k.x1) / 2, y0 + 2.2, zl(6)], "Treppenhaus · Aufzug mit Fahrkorb", "weiss", "raeume", i, { nurEtage: true }));
       etagenRaeume.push({ name: "Treppenhaus", typ: "treppenhaus", flaeche: flaeche(kr), rect: kr.map(r1) });
     }
 

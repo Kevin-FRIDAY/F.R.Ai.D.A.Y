@@ -851,6 +851,28 @@ const actions = {
     const an = jsonVal(value).an !== false;
     return { zufall: (await osaFile(MUSIK_ZUFALL, [an ? "1" : "0"], 15000)) === "true" };
   },
+  // Friday CAD: ausschließlich validierte JSON-Baupläne an den lokalen CadQuery/OCCT-Kern.
+  async cad_export({ value }) {
+    let plan;
+    try { plan = JSON.parse(String(value || "")); } catch { throw new Error("Ungültiger CAD-Bauplan."); }
+    if (!plan || !Array.isArray(plan.schritte)) throw new Error("Der Bauplan enthält keine CAD-Bauabschnitte.");
+    const count = plan.schritte.reduce((n, s) => n + (Array.isArray(s.teile) ? s.teile.length : 0), 0);
+    if (!count || count > 1200) throw new Error("Der CAD-Bauplan muss 1 bis 1200 Bauteile enthalten.");
+    const python = path.join(HOME, "miniforge3", "envs", "friday-cad", "bin", "python");
+    if (!fs.existsSync(python)) throw new Error("CadQuery fehlt. Einmal mac-agent/cad/install.command ausführen.");
+    const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "friday-cad-"));
+    const input = path.join(dir, "plan.json");
+    try {
+      await fs.promises.writeFile(input, JSON.stringify(plan), { mode: 0o600 });
+      const script = path.join(here, "cad", "worker.py");
+      const out = await run(python, [script, input], 180000);
+      const result = JSON.parse(out);
+      if (!result.ok) throw new Error(result.error || "CAD-Export fehlgeschlagen.");
+      return result;
+    } finally {
+      await fs.promises.rm(dir, { recursive: true, force: true });
+    }
+  },
   async screenshot_look() {
     const file = path.join(os.tmpdir(), `friday-${Date.now()}.jpg`);
     try {
