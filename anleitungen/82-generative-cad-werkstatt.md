@@ -1,4 +1,4 @@
-# Friday – generative CAD / engineering workshop (v1.205.0)
+# Friday – generative CAD / engineering workshop (v1.206.0)
 
 ## Ziel
 
@@ -11,13 +11,15 @@ Die 3D-Werkstatt soll nicht Videoinhalte nachzeichnen. Friday soll selbst Konstr
 - Einzelne Bauteile mit Positionen, Abmessungen und Namen; Durchmesser und Länge werden aus dem Bauauftrag gelesen und auf sichere Modellgrenzen beschränkt.
 - Sprachbefehl und Werkstatt-Eingabe starten denselben Konstruktionsablauf.
 - Export des sichtbaren 3D-Modells als STL (Dreiecksnetz) und des editierbaren Friday-Bauplans als JSON.
-- Mehrfamilienhaus-Treppenhäuser werden um einzelne Stufen, Aufzugskabine, Führungsschienen, Schacht-/Kabinentüren und Rufknopf ergänzt.
+- Wohnkomplex-Generator: bis zu 40 oberirdische Etagen; Treppenstufen, Aufzugskabine, Führungsschienen, Schacht-/Kabinentüren und Rufknopf je Etage.
+- Friday nutzt zusätzlich seine vorhandenen parametrischen Vorlagen und den generischen Bauplan-Modus für Fahrzeug-, Flugzeug-, Schiffs- und Maschinenmodelle. Die Abdeckung ist je Objektfamilie unterschiedlich und wird schrittweise durch echte lokale Vorlagen erweitert.
 
 ## Bedienung
 
 Werkzeug-Menü → Werkstatt (3D), danach beispielsweise:
 - „Baue eine Axialturbine mit 3 m Durchmesser und 8 m Länge.“
-- „Baue ein Mehrfamilienhaus mit 4 Etagen.“
+- „Baue einen Wohnkomplex mit 40 Etagen.“
+- „Konstruiere eine Tragfläche mit 18 m Spannweite.“ (generischer Bauplan-Modus; Maße und Geometrie werden als Konzeptmodell ausgegeben.)
 
 Nach dem Aufbau können STL und der Friday-Bauplan (JSON) aus der Werkstatt exportiert werden.
 
@@ -29,7 +31,8 @@ Der bestehende Hausgenerator ist weiterhin ein schematischer Architekturentwurf.
 
 ## Nächste Ausbaustufen
 
-1. Generischer parametrischer Bauteilbaukasten (Profile, Bohrungen, Flansche, Lager, Wellen, Schraubverbindungen, Wand-/Deckenöffnungen).
-2. Native CAD-Kernintegration für boolesche Operationen, Verrundungen, Gewinde, Bemaßungen und STEP/FCStd-Export.
-3. Vollständiger Architektur-Editor mit frei definierbaren Grundrissen, Treppenläufen, Aufzugsschächten, Türen/Fenstern und Geschossbeziehungen.
-4. Konstruktionsprüfung und Plausibilitätsregeln mit Warnungen statt erfundener Maße.
+1. Objektfamilien systematisch ausbauen: Tragflächen/Aerodynamik, Dächer/PV, Elektrowerkzeuge, Motoren/Getriebe, Autos/Züge und Landmarken; jeweils mit wiederverwendbaren Baugruppen und Stücklisten.
+2. Generischer parametrischer Bauteilbaukasten (Profile, Bohrungen, Flansche, Lager, Wellen, Schraubverbindungen, Wand-/Deckenöffnungen).
+3. Native CAD-Kernintegration für boolesche Operationen, Verrundungen, Gewinde, Bemaßungen und STEP/FCStd-Export.
+4. Vollständiger Architektur-Editor mit frei definierbaren Grundrissen, Treppenläufen, Aufzugsschächten, Türen/Fenstern und Geschossbeziehungen.
+5. Konstruktionsprüfung und Plausibilitätsregeln mit Warnungen statt erfundener Maße.
