@@ -16,9 +16,9 @@ def vec3(v, default=(0.0, 0.0, 0.0)):
         raise ValueError("Koordinate außerhalb des erlaubten Bereichs")
     return cq.Vector(*nums)
 
-def positive(v, default, maximum=MAX_COORD):
+def positive(v, default, maximum=MAX_COORD, allow_zero=False):
     n = float(v if v is not None else default)
-    if not math.isfinite(n) or n <= 0 or n > maximum:
+    if not math.isfinite(n) or n < 0 or (n == 0 and not allow_zero) or n > maximum:
         raise ValueError("Ungültiges oder zu großes Maß")
     return n
 
@@ -33,7 +33,7 @@ def make_part(p):
     if form == "zylinder":
         r1 = positive(p.get("radius"), 0.25, 50)
         h = positive(p.get("hoehe"), 1, 200)
-        r2 = positive(p.get("radius2"), r1, 50) if p.get("radius2") is not None else r1
+        r2 = positive(p.get("radius2"), r1, 50, allow_zero=True) if p.get("radius2") is not None else r1
         axis = str(p.get("achse", "y")).lower()
         direction = {"x": cq.Vector(1,0,0), "y": cq.Vector(0,1,0), "z": cq.Vector(0,0,1)}.get(axis)
         if direction is None: raise ValueError("Ungültige Zylinderachse")
@@ -62,8 +62,11 @@ def make_part(p):
         solids=[]
         for a,b in zip(vectors,vectors[1:]):
             delta=b-a
-            if delta.Length < 1e-6: continue
-            solids.append(cq.Solid.makeCylinder(radius,delta.Length,a,delta.normalized()))
+            dx,dy,dz = delta.toTuple()
+            length = math.sqrt(dx*dx+dy*dy+dz*dz)
+            if length < 1e-6: continue
+            direction = cq.Vector(dx/length,dy/length,dz/length)
+            solids.append(cq.Solid.makeCylinder(radius,length,a,direction))
         if not solids: raise ValueError("Rohr hat keine Länge")
         return cq.Compound.makeCompound(solids)
     raise ValueError("Nicht unterstützte Bauteilform: "+form)
