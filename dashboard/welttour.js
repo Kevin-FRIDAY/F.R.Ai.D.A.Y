@@ -181,5 +181,5 @@
     else if (e.key === "ArrowLeft") zurueck();
   });
 
-  window.FridayWelttour = { start, weiter, zurueck, stopp, aktiv: () => Boolean(tour) };
+  window.FridayWelttour = { start, weiter, zurueck, stopp, pause: () => { if (tour && !pause) setzePause(true); }, aktiv: () => Boolean(tour) };
 })();
