@@ -359,7 +359,7 @@ def pruefrechnung(arbeitsordner):
     import cadquery as cq
     w = WERKSTOFFE["stahl"]
     balken = cq.Solid.makeBox(1000, 100, 100)
-    r = fem_rechnen(balken, w, 10000, arbeitsordner, feinheit=20)
+    r = fem_rechnen(balken, w, 10000, arbeitsordner, feinheit=40)
     I = 100 * 100**3 / 12
     d_ana = 10000 * 1000**3 / (3 * w["E"] * I)
     s_ana = 10000 * 900 * 50 / I  # Biegespannung bei 10 % Länge (Beginn des ausgewerteten Bereichs)
