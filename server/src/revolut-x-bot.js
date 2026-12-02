@@ -46,10 +46,28 @@ function auth() {
   const privateKey = fs.readFileSync(path.join(path.dirname(FILE), "private.pem"), "utf8");
   return c?.apiKey && privateKey ? { apiKey: c.apiKey, privateKey } : null;
 }
+// v2.5.1: Revolut X signiert Pfad und Abfrage OHNE das "?" dazwischen (timestamp + method + path + query + body).
+// Vorher wurde "pfad?abfrage" signiert, darum lehnte Revolut X jede Abfrage mit Parametern ab (401),
+// z. B. die Auftrags-Historie, mit der Friday einen Auftrag nachprüft.
+export function signaturText(ts, method, route, raw = "") {
+  const i = route.indexOf("?");
+  return ts + method + (i < 0 ? route : route.slice(0, i) + route.slice(i + 1)) + raw;
+}
+// v2.5.1: Revolut X hat den Auftrag sicher NICHT ausgeführt (z. B. Market-IOC wegen Preisschutz abgebrochen).
+export function sicherNichtAusgefuehrt(o) {
+  const status = String(o?.status || "").toLowerCase();
+  return ["rejected", "cancelled", "canceled", "expired"].includes(status) && !(Number(o?.filled_quantity) > 0);
+}
+function grundText(o) {
+  const r = String(o?.reject_reason || "");
+  if (r.includes("slippage")) return "Preisschutz von Revolut X (Kurs wäre zu stark abgewichen)";
+  return r ? `Revolut X: ${r}` : `Status ${o?.status}`;
+}
+const SPERRE_NACH_ABBRUCH_MS = 60 * 60000;
 async function signed(method, route, body) {
   const a = auth(); if (!a) throw Error("Revolut-X-Zugang fehlt.");
   const ts = Date.now().toString(), raw = body ? JSON.stringify(body) : "";
-  const sig = crypto.sign(null, Buffer.from(ts + method + route + raw), a.privateKey).toString("base64");
+  const sig = crypto.sign(null, Buffer.from(signaturText(ts, method, route, raw)), a.privateKey).toString("base64");
   const r = await fetch(API + route, { method, headers: { "X-Revx-API-Key": a.apiKey, "X-Revx-Timestamp": ts, "X-Revx-Signature": sig, Accept: "application/json", "Content-Type": "application/json" }, ...(raw ? { body: raw } : {}), signal: AbortSignal.timeout(12000) });
   const text = await r.text(); let data = {}; try { data = text ? JSON.parse(text) : {}; } catch { /* safe generic error below */ }
   if (!r.ok) {
@@ -133,6 +151,17 @@ async function order(side, q, price, position = null) {
   }
   if (!result?.venue_order_id && !result?.client_order_id) throw Error("Revolut-X-Antwort unklar; Bot pausiert, bitte Aufträge in Revolut X prüfen.");
   if (!Number(result.filled_quantity)) result = await orderDetails(result.venue_order_id, clientOrderId, q.symbol, state.pending.seit);
+  if (sicherNichtAusgefuehrt(result)) {
+    // v2.5.1: Revolut X bestätigt selbst, dass nichts gekauft/verkauft wurde. Kein unklarer Auftrag,
+    // also keine Prüf-Sperre. Das Paar wird eine Stunde gesperrt, damit Friday es nicht jede Minute neu versucht.
+    state.pending = null;
+    state.sperren = { ...(state.sperren || {}), [q.symbol]: Date.now() + SPERRE_NACH_ABBRUCH_MS };
+    save();
+    console.log("Revolut X: Auftrag nicht ausgeführt", q.symbol, side, result.status, result.reject_reason || "");
+    const error = Error(`${side === "buy" ? "Kauf" : "Verkauf"} ${q.symbol} nicht ausgeführt: ${grundText(result)}. Es wurde nichts ${side === "buy" ? "gekauft" : "verkauft"}.`);
+    error.nichtAusgefuehrt = true;
+    throw error;
+  }
   if (!Number(result.filled_quantity || result.quantity)) throw Error("Ausführung nicht bestätigt; Bot pausiert. Bitte Auftrag in Revolut X prüfen.");
   state.pending = null; save();
   return result;
@@ -318,7 +347,9 @@ async function tick() {
       const change1h = old ? q.mid / old.mid - 1 : 0;
       if (change1h < -0.012 || q.mid >= pos.einstieg * 1.025) {
         state.meldung = `Verkauf ${q.symbol} wird verarbeitet …`; save();
-        const result = await order("sell", q, q.bid, pos);
+        let result;
+        try { result = await order("sell", q, q.bid, pos); }
+        catch (e) { if (!e.nichtAusgefuehrt) throw e; state.meldung = e.message; save(); continue; } // Position bleibt, nächster Versuch im nächsten Durchlauf
         const qty = Number(result.filled_quantity || result.quantity || pos.menge);
         const exit = Number(result.average_fill_price || result.price || q.bid);
         state.einsatz += qty * exit; state.positions = state.positions.filter((p) => p.symbol !== pos.symbol);
@@ -328,7 +359,10 @@ async function tick() {
     }
 
     const held = new Set(state.positions.map((p) => p.symbol));
-    const candidates = analysiere(qs, now).filter((q) => q.eligible && !held.has(q.symbol));
+    const sperren = Object.fromEntries(Object.entries(state.sperren || {}).filter(([, bis]) => bis > now));
+    state.sperren = sperren;
+    const candidates = analysiere(qs, now).filter((q) => q.eligible && !held.has(q.symbol) && !sperren[q.symbol]);
+    let abbruch = "";
     let bought = 0;
     while (candidates.length && state.positions.length < MAX_OPEN_POSITIONS && state.einsatz > FEE_RESERVE_EUR && tradesHeute() < 10) {
       const q = candidates.shift();
@@ -340,7 +374,9 @@ async function tick() {
       const spend = berechneMaximalenEinsatz(state.einsatz, state.budget);
       if (spend < 1) break;
       state.meldung = `Kauf ${q.symbol} wird verarbeitet …`; save();
-      const result = await order("buy", q, spend);
+      let result;
+      try { result = await order("buy", q, spend); }
+      catch (e) { if (!e.nichtAusgefuehrt) throw e; abbruch = e.message; break; } // nichts gekauft; nächster Versuch im nächsten Durchlauf
       const qty = Number(result.filled_quantity || result.quantity || 0);
       const fill = Number(result.average_fill_price || result.price || q.ask);
       if (!(qty > 0)) throw Error("Füllung nicht bestätigt; Bot pausiert, bitte Revolut X prüfen.");
@@ -350,7 +386,7 @@ async function tick() {
       held.add(q.symbol); state.letzteAktion = now; bought++;
       logTrade({ art: "Kauf", symbol: q.symbol, menge: qty, preis: fill, betrag: cost, grund: `Signal aus ${qs.length} Märkten; Score ${q.score.toFixed(4)}, 1 Std. ${(q.change1h * 100).toFixed(2)} %, 24 Std. ${q.day.toFixed(2)} %, Spread ${(q.spread * 100).toFixed(2)} %`, trend1h: q.change1h, trend3h: q.change3h, trend24h: q.day, score: q.score, threshold: q.threshold, status: result.status || result.state || "ausgeführt" });
     }
-    state.meldung = bought ? `${bought} ${bought === 1 ? "Kauf" : "Käufe"} nach Marktsignal ausgeführt; ${state.positions.length} Position${state.positions.length === 1 ? "" : "en"} offen.` : candidates.length ? "Freies Budget wird für weitere passende Signale zurückgehalten." : `Analysiert ${qs.length} EUR-Märkte; derzeit kein neues ausreichend starkes Signal.`;
+    state.meldung = abbruch && !bought ? `${abbruch} Erneuter Versuch für dieses Paar frühestens in 60 Min.` : bought ? `${bought} ${bought === 1 ? "Kauf" : "Käufe"} nach Marktsignal ausgeführt; ${state.positions.length} Position${state.positions.length === 1 ? "" : "en"} offen.` : candidates.length ? "Freies Budget wird für weitere passende Signale zurückgehalten." : `Analysiert ${qs.length} EUR-Märkte; derzeit kein neues ausreichend starkes Signal.`;
     save();
   } catch (e) { state.an = false; state.meldung = `Pausiert: ${String(e.message || e).slice(0, 160)}`; save(); }
   finally { tickLaeuft = false; }

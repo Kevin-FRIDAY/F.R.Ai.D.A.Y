@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { berechneMaximalenEinsatz, pruefeRisikogrenzen, rundeMenge } from "./revolut-x-bot.js";
+import { berechneMaximalenEinsatz, pruefeRisikogrenzen, rundeMenge, signaturText, sicherNichtAusgefuehrt } from "./revolut-x-bot.js";
 import { signalOf } from "./markt.js";
 
 test("Positionsgröße hält Gebührenreserve und Positionslimit ein", () => {
@@ -36,4 +36,17 @@ test("Verkaufsmenge wird auf die Schrittweite abgerundet (v1.204.0)", () => {
   assert.equal(rundeMenge(0, 0.01), "0");
   assert.equal(rundeMenge(100, 1), "100");
   assert.equal(rundeMenge(2.5, 0.5), "2.5");
+});
+
+test("v2.5.1: Signatur nutzt Pfad + Abfrage ohne Fragezeichen", () => {
+  assert.equal(signaturText("1", "GET", "/api/1.0/orders/historical?symbols=TON-EUR&limit=5"), "1GET/api/1.0/orders/historicalsymbols=TON-EUR&limit=5");
+  assert.equal(signaturText("1", "POST", "/api/1.0/orders", "{}"), "1POST/api/1.0/orders{}");
+});
+
+test("v2.5.1: abgebrochener Auftrag ohne Füllung gilt sicher als nicht ausgeführt", () => {
+  assert.equal(sicherNichtAusgefuehrt({ status: "cancelled", filled_quantity: "0", reject_reason: "cancelled_ioc_slippage_protection" }), true);
+  assert.equal(sicherNichtAusgefuehrt({ status: "rejected", filled_quantity: "0" }), true);
+  assert.equal(sicherNichtAusgefuehrt({ status: "cancelled", filled_quantity: "0.5" }), false);
+  assert.equal(sicherNichtAusgefuehrt({ status: "new", filled_quantity: "0" }), false);
+  assert.equal(sicherNichtAusgefuehrt(null), false);
 });
