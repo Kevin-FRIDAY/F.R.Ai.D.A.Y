@@ -234,11 +234,12 @@
       ul.append(el("li", null, `Lastfall: ${f.lastfall}, ${zahl(f.kraft_n, 0)} N in Richtung ${f.lastrichtung}, Länge ${zahl(f.laenge_mm)} mm`));
       ul.append(el("li", null, `Werkstoff: ${f.werkstoff}${f.werkstoff_annahme ? " (angenommen)" : ""}, Streckgrenze ${f.streckgrenze_mpa} MPa`));
       ul.append(el("li", null, `Netz: ${zahl(f.knoten, 0)} Knoten, ${zahl(f.elemente, 0)} ${f.elementtyp}, Rechenzeit ${zahl(f.rechenzeit_s)} s`));
-      ul.append(el("li", "gut", `Max. Verformung: ${zahl(f.max_verschiebung_mm, 4)} mm · max. Vergleichsspannung: ${zahl(f.max_vergleichsspannung_mpa, 2)} MPa`));
+      ul.append(el("li", "gut", `Max. Verformung: ${zahl(f.max_verschiebung_mm, 4)} mm · max. Vergleichsspannung: ${zahl(f.max_vergleichsspannung_mpa, 2)} MPa (${f.spannung_bereich || "ganzes Teil"})`));
+      if (f.spitze_gesamt_mpa != null) ul.append(el("li", "klein", `Örtliche Spitze an Einspannung/Lastfläche: ${zahl(f.spitze_gesamt_mpa, 1)} MPa (Rechen-Artefakt der Randbedingung, nicht bewertet) · Zonen je ${zahl(f.zone_mm, 1)} mm`));
       const sf = f.sicherheit_gegen_fliessen;
       ul.append(el("li", sf != null && sf >= 1.5 ? "gut" : "warn", `Sicherheit gegen Fließen: ${sf ?? "–"}${sf != null && sf < 1.5 ? " – zu knapp" : ""}`));
       const pv = f.pruefrechnung;
-      if (pv) ul.append(el("li", pv.bestanden ? "gut" : "warn", `Prüfrechnung (${pv.fall}): FEM ${zahl(pv.fem_mm, 3)} mm, Balkentheorie ${zahl(pv.theorie_mm, 3)} mm → ${zahl(pv.abweichung_prozent, 2)} % Abweichung`));
+      if (pv) ul.append(el("li", pv.bestanden ? "gut" : "warn", `Prüfrechnung (${pv.fall}): FEM ${zahl(pv.fem_mm, 3)} mm, Balkentheorie ${zahl(pv.theorie_mm, 3)} mm → ${zahl(pv.abweichung_prozent, 2)} % Abweichung; Spannung ${zahl(pv.fem_spannung_mpa, 1)} / ${zahl(pv.theorie_spannung_mpa, 1)} MPa`));
       s.append(ul, el("p", "e3d-leise", f.hinweis));
       box.append(s);
     }

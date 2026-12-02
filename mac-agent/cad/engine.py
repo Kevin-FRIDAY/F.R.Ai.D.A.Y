@@ -292,10 +292,19 @@ def fem_rechnen(shape_mm, w, kraft_n, arbeitsordner, feinheit=25):
     xyz = {int(t): (coords[3*i], coords[3*i+1], coords[3*i+2]) for i, t in enumerate(tags) if int(t) in benutzt}
     if len(xyz) > 400000: raise RuntimeError("Netz zu groß für eine schnelle Berechnung.")
     lo = min(p[achse] for p in xyz.values()); hi = max(p[achse] for p in xyz.values())
-    tol = (hi - lo) * 0.01
-    fest = [n for n, p in xyz.items() if p[achse] <= lo + tol]
-    lastk = [n for n, p in xyz.items() if p[achse] >= hi - tol]
+    # Einspann- und Lastzone: mindestens 1 % der Länge, so weit vergrößern (max. 10 %), bis genug Knoten drin sind –
+    # sonst würde eine spitze Kante punktförmig gehalten und die Spannung dort unsinnig hoch.
+    L = hi - lo
+    for anteil in (0.01, 0.02, 0.04, 0.07, 0.10):
+        tol = L * anteil
+        fest = [n for n, p in xyz.items() if p[achse] <= lo + tol]
+        lastk = [n for n, p in xyz.items() if p[achse] >= hi - tol]
+        if len(fest) >= 60 and len(lastk) >= 60: break
     if not fest or not lastk: raise RuntimeError("Einspannung oder Lastfläche nicht gefunden.")
+    innen_lo, innen_hi = lo + 0.1 * L, hi - 0.1 * L
+    mitte = {}
+    for i, e in enumerate(el):
+        mitte[i + 1] = sum(xyz[int(n)][achse] for n in e[:4]) / 4
     inp = arbeitsordner / "fem.inp"
     with open(inp, "w") as f:
         f.write("*HEADING\nFriday 3D-Engine Kragarm\n*NODE, NSET=NALL\n")
@@ -316,7 +325,7 @@ def fem_rechnen(shape_mm, w, kraft_n, arbeitsordner, feinheit=25):
     dat = arbeitsordner / "fem.dat"
     if r.returncode != 0 or not dat.exists() or "*ERROR" in r.stdout:
         raise RuntimeError("CalculiX meldet einen Fehler: " + (re.findall(r"\*ERROR.*", r.stdout) or [r.stdout[-300:]])[0][:300])
-    umax, smax, modus = 0.0, 0.0, None
+    umax, smax, sinnen, modus = 0.0, 0.0, 0.0, None
     for zeile in dat.read_text(errors="ignore").splitlines():
         z = zeile.strip().lower()
         if z.startswith("displacements"): modus = "u"; continue
@@ -333,9 +342,11 @@ def fem_rechnen(shape_mm, w, kraft_n, arbeitsordner, feinheit=25):
             sx, sy, sz, txy, txz, tyz = werte[2:8]
             vm = math.sqrt(0.5*((sx-sy)**2 + (sy-sz)**2 + (sz-sx)**2) + 3*(txy**2 + txz**2 + tyz**2))
             smax = max(smax, vm)
+            if innen_lo <= mitte.get(int(werte[0]), lo) <= innen_hi: sinnen = max(sinnen, vm)
     return {"knoten": len(xyz), "elemente": len(el), "elementtyp": "C3D10 (quadratische Tetraeder)", "feste_knoten": len(fest), "lastknoten": len(lastk),
             "achse": "xyz"[achse], "lastrichtung": "-" + "xyz"[last], "laenge_mm": round(hi - lo, 2),
-            "max_verschiebung_mm": round(umax, 5), "max_vergleichsspannung_mpa": round(smax, 3), "rechenzeit_s": round(time.time() - t0, 1)}
+            "zone_mm": round(tol, 2), "max_verschiebung_mm": round(umax, 5), "max_vergleichsspannung_mpa": round(sinnen or smax, 3),
+            "spitze_gesamt_mpa": round(smax, 3), "rechenzeit_s": round(time.time() - t0, 1)}
 
 def pruefrechnung(arbeitsordner):
     """Validierung: Stahl-Kragarm 1000x100x100 mm, 10 kN – FEM gegen Balkentheorie (Euler-Bernoulli)."""
@@ -345,10 +356,10 @@ def pruefrechnung(arbeitsordner):
     r = fem_rechnen(balken, w, 10000, arbeitsordner, feinheit=20)
     I = 100 * 100**3 / 12
     d_ana = 10000 * 1000**3 / (3 * w["E"] * I)
-    s_ana = 10000 * 1000 * 50 / I
+    s_ana = 10000 * 900 * 50 / I  # Biegespannung bei 10 % Länge (Beginn des ausgewerteten Bereichs)
     abw = abs(r["max_verschiebung_mm"] - d_ana) / d_ana * 100
     return {"fall": "Stahl-Kragarm 1000×100×100 mm, 10 kN am Ende", "fem_mm": r["max_verschiebung_mm"], "theorie_mm": round(d_ana, 4),
-            "abweichung_prozent": round(abw, 2), "theorie_spannung_mpa": round(s_ana, 1), "fem_spannung_mpa": r["max_vergleichsspannung_mpa"],
+            "abweichung_prozent": round(abw, 2), "theorie_spannung_mpa": round(s_ana, 1), "fem_spannung_mpa": r["max_vergleichsspannung_mpa"], "spannung_abweichung_prozent": round(abs(r["max_vergleichsspannung_mpa"] - s_ana) / s_ana * 100, 1),
             "bestanden": abw < 5, "hinweis": "Kleine Abweichung ist normal (Schubverformung, Lasteinleitung)."}
 
 def fem(ordner, opt):
@@ -369,7 +380,7 @@ def fem(ordner, opt):
     r = fem_rechnen(shape, w, kraft, arbeit)
     sf = (w["re"] / r["max_vergleichsspannung_mpa"]) if r["max_vergleichsspannung_mpa"] > 0 else None
     ergebnis = {"ok": True, "befehl": "fem", "programm": "Gmsh + CalculiX", "teil": nr, "name": t.get("name") or f"Bauteil {nr}",
-                "werkstoff": w["name"], "werkstoff_annahme": annahme, "streckgrenze_mpa": w["re"], "kraft_n": kraft, "lastfall": "Kragarm (ein Ende fest, Kraft am anderen Ende quer)",
+                "werkstoff": w["name"], "werkstoff_annahme": annahme, "streckgrenze_mpa": w["re"], "kraft_n": kraft, "lastfall": "Kragarm (ein Ende fest, Kraft am anderen Ende quer)", "spannung_bereich": "10–90 % der Länge (ohne örtliche Spitzen an Einspannung und Lastfläche)",
                 **r, "sicherheit_gegen_fliessen": round(sf, 2) if sf else None, "pruefrechnung": pruef, "ordner": str(arbeit.relative_to(ordner)),
                 "freigabe": False, "hinweis": "Vereinfachter linear-elastischer Lastfall. Spannungen gelten an den Integrationspunkten (an der Oberfläche etwas höher, an Einspannung/Lastfläche örtlich verfälscht). Keine Bauteilfreigabe."}
     (arbeit / "ergebnis.json").write_text(json.dumps(ergebnis, ensure_ascii=False, indent=1), encoding="utf-8")
