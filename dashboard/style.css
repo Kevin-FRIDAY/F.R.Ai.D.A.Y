@@ -4666,7 +4666,7 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
 .e3d-zurueck{align-self:flex-start}
 .e3d-pkopf{display:flex;flex-direction:column;gap:5px}.e3d-pkopf b{color:#fff;font:700 16px var(--font-ui,sans-serif)}.e3d-pkopf small{color:#bba58e;font:10px var(--font-ui,sans-serif)}
 .e3d-chips{display:flex;flex-wrap:wrap;gap:5px}
-.e3d-kennzahlen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.e3d-kennzahlen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:start;flex:0 0 auto}
 .e3d-kennzahlen div{padding:8px;border-radius:10px;background:rgba(0,0,0,.3);border:1px solid rgba(255,155,66,.15);min-width:0}
 .e3d-kennzahlen small{display:block;color:#a8927c;font:9px ui-monospace,Menlo,monospace}.e3d-kennzahlen b{color:#ffe8d2;font:600 12px var(--font-ui,sans-serif);overflow-wrap:anywhere}
 .e3d-laufend{padding:8px 10px;border-radius:10px;background:rgba(255,224,138,.08);border:1px solid rgba(255,224,138,.35);color:#ffe08a;font:11px var(--font-ui,sans-serif);animation:e3dPuls 1.6s ease-in-out infinite}
@@ -4677,6 +4677,8 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
 .e3d-knoepfe .wq-build{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 9px;font-size:10.5px;text-align:left}
 .e3d-knoepfe .wq-build small{color:#c9a582;font:9px var(--font-ui,sans-serif)}
 .e3d-knoepfe .wq-build:disabled{opacity:.45}
+.e3d-oeffnen .ghost{padding:5px 10px;font:600 11px var(--font-ui,sans-serif);border-radius:8px}
+.e3d-scroll>*{flex:0 0 auto}
 .e3d-fem{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:#a8927c;font:10px var(--font-ui,sans-serif)}
 .e3d-fem input{width:88px;margin-left:4px;padding:5px 7px;border-radius:8px;border:1px solid rgba(255,155,66,.3);background:rgba(0,0,0,.38);color:#fff;font:16px var(--font-ui,sans-serif)}
 .e3d-vorschau{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -4695,3 +4697,5 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
 .e3d-vorschlag b{color:#fff;font:600 12px var(--font-ui,sans-serif)}.e3d-vorschlag small{display:block;color:#c9a582;font:10px var(--font-ui,sans-serif)}.e3d-vorschlag p{margin:4px 0 0;color:#a8927c;font:10px/1.4 var(--font-ui,sans-serif)}
 .e3d-suche{grid-template-columns:minmax(0,1fr) auto}
 @media(max-width:700px){.werkstatt-quellen.e3d{width:calc(100% - 12px)}.e3d-grid,.e3d-vorschau{grid-template-columns:1fr}.e3d-kennzahlen{grid-template-columns:repeat(2,minmax(0,1fr))}.e3d-tab{font-size:10px;padding:7px 4px}.e3d-trigger{padding:7px 8px;font-size:9px}}
+.e3d .ghost.small{padding:5px 11px;font:600 11px var(--font-ui,sans-serif);border-radius:9px}
+@media(max-width:700px){.werkstatt-quellen.e3d{background:linear-gradient(155deg,rgba(24,14,7,.99),rgba(4,8,13,.99))}.e3d .wq-fuss{display:none}}
