@@ -1,4 +1,5 @@
-// Friday 3D-Engine (v2.6.0): zentrale Schicht über den 30 Programmen aus Kevins Masterliste.
+// Friday 3D-Engine (v2.6.0, seit v2.9.0 mit 70 Programmen): zentrale Schicht über den Programmen aus Kevins Masterliste.
+// Programme 31–70 kommen aus engine3d-katalog.js (angenommener Beitrag aus friday-beitraege).
 // Ehrlich: Friday rechnet nur mit Programmen, die wirklich installiert sind und sich automatisieren lassen.
 // Bezahl-/Konto-/Cloud-Programme stehen mit ihrem echten Status in der Liste, werden aber nicht vorgetäuscht.
 import fs from "node:fs";
@@ -7,11 +8,13 @@ import path from "node:path";
 import { DATA_DIR } from "./config.js";
 import { sendToAgent, isAgentOnline } from "./agent-hub.js";
 import { eintragen } from "./logbuch.js";
+import { PROGRAMME as KATALOG70, BEREICHE as BEREICHE70 } from "./engine3d-katalog.js";
 
 // friday: "rechnet" = Friday steuert es selbst und rechnet echt · "oeffnen" = erkennen + Dateien darin öffnen
 //         "konto" = Cloud/Konto/Bezahl-API, nicht eingebaut · "browser" = nur im Browser · "nicht_mac" = läuft nicht auf macOS
 //         "eingeschraenkt" = auf dem Mac nur über Umwege · "nicht_kompatibel" = installiert, aber derzeit nicht nutzbar
-export const BEREICHE = ["3D-Modellierung & CAD", "Maschinenbau & Simulation", "Elektronik & Elektrotechnik", "3D-Druck & Fertigung", "KI-3D & Visualisierung", "Spezialwerkzeuge"];
+// Die ersten sechs Bereiche sind die bisherigen (gleiche Reihenfolge), dazu sechs aus der 70er-Masterliste.
+export const BEREICHE = [...BEREICHE70];
 const P = (nr, id, name, bereich, url, lizenz, kosten, mac, friday, kann, automatisierung, formate, extra = {}) =>
   ({ nr, id, name, bereich: BEREICHE[bereich], url, lizenz, kosten, mac, friday, kann, automatisierung, formate, ...extra });
 
@@ -109,24 +112,47 @@ export const PROGRAMME = [
     "Friday erkennt LibreCAD und öffnet den DXF-Schnitt darin. Das Homebrew-Paket ist gesperrt (Apple-Prüfung) – Installation von der Herstellerseite.",
     "keine Automatisierungs-Schnittstelle", ["DXF", "DWG (lesen)", "SVG", "PDF"], { app: ["^LibreCAD.*\\.app$"] }),
 ];
+
+// Programme 31–70 aus dem Beitrags-Katalog. Ehrlichkeitsregel: „rechnet“ nur, wenn Friday das Programm wirklich
+// selbst benutzt (Gmsh steckt im FEM-Ablauf). Alles andere wird höchstens erkannt und geöffnet.
+const ECHT_GERECHNET = new Set(["gmsh"]);
+// Python-Modulname, falls er vom Paketnamen abweicht (für die Erkennung im CAD-Kern).
+const PY_MODUL = { ladybug_core: "ladybug" };
+{
+  const schon = new Set(PROGRAMME.map((p) => p.id));
+  let nr = PROGRAMME.length;
+  for (const k of KATALOG70) {
+    if (schon.has(k.id)) continue;
+    const { erkennung = {}, aufgabe: zweck, integration, nr: _nr, ...rest } = k;
+    const friday = rest.friday === "rechnet" && !ECHT_GERECHNET.has(k.id) ? "oeffnen" : rest.friday;
+    PROGRAMME.push({
+      ...rest, nr: ++nr, friday, zweck, automatisierung: rest.automatisierung || integration,
+      ...(erkennung.app ? { app: erkennung.app } : {}), ...(erkennung.cli ? { cli: erkennung.cli } : {}),
+      ...(erkennung.py ? { py: PY_MODUL[erkennung.py] || erkennung.py } : {}),
+    });
+  }
+}
 const NACH_ID = new Map(PROGRAMME.map((p) => [p.id, p]));
 
 // Projektarten aus Kevins Liste (B) mit passender Programm-Reihenfolge.
 const PROJEKTARTEN = [
-  { id: "flugzeug", name: "Flugzeuge und Flugzeugkomponenten", worte: ["flugzeug", "jet", "flieger", "rumpf", "cockpit"], programme: ["cadquery", "freecad", "blender", "openfoam"] },
+  { id: "schiff", name: "Schiffe und Boote", worte: ["schiff", "boot", "segelboot", "motorboot", "yacht", "kajak"], programme: ["cadquery", "freecad", "blender", "calculix"] },
+  { id: "flugzeug", name: "Flugzeuge und Flugzeugkomponenten", worte: ["flugzeug", "jet", "flieger", "rumpf", "cockpit"], programme: ["cadquery", "freecad", "openvsp", "blender", "openfoam", "flightgear"] },
   { id: "turbine", name: "Turbinen und Triebwerksmodelle", worte: ["turbine", "triebwerk", "verdichter"], programme: ["cadquery", "calculix", "freecad", "openfoam"] },
-  { id: "tragflaeche", name: "Tragflächen und Aerodynamikmodelle", worte: ["tragfläche", "tragflaeche", "flügel", "fluegel", "aerodynamik", "naca", "strömung", "stroemung"], programme: ["cadquery", "openfoam", "simscale", "calculix"] },
-  { id: "auto", name: "Autos und Fahrzeugkomponenten", worte: ["auto", "fahrzeug", "karosserie", "porsche", "bmw", "felge"], programme: ["cadquery", "blender", "freecad", "fusion"] },
+  { id: "tragflaeche", name: "Tragflächen und Aerodynamikmodelle", worte: ["tragfläche", "tragflaeche", "flügel", "fluegel", "aerodynamik", "naca", "strömung", "stroemung"], programme: ["cadquery", "openvsp", "xflr5", "su2", "openfoam", "simscale", "calculix"] },
+  { id: "auto", name: "Autos und Fahrzeugkomponenten", worte: ["auto", "fahrzeug", "karosserie", "porsche", "bmw", "felge"], programme: ["cadquery", "blender", "freecad", "fusion", "chrono"] },
   { id: "motorrad", name: "Motorräder und Motoren", worte: ["motorrad", "motor", "zylinderkopf", "kurbelwelle"], programme: ["cadquery", "freecad", "calculix"] },
   { id: "zug", name: "Züge und Schienenfahrzeuge", worte: ["zug", "lok", "waggon", "schiene", "bahn"], programme: ["cadquery", "freecad", "blender"] },
-  { id: "roboter", name: "Roboter und mechanische Systeme", worte: ["roboter", "greifer", "mechanik", "gelenk"], programme: ["cadquery", "freecad", "gazebo", "solvespace"] },
+  { id: "roboter", name: "Roboter und mechanische Systeme", worte: ["roboter", "greifer", "mechanik", "gelenk"], programme: ["cadquery", "freecad", "webots", "mujoco", "gazebo", "solvespace", "ros2"] },
   { id: "maschine", name: "Maschinen und Werkzeuge", worte: ["maschine", "werkzeug", "bohrer", "akkuschrauber", "fräse", "fraese"], programme: ["cadquery", "freecad", "calculix"] },
   { id: "getriebe", name: "Getriebe und Antriebssysteme", worte: ["getriebe", "zahnrad", "antrieb", "welle"], programme: ["cadquery", "freecad", "calculix", "fusion"] },
-  { id: "gebaeude", name: "Gebäude, Dächer und Architektur", worte: ["haus", "gebäude", "gebaeude", "dach", "architektur", "wohnung"], programme: ["cadquery", "freecad", "sketchup", "blender"] },
+  { id: "gebaeude", name: "Gebäude, Dächer und Architektur", worte: ["haus", "gebäude", "gebaeude", "dach", "architektur", "wohnung"], programme: ["cadquery", "freecad", "bonsai", "sketchup", "blender", "energyplus", "openstudio"] },
   { id: "solar", name: "Solarpaneele und Energiesysteme", worte: ["solar", "photovoltaik", "pv", "energie", "windrad"], programme: ["cadquery", "freecad", "calculix"] },
   { id: "akku", name: "Akkus und Elektronikgehäuse", worte: ["akku", "batterie", "gehäuse", "gehaeuse"], programme: ["cadquery", "freecad", "kicad", "prusaslicer"] },
   { id: "platine", name: "Leiterplatten und elektrische Schaltungen", worte: ["platine", "leiterplatte", "schaltung", "pcb", "schaltplan", "stromlaufplan"], programme: ["kicad", "ltspice", "qelectrotech"] },
   { id: "anlage", name: "Industrielle Anlagen", worte: ["anlage", "fabrik", "förderband", "foerderband", "rohrleitung"], programme: ["cadquery", "freecad", "blender"] },
+  { id: "scan", name: "3D-Scans und Rekonstruktion", worte: ["3d-scan", "einscannen", "fotogrammetrie", "punktwolke", "drohnenbilder"], programme: ["meshlab", "cloudcompare", "meshroom", "colmap", "open3d"] },
+  { id: "werkstoff", name: "Werkstoffe und Materialdaten", worte: ["werkstoff", "legierung", "materialdaten", "stoffwerte"], programme: ["coolprop", "nist", "materials_project"] },
   { id: "erfindung", name: "Individuelle Erfindungen und Sonderkonstruktionen", worte: [], programme: ["cadquery", "openscad", "freecad", "blender"] },
 ];
 const AUFGABEN_WORTE = [
@@ -136,6 +162,9 @@ const AUFGABEN_WORTE = [
   { worte: ["rendern", "animation", "fbx", "realistisch"], programm: "blender", grund: "Darstellung/Animation" },
   { worte: ["strömung", "stroemung", "aerodynamik", "luftstrom", "cfd"], programm: "openfoam", grund: "Strömung" },
   { worte: ["zeichnung", "dxf", "technische zeichnung"], programm: "freecad", grund: "Zeichnung" },
+  { worte: ["ergebnis ansehen", "ergebnisse ansehen", "spannungsbild", "vtk"], programm: "paraview", grund: "Ergebnisse ansehen" },
+  { worte: ["heizlast", "energiebedarf", "gebäudeenergie", "gebaeudeenergie"], programm: "energyplus", grund: "Gebäudeenergie" },
+  { worte: ["stoffwerte", "materialdaten", "dichte von", "e-modul"], programm: "coolprop", grund: "Werkstoffdaten" },
 ];
 
 // ---------------------------------------------------------------- Zustand
@@ -487,7 +516,7 @@ export async function quickCommand(text, holeLetztenBau) {
     if (isAgentOnline()) await scanne().catch(() => {});
     const u = uebersicht();
     const inst = u.programme.filter((p) => p.status === "installiert").map((p) => p.name);
-    return { answer: inst.length ? `Von den 30 Programmen sind ${inst.length} einsatzbereit: ${inst.join(", ")}.` : "Auf dem Mac ist noch keines der 30 Programme installiert.", actions: ["engine3d"] };
+    return { answer: inst.length ? `Von den ${PROGRAMME.length} Programmen sind ${inst.length} einsatzbereit: ${inst.join(", ")}.` : `Auf dem Mac ist noch keines der ${PROGRAMME.length} Programme installiert.`, actions: ["engine3d"] };
   }
   if (/(speicher|übernimm|uebernimm|leg).*(als|in die|ein) (3d[- ]?)?(projekt|engine)/.test(t)) {
     const bau = holeLetztenBau?.();

@@ -542,6 +542,13 @@ def pakete():
             out[mod] = None
         except Exception as e:
             out[mod] = "fehler: " + str(e)[:80]  # installiert, aber nicht ladbar
+    # Zusatz-Pakete der 70er-Liste (v2.9.0): nur nachsehen, ob sie da sind – nicht laden (schnell)
+    import importlib.util
+    for mod in ("openseespy", "jsbsim", "mujoco", "open3d", "CoolProp", "ifcopenshell", "ladybug"):
+        try:
+            out[mod] = "ok" if importlib.util.find_spec(mod) else None
+        except Exception:
+            out[mod] = None
     out["ccx"] = ccx_pfad()
     if out["ccx"]:
         try:
