@@ -525,9 +525,17 @@ def pakete():
     for mod in ("cadquery", "build123d", "gmsh", "pymeshlab", "trimesh", "OCP"):
         try:
             m = __import__(mod); out[mod] = getattr(m, "__version__", "ok")
-        except Exception:
+        except ModuleNotFoundError:
             out[mod] = None
+        except Exception as e:
+            out[mod] = "fehler: " + str(e)[:80]  # installiert, aber nicht ladbar
     out["ccx"] = ccx_pfad()
+    if out["ccx"]:
+        try:
+            v = re.search(r"Version\s+([0-9.]+)", subprocess.run([out["ccx"], "-v"], capture_output=True, text=True, timeout=20).stdout)
+            out["ccx_version"] = v.group(1) if v else None
+        except Exception:
+            out["ccx_version"] = None
     return {"ok": True, "befehl": "pakete", "pakete": out}
 
 def main():

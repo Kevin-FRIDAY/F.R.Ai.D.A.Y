@@ -153,7 +153,7 @@ function programmStatus(p) {
   const inst = zustand.installs?.[p.id];
   let status, text;
   if (p.friday === "nicht_mac") { status = "nicht_mac"; text = "Nicht für Mac"; }
-  else if (s?.installiert && p.friday === "nicht_kompatibel") { status = "nicht_kompatibel"; text = "Installiert, nicht kompatibel"; }
+  else if (s?.installiert && (p.friday === "nicht_kompatibel" || s.defekt)) { status = "nicht_kompatibel"; text = s.defekt ? `Installiert, lädt nicht: ${s.defekt}` : "Installiert, nicht kompatibel"; }
   else if (s?.installiert) { status = "installiert"; text = s.version ? `Installiert · ${s.version}` : "Installiert"; }
   else if (inst?.status === "laeuft") { status = "installiert_gerade"; text = "Wird installiert …"; }
   else if (p.friday === "browser" || p.mac === "browser") { status = "browser"; text = p.konto ? `Browser · ${p.konto}` : "Nur im Browser"; }
@@ -185,14 +185,15 @@ export async function scanne() {
   const r = await sendToAgent("engine3d_scan", { value: JSON.stringify({ muster }) }, 90000);
   if (!r?.ok) return { ok: false, error: r?.error || "Erkennung fehlgeschlagen." };
   const programme = {};
-  for (const f of r.funde || []) programme[f.id] = { installiert: true, version: f.version || null, pfad: f.pfad || null };
+  for (const f of r.funde || []) programme[f.id] = { installiert: true, version: String(f.version || "").replace(/^[A-Za-z]+-/, "") || null, pfad: f.pfad || null };
   const pk = r.pakete || {};
   for (const p of PROGRAMME) {
     if (!p.py) continue;
     const v = p.py === "ccx" ? (pk.ccx ? "2.x (conda-forge)" : null) : pk[p.py];
-    if (v) programme[p.id] = { installiert: true, version: programme[p.id]?.version || (typeof v === "string" && v !== "ok" ? v : null), pfad: programme[p.id]?.pfad || "friday-cad (Python)" };
+    if (typeof v === "string" && v.startsWith("fehler")) programme[p.id] = { installiert: true, defekt: v.slice(8, 120), version: null, pfad: "friday-cad (Python)" };
+    else if (v) programme[p.id] = { installiert: true, version: programme[p.id]?.version || (typeof v === "string" && v !== "ok" ? v : p.id === "meshlab" ? "PyMeshLab" : null), pfad: programme[p.id]?.pfad || "friday-cad (Python)" };
   }
-  if (pk.ccx_version) programme.calculix = { ...programme.calculix, version: pk.ccx_version };
+  if (pk.ccx_version && programme.calculix) programme.calculix.version = pk.ccx_version;
   zustand.scan = { zeit: new Date().toISOString(), programme, pakete: pk, macos: r.macos || null };
   speichereZustand();
   return { ok: true, ...uebersicht() };
