@@ -4699,3 +4699,11 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
 @media(max-width:700px){.werkstatt-quellen.e3d{width:calc(100% - 12px)}.e3d-grid,.e3d-vorschau{grid-template-columns:1fr}.e3d-kennzahlen{grid-template-columns:repeat(2,minmax(0,1fr))}.e3d-tab{font-size:10px;padding:7px 4px}.e3d-trigger{padding:7px 8px;font-size:9px}}
 .e3d .ghost.small{padding:5px 11px;font:600 11px var(--font-ui,sans-serif);border-radius:9px}
 @media(max-width:700px){.werkstatt-quellen.e3d{background:linear-gradient(155deg,rgba(24,14,7,.99),rgba(4,8,13,.99))}.e3d .wq-fuss{display:none}}
+
+/* v2.6.2 Rundgang: Raum-Leiste unten in der Werkstatt */
+.werkstatt-rundgang { position: absolute; z-index: 8; left: 50%; bottom: 82px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 12px; border: 1px solid rgba(255,140,40,.45); background: rgba(10,8,6,.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 0 18px rgba(255,140,40,.18); max-width: calc(100% - 32px); }
+.werkstatt-rundgang .wh-btn { min-width: 40px; min-height: 36px; font-size: 14px; }
+.werkstatt-rundgang .wr-raus { min-width: 56px; }
+.werkstatt-rundgang .wr-name { color: #fff; font: 600 13px ui-monospace, Menlo, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 46vw; text-align: center; }
+.werkstatt.im-rundgang #werkstatt-cad-export, .werkstatt.im-rundgang #werkstatt-caption { display: none; }
+@media (max-width: 700px) { .werkstatt-rundgang { bottom: 178px; } }

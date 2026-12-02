@@ -11,6 +11,7 @@ import { findeLokal, holeModell, sketchfabToken, suchwort, startmodell } from ".
 import { findeAuto, istStudioBefehl, studioPlan } from "./autostudio.js";
 import { planKonstruktion } from "./konstruktion.js";
 import { sendToAgent, isAgentOnline } from "./agent-hub.js";
+import { innenAntwort } from "./innen.js";
 
 const client = kiClient();
 
@@ -194,7 +195,21 @@ function planStudio(text, treffer) {
 }
 
 // Sprachbefehl "Friday, bau mir ein Mehrfamilienhaus" oder "bau mir einen Kampfjet" – sofort und ohne Guthaben.
+// v2.6.2: Rundgang "zeig mir die Wohnung von innen", "nächster Raum", "zeig mir die Küche", "von außen".
+let innenStand = { id: 0, idx: -1 };
+export function letzterHausBau() {
+  if (latest?.plan?.haus) return latest;
+  const ids = [...jobs.keys()].sort((a, b) => b - a);
+  for (const id of ids) if (jobs.get(id)?.plan?.haus) return jobs.get(id);
+  return null;
+}
+
 export function quickCommand(text) {
+  const innen = innenAntwort(text, letzterHausBau(), innenStand);
+  if (innen) {
+    innenStand = innen.stand;
+    return { answer: innen.answer, actions: innen.actions };
+  }
   if (isHausBefehl(text)) {
     const r = planHaus(String(text).trim().slice(0, 1000));
     return { answer: "Einen Moment, Chef.", actions: ["werkstatt"], titel: r.plan.titel };
