@@ -17,6 +17,7 @@
   let ambient, sun, himmel, boden, umgebung = null, modellObj = null, modellId = "";
   let renderer, scene, camera, root, grid, raf = 0, plan = null, built = [], running = 0;
   let solid = (() => { try { return localStorage.getItem("friday_werkstatt_massiv") === "1"; } catch { return false; } })();
+  let innen = null; const blickPunkt = new THREE.Vector3(); // v2.6.2: Rundgang (Ich-Perspektive im Raum)
   let zoomMax = 80, yaw = 0.7, pitch = 0.42, dist = 9, target = new THREE.Vector3(0, 0.8, 0), autoSpin = true;
 
   // ---------- Szene ----------
@@ -129,10 +130,16 @@
 
   function enableOrbit(el) {
     let drag = null;
-    el.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; el.setPointerCapture(e.pointerId); });
+    el.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, yaw, pitch, blick: innen?.blick, neigung: innen?.neigung }; el.setPointerCapture(e.pointerId); });
     el.addEventListener("pointermove", (e) => {
       if (!drag) return;
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) >= 6) autoSpin = false;
+      // Rundgang: Ziehen = sich im Raum umschauen (Kopf drehen), nicht um das Haus kreisen.
+      if (innen && drag.blick !== undefined) {
+        innen.blick = drag.blick + (e.clientX - drag.x) * 0.005;
+        innen.neigung = Math.max(-0.7, Math.min(0.6, drag.neigung - (e.clientY - drag.y) * 0.004));
+        return;
+      }
       yaw = drag.yaw - (e.clientX - drag.x) * 0.006;
       pitch = Math.max(0.05, Math.min(1.45, drag.pitch + (e.clientY - drag.y) * 0.005));
     });
@@ -141,7 +148,7 @@
       if (drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) antippen(e);
       drag = null;
     });
-    el.addEventListener("wheel", (e) => { e.preventDefault(); dist = Math.max(0.25, Math.min(zoomMax, dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
+    el.addEventListener("wheel", (e) => { e.preventDefault(); if (innen) return; dist = Math.max(0.25, Math.min(zoomMax, dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
   }
 
   function loop(t) {
@@ -149,9 +156,18 @@
     if (box.classList.contains("zl-an")) return; // Zerlege-Labor liegt darüber – hier nichts rechnen
     if (autoSpin) yaw += 0.0025;
     // Nebel mit dem Abstand mitziehen, sonst verschwinden große Modelle (Häuser) im Dunst.
-    scene.fog.near = Math.max(14, dist * 0.9); scene.fog.far = Math.max(46, dist * 3);
-    camera.position.set(target.x + dist * Math.cos(pitch) * Math.cos(yaw), target.y + dist * Math.sin(pitch), target.z + dist * Math.cos(pitch) * Math.sin(yaw));
-    camera.lookAt(target);
+    if (innen) {
+      // v2.6.2 Rundgang: Kamera in Augenhöhe im Raum, sanft zum Ziel gleiten.
+      innen.pos.lerp(innen.ziel, 0.08);
+      scene.fog.near = 12; scene.fog.far = 60;
+      camera.position.copy(innen.pos);
+      blickPunkt.set(innen.pos.x + Math.cos(innen.neigung) * Math.cos(innen.blick), innen.pos.y + Math.sin(innen.neigung), innen.pos.z + Math.cos(innen.neigung) * Math.sin(innen.blick));
+      camera.lookAt(blickPunkt);
+    } else {
+      scene.fog.near = Math.max(14, dist * 0.9); scene.fog.far = Math.max(46, dist * 3);
+      camera.position.set(target.x + dist * Math.cos(pitch) * Math.cos(yaw), target.y + dist * Math.sin(pitch), target.z + dist * Math.cos(pitch) * Math.sin(yaw));
+      camera.lookAt(target);
+    }
     // Teile fahren beim Erscheinen von unten ein und leuchten kurz auf.
     for (const b of built) {
       const k = Math.max(0, Math.min(1, (t - b.born) / 700)); // noch nicht "geborene" Teile bleiben winzig (sonst riesig/negativ skaliert)
@@ -456,10 +472,10 @@
   // v1.122.0: Friday erzählt wieder, was sie baut ("Das ist der Motor …"). Die Sätze stehen in einer
   // Warteschlange und werden nacheinander vorgelesen; der Bau wartet nie auf die Stimme.
   // "Friday, stopp" (oder ein neuer Befehl) leert die Schlange.
-  let sprichtGerade = false, schlange = [];
+  let sprichtGerade = false, schlange = [], leise = false; // leise: Haus für den Rundgang still nachladen
   function ansage(text) {
     text = String(text || "").trim();
-    if (!text || !$("voice-toggle")?.checked) return;
+    if (!text || leise || !$("voice-toggle")?.checked) return;
     schlange.push(text);
     if (!sprichtGerade) naechste();
   }
@@ -481,6 +497,7 @@
     const neu = !entry.erweiterung || !plan;
     if (neu) {
       root.clear(); built = []; autoSpin = true;
+      if (innen) rundgangAus({ still: true });
       plan = { titel: "", kennzahlen: [], schritte: [] };
       setupHaus(entry.plan?.haus || null);
     } else {
@@ -556,7 +573,7 @@
         addParts(s.teile, performance.now(), s.status);
         frameModel();
         ansage(s.sagen || s.status);
-        await pause(job.status === "fertig" ? 600 : 200);
+        await pause(leise ? 0 : job.status === "fertig" ? 600 : 200);
       }
       if (run !== running) return;
       if (job.status === "fertig" || job.ohneClaude) break;
@@ -811,6 +828,7 @@
         if (s.ebene && ebeneOn[s.ebene] === false) vis = false;
         if (etageSel === "alle") { if (s.nurEtage) vis = false; }
         else if (s.etage !== undefined && s.etage !== etageSel) vis = false;
+        if (innen && s.form === "text") vis = false; // Rundgang: keine Schilder mitten im Blick
       }
       b.obj.visible = vis;
       b.obj.traverse((o) => { if (o.material && o.material.clippingPlanes !== planes) { o.material.clippingPlanes = planes; o.material.needsUpdate = true; } });
@@ -889,6 +907,100 @@
   $("wh-3d")?.addEventListener("click", () => { autoSpin = false; pitch = 0.42; yaw = 0.7; focusEtage(); });
   $("wh-plan")?.addEventListener("click", () => { if ($("werkstatt-plan").classList.contains("hidden")) zeigeGrundriss(); else { $("werkstatt-plan").classList.add("hidden"); $("wh-plan").classList.remove("on"); } });
   $("wp-x")?.addEventListener("click", () => { $("werkstatt-plan").classList.add("hidden"); $("wh-plan").classList.remove("on"); });
+
+  // ---------- v2.6.2: Rundgang (Ich-Perspektive) ----------
+  // "Friday, zeig mir die Wohnung von innen" → der Server sagt, welcher Raum (Etage + Nummer).
+  // Die Kamera steht in Augenhöhe (1,60 m) am Rand des Raums und schaut quer hindurch Richtung Fenster.
+  let massivVorher = false;
+  function rundgangLeiste(an, text = "") {
+    let bar = $("werkstatt-rundgang");
+    if (!an) { bar?.remove(); return; }
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "werkstatt-rundgang";
+      bar.className = "werkstatt-rundgang";
+      bar.setAttribute("role", "group");
+      bar.setAttribute("aria-label", "Rundgang");
+      bar.innerHTML = '<button type="button" class="wh-btn" data-rg="vorheriger Raum" aria-label="Vorheriger Raum">◀</button><span class="wr-name"></span><button type="button" class="wh-btn" data-rg="nächster Raum" aria-label="Nächster Raum">▶</button><button type="button" class="wh-btn wr-raus" data-rg="von außen">Raus</button>';
+      bar.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-rg]");
+        if (!b) return;
+        if (window.Friday?.send) window.Friday.send(b.dataset.rg, { stimme: true });
+        else if (b.dataset.rg === "von außen") rundgangAus();
+      });
+      box.appendChild(bar);
+    }
+    bar.querySelector(".wr-name").textContent = text;
+  }
+  function raumBlick(e, r) {
+    const [x0, z0, x1, z1] = r.rect;
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, lx = x1 - x0, lz = z1 - z0;
+    // Blickrichtung: vom Hausinneren nach außen (dort sind die Fenster). Liegt der Raum mittig (Flur), entlang der langen Seite.
+    const B = haus.masse.breite / 2, T = haus.masse.tiefe / 2;
+    const rx = Math.abs(cx) / Math.max(1, B), rz = Math.abs(cz) / Math.max(1, T);
+    let achse = rz >= rx ? "z" : "x";
+    if (Math.max(rx, rz) < 0.25) achse = lz > lx ? "z" : "x";
+    const vz = achse === "z" ? (cz >= 0 ? 1 : -1) : 0, vx = achse === "x" ? (cx >= 0 ? 1 : -1) : 0;
+    const halb = (achse === "z" ? lz : lx) / 2;
+    const zurueck = Math.max(0, halb - 0.45); // 45 cm vor der Wand stehen
+    return {
+      pos: new THREE.Vector3(cx - vx * zurueck, e.y + 1.6, cz - vz * zurueck),
+      blick: Math.atan2(vz, vx),
+    };
+  }
+  function rundgang({ etage = 0, raum = 0 } = {}) {
+    if (!haus) return false;
+    const e = haus.etagen.find((x) => x.nr === etage) || haus.etagen.find((x) => x.nr === 0);
+    const r = e?.raeume?.[raum];
+    if (!r?.rect) return false;
+    const b = raumBlick(e, r);
+    const erst = !innen;
+    // "Massiv" spiegelt den Himmel in den Wänden – von innen sieht man dann nichts. Im Rundgang darum Hologramm.
+    if (erst && solid) { massivVorher = true; solid = false; const sw = $("werkstatt-solid"); if (sw) sw.checked = false; stil(); rebuildMaterials(); } else if (erst) massivVorher = false;
+    innen = { pos: erst ? b.pos.clone() : innen.pos, ziel: b.pos, blick: b.blick, neigung: -0.12 };
+    autoSpin = false;
+    if (camera.fov !== 72) { camera.fov = 72; camera.updateProjectionMatrix(); }
+    if (schnittOn) { schnittOn = false; const sc = $("wh-schnitt"); if (sc) sc.checked = false; }
+    $("werkstatt-plan")?.classList.add("hidden"); $("wh-plan")?.classList.remove("on");
+    etageSel = e.nr; markEtage(); applyHaus();
+    infoAus();
+    box.classList.add("im-rundgang");
+    const name = `${r.name} · ${fl(r.flaeche)} m²`;
+    rundgangLeiste(true, name);
+    setCaption(`Rundgang: ${name}. Ziehen zum Umschauen.`);
+    return true;
+  }
+  function rundgangAus({ still = false } = {}) {
+    if (!innen) return;
+    innen = null;
+    camera.fov = 45; camera.updateProjectionMatrix();
+    box.classList.remove("im-rundgang");
+    rundgangLeiste(false);
+    if (massivVorher) { massivVorher = false; solid = true; const sw = $("werkstatt-solid"); if (sw) sw.checked = true; stil(); if (!still) rebuildMaterials(); }
+    if (still) return;
+    applyHaus();
+    pitch = 0.42; yaw = 0.7; focusEtage();
+    setCaption("Wieder draußen. Etagen und Leitungen rechts umschalten.");
+  }
+  // Vom Sprachbefehl: Werkstatt öffnen, das Haus (falls nötig) still nachladen, dann in den Raum gehen.
+  async function innenAnsicht(ziel = {}) {
+    open();
+    if (!haus || (ziel.id && ziel.id !== lastId)) {
+      try {
+        const res = await api(`/api/werkstatt/job/${ziel.id}`);
+        const job = res.ok ? await res.json() : await (await api("/api/werkstatt/latest")).json();
+        if (!job?.plan?.haus) { setCaption("Ich finde das Haus nicht mehr. Bitte noch einmal bauen."); return false; }
+        lastId = job.id;
+        leise = true;
+        try { await play(job); } finally { leise = false; }
+      } catch { setCaption("Friday ist gerade nicht erreichbar."); return false; }
+    }
+    return rundgang(ziel);
+  }
+  $("wh-rundgang")?.addEventListener("click", () => {
+    if (innen) { if (window.Friday?.send) window.Friday.send("von außen", { stimme: true }); else rundgangAus(); return; }
+    if (window.Friday?.send) window.Friday.send("zeig mir die Wohnung von innen", { stimme: true });
+  });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.classList.contains("hidden")) close(); });
 
   // Export: triangulierte Geometrie als STL sowie editierbarer Friday-Bauplan als JSON.
@@ -968,6 +1080,8 @@
     },
     play(entry) { open(); play(entry); },
     open() { open(); },
+    innen: innenAnsicht,
+    aussen() { rundgangAus(); },
     exportSTL,
     exportJSON,
   };

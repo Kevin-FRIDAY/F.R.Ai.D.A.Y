@@ -699,6 +699,10 @@
         busy = false;
         if (data.actions?.some((a) => a === "set_reminder")) { refreshReminders(); window.FridayHud?.refresh(); }
         if (data.actions?.includes("werkstatt")) window.FridayWerkstatt?.showLatest();
+        // v2.6.2 Rundgang: "zeig mir die Wohnung von innen", "nächster Raum", "von außen".
+        const innenA = data.actions?.find((a) => typeof a === "string" && a.startsWith("werkstatt_innen:"));
+        if (innenA) { try { window.FridayWerkstatt?.innen(JSON.parse(innenA.slice(16))); } catch { /* egal */ } }
+        if (hat("werkstatt_aussen")) window.FridayWerkstatt?.aussen?.();
         if (data.actions?.includes("engine3d")) window.FridayEngine3d?.open();
         const landAktion = data.actions?.find((a) => typeof a === "string" && a.startsWith("land:"));
         if (landAktion) window.FridayLand?.open(landAktion.slice(5));
@@ -876,6 +880,7 @@
       diag.schritt(`Fehler: ${grund} (${err?.message || err})`, "bad");
       addMessage("friday", `Verbindung gestört: ${grund}`);
       if (weg) say(`${grund} Prüfe am Mac, ob Tailscale an ist.`);
+      else say(`Das hat nicht geklappt, Boss. ${grund}`); // v2.6.2: nie stumm bleiben
       setState("Fehler", "");
       window.FridayRing?.melde("auftrag", "bad", "Auftrag fehlgeschlagen: Verbindung gestört", 2 * 60000);
     } finally {
@@ -1852,6 +1857,7 @@
     verbraucht: new Map(), // Satz-Nr. → wie viele Zeichen davon schon verarbeitet sind
     verstummt: new Set(),
     stabil: new Map(),     // Satz-Nr. → Zeitschalter: Zwischenstand gilt als fertig, wenn er sich nicht mehr ändert
+    offen: new Map(),      // Satz-Nr. → letzter noch nicht fertiger Zwischenstand (v2.6.2)
     wartend: "",        // Befehl, der kam, während Friday noch nachdachte
   };
   let wakeActive = !!Recognition;
@@ -1925,7 +1931,9 @@
     rec.maxAlternatives = 1;
     ohr.rec = rec; ohr.laeuft = true; ohr.gestartet = ohr.lebenszeichen = Date.now();
     ohrRundeNeu();
-    rec.onstart = () => { if (ohr.rec === rec) { ohr.lebenszeichen = Date.now(); ohr.verweigert = 0; diag.schritt(ohr.modus === "befehl" ? "Mikrofon an, warte auf Befehl" : "Mikrofon an, warte auf „Friday“"); zeigeRuhe(); } };
+    rec.onstart = () => { if (ohr.rec === rec) { ohr.lebenszeichen = Date.now(); ohr.verweigert = 0;
+      // v2.6.2: Das Befehls-Fenster zählt erst ab jetzt (iPhone: Mikrofon startet nach „Ja, Boss?“ spürbar später).
+      if (ohr.modus === "befehl" && !ohr.befehl.whisper) { ohr.befehlMikro = true; if (!ohr.jaOffen) befehlZeit(Math.max(ohr.befehlBis - Date.now(), befehlMs())); } diag.schritt(ohr.modus === "befehl" ? "Mikrofon an, warte auf Befehl" : "Mikrofon an, warte auf „Friday“"); zeigeRuhe(); } };
     rec.onresult = (e) => {
       if (ohr.rec !== rec) return;
       ohr.lebenszeichen = Date.now();
@@ -1938,6 +1946,7 @@
         // alles Gesagte an denselben Satz an. Darum: Ändert sich ein Zwischenstand eine Weile nicht mehr,
         // gilt er als fertig. Schon verarbeitete Teile werden übersprungen.
         // v1.122.6: Ein Befehl nach "Friday" bekommt mehr Zeit (kurze Denkpause mitten im Satz schneidet sonst ab).
+        if (r.isFinal) ohr.offen.delete(i); else ohr.offen.set(i, text);
         if (!r.isFinal) ohr.stabil.set(i, setTimeout(() => { if (ohr.rec === rec) { try { hoeren(text, true, i); } catch { /* egal */ } } }, stabilMs(text, i)));
         try { hoeren(text, r.isFinal, i); } catch { /* ein Satz darf das Ohr nie anhalten */ }
       }
@@ -1981,6 +1990,7 @@
   function ohrEnde(rec) {
     if (ohr.rec !== rec) return;
     ohr.rec = null; ohr.laeuft = false; ohr.gestoppt = Date.now();
+    restVerarbeiten();
     if (!ohrDarf()) { zeigeRuhe(); return; }
     ohr.schnell = Date.now() - ohr.gestartet < 1500 ? Math.min(ohr.schnell + 1, 5) : 0;
     let ms = ohr.schnell ? 400 * 2 ** ohr.schnell : 250;
@@ -1997,9 +2007,19 @@
     if (!befehl) return IST_IOS ? 1200 : 1500;
     return IST_IOS ? 1800 : 2000;
   }
+  // v2.6.2: Safari beendet die Erkennung oft direkt nach dem Satz, ohne ihn als „fertig“ zu melden.
+  // Früher ging der Satz dann verloren (Kevin: „Friday“ → „Ja, Boss?“ → Befehl → nichts). Jetzt zählt der letzte Stand.
+  function restVerarbeiten() {
+    const offen = [...(ohr.offen || new Map()).entries()];
+    ohr.offen = new Map();
+    for (const [i, text] of offen) {
+      clearTimeout(ohr.stabil?.get(i));
+      try { hoeren(text, true, i); } catch { /* egal */ }
+    }
+  }
   function ohrRundeNeu() {
     for (const t of ohr.stabil?.values?.() || []) clearTimeout(t);
-    ohr.verbraucht = new Map(); ohr.verstummt = new Set(); ohr.stabil = new Map();
+    ohr.verbraucht = new Map(); ohr.verstummt = new Set(); ohr.stabil = new Map(); ohr.offen = new Map();
   }
   function ohrStopp() {
     clearTimeout(ohr.timer);
@@ -2016,6 +2036,7 @@
     if (window.FridayHoeren?.soll()) { whisperBefehl({ folge, frage }); return; }
     ohr.modus = "befehl";
     ohr.befehl = { folge, frage };
+    ohr.befehlMikro = ohr.laeuft && Date.now() - ohr.gestartet > 300;
     document.body.classList.toggle("gespraech", folge);
     setState(folge ? "Ich höre weiter …" : "Ich höre", "listening");
     befehlZeit(frage ? 12000 : befehlMs());
@@ -2028,7 +2049,7 @@
   function befehlZeit(ms) {
     clearTimeout(ohr.befehlTimer);
     ohr.befehlBis = Date.now() + ms;
-    ohr.befehlTimer = setTimeout(befehlEnde, ms);
+    ohr.befehlTimer = setTimeout(befehlAbgelaufen, ms);
     gespraechPille();
   }
   // Sichtbare Restzeit unten: „Ich höre weiter · 24 s · „Danke“ beendet“
@@ -2086,6 +2107,24 @@
     }
     if (cmd.length < 2) { zeigeRuhe(); return; }
     ausfuehren(cmd);
+  }
+  // v2.6.2: Fenster nach „Ja, Boss?“ ist abgelaufen. Erst den letzten Zwischenstand nehmen; kam gar nichts an,
+  // sagt Friday das (statt stumm zu bleiben) – und ob das Mikrofon überhaupt lief.
+  let nichtsGehoertZeit = 0;
+  function befehlAbgelaufen() {
+    if (ohr.modus !== "befehl") return;
+    if (!ohr.befehl.whisper) restVerarbeiten();
+    if (ohr.modus !== "befehl") return; // der Rest war der Befehl
+    const { folge, frage, whisper } = ohr.befehl;
+    const mikro = ohr.befehlMikro;
+    befehlEnde();
+    if (whisper || (folge && !frage) || busy || speaking) return; // im langen Gespräch ist Stille ein normales Ende
+    if (Date.now() - nichtsGehoertZeit < 20000) return;
+    nichtsGehoertZeit = Date.now();
+    const satz = mikro ? "Ich habe nichts verstanden, Boss. Sag einfach nochmal Friday und dann deinen Wunsch."
+      : "Mein Mikrofon ist nicht angesprungen, Boss. Tipp einmal auf den Bildschirm und sag dann nochmal Friday.";
+    diag.schritt(mikro ? "Befehls-Fenster abgelaufen: nichts verstanden" : "Befehls-Fenster abgelaufen: Mikrofon lief nicht", "warn");
+    say(satz, { hinweis: false });
   }
   function befehlEnde() {
     clearTimeout(ohr.befehlTimer);
