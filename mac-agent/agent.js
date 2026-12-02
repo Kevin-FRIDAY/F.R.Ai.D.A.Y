@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import WebSocket from "ws";
@@ -544,6 +544,70 @@ async function kurzbefehlNamen() {
 
 const htmlEsc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+// ---------- Friday 3D-Engine (v2.6.0) ----------
+// Erkennen installierter 3D-Programme, Aufgaben als überwachte Hintergrund-Jobs, Installation nur aus fester Liste.
+const WERKSTATT = path.resolve(process.env.FRIDAY_WERKSTATT_DIR || path.join(HOME, "Friday-Werkstatt"));
+const CAD_PY = path.join(HOME, "miniforge3", "envs", "friday-cad", "bin", "python");
+const BREW = ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].find((p) => fs.existsSync(p));
+const CONDA = path.join(HOME, "miniforge3", "bin", "conda");
+const E3D_INSTALL = {
+  cask: new Set(["blender", "freecad", "openscad@snapshot", "prusaslicer", "ultimaker-cura", "meshlab", "godot", "solvespace", "ltspice", "kicad"]),
+  conda: { rechenkern: ["calculix", "gmsh", "python-gmsh", "trimesh", "pymeshlab"] },
+};
+const e3dJobs = new Map();
+let e3dSeq = 0;
+function e3dProjekt(id) {
+  if (!/^[a-z0-9-]{3,60}$/.test(String(id || ""))) throw new Error("Ungültiges Projekt.");
+  const p = path.join(WERKSTATT, "Projekte", String(id));
+  if (!fs.existsSync(path.join(p, "plan.json"))) throw new Error("Projekt nicht gefunden.");
+  return p;
+}
+function e3dStart(cmd, args, { env = {}, cwd, json = true, timeout = 30 * 60000 } = {}) {
+  const id = `e3d-${Date.now().toString(36)}-${++e3dSeq}`;
+  const job = { id, status: "laeuft", start: Date.now(), ausgabe: "", ergebnis: null };
+  e3dJobs.set(id, job);
+  const kind = spawn(cmd, args, { cwd, env: { ...process.env, ...env, PATH: `/opt/homebrew/bin:/usr/local/bin:${process.env.PATH || ""}` } });
+  const timer = setTimeout(() => { try { kind.kill("SIGKILL"); } catch { /* weg */ } }, timeout);
+  const lies = (d) => { job.ausgabe = (job.ausgabe + d.toString()).slice(-200000); };
+  kind.stdout.on("data", lies); kind.stderr.on("data", lies);
+  kind.on("error", (e) => { job.status = "fehler"; job.error = e.message; clearTimeout(timer); });
+  kind.on("close", (code) => {
+    clearTimeout(timer);
+    job.dauer_s = Math.round((Date.now() - job.start) / 100) / 10;
+    if (json) {
+      const zeilen = job.ausgabe.split("\n").map((z) => z.replace(/^.*FRIDAY_JSON/, "")).filter((z) => z.trim().startsWith("{"));
+      try { job.ergebnis = JSON.parse(zeilen[zeilen.length - 1]); } catch { job.ergebnis = null; }
+    }
+    job.status = code === 0 && (!json || job.ergebnis?.ok) ? "fertig" : "fehler";
+    if (job.status === "fehler") job.error = job.ergebnis?.error || job.error || job.ausgabe.trim().split("\n").slice(-3).join(" ").slice(0, 400) || `Code ${code}`;
+    // Fertige Jobs nach einer Stunde vergessen.
+    setTimeout(() => e3dJobs.delete(id), 3600000);
+  });
+  return id;
+}
+function e3dApps(wurzeln, tiefe = 4) {
+  const apps = [];
+  const geh = (dir, t) => {
+    if (t < 0 || apps.length > 3000) return;
+    let eintraege = [];
+    try { eintraege = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of eintraege) {
+      if (!e.isDirectory()) continue;
+      const p = path.join(dir, e.name);
+      if (e.name.endsWith(".app")) apps.push({ name: e.name, pfad: p });
+      else if (!e.name.startsWith(".")) geh(p, t - 1);
+    }
+  };
+  for (const w of wurzeln) geh(w, tiefe);
+  return apps;
+}
+async function e3dVersion(app) {
+  for (const key of ["CFBundleShortVersionString", "CFBundleVersion"]) {
+    try { const v = await run("/usr/bin/plutil", ["-extract", key, "raw", path.join(app, "Contents", "Info.plist")], 5000); if (v) return v.slice(0, 40); } catch { /* nächster */ }
+  }
+  return null;
+}
+
 const actions = {
   async open_app({ value }) {
     await run("open", ["-a", value]);
@@ -872,6 +936,95 @@ const actions = {
     } finally {
       await fs.promises.rm(dir, { recursive: true, force: true });
     }
+  },
+  async engine3d_scan({ value }) {
+    const { muster = [] } = jsonVal(value);
+    const apps = e3dApps(["/Applications", path.join(HOME, "Applications"), "/Users/Shared/Epic Games"]);
+    const funde = [];
+    for (const m of Array.isArray(muster) ? muster.slice(0, 60) : []) {
+      const res = (m.app || []).slice(0, 4).map((r) => { try { return new RegExp(String(r), "i"); } catch { return null; } }).filter(Boolean);
+      const treffer = apps.find((a) => res.some((r) => r.test(a.name)));
+      if (treffer) { funde.push({ id: String(m.id), pfad: treffer.pfad, version: await e3dVersion(treffer.pfad) }); continue; }
+      for (const c of (m.cli || []).slice(0, 3)) {
+        if (!/^[a-z0-9._-]+$/i.test(c)) continue;
+        const p = ["/opt/homebrew/bin", "/usr/local/bin"].map((d) => path.join(d, c)).find((x) => fs.existsSync(x));
+        if (p) { funde.push({ id: String(m.id), pfad: p, version: null }); break; }
+      }
+    }
+    let pakete = {};
+    if (fs.existsSync(CAD_PY)) {
+      try { pakete = JSON.parse((await run(CAD_PY, [path.join(here, "cad", "engine.py"), "pakete"], 60000)).split("\n").pop()).pakete || {}; } catch { /* ohne Python-Pakete */ }
+    }
+    let macos = null; try { macos = await run("sw_vers", ["-productVersion"], 5000); } catch { /* egal */ }
+    return { funde, pakete, macos };
+  },
+  async engine3d_start({ value }) {
+    const { aufgabe, projekt, opt = {} } = jsonVal(value);
+    const dir = e3dProjekt(projekt);
+    if (!fs.existsSync(CAD_PY)) throw new Error("Fridays CAD-Kern fehlt. Einmal mac-agent/cad/install.command ausführen.");
+    const o = {};
+    if (aufgabe === "fem") { o.teil = Number(opt.teil) || 1; o.kraft_n = Number(opt.kraft_n) || 1000; }
+    if (aufgabe === "slicen") { o.max_mm = Number(opt.max_mm) || 180; o.fuellung = Number(opt.fuellung) || 15; }
+    const appBin = (name) => {
+      const app = String(opt.programm || "");
+      if (!app.endsWith(".app") || !fs.existsSync(app) || !(app.startsWith("/Applications/") || app.startsWith(path.join(HOME, "Applications") + "/"))) throw new Error(`${name} ist nicht installiert.`);
+      return app;
+    };
+    const engine = path.join(here, "cad", "engine.py");
+    if (["bauen", "fem", "netz"].includes(aufgabe)) return { job: e3dStart(CAD_PY, [engine, aufgabe, dir, JSON.stringify(o)], { cwd: path.join(here, "cad") }) };
+    if (aufgabe === "openscad" || aufgabe === "slicen") {
+      const app = appBin(aufgabe === "openscad" ? "OpenSCAD" : "PrusaSlicer");
+      const macos = path.join(app, "Contents", "MacOS");
+      const bin = fs.readdirSync(macos).map((n) => path.join(macos, n)).find((p) => /openscad|prusaslicer/i.test(path.basename(p)));
+      if (!bin) throw new Error("Programmdatei nicht gefunden.");
+      return { job: e3dStart(CAD_PY, [engine, aufgabe, dir, JSON.stringify({ ...o, programm: bin })], { cwd: path.join(here, "cad") }) };
+    }
+    if (aufgabe === "blender") {
+      const app = appBin("Blender");
+      const glb = fs.readdirSync(path.join(dir, "modell")).find((n) => n.endsWith(".glb"));
+      if (!glb) throw new Error("Erst das CAD-Modell rechnen (GLB fehlt).");
+      return { job: e3dStart(path.join(app, "Contents", "MacOS", "Blender"), ["-b", "--factory-startup", "--python", path.join(here, "cad", "engine_blender.py"), "--", path.join(dir, "modell", glb), path.join(dir, "export", "blender")]) };
+    }
+    if (aufgabe === "freecad") {
+      const app = appBin("FreeCAD");
+      const step = fs.readdirSync(path.join(dir, "modell")).find((n) => n.endsWith(".step"));
+      if (!step) throw new Error("Erst das CAD-Modell rechnen (STEP fehlt).");
+      return { job: e3dStart(path.join(app, "Contents", "Resources", "bin", "freecadcmd"), [path.join(here, "cad", "engine_freecad.py")], { env: { FRIDAY_STEP: path.join(dir, "modell", step), FRIDAY_ZIEL: path.join(dir, "export", "freecad") } }) };
+    }
+    throw new Error("Unbekannte Aufgabe.");
+  },
+  async engine3d_job({ value }) {
+    const job = e3dJobs.get(String(jsonVal(value).job || ""));
+    if (!job) throw new Error("Unbekannter Job (Mac-Agent neu gestartet?).");
+    return { status: job.status, ergebnis: job.ergebnis, error: job.error || null, dauer_s: job.dauer_s ?? Math.round((Date.now() - job.start) / 1000), ausgabe: job.status === "laeuft" ? job.ausgabe.slice(-600) : job.ausgabe.slice(-1500) };
+  },
+  async engine3d_install({ value }) {
+    const { art, paket } = jsonVal(value);
+    if (art === "cask") {
+      if (!E3D_INSTALL.cask.has(paket)) throw new Error("Dieses Paket steht nicht auf Fridays Liste.");
+      if (!BREW) throw new Error("Homebrew fehlt auf dem Mac (brew.sh).");
+      return { job: e3dStart(BREW, ["install", "--cask", paket], { json: false, env: { HOMEBREW_NO_AUTO_UPDATE: "1", HOMEBREW_NO_INSTALL_CLEANUP: "1" } }) };
+    }
+    if (art === "conda") {
+      const pakete = E3D_INSTALL.conda[paket];
+      if (!pakete) throw new Error("Dieses Paket steht nicht auf Fridays Liste.");
+      if (!fs.existsSync(CONDA) || !fs.existsSync(CAD_PY)) throw new Error("Fridays CAD-Kern fehlt. Einmal mac-agent/cad/install.command ausführen.");
+      return { job: e3dStart(CONDA, ["install", "-y", "-n", "friday-cad", "-c", "conda-forge", ...pakete], { json: false }) };
+    }
+    throw new Error("Unbekannte Installationsart.");
+  },
+  async engine3d_oeffnen({ value }) {
+    const { projekt, datei, app } = jsonVal(value);
+    const dir = e3dProjekt(projekt);
+    const ziel = datei ? path.resolve(dir, String(datei)) : dir;
+    if (ziel !== dir && !ziel.startsWith(dir + path.sep)) throw new Error("Datei liegt nicht im Projekt.");
+    if (!fs.existsSync(ziel)) throw new Error("Datei nicht gefunden.");
+    if (app) {
+      const a = String(app);
+      if (!a.endsWith(".app") || !fs.existsSync(a)) throw new Error("Programm nicht gefunden.");
+      await run("open", ["-a", a, ziel]);
+    } else await run("open", [ziel]);
+    return { geoeffnet: path.relative(dir, ziel) || "." };
   },
   async screenshot_look() {
     const file = path.join(os.tmpdir(), `friday-${Date.now()}.jpg`);

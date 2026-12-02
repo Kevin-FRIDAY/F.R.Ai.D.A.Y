@@ -13,7 +13,8 @@ import { notifyAll } from "./notify.js";
 import { quickCommand as tvQuick } from "./fernseher.js";
 import { quickCommand as dienstQuick, dienstKurzinfo } from "./dienste.js";
 import { offlineAnswer, notfallText } from "./offline.js";
-import { quickCommand as hausQuick } from "./werkstatt.js";
+import { quickCommand as hausQuick, getLatestBuild as letzterBau } from "./werkstatt.js";
+import { quickCommand as engine3dQuick } from "./engine3d.js";
 import { quickCommand as zerlegeQuick } from "./teilebank.js";
 import { quickCommand as landQuick } from "./laenderinfo.js";
 import { quickCommand as sportQuick } from "./sport.js";
@@ -597,6 +598,12 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
 
   // Werkstatt: Wohnhäuser ("bau mir ein Mehrfamilienhaus") entwirft Friday selbst – ohne Claude.
   if (mode !== "translate" && !image && text) {
+    try {
+      const e3 = await engine3dQuick(text, letzterBau);
+      if (e3) { actions.push(...e3.actions); return finish(e3.answer); }
+    } catch (err) {
+      console.error("3D-Engine:", err.message);
+    }
     try {
       const h = hausQuick(text);
       if (h) { actions.push(...h.actions); return finish(h.answer); }

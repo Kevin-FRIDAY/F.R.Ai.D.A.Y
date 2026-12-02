@@ -699,6 +699,7 @@
         busy = false;
         if (data.actions?.some((a) => a === "set_reminder")) { refreshReminders(); window.FridayHud?.refresh(); }
         if (data.actions?.includes("werkstatt")) window.FridayWerkstatt?.showLatest();
+        if (data.actions?.includes("engine3d")) window.FridayEngine3d?.open();
         const landAktion = data.actions?.find((a) => typeof a === "string" && a.startsWith("land:"));
         if (landAktion) window.FridayLand?.open(landAktion.slice(5));
         // Weltgeschehen als Gespräch: Globus öffnen, Land anfliegen, Bewertung zeigen.
