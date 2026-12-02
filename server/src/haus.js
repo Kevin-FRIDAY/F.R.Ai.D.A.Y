@@ -48,17 +48,34 @@ export function isHausBefehl(text) {
   return /^(bitte |kannst du( mir)? |könntest du( mir)? |koenntest du( mir)? )?(bau|baue|entwirf|entwerfe|plan|plane|zeichne|konstruier|konstruiere|mach|erstell|erstelle)\b/.test(t) && isHausWunsch(t);
 }
 
+export const MIN_M2 = 10, MAX_M2 = 500;
+
+// v2.6.2: gewünschte Fläche ("115 m²", "80 qm", "200 Quadratmeter") lesen und auf 10–500 m² begrenzen.
+function wunschFlaeche(t, notes, max = MAX_M2) {
+  const m = t.match(/(\d{1,4}(?:[.,]\d)?) ?(m²|m2|qm|quadratmeter|quadratmetern)\b/) || t.match(/(\d{1,4}(?:[.,]\d)?) ?m²/);
+  if (!m) return 0;
+  let a = Number(m[1].replace(",", "."));
+  if (!(a > 0)) return 0;
+  if (a < MIN_M2) { notes.push(`Kleiner als ${MIN_M2} Quadratmeter geht nicht sinnvoll, ich nehme ${MIN_M2}.`); a = MIN_M2; }
+  if (a > max) { notes.push(`Ich baue bis ${max} Quadratmeter, darum nehme ich ${max}.`); a = max; }
+  return a;
+}
+
 export function parseHaus(text) {
   const t = norm(text);
   const efh = /(einfamilienhaus|\befh\b|bungalow|eigenheim)/.test(t) || (/\bhaus\b/.test(t) && !/(mehrfamilien|wohnungen|mietshaus|wohnblock|\bmfh\b)/.test(t) && !new RegExp(ZAHL + " ?(etagen|stockwerke|geschosse|obergeschosse)").test(t));
   const notes = [];
+  // Beim Mehrfamilienhaus gilt die Grenze pro Wohnung (siehe unten), sonst 10–500 m².
+  const mfhWunsch = !efh && /(mehrfamilien|wohnungen|mietshaus|wohnblock|\bmfh\b)/.test(t);
+  const m2 = wunschFlaeche(t, notes, mfhWunsch ? 200 * MAX_ETAGEN * MAX_WHG_PRO_ETAGE : MAX_M2);
   // v2.6.1: einzelne Wohnung ("Etagenwohnung 115 m²") → eine Etage mit einer Wohnung und Treppenhaus.
   const einzel = !efh && /(wohnung\b|\bapartment\b|\bappartement\b)/.test(t) && !/(wohnungen|mehrfamilien|mietshaus|wohnblock|\bmfh\b|\bhaus\b)/.test(t);
-  if (einzel) {
-    const mQ = t.match(/(\d{2,3}(?:[.,]\d)?) ?(m²|m2|qm|quadratmeter)/);
-    return { typ: "mfh", einzel: true, etagen: 1, whgProEtage: 1, keller: false, wunschM2: mQ ? Number(mQ[1].replace(",", ".")) : 0, notes };
+  if (einzel) return { typ: "mfh", einzel: true, etagen: 1, whgProEtage: 1, keller: false, flaeche: m2 || 80, notes };
+  if (efh) {
+    // Bis 60 m² oder "Bungalow": ein Geschoss, sonst zwei.
+    const eins = /(bungalow|tiny ?house|eingeschossig|ein geschoss|eine etage)/.test(t) || (m2 && m2 < 60);
+    return { typ: "efh", etagen: eins ? 1 : 2, whgProEtage: 1, keller: !/ohne keller/.test(t) && !(m2 && m2 < 40), flaeche: m2 || 0, notes };
   }
-  if (efh) return { typ: "efh", etagen: 2, whgProEtage: 1, keller: !/ohne keller/.test(t), notes };
 
   let etagen = 0, proEtage = 0, gesamt = 0;
   const mE = t.match(new RegExp(ZAHL + " ?(etagen|etage|stockwerke|stockwerk|geschosse|geschoss|stöcke|stoecke|ebenen)"));
@@ -79,7 +96,16 @@ export function parseHaus(text) {
   if (!proEtage) proEtage = 2;
   if (etagen > MAX_ETAGEN) { notes.push(`Ich begrenze auf ${MAX_ETAGEN} Etagen, damit das Hologramm auch auf dem iPhone flüssig bleibt.`); etagen = MAX_ETAGEN; }
   if (proEtage > MAX_WHG_PRO_ETAGE) { notes.push(`Mehr als ${MAX_WHG_PRO_ETAGE} Wohnungen pro Etage passen nicht sinnvoll, ich nehme ${MAX_WHG_PRO_ETAGE}.`); proEtage = MAX_WHG_PRO_ETAGE; }
-  return { typ: "mfh", etagen: Math.max(1, etagen), whgProEtage: Math.max(1, proEtage), keller: !/ohne keller/.test(t), notes };
+  etagen = Math.max(1, etagen); proEtage = Math.max(1, proEtage);
+  // Fläche beim Mehrfamilienhaus: "je/pro Wohnung/à 80 m²" = pro Wohnung, sonst Gesamtfläche geteilt durch die Wohnungen.
+  let whgFlaeche = 0;
+  if (m2) {
+    const je = /(\bje\b|\bpro\b|\bà\b|\ba\b|jeweils|jede)/.test(t);
+    whgFlaeche = je ? m2 : m2 / (etagen * proEtage);
+    if (whgFlaeche < 25) { notes.push("Eine Wohnung im Mehrfamilienhaus braucht mindestens 25 Quadratmeter, ich nehme 25."); whgFlaeche = 25; }
+    if (whgFlaeche > 200) { notes.push("Pro Wohnung baue ich höchstens 200 Quadratmeter, ich nehme 200."); whgFlaeche = 200; }
+  }
+  return { typ: "mfh", etagen, whgProEtage: proEtage, keller: !/ohne keller/.test(t), whgFlaeche: Math.round(whgFlaeche), notes };
 }
 
 // ---------- kleine Helfer ----------
@@ -160,14 +186,150 @@ const EFH = {
   ],
 };
 
+// ---------- v2.6.2: Grundriss nach Fläche (10–500 m²) ----------
+// Aufbau je Etage: vorne ein Streifen mit Wohn-/Schlafräumen, in der Mitte der Flur, hinten Küche, Bad,
+// weitere Zimmer. Beide Streifen sind gleich tief, damit Flur, Treppe und Schacht auf allen Etagen übereinander liegen.
+// Schacht hinten links (erster Raum hinten ist immer ein Nassraum), Strom-Steigleitung hinten rechts.
+const kl = (v, a, b) => Math.max(a, Math.min(b, v));
+function programm(A, art, diele = true) {
+  const vorne = [], hinten = [];
+  const R = (name, typ, a) => ({ name, typ, a });
+  if (art === "eg") { // Einfamilienhaus Erdgeschoss
+    vorne.push(R("Wohnen", "wohnen", A * 0.34), R("Essen", "essen", kl(A * 0.16, 6, 40)));
+    hinten.push(R("Küche", "kueche", kl(A * 0.14, 5, 30)));
+    if (A >= 30) hinten.push(R("Gäste-WC", "wc", kl(A * 0.04, 2, 5)));
+    hinten.push(R("Hauswirtschaft", "abstell", kl(A * 0.07, 2.5, 15)));
+    if (A >= 60) hinten.push(R("Garderobe", "garderobe", kl(A * 0.05, 3, 12)));
+    if (A >= 110) vorne.push(R("Arbeitszimmer", "kind", kl(A * 0.11, 9, 25)));
+    return { vorne, hinten, flur: "Flur & Treppe" };
+  }
+  if (art === "og") { // Einfamilienhaus Obergeschoss
+    const nKind = A < 45 ? 1 : Math.min(8, 1 + Math.floor((A - 35) / 28));
+    const nBad = A < 120 ? 1 : Math.min(3, 1 + Math.floor((A - 60) / 90));
+    hinten.push(R("Bad", "bad", kl(A * 0.12, 4, 14)));
+    for (let k = 2; k <= nBad; k++) hinten.push(R(`Bad ${k}`, "bad", kl(A * 0.07, 4, 10)));
+    vorne.push(R("Eltern", "schlafen", kl(A * 0.24, 10, 40)));
+    if (A >= 60) hinten.push(R("Ankleide", "abstell", kl(A * 0.06, 3, 12)));
+    const kinder = Array.from({ length: nKind }, (_, k) => R(nKind === 1 ? "Kind" : `Kind ${k + 1}`, "kind", kl(A * 0.17, 8, 25)));
+    verteile(kinder, vorne, hinten);
+    if (nKind > 1) [...vorne, ...hinten].filter((r) => r.typ === "kind").forEach((r, k) => { r.name = `Kind ${k + 1}`; });
+    return { vorne, hinten, flur: "Flur" };
+  }
+  // Wohnung auf einer Ebene (Etagenwohnung, Bungalow, Wohnung im Mehrfamilienhaus)
+  if (A < 30) {
+    vorne.push(R("Wohnen & Schlafen", "wohnen", A * 0.62));
+    hinten.push(R("Bad", "bad", Math.max(2.2, A * 0.2)), R("Kochnische", "kueche", Math.max(2, A * 0.18)));
+    return { vorne, hinten, flur: null };
+  }
+  const nZi = A < 55 ? 1 : A < 75 ? 2 : A < 100 ? 3 : Math.min(10, 3 + Math.floor((A - 100) / 45));
+  const nBad = A < 130 ? 1 : Math.min(4, 1 + Math.floor((A - 80) / 110));
+  hinten.push(R("Bad", "bad", kl(A * 0.07, 3.5, 14)), R("Küche", "kueche", kl(A * 0.09, 4.5, 22)));
+  for (let k = 2; k <= nBad; k++) hinten.push(R(`Bad ${k}`, "bad", kl(A * 0.05, 4, 10)));
+  if (A >= 80) hinten.push(R("Gäste-WC", "wc", 2.5));
+  if (A >= 45) hinten.push(R("Abstellraum", "abstell", kl(A * 0.03, 1.8, 10)));
+  vorne.push(R(A >= 60 ? "Wohnen/Essen" : "Wohnen", "wohnen", A * 0.28), R("Schlafen", "schlafen", kl(A * 0.14, 9, 30)));
+  const zimmer = Array.from({ length: nZi - 1 }, (_, k) => R(nZi === 2 ? "Kinderzimmer" : `Zimmer ${k + 2}`, "kind", kl(A * 0.11, 8, 22)));
+  verteile(zimmer, vorne, hinten);
+  if (A < 70 && diele) { hinten.splice(2, 0, R("Flur", "flur", kl(A * 0.08, 3, 6))); } // kleine Wohnung: Diele statt durchgehendem Flur
+  if (zimmer.length > 1) [...vorne, ...hinten].filter((r) => r.typ === "kind").forEach((r, k) => { r.name = `Zimmer ${k + 2}`; });
+  return { vorne, hinten, flur: A < 70 && diele ? null : "Flur" };
+}
+// Zimmer immer in den Streifen mit weniger Fläche legen (damit vorne und hinten gleich tief bleiben).
+function verteile(liste, vorne, hinten) {
+  const sum = (l) => l.reduce((s, r) => s + r.a, 0);
+  for (const r of liste) (sum(vorne) <= sum(hinten) ? vorne : hinten).push(r);
+}
+
+// Liefert eine Vorlage { W, D, schacht, stromSteig, etagen, treppe } mit lokalen Raum-Rechtecken.
+export function grundrissNachFlaeche(A, { art = "whg", etagen = 1, tiefe = 0 } = {}) {
+  const progs = art === "efh" && etagen >= 2 ? [programm(A / 2, "eg"), programm(A / 2, "og")] : [programm(A, "whg", !tiefe)];
+  const c = progs[0].flur ? (A < 60 ? 1.25 : A > 250 ? 1.8 : 1.5) : 0;
+  const netto = (W, D) => {
+    const band = (D - c) / 2;
+    return progs.reduce((s, pr) => {
+      const n = (l) => l.reduce((a, r, i, arr) => a + Math.max(0, (W * (r.a / arr.reduce((x, y) => x + y.a, 0)) - IW) * (band - IW)), 0);
+      return s + n(pr.vorne) + n(pr.hinten) + (pr.flur ? Math.max(0, (W - IW) * (c - IW)) : 0);
+    }, 0);
+  };
+  // Mindestbreiten, damit kein Raum zum Schlauch wird (WC 1,2 m, Bad/Küche 1,8 m, Zimmer 2,4 m).
+  const MINB = { wc: 1.2, abstell: 1.2, garderobe: 1.4, bad: 1.8, kueche: 1.8, flur: 1.4 };
+  // Tiefe fest (Mehrfamilienhaus) oder passend zur Fläche, Breite so lange anpassen, bis die Wohnfläche stimmt.
+  const proEtage = A / progs.length;
+  const D = tiefe || r1(kl(Math.sqrt(proEtage) * 0.85, 3.6, 13));
+  let W = proEtage / D;
+  const passe = () => { for (let k = 0; k < 6; k++) W *= A / Math.max(1, netto(W, D)); };
+  passe();
+  // Passt ein Streifen nicht in die Breite, fallen Nebenräume weg (Abstellraum, Garderobe, Gäste-WC).
+  for (let k = 0; k < 6; k++) {
+    let weg = false;
+    for (const pr of progs) for (const liste of [pr.vorne, pr.hinten]) {
+      if (liste.reduce((a, r) => a + (MINB[r.typ] || 2.4), 0) <= W) continue;
+      const i = ["abstell", "garderobe", "wc"].map((t) => liste.findIndex((r) => r.typ === t)).find((i) => i >= 0);
+      if (i !== undefined) { liste.splice(i, 1); weg = true; }
+    }
+    if (!weg) break;
+    passe();
+  }
+  W = r1(W);
+  const band = (D - c) / 2;
+  const breiten = (liste) => {
+    const sum = liste.reduce((s, r) => s + r.a, 0);
+    let b = liste.map((r) => (W * r.a) / sum);
+    const mins = liste.map((r) => MINB[r.typ] || 2.4);
+    const minSum = mins.reduce((a, v) => a + v, 0);
+    if (minSum >= W) return mins.map((m) => (m * W) / minSum);
+    for (let k = 0; k < 5; k++) {
+      const fest = b.map((v, i) => v < mins[i]);
+      if (!fest.some(Boolean)) break;
+      const rest = W - b.reduce((a, v, i) => a + (fest[i] ? mins[i] : 0), 0);
+      const frei = b.reduce((a, v, i) => a + (fest[i] ? 0 : v), 0);
+      b = b.map((v, i) => (fest[i] ? mins[i] : (v * rest) / frei));
+    }
+    return b;
+  };
+  const reihe = (liste, z0, z1) => {
+    const bs = breiten(liste);
+    let x = 0;
+    return liste.map((r, i) => {
+      const w = i === liste.length - 1 ? W - x : r1(bs[i]);
+      const raum = { name: r.name, typ: r.typ, r: [r1(x), r1(z0), r1(x + w), r1(z1)] };
+      x += w;
+      return raum;
+    });
+  };
+  const plaene = progs.map((pr) => [
+    ...reihe(pr.vorne, 0, band),
+    ...(pr.flur ? [{ name: pr.flur, typ: "flur", r: [0, r1(band), W, r1(band + c)] }] : []),
+    ...reihe(pr.hinten, band + c, D),
+  ]);
+  return {
+    W, D,
+    schacht: [0.35, r1(D - 0.3)],
+    stromSteig: [r1(Math.max(0.3, W - 0.3)), r1(D - 0.4)],
+    etagen: plaene,
+    treppe: c ? { z: r1(band + c / 2), xa: r1(W - 0.4), xb: r1(Math.max(0.4, W - 5.2)) } : null,
+  };
+}
+
+// Welche Vorlage gilt? Ohne Flächenwunsch bleiben die bewährten festen Grundrisse.
+function vorlageFuer(p) {
+  if (p.einzel) return grundrissNachFlaeche(p.flaeche || 80, { art: "whg" });
+  if (p.typ === "efh") {
+    if (p.flaeche) return grundrissNachFlaeche(p.flaeche, { art: "efh", etagen: p.etagen });
+    return { W: EFH.W, D: EFH.D, schacht: EFH.schacht, stromSteig: EFH.stromSteig, etagen: EFH.etagen, treppe: { z: 8.2, xa: EFH.W - 0.4, xb: 4.8 } };
+  }
+  if (p.whgFlaeche) return grundrissNachFlaeche(p.whgFlaeche, { art: "whg", tiefe: MFH_WHG.D });
+  return { W: MFH_WHG.W, D: MFH_WHG.D, schacht: MFH_WHG.schacht, etagen: [MFH_WHG.raeume] };
+}
+
 // ---------- Gebäude-Aufteilung ----------
 // Liefert Wohnungs-Slots (Position + Spiegelung) und Treppenhäuser in Weltkoordinaten (Mitte x=0, z=0).
-function layout(p) {
-  if (p.typ === "efh") {
-    const B = EFH.W, T = EFH.D;
+function layout(p, V) {
+  if (p.typ === "efh" || p.einzel) {
+    const B = V.W, T = V.D;
     return { B, T, slots: [{ x0: -B / 2, mirror: false, kern: null }], kerne: [] };
   }
-  const { W, D } = MFH_WHG;
+  const { W, D } = V;
   const n = p.whgProEtage;
   const module = [];
   for (let i = 0; i < n; i += 2) module.push(Math.min(2, n - i));
@@ -330,10 +492,12 @@ function fbhSchlange(raum, start, y) {
 
 // ---------- Haupt-Generator ----------
 export function buildHouse(p) {
-  const { B, T, slots, kerne } = layout(p);
+  const V = vorlageFuer(p);
+  const { B, T, slots, kerne } = layout(p, V);
   const E = p.etagen;
   const efh = p.typ === "efh";
-  const W = efh ? EFH.W : MFH_WHG.W;
+  const ohneKern = efh || p.einzel; // Haus/Wohnung ohne Treppenhaus mit Aufzug
+  const W = V.W;
   const tiefKeller = p.keller ? -GH : 0;
   const teileKeller = [], teileDach = [], etagenTeile = Array.from({ length: E }, () => []);
   const L = { kaltwasser: [], warmwasser: [], abwasser: [], heizung: [], strom: [] };
@@ -343,9 +507,9 @@ export function buildHouse(p) {
   let whgNr = 0, stromkreise = 0;
 
   // Schacht-Punkte (Welt) je Wohnungs-Slot.
-  const schachtVon = slots.map((slot) => { const tf = trafo(slot, W, T); return tf.pt(...(efh ? EFH.schacht : MFH_WHG.schacht)); });
+  const schachtVon = slots.map((slot) => { const tf = trafo(slot, W, T); return tf.pt(...V.schacht); });
   // Strom-Steigleitung je Slot (MFH: im Elektroschacht des Treppenhauses, EFH: Ecke Hauswirtschaft).
-  const stromVon = slots.map((slot) => (efh ? trafo(slot, W, T).pt(...EFH.stromSteig) : [slot.kern.x0 + 4.1, -T / 2 + 10.1]));
+  const stromVon = slots.map((slot) => (ohneKern ? trafo(slot, W, T).pt(...V.stromSteig) : [slot.kern.x0 + 4.1, -T / 2 + 10.1]));
   const OFF = { kaltwasser: [-0.1, 0], warmwasser: [-0.03, 0], hvl: [0.04, 0], hrl: [0.11, 0], abwasser: [0, 0.2] };
   const riserPt = (s, k) => [s[0] + OFF[k][0], s[1] + OFF[k][1]];
 
@@ -386,8 +550,9 @@ export function buildHouse(p) {
     const kRaeume = [];
     slots.forEach((slot, i) => {
       if (efh) {
-        kRaeume.push({ name: "Technik", typ: "technik", r: [-B / 2, -T / 2, -B / 2 + 4, T / 2] });
-        kRaeume.push({ name: "Kellerraum", typ: "keller", r: [-B / 2 + 4, -T / 2, B / 2, T / 2] });
+        const kt = r1(Math.min(4, B / 2));
+        kRaeume.push({ name: "Technik", typ: "technik", r: [-B / 2, -T / 2, -B / 2 + kt, T / 2] });
+        kRaeume.push({ name: "Kellerraum", typ: "keller", r: [-B / 2 + kt, -T / 2, B / 2, T / 2] });
       } else {
         kRaeume.push({ name: `Mieterkeller ${i + 1}`, typ: "keller", r: [slot.x0, -T / 2, slot.x0 + W, T / 2] });
       }
@@ -444,7 +609,7 @@ export function buildHouse(p) {
 
     slots.forEach((slot, si) => {
       const tf = trafo(slot, W, T);
-      const vorlage = efh ? EFH.etagen[i] || EFH.etagen[EFH.etagen.length - 1] : MFH_WHG.raeume;
+      const vorlage = V.etagen[i] || V.etagen[V.etagen.length - 1];
       const raeume = vorlage.map((v) => ({ ...v, r: tf.rect(v.r) }));
       const schacht = schachtVon[si];
       let whgName = null;
@@ -516,7 +681,7 @@ export function buildHouse(p) {
   }
   if (efh) {
     // Einfamilienhaus: gerade Treppe im Flur vom EG ins OG.
-    etagenTeile[0].push(lauf([EFH.W / 2 - 0.4, 0, -T / 2 + 8.2], [-EFH.W / 2 + 4.8, GH, -T / 2 + 8.2], 1.0, "struktur", 0));
+    if (E > 1 && V.treppe) etagenTeile[0].push(lauf([-B / 2 + V.treppe.xa, 0, -T / 2 + V.treppe.z], [-B / 2 + V.treppe.xb, GH, -T / 2 + V.treppe.z], 1.0, "struktur", 0));
     const eg = hausEtagen.find((e) => e.nr === 0), og = hausEtagen.find((e) => e.nr === 1);
     const fl = (e) => (e ? e.raeume.reduce((s, r) => s + r.flaeche, 0) : 0);
     const wf = fl(eg) + fl(og);
@@ -553,10 +718,10 @@ export function buildHouse(p) {
 
   // ---- Haustechnik im Keller (oder Hauswirtschaftsraum ohne Keller) ----
   const yT = p.keller ? -GH : 0; // Fußboden Technik
-  const tech = efh
+  const tech = ohneKern
     ? { puffer: [-B / 2 + 0.8, -T / 2 + 1.0], ww: [-B / 2 + 2.0, -T / 2 + 1.0], zaehler: [-B / 2 + 0.25, T / 2 - 1.2], ha: [-B / 2 + 0.25, T / 2 - 2.4], wp: [-B / 2 - 1.6, 0] }
     : (() => { const k = kerne[0]; return { puffer: [k.x0 + 1.0, -T / 2 + 1.0], ww: [k.x0 + 2.2, -T / 2 + 1.0], zaehler: [k.x0 + 3.0, T / 2 - 0.3], ha: [k.x0 + 1.0, T / 2 - 0.3], wp: [k.x0 + 2.5, T / 2 + 2.2] }; })();
-  if (!p.keller && efh) { tech.puffer = [-B / 2 + 0.6, T / 2 - 1.0]; tech.ww = [-B / 2 + 1.6, T / 2 - 1.0]; tech.zaehler = [-B / 2 + 0.25, -T / 2 + 5.6]; tech.ha = [-B / 2 + 0.25, -T / 2 + 6.4]; }
+  if (!p.keller && ohneKern) { tech.puffer = [-B / 2 + 0.6, T / 2 - 1.0]; tech.ww = [-B / 2 + Math.min(1.6, B - 0.6), T / 2 - 1.0]; tech.zaehler = [-B / 2 + 0.25, -T / 2 + Math.min(5.6, T * 0.45)]; tech.ha = [-B / 2 + 0.25, -T / 2 + Math.min(6.4, T * 0.55)]; }
   const wohnflaeche = hausEtagen.filter((e) => e.nr >= 0).reduce((s, e) => s + e.raeume.filter((r) => r.typ !== "treppenhaus").reduce((a, r) => a + r.flaeche, 0), 0);
   const heizlast = Math.max(6, Math.round((wohnflaeche * 35) / 1000)); // ca. 35 W/m² (Neubau-Effizienzhaus, grobe Schätzung)
   const anzahlWhg = efh ? 1 : whgNr;
@@ -582,8 +747,8 @@ export function buildHouse(p) {
 
   // Kaltwasser
   add("kaltwasser", box([tech.ha[0], yT + 1.0, tech.ha[1]], [0.25, 0.5, 0.4], "blau", "kaltwasser", -1));
-  add("kaltwasser", rohr([[tech.ha[0], yT + 0.6, efh ? tech.ha[1] : T / 2 + 3], [tech.ha[0], yT + 0.6, tech.ha[1]], [tech.ha[0], yColl.kaltwasser, tech.ha[1]], [tech.ha[0], yColl.kaltwasser, sz]], 0.06, "blau", "kaltwasser", -1));
-  if (efh) add("kaltwasser", rohr([[-B / 2 - 3, yT + 0.6, tech.ha[1]], [tech.ha[0], yT + 0.6, tech.ha[1]]], 0.06, "blau", "kaltwasser", -1));
+  add("kaltwasser", rohr([[tech.ha[0], yT + 0.6, ohneKern ? tech.ha[1] : T / 2 + 3], [tech.ha[0], yT + 0.6, tech.ha[1]], [tech.ha[0], yColl.kaltwasser, tech.ha[1]], [tech.ha[0], yColl.kaltwasser, sz]], 0.06, "blau", "kaltwasser", -1));
+  if (ohneKern) add("kaltwasser", rohr([[-B / 2 - 3, yT + 0.6, tech.ha[1]], [tech.ha[0], yT + 0.6, tech.ha[1]]], 0.06, "blau", "kaltwasser", -1));
   sammel("kaltwasser", tech.ha[0], "blau", "kaltwasser", 0.06);
   add("kaltwasser", rohr([[tech.ha[0], yColl.kaltwasser, sz], [tech.ww[0], yColl.kaltwasser, sz], [tech.ww[0], yColl.kaltwasser, tech.ww[1]], [tech.ww[0], yT + 0.2, tech.ww[1]]], 0.05, "blau", "kaltwasser", -1));
   steig("kaltwasser", "blau", "kaltwasser", 0.05);
@@ -599,7 +764,7 @@ export function buildHouse(p) {
   tl.warmwasser.push(text([schachtVon[0][0] + 0.6, (E - 1) * GH + 2.0, sz], "Warmwasser + Zirkulation", "rot", "warmwasser", E - 1));
 
   // Heizung (Luft-Wärmepumpe → Pufferspeicher → Steigleitungen → Fußbodenheizung)
-  add("heizung", box([tech.wp[0], 0.75, tech.wp[1]], [1.3, 1.5, 0.7], "orange", "heizung", efh ? 0 : -1));
+  add("heizung", box([tech.wp[0], 0.75, tech.wp[1]], [1.3, 1.5, 0.7], "orange", "heizung", ohneKern ? 0 : -1));
   add("heizung", zyl([tech.puffer[0], yT + 1.0, tech.puffer[1]], 0.42, 1.9, "orange", "heizung", -1));
   const wpRohr = (dy, farbe) => rohr([[tech.wp[0], 0.3 + dy, tech.wp[1]], [tech.wp[0], yColl.hvl - dy, tech.wp[1]], [tech.wp[0], yColl.hvl - dy, tech.puffer[1]], [tech.puffer[0], yColl.hvl - dy, tech.puffer[1]], [tech.puffer[0], yT + 1.9, tech.puffer[1]]], 0.05, farbe, "heizung", -1);
   add("heizung", wpRohr(0, "orange"));
@@ -610,7 +775,7 @@ export function buildHouse(p) {
   sammel("hrl", tech.puffer[0], "hellorange", "heizung", 0.05);
   steig("hvl", "orange", "heizung", 0.05);
   steig("hrl", "hellorange", "heizung", 0.05);
-  tl.heizung.push(text([tech.wp[0], 2.0, tech.wp[1]], `Luft-Wärmepumpe ca. ${heizlast} kW`, "orange", "heizung", efh ? 0 : -1));
+  tl.heizung.push(text([tech.wp[0], 2.0, tech.wp[1]], `Luft-Wärmepumpe ca. ${heizlast} kW`, "orange", "heizung", ohneKern ? 0 : -1));
   tl.heizung.push(text([tech.puffer[0], yT + 2.4, tech.puffer[1] + 0.6], `Pufferspeicher ${pufferL} l`, "orange", "heizung", -1));
   tl.heizung.push(text([0, 0.6, -T / 2 - 0.8], "Fußbodenheizung 35 °C Vorlauf", "orange", "heizung", 0));
 
@@ -629,15 +794,15 @@ export function buildHouse(p) {
   tl.abwasser.push(text([awX[0], E * GH + (efh ? 3.2 : 1.4), awZ], "Entlüftung über Dach", "braun", "abwasser", E));
 
   // Strom (Netzanschluss → Zählerschrank → Steigleitungen → Unterverteilungen)
-  add("strom", box([tech.zaehler[0], yT + 1.1, tech.zaehler[1]], efh ? [0.25, 1.6, 0.8] : [1.1, 1.6, 0.25], "gelb", "strom", -1));
-  add("strom", rohr([[tech.zaehler[0], yT + 0.4, efh ? tech.zaehler[1] : T / 2 + 3], [tech.zaehler[0], yT + 0.4, tech.zaehler[1]]], 0.05, "gelb", "strom", -1));
-  if (efh) add("strom", rohr([[-B / 2 - 3, yT + 0.4, tech.zaehler[1]], [tech.zaehler[0], yT + 0.4, tech.zaehler[1]]], 0.05, "gelb", "strom", -1));
+  add("strom", box([tech.zaehler[0], yT + 1.1, tech.zaehler[1]], ohneKern ? [0.25, 1.6, 0.8] : [1.1, 1.6, 0.25], "gelb", "strom", -1));
+  add("strom", rohr([[tech.zaehler[0], yT + 0.4, ohneKern ? tech.zaehler[1] : T / 2 + 3], [tech.zaehler[0], yT + 0.4, tech.zaehler[1]]], 0.05, "gelb", "strom", -1));
+  if (ohneKern) add("strom", rohr([[-B / 2 - 3, yT + 0.4, tech.zaehler[1]], [tech.zaehler[0], yT + 0.4, tech.zaehler[1]]], 0.05, "gelb", "strom", -1));
   const stromRiser = [...new Map(stromVon.map((s) => [s.join(","), s])).values()];
   for (const s of stromRiser) {
     add("strom", rohr([[tech.zaehler[0], yT + 1.9, tech.zaehler[1]], [tech.zaehler[0], (p.keller ? -0.25 : 0.25), tech.zaehler[1]], [s[0], (p.keller ? -0.25 : 0.25), tech.zaehler[1]], [s[0], (p.keller ? -0.25 : 0.25), s[1]]], 0.04, "gelb", "strom", -1));
     for (let i = 0; i < E; i++) add("strom", rohr([[s[0], i === 0 ? (p.keller ? -0.25 : 0.25) : i * GH, s[1]], [s[0], i * GH + 2.6, s[1]], [s[0], (i + 1) * GH, s[1]]], 0.04, "gelb", "strom", i));
   }
-  tl.strom.push(text([tech.zaehler[0], yT + 2.3, tech.zaehler[1]], `Zählerschrank · ${anzahlWhg + (efh ? 0 : 1)} Zähler`, "gelb", "strom", -1));
+  tl.strom.push(text([tech.zaehler[0], yT + 2.3, tech.zaehler[1]], `Zählerschrank · ${anzahlWhg + (ohneKern ? 0 : 1)} Zähler`, "gelb", "strom", -1));
   tl.strom.push(text([0, E * GH + 1.0, T / 2 + 0.4], `PV ${fmt(pvKwp, 1)} kWp → Wechselrichter`, "gelb", "strom", E));
 
   // ---- Kennzahlen ----
@@ -657,19 +822,24 @@ export function buildHouse(p) {
   ];
 
   if (p.einzel) {
-    kennzahlen[0] = { label: "Wohnung", wert: `Etagenwohnung · ${hausEtagen.find((e) => e.nr === 0)?.wohnungen[0]?.zimmer || 3} Zimmer` };
-    if (p.wunschM2 && Math.abs(p.wunschM2 - wohnflaeche) > 5) p.notes.push(`Meine Grundriss-Vorlage hat rund ${fmt(wohnflaeche, 0)} statt ${fmt(p.wunschM2, 0)} Quadratmeter.`);
+    kennzahlen[0] = { label: "Wohnung", wert: `${hausEtagen.find((e) => e.nr === 0)?.wohnungen[0]?.zimmer || 1} Zimmer` };
   }
+  const wunsch = p.einzel || efh ? p.flaeche : p.whgFlaeche ? p.whgFlaeche * anzahlWhg : 0;
+  if (wunsch && Math.abs(wunsch - wohnflaeche) > Math.max(3, wunsch * 0.05)) p.notes.push(`Es sind rund ${fmt(wohnflaeche, 0)} statt ${fmt(wunsch, 0)} Quadratmeter geworden.`);
 
   // ---- Bauabschnitte mit Ansage ----
-  const titel = p.einzel ? `Etagenwohnung · ca. ${fmt(wohnflaeche, 0)} m²` : efh ? "Einfamilienhaus" : `Mehrfamilienhaus · ${anzahlWhg} Wohnungen`;
+  const zimmerZahl = hausEtagen.filter((e) => e.nr >= 0).flatMap((e) => e.raeume).filter((r) => ["wohnen", "schlafen", "kind"].includes(r.typ)).length;
+  const titel = p.einzel ? `Wohnung · ${zimmerZahl} Zi · ca. ${fmt(wohnflaeche, 0)} m²` : efh ? "Einfamilienhaus" : `Mehrfamilienhaus · ${anzahlWhg} Wohnungen`;
   const schritte = [];
   const n0 = p.notes.length ? ` ${p.notes.join(" ")}` : "";
   if (p.keller) schritte.push({ status: "Keller", sagen: `Zuerst Bodenplatte und Keller aus wasserdichtem Beton. ${efh ? "Dort sitzt die Haustechnik." : `${zt(slots.length)} Mieterkeller und ein Technikraum für Wasser, Heizung und Strom.`}`, teile: teileKeller });
   for (let i = 0; i < E; i++) {
     const et = hausEtagen.find((e) => e.nr === i);
     let sagen;
-    if (efh) sagen = i === 0 ? `Erdgeschoss: Wohnen, Essen, Küche, Gäste-WC und Hauswirtschaft, zusammen ${fmt(et.raeume.reduce((s, r) => s + r.flaeche, 0), 0)} Quadratmeter.` : `Obergeschoss: Eltern, zwei Kinderzimmer und ein Bad, ${fmt(et.raeume.reduce((s, r) => s + r.flaeche, 0), 0)} Quadratmeter.`;
+    const liste = (rs) => { const n = rs.filter((r) => r.typ !== "treppenhaus").map((r) => r.name); return n.length > 1 ? `${n.slice(0, -1).join(", ")} und ${n[n.length - 1]}` : n[0] || ""; };
+    const qm = fmt(et.raeume.filter((r) => r.typ !== "treppenhaus").reduce((s, r) => s + r.flaeche, 0), 0);
+    if (p.einzel || (efh && p.flaeche)) sagen = `${E === 1 ? "Die Wohnebene" : etagenName(i)}: ${liste(et.raeume)}, zusammen ${qm} Quadratmeter.`;
+    else if (efh) sagen = i === 0 ? `Erdgeschoss: Wohnen, Essen, Küche, Gäste-WC und Hauswirtschaft, zusammen ${fmt(et.raeume.reduce((s, r) => s + r.flaeche, 0), 0)} Quadratmeter.` : `Obergeschoss: Eltern, zwei Kinderzimmer und ein Bad, ${fmt(et.raeume.reduce((s, r) => s + r.flaeche, 0), 0)} Quadratmeter.`;
     else if (i === 0) sagen = `${etagenName(i)}: ${zt(p.whgProEtage)} ${p.whgProEtage === 1 ? "Wohnung" : "Wohnungen"} mit je ${et.wohnungen[0]?.zimmer || 3} Zimmern, Küche und Bad, je rund ${fmt(et.wohnungen[0]?.flaeche || 0, 0)} Quadratmeter. Dazu ${kerne.length === 1 ? "ein Treppenhaus" : `${zt(kerne.length)} Treppenhäuser`} mit Aufzug.`;
     else if (i === E - 1 && E > 2) sagen = `${etagenName(i)}, das oberste Geschoss, gleiche Aufteilung.`;
     else sagen = E > 4 ? `${etagenName(i)}.` : `${etagenName(i)}, gleiche Aufteilung.`;
@@ -679,14 +849,14 @@ export function buildHouse(p) {
   schritte.push({ status: "Wasser", sagen: `Jetzt die Wasserleitungen: Kaltwasser in Blau, Warmwasser in Rot. Vom Hausanschluss ${p.keller ? "im Keller" : ""} über den Speicher mit ${speicherL} Litern in die Steigleitungen und zu Küche und Bad.`, teile: [...L.kaltwasser, ...L.warmwasser, ...tl.kaltwasser, ...tl.warmwasser] });
   schritte.push({ status: "Abwasser", sagen: "Abwasser in Braun: Fallleitungen im Schacht, unten die Grundleitung zum Kanal, oben über Dach entlüftet.", teile: [...L.abwasser, ...tl.abwasser] });
   schritte.push({ status: "Heizung", sagen: `Heizung in Orange: Luft-Wärmepumpe mit etwa ${heizlast} Kilowatt, Pufferspeicher, dann Fußbodenheizung in jedem Raum. Rund ${fmt(laenge.heizung, 0)} Meter Heizrohr.`, teile: [...L.heizung, ...tl.heizung] });
-  schritte.push({ status: "Strom", sagen: `Strom in Gelb: Zählerschrank mit ${anzahlWhg + (efh ? 0 : 1)} ${anzahlWhg + (efh ? 0 : 1) === 1 ? "Zähler" : "Zählern"}, Steigleitungen und eine Unterverteilung pro ${efh ? "Etage" : "Wohnung"}, ${stromkreise} Deckenauslässe.`, teile: [...L.strom, ...tl.strom] });
+  schritte.push({ status: "Strom", sagen: `Strom in Gelb: Zählerschrank mit ${anzahlWhg + (ohneKern ? 0 : 1)} ${anzahlWhg + (ohneKern ? 0 : 1) === 1 ? "Zähler" : "Zählern"}, Steigleitungen und eine Unterverteilung pro ${ohneKern ? "Etage" : "Wohnung"}, ${stromkreise} Deckenauslässe.`, teile: [...L.strom, ...tl.strom] });
 
   const plan = {
     titel,
-    einleitung: p.einzel ? `Sehr gern, Chef. Eine Etagenwohnung mit rund ${fmt(wohnflaeche, 0)} Quadratmetern, mit Möbeln, Treppenhaus und allen Leitungen.${n0}` : efh ? `Sehr gern, Chef. Ein Einfamilienhaus mit rund ${fmt(wohnflaeche, 0)} Quadratmetern.${n0}` : `Sehr gern, Chef. Ein Mehrfamilienhaus mit ${zt(anzahlWhg)} Wohnungen auf ${zt(E)} Etagen.${n0}`,
+    einleitung: p.einzel ? `Sehr gern, Chef. Eine Wohnung mit rund ${fmt(wohnflaeche, 0)} Quadratmetern und ${zimmerZahl} ${zimmerZahl === 1 ? "Zimmer" : "Zimmern"}, mit Möbeln und allen Leitungen.${n0}` : efh ? `Sehr gern, Chef. Ein Einfamilienhaus${E === 1 ? " auf einer Ebene" : ""} mit rund ${fmt(wohnflaeche, 0)} Quadratmetern.${n0}` : `Sehr gern, Chef. Ein Mehrfamilienhaus mit ${zt(anzahlWhg)} Wohnungen auf ${zt(E)} Etagen.${n0}`,
     kennzahlen,
     schritte: schritte.filter((s) => s.teile.length),
-    fazit: `Grob geschätzt kostet ${p.einzel ? "das Geschoss" : "das Haus"} rund ${euroSprache(kosten.summe)}, ohne Grundstück, das sind etwa ${fmt(Math.round(kosten.proM2 / 50) * 50, 0)} Euro pro Quadratmeter Wohnfläche. ` + "Fertig, Chef. Unten kannst du Etagen, Leitungen und den Schnitt umschalten. Wichtig: Das ist ein schematischer Entwurf, kein genehmigungsfähiger Bauplan. Für einen echten Bau brauchst du Architekt, Statiker und Haustechnik-Planer.",
+    fazit: `Grob geschätzt kostet ${p.einzel ? "die Wohnung" : "das Haus"} rund ${euroSprache(kosten.summe)}, ohne Grundstück, das sind etwa ${fmt(Math.round(kosten.proM2 / 50) * 50, 0)} Euro pro Quadratmeter Wohnfläche. ` + "Fertig, Chef. Unten kannst du Etagen, Leitungen und den Schnitt umschalten. Wichtig: Das ist ein schematischer Entwurf, kein genehmigungsfähiger Bauplan. Für einen echten Bau brauchst du Architekt, Statiker und Haustechnik-Planer.",
     haus: {
       typ: p.typ,
       etagen: hausEtagen.sort((a, b) => a.nr - b.nr),
