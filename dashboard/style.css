@@ -4637,3 +4637,61 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
 .vs-leiste .vs-los { font: inherit; font-size: 12.5px; padding: 6px 12px; border-radius: 10px; min-height: 0; }
 /* v2.5.0: iPhone – die Werkstatt-Eingabe bricht auf drei Zeilen um, die Statuszeile saß darauf */
 @media (max-width: 700px) { .werkstatt-caption { bottom: 178px; } }
+
+/* v2.6.0: Friday 3D-Engine */
+.werkstatt-quellen.e3d{width:min(620px,calc(100% - 28px))}
+.e3d-tabs{display:flex;gap:6px}
+.e3d-tab{flex:1;padding:8px 6px;border-radius:10px;border:1px solid rgba(255,155,66,.25);background:rgba(0,0,0,.3);color:#d9b996;font:600 11px var(--font-ui,sans-serif);cursor:pointer}
+.e3d-tab.an{background:rgba(var(--akzent-rgb),.2);border-color:rgba(var(--akzent-rgb),.7);color:#fff}
+.e3d-seite{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1 1 auto}.e3d-seite.hidden{display:none}
+.e3d-scroll{overflow:auto;min-height:0;flex:1 1 auto;display:flex;flex-direction:column;gap:8px;padding-right:3px;overscroll-behavior:contain}
+.e3d-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.e3d-prog{display:flex;flex-direction:column;gap:5px;min-width:0;padding:10px;border:1px solid rgba(255,155,66,.18);border-radius:12px;background:rgba(255,255,255,.035)}
+.e3d-prog.s-ok{border-color:rgba(98,226,160,.45);background:rgba(98,226,160,.06)}
+.e3d-prog.s-nein{opacity:.72}
+.e3d-prog-kopf{display:flex;flex-direction:column;gap:4px}
+.e3d-prog b{color:#fff1e3;font:600 12px/1.3 var(--font-ui,sans-serif)}
+.e3d-prog small{color:#d28a4b;font:9px/1.35 ui-monospace,Menlo,monospace}
+.e3d-kann{margin:0;color:#e6cfb6;font:10.5px/1.4 var(--font-ui,sans-serif)}
+.e3d-meta{display:flex;flex-direction:column;gap:2px}.e3d-meta span{color:#a8927c;font:9.5px/1.35 var(--font-ui,sans-serif)}
+.e3d-friday{font-weight:700!important;color:#ffb36b!important}.e3d-friday.f-rechnet{color:#7ef0b4!important}
+.e3d-chip{display:inline-block;align-self:flex-start;padding:2px 7px;border-radius:999px;font:600 9.5px/1.5 var(--font-ui,sans-serif);border:1px solid currentColor;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.c-ok{color:#7ef0b4}.c-frei{color:#ffcf7a}.c-fehlt{color:#b8a58f}.c-konto{color:#9cc6ff}.c-warn{color:#ffb25c}.c-nein{color:#ff8f8f}.c-laeuft{color:#ffe08a}
+.e3d-legende{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.e3d-fehler,.e3d-rot{color:#ff8f8f!important}
+.e3d-neu{width:100%;padding:11px}
+.e3d-leise{margin:0;color:#a8927c;font:10px/1.4 var(--font-ui,sans-serif)}
+.e3d-pkarte{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;padding:10px;border-radius:12px;border:1px solid rgba(255,155,66,.2);background:rgba(255,255,255,.035);color:#fff;cursor:pointer}
+.e3d-pkarte b{font:600 13px var(--font-ui,sans-serif)}.e3d-pkarte small{color:#bba58e;font:10px var(--font-ui,sans-serif)}
+.e3d-zurueck{align-self:flex-start}
+.e3d-pkopf{display:flex;flex-direction:column;gap:5px}.e3d-pkopf b{color:#fff;font:700 16px var(--font-ui,sans-serif)}.e3d-pkopf small{color:#bba58e;font:10px var(--font-ui,sans-serif)}
+.e3d-chips{display:flex;flex-wrap:wrap;gap:5px}
+.e3d-kennzahlen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.e3d-kennzahlen div{padding:8px;border-radius:10px;background:rgba(0,0,0,.3);border:1px solid rgba(255,155,66,.15);min-width:0}
+.e3d-kennzahlen small{display:block;color:#a8927c;font:9px ui-monospace,Menlo,monospace}.e3d-kennzahlen b{color:#ffe8d2;font:600 12px var(--font-ui,sans-serif);overflow-wrap:anywhere}
+.e3d-laufend{padding:8px 10px;border-radius:10px;background:rgba(255,224,138,.08);border:1px solid rgba(255,224,138,.35);color:#ffe08a;font:11px var(--font-ui,sans-serif);animation:e3dPuls 1.6s ease-in-out infinite}
+@keyframes e3dPuls{50%{opacity:.6}}
+.e3d-fehlerbox{padding:8px 10px;border-radius:10px;background:rgba(255,90,90,.08);border:1px solid rgba(255,120,120,.4);color:#ffb0b0;font:11px/1.4 var(--font-ui,sans-serif)}
+.e3d-aufgaben{display:flex;flex-direction:column;gap:6px}
+.e3d-knoepfe{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.e3d-knoepfe .wq-build{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 9px;font-size:10.5px;text-align:left}
+.e3d-knoepfe .wq-build small{color:#c9a582;font:9px var(--font-ui,sans-serif)}
+.e3d-knoepfe .wq-build:disabled{opacity:.45}
+.e3d-fem{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:#a8927c;font:10px var(--font-ui,sans-serif)}
+.e3d-fem input{width:88px;margin-left:4px;padding:5px 7px;border-radius:8px;border:1px solid rgba(255,155,66,.3);background:rgba(0,0,0,.38);color:#fff;font:16px var(--font-ui,sans-serif)}
+.e3d-vorschau{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.e3d-vorschau figure{margin:0;padding:6px;border-radius:10px;background:rgba(255,255,255,.92)}
+.e3d-vorschau img{display:block;width:100%;height:120px;object-fit:contain}
+.e3d-vorschau figcaption{color:#5a4634;font:9px var(--font-ui,sans-serif);text-align:center}
+.e3d-bericht{border:1px solid rgba(255,155,66,.18);border-radius:12px;background:rgba(0,0,0,.25);padding:8px 10px}
+.e3d-bericht summary{cursor:pointer;color:#ffad63;font:700 9.5px ui-monospace,Menlo,monospace;letter-spacing:.12em}
+.e3d-bericht ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+.e3d-bericht li{color:#e6cfb6;font:11px/1.4 var(--font-ui,sans-serif);overflow-wrap:anywhere}
+.e3d-bericht li.gut{color:#9ff2c4}.e3d-bericht li.warn{color:#ffc58a}.e3d-bericht li.klein{color:#a8927c;font-size:10px;padding-left:12px}
+.e3d-dateien li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}
+.e3d-dateien b{color:#ffd3aa;font:600 10px var(--font-ui,sans-serif)}.e3d-dateien span{color:#a8927c;font:9.5px var(--font-ui,sans-serif);overflow-wrap:anywhere}
+.e3d-vorschlag{padding:9px;border-radius:10px;border:1px solid rgba(255,155,66,.15);background:rgba(255,255,255,.03)}
+.e3d-vorschlag.an{border-color:rgba(98,226,160,.45)}
+.e3d-vorschlag b{color:#fff;font:600 12px var(--font-ui,sans-serif)}.e3d-vorschlag small{display:block;color:#c9a582;font:10px var(--font-ui,sans-serif)}.e3d-vorschlag p{margin:4px 0 0;color:#a8927c;font:10px/1.4 var(--font-ui,sans-serif)}
+.e3d-suche{grid-template-columns:minmax(0,1fr) auto}
+@media(max-width:700px){.werkstatt-quellen.e3d{width:calc(100% - 12px)}.e3d-grid,.e3d-vorschau{grid-template-columns:1fr}.e3d-kennzahlen{grid-template-columns:repeat(2,minmax(0,1fr))}.e3d-tab{font-size:10px;padding:7px 4px}.e3d-trigger{padding:7px 8px;font-size:9px}}

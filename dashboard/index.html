@@ -1353,6 +1353,7 @@
       <div id="werkstatt-title" class="werkstatt-title"></div>
       <span id="werkstatt-state" class="werkstatt-state">BEREIT</span>
       <button id="werkstatt-quellen-open" class="werkstatt-go werkstatt-quellen-trigger" type="button" aria-expanded="false" aria-controls="werkstatt-quellen">◈ Bibliothek & Quellen</button>
+      <button id="engine3d-open" class="werkstatt-go werkstatt-quellen-trigger e3d-trigger" type="button" aria-expanded="false" aria-controls="engine3d">⚙ 3D-Engine</button>
       <button id="werkstatt-x" class="ghost small" title="Schließen">✕</button>
     </header>
     <aside class="werkstatt-side">
@@ -1409,6 +1410,30 @@
         <div id="werkstatt-quellen-catalog" class="wq-catalog"></div>
       </section>
       <p class="wq-fuss">Friday kennzeichnet offene APIs, Schlüsselpflicht und reine CAD-Portale getrennt. Externe Modelle behalten Urheber- und Lizenzangaben.</p>
+    </aside>
+    <aside id="engine3d" class="werkstatt-quellen e3d hidden" aria-label="Friday 3D-Engine">
+      <header class="wq-kopf">
+        <div><small>FRIDAY 3D ENGINE</small><b>Projekte & Profi-Programme</b><span id="e3d-zaehler">30 Programme · lokal auf dem Mac</span></div>
+        <button id="engine3d-close" class="ghost small" type="button" aria-label="3D-Engine schließen">✕</button>
+      </header>
+      <nav class="e3d-tabs" role="tablist">
+        <button type="button" class="e3d-tab an" data-tab="projekte">Projekte</button>
+        <button type="button" class="e3d-tab" data-tab="programme">30 Programme</button>
+        <button type="button" class="e3d-tab" data-tab="auswahl">Programm-Auswahl</button>
+      </nav>
+      <div id="e3d-status" class="wq-status" aria-live="polite">Lade …</div>
+      <section class="e3d-seite" data-seite="projekte"><div id="e3d-projekt" class="e3d-scroll"></div></section>
+      <section class="e3d-seite hidden" data-seite="programme">
+        <div class="e3d-scroll">
+          <div class="e3d-legende"><span class="e3d-chip c-ok">✅ installiert</span><span class="e3d-chip c-frei">⬇ kostenlos installierbar</span><span class="e3d-chip c-konto">🔑/🌐 Konto, Abo oder Browser</span><span class="e3d-chip c-warn">⚠︎ eingeschränkt</span><span class="e3d-chip c-nein">⛔ nicht für Mac</span><button id="e3d-erkennen" class="ghost small" type="button">↻ Neu erkennen</button></div>
+          <div id="e3d-programme"></div>
+        </div>
+      </section>
+      <section class="e3d-seite hidden" data-seite="auswahl">
+        <form id="e3d-form" class="wq-suche e3d-suche"><input id="e3d-wunsch" type="text" maxlength="300" placeholder="z. B. Getriebe, das 500 N aushält und 3D-gedruckt wird" autocomplete="off"><button class="werkstatt-go" type="submit">Auswählen</button></form>
+        <div id="e3d-auswahl" class="e3d-scroll"></div>
+      </section>
+      <p class="wq-fuss">Friday rechnet nur mit Programmen, die wirklich auf deinem Mac installiert sind. Ergebnisse sind rechnerische Prüfungen – keine Freigabe für sicherheitskritische Bauteile. Cloud- und Bezahl-KI nur mit deiner Freigabe.</p>
     </aside>
     <div id="werkstatt-vorlagen" class="werkstatt-vorlagen hidden" role="menu" aria-label="Vorlagen"></div>
     <div id="werkstatt-caption" class="werkstatt-caption">Sag mir, was ich bauen soll, Chef.</div>
@@ -1683,6 +1708,7 @@
   <script src="autostudio.js"></script>
   <script src="werkstatt.js"></script>
   <script src="werkstatt-quellen.js"></script>
+  <script src="engine3d.js"></script>
   <script src="zerlegelabor.js"></script>
   <script src="sport.js"></script>
 </body>

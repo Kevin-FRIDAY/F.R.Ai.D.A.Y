@@ -14,7 +14,7 @@ if [ ! -x "$BASE/bin/conda" ]; then
   curl -L "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-${PLATFORM}.sh" -o "$TMP/miniforge.sh"
   bash "$TMP/miniforge.sh" -b -p "$BASE"
 fi
-"$BASE/bin/conda" create -y -n friday-cad -c conda-forge python=3.12 cadquery
+"$BASE/bin/conda" create -y -n friday-cad -c conda-forge python=3.12 cadquery calculix gmsh python-gmsh trimesh pymeshlab
 echo
 echo "Friday CAD-Kern ist installiert."
 echo "Test:"

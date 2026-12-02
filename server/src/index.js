@@ -19,6 +19,7 @@ import { komponiere, STIMMUNG_IDS } from "./musik.js";
 import { getForecast } from "./markt.js";
 import { planBuild, getLatestBuild, getBuildJob, startModell as startWerkstattModell } from "./werkstatt.js";
 import { listeWerkstattQuellen, sucheWerkstattQuellen } from "./werkstatt-quellen.js";
+import * as engine3d from "./engine3d.js";
 import { status as modelleStatus, modellDatei, sketchfabVerbinden, sketchfabTrennen, startmodelleLaden, autoModell } from "./modelle.js";
 import { getEnergie, aufladen, einnahme } from "./energie.js";
 import { getSettings, setSettings, markActive, getUiSettings, setUiSettings } from "./einstellungen.js";
@@ -642,6 +643,26 @@ app.post("/api/werkstatt", asyncRoute(async (req, res) => {
 app.post("/api/werkstatt/modell", (req, res) => { const r = startWerkstattModell(String(req.body?.id || "")); res.status(r.ok ? 200 : 404).json(r); });
 app.get("/api/werkstatt/latest", (req, res) => res.json(getLatestBuild() || {}));
 app.get("/api/werkstatt/job/:id", (req, res) => { const j = getBuildJob(req.params.id); if (!j) return res.status(404).json({ error: "Unbekannter Bau." }); res.json(j); });
+// v2.6.0: Friday 3D-Engine – 30 Programme, Projekte, echte Berechnungen auf dem Mac.
+app.get("/api/engine3d", (_req, res) => res.json({ ...engine3d.uebersicht(), projekte: engine3d.listeProjekte(), aufgaben: engine3d.aufgabenListe() }));
+app.post("/api/engine3d/scan", asyncRoute(async (_req, res) => { const r = await engine3d.scanne(); res.status(r.ok ? 200 : 503).json(r); }));
+app.post("/api/engine3d/install", asyncRoute(async (req, res) => { const r = await engine3d.installiere(req.body?.id); res.status(r.ok ? 200 : 400).json(r); }));
+app.post("/api/engine3d/analyse", (req, res) => res.json(engine3d.analysiere(String(req.body?.text || "").slice(0, 1000))));
+app.post("/api/engine3d/projekte", asyncRoute(async (req, res) => {
+  const bau = getLatestBuild();
+  const r = engine3d.erstelleProjekt({ name: req.body?.name || bau?.plan?.titel, beschreibung: req.body?.beschreibung || bau?.wunsch, plan: bau?.plan });
+  if (r.ok && req.body?.rechnen !== false) r.start = await engine3d.starteAufgabe(r.projekt.id, "bauen").catch((e) => ({ ok: false, error: e.message }));
+  res.status(r.ok ? 200 : 400).json(r);
+}));
+app.get("/api/engine3d/projekte/:id", (req, res) => { const p = engine3d.holeProjekt(req.params.id); if (!p) return res.status(404).json({ error: "Projekt nicht gefunden." }); res.json(p); });
+app.post("/api/engine3d/projekte/:id/aufgabe", asyncRoute(async (req, res) => { const r = await engine3d.starteAufgabe(req.params.id, String(req.body?.aufgabe || ""), req.body?.opt || {}); res.status(r.ok ? 200 : 400).json(r); }));
+app.post("/api/engine3d/projekte/:id/oeffnen", asyncRoute(async (req, res) => { const r = await engine3d.oeffne(req.params.id, req.body?.programm || null, req.body?.datei || ""); res.status(r.ok ? 200 : 400).json(r); }));
+app.get("/api/engine3d/projekte/:id/datei", (req, res) => {
+  const p = engine3d.dateiPfad(req.params.id, req.query?.pfad);
+  if (!p) return res.status(404).json({ error: "Datei nicht gefunden." });
+  if (/\.(png|svg)$/i.test(p)) { res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'"); return res.sendFile(p); }
+  res.download(p);
+});
 app.get("/api/werkstatt/quellen", (_req, res) => res.json({ quellen: listeWerkstattQuellen() }));
 app.get("/api/werkstatt/quellen/suche", asyncRoute(async (req, res) => {
   const r = await sucheWerkstattQuellen(String(req.query?.quelle || "sketchfab"), String(req.query?.q || ""));

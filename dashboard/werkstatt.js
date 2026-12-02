@@ -967,6 +967,7 @@
       } catch { /* egal */ }
     },
     play(entry) { open(); play(entry); },
+    open() { open(); },
     exportSTL,
     exportJSON,
   };

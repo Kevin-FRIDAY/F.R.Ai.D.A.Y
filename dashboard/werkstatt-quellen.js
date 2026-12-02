@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id),panel=$("werkstatt-quellen"),openButton=
 if(!panel||!openButton||!window.Friday?.api)return;
 const api=window.Friday.api,catalog=$("werkstatt-quellen-catalog"),results=$("werkstatt-quellen-results"),status=$("werkstatt-quellen-status"),query=$("werkstatt-quellen-query"),provider=$("werkstatt-quellen-provider");
 let sources=[],loaded=false;
-function show(){panel.classList.remove("hidden");openButton.setAttribute("aria-expanded","true");if(!loaded)loadCatalog();query?.focus();}
+function show(){document.getElementById("engine3d")?.classList.add("hidden");panel.classList.remove("hidden");openButton.setAttribute("aria-expanded","true");if(!loaded)loadCatalog();query?.focus();}
 function hide(){panel.classList.add("hidden");openButton.setAttribute("aria-expanded","false");}
 function externalLink(url,label){if(!/^https:\/\/[a-z0-9.-]+\//i.test(String(url||"")))return null;const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label;a.className="wq-link";return a;}
 function loadCatalog(){status.textContent="Lade den Quellen-Katalog …";api("/api/werkstatt/quellen").then(r=>r.json()).then(data=>{sources=Array.isArray(data.quellen)?data.quellen:[];loaded=true;renderCatalog();status.textContent=sources.length+" kuratierte Quellen für 3D-Modelle, CAD, Materialien, Fahrzeuge, Bau und Forschung.";$("wq-quellen-count").textContent=sources.length+" Quellen";}).catch(()=>{status.textContent="Quellen-Katalog konnte nicht geladen werden.";});}
