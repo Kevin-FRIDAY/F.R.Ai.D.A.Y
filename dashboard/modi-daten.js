@@ -67,6 +67,7 @@
         ["Dauer-Wächter", "Dauerhaft beobachten (Preise, Seiten …)", "#dwaechter-open"],
         ["Unwetter-Warnungen", "Amtliche Warnungen vom DWD", "wl:unwetter"],
         ["Welt-Alarm", "Größte Katastrophen weltweit", "#lage-btn>#lage-alarm-btn"],
+        ["Geo-Karte", "Karten, Erdbeben, NASA-Bilder (öffentlich)", "url:/geo/"],
         ["Sicherheit", "Anmeldungen, Datenlecks, Schutz", "ck:sicherheit"],
         ["System-Check", "Läuft alles?", "#syscheck-btn"],
       ],
