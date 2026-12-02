@@ -38,7 +38,7 @@ function norm(text) {
 // Ist das ein Wunsch nach einem Wohnhaus? ("Krankenhaus", "Baumhaus" usw. zählen nicht.)
 export function isHausWunsch(text) {
   const t = norm(text);
-  return /(mehrfamilienhaus|einfamilienhaus|wohnhaus|mietshaus|wohngebäude|wohngebaeude|wohnblock|stadthaus|\bmfh\b|\befh\b|\bhaus\b|\bwohnungen\b)/.test(t);
+  return /(mehrfamilienhaus|einfamilienhaus|wohnhaus|mietshaus|wohngebäude|wohngebaeude|wohnblock|stadthaus|\bmfh\b|\befh\b|\bhaus\b|\bwohnungen\b|wohnung\b|\bapartment\b|\bappartement\b)/.test(t);
 }
 
 // Sprachbefehl "Friday, bau mir ein Mehrfamilienhaus" (ohne Claude).
@@ -52,6 +52,12 @@ export function parseHaus(text) {
   const t = norm(text);
   const efh = /(einfamilienhaus|\befh\b|bungalow|eigenheim)/.test(t) || (/\bhaus\b/.test(t) && !/(mehrfamilien|wohnungen|mietshaus|wohnblock|\bmfh\b)/.test(t) && !new RegExp(ZAHL + " ?(etagen|stockwerke|geschosse|obergeschosse)").test(t));
   const notes = [];
+  // v2.6.1: einzelne Wohnung ("Etagenwohnung 115 m²") → eine Etage mit einer Wohnung und Treppenhaus.
+  const einzel = !efh && /(wohnung\b|\bapartment\b|\bappartement\b)/.test(t) && !/(wohnungen|mehrfamilien|mietshaus|wohnblock|\bmfh\b|\bhaus\b)/.test(t);
+  if (einzel) {
+    const mQ = t.match(/(\d{2,3}(?:[.,]\d)?) ?(m²|m2|qm|quadratmeter)/);
+    return { typ: "mfh", einzel: true, etagen: 1, whgProEtage: 1, keller: false, wunschM2: mQ ? Number(mQ[1].replace(",", ".")) : 0, notes };
+  }
   if (efh) return { typ: "efh", etagen: 2, whgProEtage: 1, keller: !/ohne keller/.test(t), notes };
 
   let etagen = 0, proEtage = 0, gesamt = 0;
@@ -650,8 +656,13 @@ export function buildHouse(p) {
     { label: "Baukosten (grob)", wert: `ca. ${euroKurz(kosten.summe)}` },
   ];
 
+  if (p.einzel) {
+    kennzahlen[0] = { label: "Wohnung", wert: `Etagenwohnung · ${hausEtagen.find((e) => e.nr === 0)?.wohnungen[0]?.zimmer || 3} Zimmer` };
+    if (p.wunschM2 && Math.abs(p.wunschM2 - wohnflaeche) > 5) p.notes.push(`Meine Grundriss-Vorlage hat rund ${fmt(wohnflaeche, 0)} statt ${fmt(p.wunschM2, 0)} Quadratmeter.`);
+  }
+
   // ---- Bauabschnitte mit Ansage ----
-  const titel = efh ? "Einfamilienhaus" : `Mehrfamilienhaus · ${anzahlWhg} Wohnungen`;
+  const titel = p.einzel ? `Etagenwohnung · ca. ${fmt(wohnflaeche, 0)} m²` : efh ? "Einfamilienhaus" : `Mehrfamilienhaus · ${anzahlWhg} Wohnungen`;
   const schritte = [];
   const n0 = p.notes.length ? ` ${p.notes.join(" ")}` : "";
   if (p.keller) schritte.push({ status: "Keller", sagen: `Zuerst Bodenplatte und Keller aus wasserdichtem Beton. ${efh ? "Dort sitzt die Haustechnik." : `${zt(slots.length)} Mieterkeller und ein Technikraum für Wasser, Heizung und Strom.`}`, teile: teileKeller });
@@ -672,10 +683,10 @@ export function buildHouse(p) {
 
   const plan = {
     titel,
-    einleitung: efh ? `Sehr gern, Chef. Ein Einfamilienhaus mit rund ${fmt(wohnflaeche, 0)} Quadratmetern.${n0}` : `Sehr gern, Chef. Ein Mehrfamilienhaus mit ${zt(anzahlWhg)} Wohnungen auf ${zt(E)} Etagen.${n0}`,
+    einleitung: p.einzel ? `Sehr gern, Chef. Eine Etagenwohnung mit rund ${fmt(wohnflaeche, 0)} Quadratmetern, mit Möbeln, Treppenhaus und allen Leitungen.${n0}` : efh ? `Sehr gern, Chef. Ein Einfamilienhaus mit rund ${fmt(wohnflaeche, 0)} Quadratmetern.${n0}` : `Sehr gern, Chef. Ein Mehrfamilienhaus mit ${zt(anzahlWhg)} Wohnungen auf ${zt(E)} Etagen.${n0}`,
     kennzahlen,
     schritte: schritte.filter((s) => s.teile.length),
-    fazit: `Grob geschätzt kostet das Haus rund ${euroSprache(kosten.summe)}, ohne Grundstück, das sind etwa ${fmt(Math.round(kosten.proM2 / 50) * 50, 0)} Euro pro Quadratmeter Wohnfläche. ` + "Fertig, Chef. Unten kannst du Etagen, Leitungen und den Schnitt umschalten. Wichtig: Das ist ein schematischer Entwurf, kein genehmigungsfähiger Bauplan. Für einen echten Bau brauchst du Architekt, Statiker und Haustechnik-Planer.",
+    fazit: `Grob geschätzt kostet ${p.einzel ? "das Geschoss" : "das Haus"} rund ${euroSprache(kosten.summe)}, ohne Grundstück, das sind etwa ${fmt(Math.round(kosten.proM2 / 50) * 50, 0)} Euro pro Quadratmeter Wohnfläche. ` + "Fertig, Chef. Unten kannst du Etagen, Leitungen und den Schnitt umschalten. Wichtig: Das ist ein schematischer Entwurf, kein genehmigungsfähiger Bauplan. Für einen echten Bau brauchst du Architekt, Statiker und Haustechnik-Planer.",
     haus: {
       typ: p.typ,
       etagen: hausEtagen.sort((a, b) => a.nr - b.nr),
