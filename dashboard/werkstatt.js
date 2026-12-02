@@ -365,7 +365,8 @@
     const lang = Math.max(size.x, size.z), hoch = size.y;
     let ziel = Number(m.laenge) || 0;
     let k = 1;
-    if (ziel > 0) k = ziel / Math.max(lang, hoch > lang * 2 ? hoch : 0, 1e-6);
+    if (Number(m.masstab) > 0) k = Number(m.masstab); // v2.5.0: Modell ist schon in Metern (Poly Haven)
+    else if (ziel > 0) k = ziel / Math.max(lang, hoch > lang * 2 ? hoch : 0, 1e-6);
     else if (lang < 0.3 || lang > 500) k = 5 / Math.max(lang, 1e-6); // unbekannte Einheit: ca. 5 m
     const wrap = new THREE.Group();
     obj.scale.multiplyScalar(k);
@@ -703,6 +704,7 @@
       ? `<span>✅ <b>Echte Modelle an</b> (Sketchfab${st.konto ? ` · ${escapeHtml(st.konto)}` : ""}) · ${anzahl} in deiner Bibliothek. Sag einfach, was du sehen willst, z. B. „Lamborghini Huracán“.</span><button type="button" class="ghost small" data-sf="aus">Trennen</button>`
       : `<span>🔑 <b>Echte 3D-Modelle:</b> kostenlosen Sketchfab-Schlüssel einfügen (<a href="https://sketchfab.com/settings/password" target="_blank" rel="noopener">sketchfab.com → Einstellungen → Password &amp; API</a>).${anzahl ? ` ${anzahl} Modell${anzahl > 1 ? "e" : ""} schon da.` : ""}</span><input type="password" autocomplete="off" placeholder="API-Schlüssel"><button type="button" class="werkstatt-go" data-sf="an">Verbinden</button>`;
     vorlagenBox.prepend(d);
+    bibliothekZeile(st);
     d.addEventListener("click", async (e) => {
       const b = e.target.closest("button[data-sf]");
       if (!b) return;
@@ -717,6 +719,37 @@
         echtZeile();
       } catch { setCaption("Friday ist gerade nicht erreichbar."); b.disabled = false; }
     });
+  }
+  // v2.5.0: Feste Modell-Bibliothek (Funde des Werkstatt-Scouts): sofort, ohne Claude, mit Namensnennung.
+  const BIB_ICON = { werkzeug: "🛠️", requisite: "🧰", maschine: "✈️", sportwagen: "🏎️" };
+  function bibliothekZeile(st) {
+    vorlagenBox.querySelector(".ws-bib")?.remove();
+    const liste = st.bibliothek || [];
+    if (!liste.length) return;
+    const d = document.createElement("div");
+    d.className = "ws-bib";
+    d.innerHTML = `<div class="ws-bib-kopf"><b>🧊 Bibliothek</b><span>Echte Modelle · ohne Claude · Herkunft steht in der Infokarte</span></div>`
+      + `<div class="ws-bib-reihe">${liste.map((m) => `<button type="button" data-bib="${escapeHtml(m.id)}"${m.da ? "" : " disabled"} title="${escapeHtml(`${m.name} – ${m.autor} · ${m.lizenz} · ${m.quelle}`)}">`
+        + `<span class="ws-bib-ico">${BIB_ICON[m.art] || "🧊"}</span><span class="ws-bib-txt"><b>${escapeHtml(m.name)}</b><small>${escapeHtml(m.lizenz)} · ${escapeHtml(m.quelle)}${m.da ? "" : m.braucht === "sketchfab" ? " · braucht Sketchfab-Schlüssel" : " · lädt …"}</small></span></button>`).join("")}</div>`;
+    const echt = vorlagenBox.querySelector(".ws-echt");
+    if (echt) echt.after(d); else vorlagenBox.prepend(d);
+    d.addEventListener("click", async (e) => {
+      const b = e.target.closest("button[data-bib]");
+      if (!b || b.disabled) return;
+      e.stopPropagation();
+      vorlagenBox.classList.add("hidden");
+      running++;
+      setState("LÄDT MODELL", "busy");
+      setCaption("Hole das Modell aus der Bibliothek …");
+      try {
+        const r = await (await api("/api/werkstatt/modell", { method: "POST", body: JSON.stringify({ id: b.dataset.bib }) })).json();
+        if (!r.ok) { setState("FEHLER", "error"); setCaption(r.error || "Das hat nicht geklappt."); return; }
+        lastId = r.id;
+        play(r);
+      } catch { setState("FEHLER", "error"); setCaption("Friday ist gerade nicht erreichbar."); }
+    });
+    // Fehlt noch etwas (lädt im Hintergrund), nach ein paar Sekunden neu nachsehen.
+    if (liste.some((m) => !m.da && !m.braucht)) setTimeout(() => { if (!vorlagenBox.classList.contains("hidden")) echtZeile(); }, 6000);
   }
   $("werkstatt-beispiel")?.addEventListener("click", () => {
     if (!vorlagenBox) return request("Mehrfamilienhaus mit 4 Etagen und 8 Wohnungen", { neu: true });

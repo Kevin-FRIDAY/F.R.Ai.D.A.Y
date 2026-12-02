@@ -134,6 +134,30 @@ export function speichern(idee = {}) {
   return e;
 }
 export function loeschen(id) { store.save("ideen", store.load("ideen", []).filter((x) => x.id !== id)); return true; }
+// v2.5.0: Tresor auf Knopfdruck leeren – nichts geht verloren: alles wandert in den Papierkorb
+// (data/ideen-papierkorb.json) und lässt sich mit „Zurückholen“ wiederherstellen.
+export function leeren({ nurFriday = false } = {}) {
+  const liste = store.load("ideen", []);
+  const weg = liste.filter((x) => !nurFriday || x.bereich === "friday");
+  if (!weg.length) return { ok: true, anzahl: 0, papierkorb: papierkorbZahl() };
+  store.save("ideen", liste.filter((x) => !weg.includes(x)));
+  store.save("ideen-papierkorb", { at: new Date().toISOString(), ideen: weg });
+  logbuch.eintragen({ bereich: "idee", titel: `Ideen-Tresor geleert (${weg.length})`, details: nurFriday ? "nur Bau-Aufträge für Friday" : "alle Ideen" });
+  return { ok: true, anzahl: weg.length, papierkorb: weg.length };
+}
+const papierkorbZahl = () => (store.load("ideen-papierkorb", { ideen: [] }).ideen || []).length;
+export function zurueckholen() {
+  const pk = store.load("ideen-papierkorb", { ideen: [] });
+  const alt = Array.isArray(pk.ideen) ? pk.ideen : [];
+  if (!alt.length) return { ok: true, anzahl: 0 };
+  const liste = store.load("ideen", []);
+  const ids = new Set(liste.map((x) => x.id));
+  store.save("ideen", [...alt.filter((x) => !ids.has(x.id)), ...liste].slice(-200));
+  store.save("ideen-papierkorb", { ideen: [] });
+  logbuch.eintragen({ bereich: "idee", titel: `Ideen-Tresor zurückgeholt (${alt.length})` });
+  return { ok: true, anzahl: alt.length };
+}
+export const papierkorb = () => ({ anzahl: papierkorbZahl() });
 
 export async function ausarbeiten({ titel = "", text = "" }) {
   const r = await denke({

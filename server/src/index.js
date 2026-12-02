@@ -17,7 +17,7 @@ import { getStudio, starteStudio, listeVideos, zeigeImFinder, posterPfad } from 
 import { leseAnweisung } from "./regieplan.js";
 import { komponiere, STIMMUNG_IDS } from "./musik.js";
 import { getForecast } from "./markt.js";
-import { planBuild, getLatestBuild, getBuildJob } from "./werkstatt.js";
+import { planBuild, getLatestBuild, getBuildJob, startModell as startWerkstattModell } from "./werkstatt.js";
 import { listeWerkstattQuellen, sucheWerkstattQuellen } from "./werkstatt-quellen.js";
 import { status as modelleStatus, modellDatei, sketchfabVerbinden, sketchfabTrennen, startmodelleLaden, autoModell } from "./modelle.js";
 import { getEnergie, aufladen, einnahme } from "./energie.js";
@@ -639,6 +639,7 @@ app.post("/api/werkstatt", asyncRoute(async (req, res) => {
   const r = await planBuild(req.body?.wunsch, req.body?.basis || null);
   res.status(r.ok ? 200 : 400).json(r);
 }));
+app.post("/api/werkstatt/modell", (req, res) => { const r = startWerkstattModell(String(req.body?.id || "")); res.status(r.ok ? 200 : 404).json(r); });
 app.get("/api/werkstatt/latest", (req, res) => res.json(getLatestBuild() || {}));
 app.get("/api/werkstatt/job/:id", (req, res) => { const j = getBuildJob(req.params.id); if (!j) return res.status(404).json({ error: "Unbekannter Bau." }); res.json(j); });
 app.get("/api/werkstatt/quellen", (_req, res) => res.json({ quellen: listeWerkstattQuellen() }));

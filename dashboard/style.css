@@ -3316,6 +3316,19 @@ html.perf-fluessig .lage-legend .legend-body { background: rgba(10,6,3,.96); }
 .werkstatt-vorlagen .ws-echt b { color: #fff; }
 .werkstatt-vorlagen .ws-echt input { flex: 1 1 180px; min-width: 0; padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(79,216,255,.5); background: rgba(2,10,20,.85); color: #fff; font: 16px var(--font-ui, sans-serif); }
 .werkstatt-vorlagen .ws-echt button { flex: 0 0 auto; }
+/* v2.5.0: feste Modell-Bibliothek im Vorlagen-Fenster */
+.werkstatt-vorlagen .ws-bib { grid-column: 1 / -1; display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(var(--akzent-rgb), .4); background: rgba(var(--tief-rgb, 12,6,2), .72); }
+.werkstatt-vorlagen .ws-bib-kopf { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font: 13px var(--font-ui, sans-serif); color: #cfe3ee; }
+.werkstatt-vorlagen .ws-bib-kopf b { color: #fff; font-size: 14px; }
+.werkstatt-vorlagen .ws-bib-kopf span { opacity: .75; font-size: 12px; }
+.werkstatt-vorlagen .ws-bib-reihe { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.werkstatt-vorlagen .ws-bib-reihe button { display: flex; gap: 10px; align-items: center; white-space: normal; }
+.werkstatt-vorlagen .ws-bib-reihe button:disabled { opacity: .45; cursor: default; }
+.werkstatt-vorlagen .ws-bib-ico { font-size: 22px; line-height: 1; flex: 0 0 auto; }
+.werkstatt-vorlagen .ws-bib-txt { display: grid; min-width: 0; }
+.werkstatt-vorlagen .ws-bib-txt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.werkstatt-vorlagen .ws-bib-txt small { font-weight: 400; font-size: 11px; opacity: .75; }
+@media (max-width: 700px) { .werkstatt-vorlagen .ws-bib-reihe { grid-template-columns: 1fr; } }
 .werkstatt-vorlagen .ws-echt a { color: #ff8a1e; }
 
 /* ===== v1.126.0: Fridays Gehirn (KI-Kern) – Glas-Bildschirm, Leitungen, Gehirn auf Sockel ===== */

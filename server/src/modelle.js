@@ -26,8 +26,64 @@ const STARTMODELLE = [
     link: "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept",
     url: "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb",
     laenge: 4.6,
+    beschreibung: "Offizielles glTF-Beispielauto der Khronos Group, gut zum Testen von Lack, Glas und Licht.",
+  },
+  // v2.5.0: Funde des Werkstatt-Scouts. Poly Haven = CC0 (frei, ohne Namensnennung), kommt als glTF und
+  // wird beim Laden zu einer GLB-Datei gepackt. Maße in Metern (Poly Haven modelliert in echter Größe).
+  {
+    id: "ph-old-drill-press", polyhaven: "old_drill_press", name: "Alte Ständerbohrmaschine",
+    begriffe: ["staenderbohrmaschine", "bohrmaschine", "saeulenbohrmaschine", "drill press", "old drill press", "werkstattmaschine"],
+    art: "werkzeug", autor: "Poly Haven (Project Lighthouse)", lizenz: "CC0", link: "https://polyhaven.com/a/old_drill_press", masstab: 1,
+    beschreibung: "Alte Säulen-Bohrmaschine aus einer Werkstatt, fotorealistische Texturen.", echteGroesse: "ca. 1,05 m hoch",
+  },
+  {
+    id: "ph-old-gas-mask", polyhaven: "old_gas_mask", name: "Alte Gasmaske",
+    begriffe: ["gasmaske", "atemschutzmaske", "gas mask", "old gas mask"],
+    art: "requisite", autor: "Poly Haven (Project Lighthouse)", lizenz: "CC0", link: "https://polyhaven.com/a/old_gas_mask", masstab: 1,
+    beschreibung: "Historische Gasmaske mit Schlauch und Filter, Industrie-Requisite.", echteGroesse: "ca. 1,1 m mit Schlauch",
+  },
+  {
+    id: "ph-medical-tape", polyhaven: "medical_tape", name: "Medizinisches Klebeband",
+    begriffe: ["klebeband", "pflaster", "tape", "medical tape", "heftpflaster"],
+    art: "requisite", autor: "Poly Haven (Project Lighthouse)", lizenz: "CC0", link: "https://polyhaven.com/a/medical_tape", masstab: 6,
+    beschreibung: "Kleine Rolle Heftpflaster. Wird 6-fach vergrößert gezeigt, damit man sie gut sieht.", echteGroesse: "ca. 4,5 cm breit",
+  },
+  // Sketchfab (CC BY = Namensnennung, steht in der Werkstatt). Download nur mit Kevins Sketchfab-Schlüssel.
+  {
+    id: "sf-74c6aceed86b4a41aaad3b93afc3e262", sketchfab: "74c6aceed86b4a41aaad3b93afc3e262", name: "Turbofan-Triebwerk",
+    begriffe: ["triebwerk", "turbofan", "strahltriebwerk", "duesentriebwerk", "jet engine", "turbofan engine", "flugzeugtriebwerk"],
+    art: "maschine", autor: "blenderbirb", lizenz: "CC Attribution", link: "https://sketchfab.com/3d-models/none-74c6aceed86b4a41aaad3b93afc3e262", laenge: 4,
+    beschreibung: "Detailliertes Turbofan-Strahltriebwerk (ca. 236.000 Flächen).",
+  },
+  {
+    id: "sf-8568d9d14a994b9cae59499f0dbed21e", sketchfab: "8568d9d14a994b9cae59499f0dbed21e", name: "Porsche 911 Turbo (930, 1975)",
+    begriffe: ["porsche 911 turbo", "porsche 930", "911 turbo 1975", "porsche 911 930"],
+    art: "sportwagen", autor: "Lionsharp Studios", lizenz: "CC Attribution", link: "https://sketchfab.com/3d-models/none-8568d9d14a994b9cae59499f0dbed21e", laenge: 4.29,
+    beschreibung: "Klassischer Porsche 911 Turbo von 1975 (ca. 241.000 Flächen).",
   },
 ];
+// Absichtlich NICHT dabei: "Wind Turbine" (Sketchfab, 632.000 Flächen, CC BY-SA) – zu schwer fürs iPhone.
+
+const POLYHAVEN_ERLAUBT = /^https:\/\/dl\.polyhaven\.org\//;
+async function holePuffer(url, ms = 60000) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(ms) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return Buffer.from(await res.arrayBuffer());
+}
+/** Poly-Haven-Modell (1k-Texturen) holen und zu einer GLB packen. */
+async function polyhavenGlb(assetId) {
+  const r = await holeJson(`https://api.polyhaven.com/files/${encodeURIComponent(assetId)}`, { timeout: 20000 });
+  const g = r.data?.gltf?.["1k"]?.gltf;
+  if (!r.ok || !g?.url || !POLYHAVEN_ERLAUBT.test(g.url)) throw new Error("Poly Haven liefert keine glTF-Datei.");
+  const basis = g.url.slice(0, g.url.lastIndexOf("/") + 1);
+  const gltf = JSON.parse((await holePuffer(g.url, 30000)).toString("utf8"));
+  const { gltfZuGlb } = await import("./glb-packer.js");
+  return gltfZuGlb(gltf, (uri) => {
+    const ziel = g.include?.[uri]?.url || basis + uri;
+    if (!POLYHAVEN_ERLAUBT.test(ziel)) throw new Error("Fremde Adresse");
+    return holePuffer(ziel);
+  });
+}
 
 function liesIndex() {
   try {
@@ -107,7 +163,26 @@ export function sketchfabToken() {
   return process.env.SKETCHFAB_API_TOKEN || verbindungHolen("sketchfab").token || "";
 }
 export function status() {
-  return { ordner: MODELLE_DIR, sketchfab: Boolean(sketchfabToken()), konto: verbindungHolen("sketchfab").name || "", modelle: liste().map(({ id, name, autor, lizenz, link }) => ({ id, name, autor, lizenz, link })) };
+  const da = new Set(liste().map((m) => m.id));
+  const token = Boolean(sketchfabToken());
+  // Fehlt ein Startmodell (z. B. frisch nach dem Update), still im Hintergrund nachladen.
+  if (STARTMODELLE.some((s) => !da.has(s.id) && (!s.sketchfab || token))) startmodelleLaden().catch(() => {});
+  return {
+    ordner: MODELLE_DIR, sketchfab: token, konto: verbindungHolen("sketchfab").name || "",
+    modelle: liste().map(({ id, name, autor, lizenz, link }) => ({ id, name, autor, lizenz, link })),
+    // v2.5.0: feste Bibliothek für das Vorlagen-Fenster (mit Herkunft, damit die Namensnennung sichtbar ist)
+    bibliothek: STARTMODELLE.map((s) => ({
+      id: s.id, name: s.name, autor: s.autor, lizenz: s.lizenz, link: s.link, art: s.art,
+      quelle: s.polyhaven ? "Poly Haven" : s.sketchfab ? "Sketchfab" : "Khronos",
+      da: da.has(s.id), braucht: !da.has(s.id) && s.sketchfab && !token ? "sketchfab" : "",
+    })),
+  };
+}
+/** Startmodell-Eintrag (für Bau ohne Claude aus dem Vorlagen-Fenster). */
+export function startmodell(id) {
+  const s = STARTMODELLE.find((x) => x.id === sicher(id));
+  const m = s && liste().find((x) => x.id === s.id);
+  return m ? { ...m, ...Object.fromEntries(["beschreibung", "echteGroesse", "masstab", "laenge"].filter((k) => s[k] != null).map((k) => [k, s[k]])) } : null;
 }
 export async function sketchfabVerbinden(token) {
   const t = String(token || "").trim();
@@ -191,20 +266,35 @@ export async function holeModell(text, { art, titel } = {}) {
 }
 
 /** Startmodelle einmalig herunterladen (still im Hintergrund, nur wenn sie fehlen). */
-export async function startmodelleLaden() {
+let laedtGerade = null;
+export function startmodelleLaden() {
+  if (!laedtGerade) laedtGerade = startmodelleLadenIntern().finally(() => { laedtGerade = null; });
+  return laedtGerade;
+}
+async function startmodelleLadenIntern() {
   const d = liesIndex();
   let neu = false;
+  const token = sketchfabToken();
   for (const s of STARTMODELLE) {
     if (d.modelle.some((m) => m.id === s.id) && fs.existsSync(dateiVon(s))) continue;
     try {
-      const res = await fetch(s.url, { signal: AbortSignal.timeout(60000) });
-      if (!res.ok) continue;
-      const buf = Buffer.from(await res.arrayBuffer());
-      if (buf.subarray(0, 4).toString() !== "glTF") continue;
+      const { url, polyhaven, sketchfab, beschreibung, echteGroesse, ...eintrag } = s;
+      if (sketchfab) {
+        // Sketchfab-Downloads brauchen einen (kostenlosen) Schlüssel – ohne bleibt das Modell weg.
+        if (!token) continue;
+        const m = await herunterladen({ uid: sketchfab, name: s.name, autor: s.autor, lizenz: s.lizenz, link: s.link, art: s.art }, token);
+        if (!m) continue;
+        const frisch = liesIndex();
+        frisch.modelle = [...frisch.modelle.filter((x) => x.id !== s.id), { ...m, ...eintrag, quelle: "Sketchfab" }];
+        schreibIndex(frisch);
+        d.modelle = frisch.modelle;
+        continue;
+      }
+      const buf = polyhaven ? await polyhavenGlb(polyhaven) : await holePuffer(url);
+      if (buf.subarray(0, 4).toString() !== "glTF" || buf.length > MAX_BYTES) continue;
       fs.mkdirSync(MODELLE_DIR, { recursive: true });
       fs.writeFileSync(dateiVon(s), buf);
-      const { url, ...eintrag } = s;
-      d.modelle = [...d.modelle.filter((m) => m.id !== s.id), { ...eintrag, quelle: "Khronos glTF Sample Assets" }];
+      d.modelle = [...d.modelle.filter((m) => m.id !== s.id), { ...eintrag, quelle: polyhaven ? "Poly Haven" : "Khronos glTF Sample Assets" }];
       neu = true;
     } catch { /* später noch einmal */ }
   }
