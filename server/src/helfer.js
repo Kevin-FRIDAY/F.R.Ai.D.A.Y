@@ -91,7 +91,9 @@ export function helferRouten(app, asyncRoute) {
   }));
 
   // --- Ideen-Schmiede ---
-  app.get("/api/ideen", (req, res) => res.json({ tresor: ideen.tresor(), bereiche: ideen.BEREICHE }));
+  app.get("/api/ideen", (req, res) => res.json({ tresor: ideen.tresor(), bereiche: ideen.BEREICHE, papierkorb: ideen.papierkorb().anzahl }));
+  app.post("/api/ideen/leeren", (req, res) => res.json(ideen.leeren({ nurFriday: req.body?.nur === "friday" })));
+  app.post("/api/ideen/zurueckholen", (req, res) => res.json(ideen.zurueckholen()));
   // v1.130.0: Friday ausbauen (Bauplan-Katalog, Lücken aus der Datenbank, KI-Vorschläge)
   app.get("/api/ideen/ausbau", (req, res) => res.json(ausbau.ausbau({ tage: Math.min(365, Math.max(7, Number(req.query.tage) || 60)) })));
   app.post("/api/ideen/ausbau/auftrag", (req, res) => res.json({ text: ausbau.bauAuftrag(req.body || {}) }));

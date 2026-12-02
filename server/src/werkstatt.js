@@ -7,7 +7,7 @@ import { recordUsage, isCreditError, markEmpty, brainModel, SPAR_MODELL, getEner
 import { getSettings } from "./einstellungen.js";
 import { isHausWunsch, isHausBefehl, planHouse } from "./haus.js";
 import { erkenneArt, erkenneFarbe, baueVorlage, istVorlagenBefehl, masseAusKennzahlen } from "./bauvorlagen.js";
-import { findeLokal, holeModell, sketchfabToken, suchwort } from "./modelle.js";
+import { findeLokal, holeModell, sketchfabToken, suchwort, startmodell } from "./modelle.js";
 import { findeAuto, istStudioBefehl, studioPlan } from "./autostudio.js";
 import { planKonstruktion } from "./konstruktion.js";
 import { sendToAgent, isAgentOnline } from "./agent-hub.js";
@@ -390,7 +390,7 @@ function modellPlan(m, info, text, vorlaeufig = false) {
     kennzahlen: Array.isArray(kz) ? kz.filter((k) => k && k.label && k.wert) : [],
     fazit: i.fazit || "So, Chef. Dreh es mit dem Finger, dann siehst du es von allen Seiten.",
     schritte: [],
-    modell: { id: m.id, name: m.name, autor: m.autor || "", lizenz: m.lizenz || "", link: m.link || "", quelle: m.quelle || "", laenge: Number(i.laenge_m) > 0 ? Number(i.laenge_m) : m.laenge || null },
+    modell: { id: m.id, name: m.name, autor: m.autor || "", lizenz: m.lizenz || "", link: m.link || "", quelle: m.quelle || "", laenge: Number(i.laenge_m) > 0 ? Number(i.laenge_m) : m.laenge || null, masstab: Number(m.masstab) > 0 ? Number(m.masstab) : null },
   };
 }
 
@@ -406,6 +406,28 @@ function planModell(text, m, art) {
     eintragen({ bereich: "werkstatt", titel: `Echtes 3D-Modell gezeigt: ${job.plan.titel}`, details: `Wunsch: ${text} · Modell: ${m.name}${m.autor ? ` von ${m.autor}` : ""}${m.lizenz ? ` (${m.lizenz})` : ""}` });
   };
   infoHolen(text).then(fertig, () => fertig(null));
+  return { ok: true, ...job };
+}
+
+/**
+ * v2.5.0: Modell aus Fridays fester Bibliothek (Vorlagen-Fenster → Bibliothek) – sofort, ohne Claude.
+ * Steckbrief und Herkunft kommen aus dem Bibliotheks-Eintrag; die Namensnennung steht in der Infokarte.
+ */
+export function startModell(id) {
+  const m = startmodell(id);
+  if (!m) return { ok: false, error: "Dieses Modell ist noch nicht in deiner Bibliothek. Es wird gerade im Hintergrund geladen." };
+  const job = neuerJob(m.name, false);
+  const plan = modellPlan(m, null, m.name);
+  plan.einleitung = `Sehr gern, Chef. Hier ist das Modell „${m.name}“.`;
+  plan.steckbrief = { typ: `Echtes 3D-Modell · ${m.quelle || "Bibliothek"}`, baujahr: "–", preis: "–", kurz: m.beschreibung || m.name };
+  plan.kennzahlen = [
+    m.echteGroesse ? { label: "Echte Größe", wert: m.echteGroesse } : null,
+    Number(m.masstab) > 1 ? { label: "Ansicht", wert: `${m.masstab}× vergrößert` } : null,
+    { label: "Lizenz", wert: m.lizenz || "–" },
+  ].filter(Boolean);
+  Object.assign(job, { plan, status: "fertig", ohneClaude: true, planNr: 1 });
+  job.dauer_ms = Date.now() - job.start;
+  eintragen({ bereich: "werkstatt", titel: `Bibliotheks-Modell gezeigt: ${m.name}`, details: `${m.autor ? `von ${m.autor} · ` : ""}${m.lizenz || ""} · ohne Claude` });
   return { ok: true, ...job };
 }
 

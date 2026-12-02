@@ -36,7 +36,7 @@
         </div>
       </div>
       <div id="id-status" class="hf-status">Sag auch: „Friday, gib mir eine Start-up-Idee“ oder „Merk dir die Idee: …“</div>
-      <div class="hf-karte"><h3>🔐 Ideen-Tresor</h3><div id="id-tresor" class="hf-liste"></div></div>
+      <div class="hf-karte"><div class="hf-reihe" style="justify-content:space-between;align-items:center"><h3 style="margin:0">🔐 Ideen-Tresor</h3><span class="hf-reihe"><button id="id-zurueck" class="hf-btn hidden" type="button" title="Zuletzt geleerte Ideen wiederherstellen">↩ Zurückholen</button><button id="id-leeren" class="hf-btn" type="button" title="Alle Ideen in den Papierkorb (lässt sich zurückholen)">🧹 Tresor leeren</button></span></div><div id="id-tresor" class="hf-liste" style="margin-top:8px"></div></div>
       </div>`,
     onOpen: (opts) => { laden(); if (opts?.wurf) { wurf = opts.wurf; zeigeWurf(); } zeigeReiter(opts?.reiter || (opts?.wurf ? "ideen" : reiter)); },
   });
@@ -45,7 +45,10 @@
 
   async function laden() {
     try {
-      tresor = (await json("/api/ideen")).tresor || [];
+      const d = await json("/api/ideen");
+      tresor = d.tresor || [];
+      const lb = $("#id-leeren"); lb.disabled = !tresor.length; lb.textContent = "🧹 Tresor leeren"; delete lb.dataset.sicher;
+      const zb = $("#id-zurueck"); zb.classList.toggle("hidden", !d.papierkorb); zb.textContent = `↩ Zurückholen (${d.papierkorb || 0})`;
       $("#id-tresor").innerHTML = tresor.length ? tresor.map((i) => `
         <div class="hf-zeile" data-id="${esc(i.id)}" style="align-items:flex-start"><span class="name">${i.bereich === "friday" ? '<span class="hf-badge" title="Für Friday">🤖</span> ' : ""}<b>${esc(i.titel)}</b>${i.check ? ` <span class="hf-badge ${i.check.punkte >= 4 ? "hf-gut" : i.check.punkte >= 2 ? "hf-warn" : "hf-schlecht"}">${i.check.punkte}/${i.check.max}</span>` : ""}<br><span class="klein">${esc(i.text.slice(0, 220))}</span></span>
         <select class="hf-mini" data-status aria-label="Stand">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}"${i.status === k ? " selected" : ""}>${v}</option>`).join("")}</select>
@@ -96,6 +99,15 @@
       status("");
     } catch (err) { status(err.status === 402 ? "Fridays Guthaben ist leer – Ausarbeiten braucht Claude. Der Schnell-Check läuft ohne." : err.message, true); }
     finally { b.disabled = false; }
+  });
+  // v2.5.0: Tresor leeren (zweimal tippen zur Sicherheit) – landet im Papierkorb, „Zurückholen“ macht es rückgängig.
+  $("#id-leeren").addEventListener("click", async () => {
+    const b = $("#id-leeren");
+    if (!b.dataset.sicher) { b.dataset.sicher = "1"; b.textContent = `Wirklich alle ${tresor.length} leeren?`; setTimeout(() => { if (b.dataset.sicher) { delete b.dataset.sicher; b.textContent = "🧹 Tresor leeren"; } }, 4000); return; }
+    try { const r = await json("/api/ideen/leeren", { body: { nur: "alle" } }); status(r.anzahl ? `Tresor geleert: ${r.anzahl} ${r.anzahl === 1 ? "Idee" : "Ideen"} im Papierkorb. „Zurückholen“ macht es rückgängig.` : "Der Tresor war schon leer."); laden(); } catch (err) { status(err.message, true); }
+  });
+  $("#id-zurueck").addEventListener("click", async () => {
+    try { const r = await json("/api/ideen/zurueckholen", { body: {} }); status(`${r.anzahl} ${r.anzahl === 1 ? "Idee" : "Ideen"} zurückgeholt.`); laden(); } catch (err) { status(err.message, true); }
   });
   $("#id-tresor").addEventListener("click", async (e) => {
     if (!e.target.closest("[data-del]")) return;
