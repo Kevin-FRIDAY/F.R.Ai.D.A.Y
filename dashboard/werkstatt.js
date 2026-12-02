@@ -1080,6 +1080,8 @@
     },
     play(entry) { open(); play(entry); },
     open() { open(); },
+    // v2.8.0 (Modi): eine Vorlage bauen wie über den Vorlagen-Knopf („bau mir ein Einfamilienhaus“).
+    bau(wunsch) { open(); if (wunsch) request(String(wunsch), { neu: true }); },
     innen: innenAnsicht,
     aussen() { rundgangAus(); },
     exportSTL,

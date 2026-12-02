@@ -41,6 +41,7 @@ import { quickCommand as lexikonQuick } from "./wissensbank.js";
 import { tempoFuerFrage } from "./denker.js";
 import { quickCommand as kommandoQuick } from "./kommando.js";
 import { quickCommand as zentraleQuick } from "./zentrale.js";
+import { quickCommand as modiQuick } from "./modi.js";
 import { quickCommand as spielQuick } from "./spiele.js";
 import { quickCommand as marktplusQuick } from "./marktplus.js";
 import { quickCommand as tradenQuick } from "./traden.js";
@@ -451,6 +452,16 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (mp) { actions.push(...mp.actions); return finish(mp.answer); }
     } catch (err) {
       console.error("Markt-Radar Plus:", err.message);
+    }
+  }
+
+  // Modi (v2.8.0): "Friday, Architekt-Modus", "zeig mir die Modi", "Modus aus" – ohne Claude, öffnet den Modus im Dashboard.
+  if (mode !== "translate" && !image && text) {
+    try {
+      const md = modiQuick(text);
+      if (md) { actions.push(...md.actions); return finish(md.answer); }
+    } catch (err) {
+      console.error("Modi:", err.message);
     }
   }
 

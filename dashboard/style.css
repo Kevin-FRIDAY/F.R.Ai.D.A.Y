@@ -4720,3 +4720,10 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
 #settings .mikro-pegel .mp-schwelle { position: absolute; top: -2px; bottom: -2px; left: 20%; width: 2px; background: #fff; opacity: 0; box-shadow: 0 0 6px var(--cyan); }
 #settings .mikro-pegel.an .mp-schwelle { opacity: .9; }
 #settings #set-mikro-test { flex: 0 0 auto; }
+
+/* v2.8.0 Modi: iPhone-Leiste unten zeigt Home · Modi · [Werkzeuge] · System · Einstellungen.
+   „Wissen“ steckt jetzt im Wissens-Modus (und bleibt am Mac in der Seitenleiste). */
+@media (max-width: 900px) {
+  .side-nav > .side-panel:first-child .nav-item[data-nav="wissen"] { display: none; }
+  .side-nav > .side-panel:first-child .nav-item[data-nav="system"] { grid-column: 4; }
+}
