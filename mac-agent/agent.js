@@ -551,7 +551,7 @@ const CAD_PY = path.join(HOME, "miniforge3", "envs", "friday-cad", "bin", "pytho
 const BREW = ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].find((p) => fs.existsSync(p));
 const CONDA = path.join(HOME, "miniforge3", "bin", "conda");
 const E3D_INSTALL = {
-  cask: new Set(["blender", "freecad", "openscad@snapshot", "prusaslicer", "ultimaker-cura", "meshlab", "godot", "solvespace", "ltspice", "kicad"]),
+  cask: new Set(["blender", "freecad", "openscad@snapshot", "prusaslicer", "ultimaker-cura", "meshlab", "godot", "solvespace", "ltspice", "kicad", "paraview", "cloudcompare"]),
   conda: { rechenkern: ["calculix", "gmsh", "python-gmsh", "trimesh", "pymeshlab"] },
 };
 const e3dJobs = new Map();
@@ -941,7 +941,7 @@ const actions = {
     const { muster = [] } = jsonVal(value);
     const apps = e3dApps(["/Applications", path.join(HOME, "Applications"), "/Users/Shared/Epic Games"]);
     const funde = [];
-    for (const m of Array.isArray(muster) ? muster.slice(0, 60) : []) {
+    for (const m of Array.isArray(muster) ? muster.slice(0, 100) : []) {
       const res = (m.app || []).slice(0, 4).map((r) => { try { return new RegExp(String(r), "i"); } catch { return null; } }).filter(Boolean);
       const treffer = apps.find((a) => res.some((r) => r.test(a.name)));
       if (treffer) { funde.push({ id: String(m.id), pfad: treffer.pfad, version: await e3dVersion(treffer.pfad) }); continue; }

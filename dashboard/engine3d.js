@@ -1,4 +1,4 @@
-// Friday 3D-Engine (v2.6.0) – Fenster in der Werkstatt: Projekte, 30 Programme, Programmauswahl.
+// Friday 3D-Engine (v2.6.0, seit v2.9.0 70 Programme) – Fenster in der Werkstatt: Projekte, Programme, Programmauswahl.
 // Zeigt nur, was wirklich gerechnet wurde. Nichts wird als „freigegeben“ dargestellt.
 (() => {
   "use strict";
@@ -23,7 +23,7 @@
   }
   async function lade() {
     try { daten = await (await api("/api/engine3d")).json(); } catch { $("e3d-status").textContent = "3D-Engine nicht erreichbar."; return; }
-    $("e3d-zaehler").textContent = `${daten.zaehler.installiert}/30 installiert · ${daten.zaehler.rechnet} rechnen echt`;
+    $("e3d-zaehler").textContent = `${daten.zaehler.installiert}/${daten.zaehler.gesamt} installiert · ${daten.zaehler.rechnet} rechnen echt`;
     $("e3d-status").textContent = daten.macOnline ? (daten.scan ? `Mac verbunden · zuletzt erkannt ${new Date(daten.scan.zeit).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}` : "Mac verbunden · Programme noch nicht erkannt") : "Mac nicht verbunden – Friday kann gerade nichts rechnen.";
     zeichneProgramme();
     if (tab === "projekte") aktuell ? await zeigeProjekt(aktuell, true) : zeigeListe();
@@ -62,6 +62,7 @@
     h.append(el("b", null, `${p.nr}. ${p.name}`), el("span", `e3d-chip c-${cls}`, `${icon} ${p.text}`));
     k.append(h);
     k.append(el("small", null, `${p.lizenz} · ${p.kosten}`));
+    if (p.zweck) k.append(el("small", "e3d-zweck", p.zweck));
     k.append(el("p", "e3d-kann", p.kann));
     const meta = el("div", "e3d-meta");
     meta.append(el("span", `e3d-friday f-${p.friday}`, FRIDAY[p.friday] || p.friday), el("span", null, `Schnittstelle: ${p.automatisierung}`), el("span", null, `Formate: ${p.formate.join(", ")}`));
@@ -88,7 +89,7 @@
   }
   async function erkennen() {
     const b = $("e3d-erkennen"); b.disabled = true; b.textContent = "Erkenne …";
-    $("e3d-status").textContent = "Friday sucht auf dem Mac nach den 30 Programmen …";
+    $("e3d-status").textContent = `Friday sucht auf dem Mac nach den ${daten?.zaehler?.gesamt || 70} Programmen …`;
     try {
       const r = await (await api("/api/engine3d/scan", { method: "POST" })).json();
       if (!r.ok) $("e3d-status").textContent = r.error || "Erkennung fehlgeschlagen.";
