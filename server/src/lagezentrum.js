@@ -280,8 +280,12 @@ export async function getAlarm() {
     const gruen = (await list("TC;FL;VO;WF;EQ", "Green").catch(() => []))
       .filter((f) => f.properties.eventtype !== "EQ" || (f.properties.severitydata?.severity || 0) >= 5.5)
       .filter((f) => !seen.has(`${f.properties.eventtype}-${f.properties.eventid}`))
-      .sort((a, b) => (b.properties.eventtype !== "EQ") - (a.properties.eventtype !== "EQ") || (b.properties.severitydata?.severity || 0) - (a.properties.severitydata?.severity || 0));
-    kandidaten = kandidaten.concat(gruen.slice(0, 3 - kandidaten.length).map((f) => ({ ...f, ruhig: true })));
+      .sort((a, b) => (b.properties.severitydata?.severity || 0) - (a.properties.severitydata?.severity || 0));
+    // Möglichst verschiedene Arten zeigen (je Art das stärkste zuerst), Wirbelsturm vor Flut vor Vulkan …
+    const rang = ["TC", "FL", "VO", "EQ", "WF"];
+    const erste = rang.map((t) => gruen.find((f) => f.properties.eventtype === t)).filter(Boolean);
+    const mix = [...erste, ...gruen.filter((f) => !erste.includes(f))];
+    kandidaten = kandidaten.concat(mix.slice(0, 3 - kandidaten.length));
   }
   const events = await Promise.all(kandidaten.slice(0, 3).map(async (f) => {
     const p = f.properties;
