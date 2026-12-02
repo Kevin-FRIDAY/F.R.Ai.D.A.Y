@@ -511,10 +511,23 @@ async function bauen(job, basis) {
     // die passende Vorlage – mit Claudes Titel, Steckbrief und den echten Maßen aus den Kennzahlen.
     const roh = block?.input && typeof block.input === "object" ? Object.keys(block.input).join(",") : "-";
     console.error(`Werkstatt: Bauplan ohne Teile (stop=${msg.stop_reason}, Felder=${roh}, Abschnitte=${job.plan.schritte.length})`);
+    if (!basis && hausEinsetzen(job)) return;
     if (!basis && vorlageEinsetzen(job)) return;
     throw new Error(basis ? "Die Ergänzung kam ohne Bauteile zurück. Versuch es bitte noch einmal." : "Der Bauplan war leer. Sag mir genauer, was ich bauen soll (z. B. Auto, Flugzeug, Schiff).");
   }
   job.status = "fertig";
+}
+
+// v2.6.1 Rettung für Wohnungen/Häuser: Fridays Haus-Generator statt "Der Bauplan war leer."
+function hausEinsetzen(job) {
+  const text = `${job.wunsch} ${job.plan?.titel || ""}`;
+  if (!isHausWunsch(text)) return false;
+  job.plan = planHouse(text);
+  job.planNr = (job.planNr || 1) + 1;
+  job.ohneClaude = true;
+  job.hinweis = "Claudes Entwurf kam ohne Bauteile – Friday hat die Wohnung mit dem eigenen Haus-Generator gebaut.";
+  job.status = "fertig";
+  return true;
 }
 
 // Rettung: passende Vorlage einsetzen, Claudes Angaben (Titel, Steckbrief, Kennzahlen, Einleitung) behalten.
