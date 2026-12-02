@@ -4635,3 +4635,5 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
 /* v2.4.0 Fix: die drehenden Ringe um den Kern ragten auf dem iPhone seitlich heraus (Seite 480 px breit statt 393 px) */
 @media (max-width: 900px) { .hero { overflow-x: clip; } }
 .vs-leiste .vs-los { font: inherit; font-size: 12.5px; padding: 6px 12px; border-radius: 10px; min-height: 0; }
+/* v2.5.0: iPhone – die Werkstatt-Eingabe bricht auf drei Zeilen um, die Statuszeile saß darauf */
+@media (max-width: 700px) { .werkstatt-caption { bottom: 178px; } }

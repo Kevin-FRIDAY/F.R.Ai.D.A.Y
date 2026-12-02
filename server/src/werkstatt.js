@@ -418,7 +418,7 @@ export function startModell(id) {
   if (!m) return { ok: false, error: "Dieses Modell ist noch nicht in deiner Bibliothek. Es wird gerade im Hintergrund geladen." };
   const job = neuerJob(m.name, false);
   const plan = modellPlan(m, null, m.name);
-  plan.einleitung = `Sehr gern, Chef. Hier ist ${m.name}.`;
+  plan.einleitung = `Sehr gern, Chef. Hier ist das Modell „${m.name}“.`;
   plan.steckbrief = { typ: `Echtes 3D-Modell · ${m.quelle || "Bibliothek"}`, baujahr: "–", preis: "–", kurz: m.beschreibung || m.name };
   plan.kennzahlen = [
     m.echteGroesse ? { label: "Echte Größe", wert: m.echteGroesse } : null,

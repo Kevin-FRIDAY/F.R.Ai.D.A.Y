@@ -444,7 +444,7 @@
     let html = "";
     if (sb && (sb.typ || sb.baujahr || sb.preis)) {
       html += `<li class="ws-steck">${sb.typ ? `<small>${escapeHtml(sb.typ)}</small>` : ""}${sb.kurz ? `<p>${escapeHtml(sb.kurz)}</p>` : ""}`
-        + `<div class="ws-steck-row"><span><small>Baujahr</small><b>${escapeHtml(sb.baujahr || "–")}</b></span><span><small>Preis</small><b>${escapeHtml(sb.preis || "–")}</b></span></div></li>`;
+        + (/[^–\s-]/.test(`${sb.baujahr || ""}${sb.preis || ""}`) ? `<div class="ws-steck-row"><span><small>Baujahr</small><b>${escapeHtml(sb.baujahr || "–")}</b></span><span><small>Preis</small><b>${escapeHtml(sb.preis || "–")}</b></span></div>` : "") + `</li>`;
     }
     html += (p.kennzahlen || []).map((k) => `<li><small>${escapeHtml(k.label)}</small><b>${escapeHtml(k.wert)}</b></li>`).join("");
     const m = p.modell;
@@ -525,6 +525,7 @@
       if (p.titel && neu) plan.titel = p.titel;
       if (p.steckbrief) plan.steckbrief = p.steckbrief;
       if (p.kennzahlen?.length) plan.kennzahlen = p.kennzahlen;
+      if (p.modell) plan.modell = p.modell; // v2.5.0: vor showFacts, damit Urheber + Lizenz sofort in der Infokarte stehen
       if (p.titel || p.kennzahlen?.length) showFacts(plan);
       if (p.einleitung) plan.einleitung = p.einleitung;
       if (p.modell) plan.modell = p.modell;
