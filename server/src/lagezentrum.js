@@ -261,8 +261,12 @@ export async function getAlarm() {
   const day = (d) => new Date(Date.now() - d * 86400000).toISOString().slice(0, 10);
   const list = async (types, levels) => {
     const r = await gdacsGet(`${GDACS}/events/geteventlist/SEARCH?eventlist=${types}&alertlevel=${levels}&fromdate=${day(21)}&todate=${day(-1)}`);
+    // v3.0.0: Gibt es keine passende Meldung, antwortet GDACS mit "204 No Content" (leerer Text statt JSON).
+    // Früher stürzte Friday daran ab und sagte "Ich komme nicht an die Katastrophen-Daten".
+    const text = r.status === 204 ? "" : await r.text();
+    if (!text.trim()) return [];
     // Nur Ereignisse, zu denen es in den letzten 48 Stunden noch eine Meldung gab (laufende Stürme bleiben drin).
-    return ((await r.json()).features || []).filter((f) => frisch(f.properties?.todate || f.properties?.fromdate));
+    return (JSON.parse(text).features || []).filter((f) => frisch(f.properties?.todate || f.properties?.fromdate));
   };
   const [ernst, beben] = await Promise.all([list("EQ;TC;FL;VO;WF", "Orange;Red"), list("EQ", "Green;Orange;Red").catch(() => [])]);
   const seen = new Set();
@@ -270,6 +274,15 @@ export async function getAlarm() {
     .filter((f) => { const id = `${f.properties.eventtype}-${f.properties.eventid}`; if (seen.has(id)) return false; seen.add(id); return true; });
   if (kandidaten.length < 3) kandidaten = kandidaten.concat((await list("DR", "Orange;Red").catch(() => [])).slice(0, 3 - kandidaten.length));
   kandidaten.sort((a, b) => (b.properties.alertscore || 0) - (a.properties.alertscore || 0) || new Date(b.properties.fromdate) - new Date(a.properties.fromdate));
+  // Ruhige Lage (keine orange/rote Warnung): die stärksten laufenden Ereignisse der Stufe Grün zeigen
+  // (Wirbelstürme, Fluten, Vulkane, Brände, Beben ab 5,5), damit Friday trotzdem berichten kann.
+  if (kandidaten.length < 3) {
+    const gruen = (await list("TC;FL;VO;WF;EQ", "Green").catch(() => []))
+      .filter((f) => f.properties.eventtype !== "EQ" || (f.properties.severitydata?.severity || 0) >= 5.5)
+      .filter((f) => !seen.has(`${f.properties.eventtype}-${f.properties.eventid}`))
+      .sort((a, b) => (b.properties.eventtype !== "EQ") - (a.properties.eventtype !== "EQ") || (b.properties.severitydata?.severity || 0) - (a.properties.severitydata?.severity || 0));
+    kandidaten = kandidaten.concat(gruen.slice(0, 3 - kandidaten.length).map((f) => ({ ...f, ruhig: true })));
+  }
   const events = await Promise.all(kandidaten.slice(0, 3).map(async (f) => {
     const p = f.properties;
     const [lon, lat] = f.geometry?.type === "Point" ? f.geometry.coordinates : [0, 0];
@@ -303,7 +316,8 @@ export async function getAlarm() {
     } catch { /* Details sind optional */ }
     return ev;
   }));
-  const data = { stand: new Date().toISOString(), quelle: "GDACS (UN/EU)", ereignisse: events };
+  const ruhig = events.length > 0 && events.every((e) => e.stufe === "Green");
+  const data = { stand: new Date().toISOString(), quelle: "GDACS (UN/EU)", ruhig, ereignisse: events };
   alarmCache = { at: Date.now(), data };
   return data;
 }

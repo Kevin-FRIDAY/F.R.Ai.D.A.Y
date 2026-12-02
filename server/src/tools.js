@@ -664,7 +664,7 @@ async function runToolIntern(name, input = {}, wer = {}) {
     }
     case "welt_alarm": {
       const d = await getAlarm();
-      return { ereignisse: d.ereignisse.map((e) => ({ was: e.titel, name: e.name, laender: e.laender, stufe: e.stufe, wert: `${Math.round(e.wert * 10) / 10} ${e.einheit}`, menschen: e.menschen })), hinweis: "Das Lagezentrum zeigt und spricht das Briefing gerade selbst. Antworte nur kurz." };
+      return { ereignisse: d.ereignisse.map((e) => ({ was: e.titel, name: e.name, laender: e.laender, stufe: e.stufe, wert: `${Math.round(e.wert * 10) / 10} ${e.einheit}`, menschen: e.menschen })), ruhige_lage: Boolean(d.ruhig), hinweis: d.ruhig ? "Keine orange oder rote Warnung weltweit: das sind nur die stärksten laufenden Ereignisse der Stufe Grün. Das Lagezentrum zeigt und spricht das Briefing selbst. Antworte nur kurz." : "Das Lagezentrum zeigt und spricht das Briefing gerade selbst. Antworte nur kurz." };
     }
     case "werkstatt": {
       const basis = input.erweitern ? getLatestBuild()?.plan : null;

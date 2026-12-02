@@ -110,7 +110,7 @@
 
     // Linke Karte: wichtigste Meldung (größte Katastrophe mit Karte, sonst die Top-Schlagzeile)
     const top = $("ka-top-innen");
-    const e0 = ereignisse[0];
+    const e0 = alarm?.ruhig ? null : ereignisse[0]; // ruhige Lage: lieber die Top-Schlagzeile
     if (e0) {
       const [ico, art] = TYP[e0.typ] || ["⚠️", "Ereignis"];
       $("ka-top-art").textContent = `Welt-Alarm · ${STUFE[e0.stufe] || e0.stufe || ""}`;
