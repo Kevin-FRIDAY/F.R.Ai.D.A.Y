@@ -29,6 +29,21 @@
     return server;
   }
 
+  // v2.7.0 Mikrofon-Empfindlichkeit (Stufe 1–5 aus app.js, Standard 4): ab wann zählt ein Ton als Stimme,
+  // wie stark wird die Aufnahme für Whisper verstärkt, wie lange darf eine Sprechpause sein.
+  const PROFILE = [null,
+    { min: 0.016, faktor: 2.2, verstaerkung: 1, pauseMs: 1100 }, // Gering
+    { min: 0.012, faktor: 1.8, verstaerkung: 1, pauseMs: 1200 }, // Normal (wie früher)
+    { min: 0.008, faktor: 1.55, verstaerkung: 1.6, pauseMs: 1400 }, // Erhöht
+    { min: 0.005, faktor: 1.4, verstaerkung: 2.2, pauseMs: 1600 }, // Hoch (Standard)
+    { min: 0.003, faktor: 1.25, verstaerkung: 3, pauseMs: 1900 }, // Maximal
+  ];
+  function profil() {
+    let st = 4;
+    try { st = window.Friday?.mikroStufe?.() || 4; } catch { /* Standard */ }
+    return { stufe: st, ...PROFILE[Math.min(5, Math.max(1, st))] };
+  }
+
   function mimeWahl() {
     for (const t of ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg;codecs=opus"]) {
       try { if (MediaRecorder.isTypeSupported?.(t)) return t; } catch { /* weiter */ }
@@ -51,23 +66,42 @@
       window.Friday.mikroBelegt = false;
       return { error: /denied|notallowed|permission/i.test(`${err?.name} ${err?.message}`) ? "Ich darf das Mikrofon nicht benutzen. Erlaube es in den Browser-Einstellungen." : `Mikrofon nicht verfügbar (${err?.message || err}).` };
     }
-    const typ = mimeWahl();
-    const rec = new MediaRecorder(stream, typ ? { mimeType: typ, audioBitsPerSecond: 64000 } : undefined);
-    const teile = [];
-    rec.ondataavailable = (e) => { if (e.data?.size) teile.push(e.data); };
+    const pr = profil();
 
-    // Stille-Erkennung über die Lautstärke
-    let ctx = null, analyser = null, puffer = null;
+    // Stille-Erkennung über die Lautstärke (gemessen vor der Verstärkung)
+    let ctx = null, analyser = null, puffer = null, aufnahmeStrom = stream;
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       if (ctx.state === "suspended") await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 300))]);
       if (ctx.state === "running") {
         analyser = ctx.createAnalyser();
         analyser.fftSize = 1024;
-        ctx.createMediaStreamSource(stream).connect(analyser);
+        const quelle = ctx.createMediaStreamSource(stream);
+        quelle.connect(analyser);
         puffer = new Float32Array(analyser.fftSize);
+        // v2.7.0: leise Stimme für Whisper lauter machen (Begrenzer verhindert Übersteuern).
+        if (pr.verstaerkung > 1 && ctx.createMediaStreamDestination) {
+          try {
+            const gain = ctx.createGain();
+            gain.gain.value = pr.verstaerkung;
+            const begrenzer = ctx.createDynamicsCompressor();
+            begrenzer.threshold.value = -6; begrenzer.knee.value = 6; begrenzer.ratio.value = 12;
+            begrenzer.attack.value = 0.003; begrenzer.release.value = 0.15;
+            const ziel = ctx.createMediaStreamDestination();
+            quelle.connect(gain); gain.connect(begrenzer); begrenzer.connect(ziel);
+            if (ziel.stream?.getAudioTracks?.().length) aufnahmeStrom = ziel.stream;
+          } catch { aufnahmeStrom = stream; }
+        }
       }
     } catch { analyser = null; }
+
+    const typ = mimeWahl();
+    let rec;
+    try { rec = new MediaRecorder(aufnahmeStrom, typ ? { mimeType: typ, audioBitsPerSecond: 64000 } : undefined); } catch { rec = null; }
+    if (!rec && aufnahmeStrom !== stream) { aufnahmeStrom = stream; rec = new MediaRecorder(stream, typ ? { mimeType: typ, audioBitsPerSecond: 64000 } : undefined); }
+    if (!rec) { stream.getTracks().forEach((t) => t.stop()); try { ctx?.close(); } catch { /* egal */ } window.Friday.mikroBelegt = false; return { error: "Aufnahme auf diesem Gerät nicht möglich." }; }
+    const teile = [];
+    rec.ondataavailable = (e) => { if (e.data?.size) teile.push(e.data); };
 
     let abgebrochen = false;
     const fertig = new Promise((ok) => { rec.onstop = ok; });
@@ -85,11 +119,11 @@
         for (let i = 0; i < puffer.length; i++) s += puffer[i] * puffer[i];
         const rms = Math.sqrt(s / puffer.length);
         if (jetzt - start < 400) grund = Math.max(grund, rms * 1.6); // Grundrauschen der ersten Zehntelsekunden
-        const schwelle = Math.max(0.012, grund * 1.8);
+        const schwelle = Math.max(pr.min, grund * pr.faktor);
         onPegel?.(Math.min(1, rms / (schwelle * 3)));
         if (rms > schwelle) { if (!gesprochen && jetzt - start > 150) gesprochen = true; letzteStimme = jetzt; }
         if (!gesprochen && jetzt - start > wartenMs) { abgebrochen = "still"; ende(); }
-        if (gesprochen && jetzt - letzteStimme > 1200) ende();
+        if (gesprochen && jetzt - letzteStimme > pr.pauseMs) ende();
       } else if (jetzt - start > Math.min(maxMs, 6500)) ende(); // ohne Pegel: feste Zeit
       if (jetzt - start > maxMs) ende();
     }, 80);
@@ -151,10 +185,72 @@
       b.disabled = false;
       b.textContent = alt;
       const info = $("set-hoeren-info");
-      if (info) info.textContent = r.error ? `⚠ ${r.error}` : r.text ? `✓ Verstanden: „${r.text}“` : "Ich habe nichts gehört. Sprich etwas lauter oder näher am Mikrofon.";
+      if (info) info.textContent = r.error ? `⚠ ${r.error}` : r.text ? `✓ Verstanden: „${r.text}“` : "Ich habe nichts gehört. Sprich näher am Mikrofon oder stell oben bei „Zuhören“ die Mikrofon-Empfindlichkeit höher.";
     });
     status();
   }
+
+  // v2.7.0 Pegel-Test: zeigt 6 Sekunden lang, wie laut das Mikrofon dich hört (Strich = ab hier zählt es als Stimme).
+  let pegelLaeuft = false;
+  async function pegelTest() {
+    const knopf = $("set-mikro-test"), balken = $("mikro-pegel"), info = $("set-mikro-info");
+    if (pegelLaeuft || !balken) return;
+    if (!navigator.mediaDevices?.getUserMedia) { if (info) info.textContent = "Dieses Gerät erlaubt keinen Mikrofon-Test."; return; }
+    pegelLaeuft = true;
+    const alt = knopf?.textContent;
+    if (knopf) { knopf.disabled = true; knopf.textContent = "🔴 Sprich leise …"; }
+    // Das Weckwort-Mikrofon kurz pausieren (iPhone kann nur ein Mikrofon gleichzeitig).
+    try { window.Friday?.wakePause?.(); } catch { /* egal */ }
+    window.Friday.mikroBelegt = true;
+    let stream = null, ctx = null, maxStimme = 0, ueber = 0;
+    const pr = profil();
+    try {
+      if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) await new Promise((r) => setTimeout(r, 450));
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === "suspended") await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 300))]);
+      const an = ctx.createAnalyser();
+      an.fftSize = 1024;
+      ctx.createMediaStreamSource(stream).connect(an);
+      const buf = new Float32Array(an.fftSize);
+      const fuell = balken.querySelector(".mp-fuell"), strich = balken.querySelector(".mp-schwelle");
+      balken.classList.add("an");
+      const skala = (rms) => Math.min(1, Math.sqrt(rms / 0.12)); // Wurzel: leise Töne sichtbar
+      let grund = 0.004;
+      const start = Date.now();
+      await new Promise((fertig) => {
+        const t = setInterval(() => {
+          an.getFloatTimeDomainData(buf);
+          let q = 0;
+          for (let i = 0; i < buf.length; i++) q += buf[i] * buf[i];
+          const rms = Math.sqrt(q / buf.length);
+          if (Date.now() - start < 400) grund = Math.max(grund, rms * 1.6);
+          const schwelle = Math.max(pr.min, grund * pr.faktor);
+          if (rms > schwelle) ueber++;
+          maxStimme = Math.max(maxStimme, rms / schwelle);
+          if (fuell) { fuell.style.width = `${skala(rms) * 100}%`; fuell.classList.toggle("stimme", rms > schwelle); }
+          if (strich) strich.style.left = `${skala(schwelle) * 100}%`;
+          if (Date.now() - start > 6000) { clearInterval(t); fertig(); }
+        }, 60);
+      });
+      if (info) {
+        info.textContent = ueber > 6
+          ? (maxStimme > 4 ? "✓ Friday hört dich sehr gut. Du kannst ruhig leiser sprechen." : "✓ Friday hört dich. Ist es knapp, stell die Empfindlichkeit eine Stufe höher.")
+          : "Kaum etwas gehört. Stell die Empfindlichkeit höher oder sprich näher am Mikrofon. Auf dem Mac: Systemeinstellungen → Ton → Eingang → Eingangslautstärke höher.";
+      }
+    } catch (err) {
+      if (info) info.textContent = /denied|notallowed|permission/i.test(`${err?.name} ${err?.message}`) ? "Ich darf das Mikrofon nicht benutzen. Erlaube es in den Browser-Einstellungen." : `Mikrofon nicht verfügbar (${err?.message || err}).`;
+    } finally {
+      stream?.getTracks().forEach((t) => t.stop());
+      try { ctx?.close(); } catch { /* egal */ }
+      balken.classList.remove("an");
+      window.Friday.mikroBelegt = false;
+      try { window.Friday?.wakeWeiter?.(); } catch { /* egal */ }
+      if (knopf) { knopf.disabled = false; knopf.textContent = alt; }
+      pegelLaeuft = false;
+    }
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest?.("#set-mikro-test")) pegelTest(); });
 
   const style = document.createElement("style");
   style.textContent = `
@@ -180,5 +276,7 @@ body.whisper-hoert #state::after { content: " ● REC"; color: #ff5a4a; font-siz
     fertig: () => aufnahme?.stopp(),
     abbrechen: () => aufnahme?.abbrechen(),
     status,
+    profil,
+    pegelTest,
   };
 })();
