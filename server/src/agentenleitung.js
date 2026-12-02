@@ -47,6 +47,10 @@ export const REGELN = {
   lage: { punkte: 1, text: "mindestens ein Land" },
   scout: { re: /vorschl|werkstatt/i, text: "Vorschläge für die Werkstatt" },
   lexikon: { re: /lexikon|eintr/i, text: "Lexikon-Stand" },
+  atelier: { re: /design/i, text: "Design-Entwürfe" },
+  schmiede: { re: /modul/i, text: "Modul-Entwürfe" },
+  doktor: { re: /befund|gepr(ü|ue)ft|gesund/i, text: "Untersuchungs-Ergebnis" },
+  sparer: { re: /spar|claude|frage/i, text: "Spar-Ergebnis" },
 };
 const PLATZHALTER = /\b(undefined|null|NaN)\b|\[object |\{\{|\$\{/;
 

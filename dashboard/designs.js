@@ -18,6 +18,40 @@
   ];
   const META = { standard: "#050403", royal: "#07020f", platinum: "#05070b" };
   const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+
+  // ---- v2.4.0: Atelier-Design (vom Design-Atelier-Agenten entworfen, per Knopf übernommen) ----
+  // Gespeichert als friday_atelier (JSON) → wird wie alle friday_*-Schlüssel auf den Mac gespiegelt.
+  // Aufbau wie „Neon-Orange“, nur mit eigenen Farben (Akzent, Hintergrund, Glas, Text).
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const RGB = (a) => Array.isArray(a) && a.length === 3 && a.every((x) => Number.isFinite(x) && x >= 0 && x <= 255);
+  function atelierLesen(roh = get("friday_atelier")) {
+    let a = roh;
+    try { if (typeof a === "string") a = JSON.parse(a); } catch { return null; }
+    if (!a || !HEX.test(a.akzent) || !HEX.test(a.bg) || !HEX.test(a.text) || !HEX.test(a.muted) || !RGB(a.glas) || !RGB(a.tief)) return null;
+    return { ...a, name: String(a.name || "Atelier").slice(0, 40), akzent2: HEX.test(a.akzent2) ? a.akzent2 : a.akzent };
+  }
+  function atelierEintrag(a) {
+    return { id: "atelier", nr: "★", name: a.name, info: "Vom Design-Atelier entworfen", theme: "eigen", farben: [a.bg, a.akzent, a.text], atelier: true };
+  }
+  function atelierCss(a) {
+    const rgb = (h) => { const n = parseInt(h.slice(1), 16); return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`; };
+    return `html[data-design="atelier"] { --glas-rgb: ${a.glas.join(", ")}; --tief-rgb: ${a.tief.join(", ")}; --bg: ${a.bg}; --text: ${a.text}; --muted: ${a.muted};
+  --panel: rgba(${a.glas.join(", ")}, 0.46); --u-titel: ${a.text}; --atelier-2: ${a.akzent2}; }
+html[data-design="atelier"] body { background: ${a.bg}; }
+html[data-design="atelier"] body::before { background: radial-gradient(ellipse at 18% 12%, rgba(${rgb(a.akzent)}, .16), transparent 55%), radial-gradient(ellipse at 85% 90%, rgba(${rgb(a.akzent2)}, .12), transparent 55%); }`;
+  }
+  let atelierAktiv = null; // was gerade im <style> steht (gespeichert oder Vorschau)
+  function atelierStil(a) {
+    let st = document.getElementById("dz-atelier-css");
+    if (!a) { st?.remove(); atelierAktiv = null; return; }
+    if (!st) { st = document.createElement("style"); st.id = "dz-atelier-css"; document.head.appendChild(st); }
+    st.textContent = atelierCss(a);
+    atelierAktiv = a;
+    META.atelier = a.bg;
+  }
+  const atelierStart = atelierLesen();
+  if (atelierStart) DESIGNS.push(atelierEintrag(atelierStart));
+
   const set = (k, v) => { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* privat */ } };
   const finde = (id) => DESIGNS.find((d) => d.id === id) || DESIGNS[0];
   const istNeu = (d) => Boolean(d.neuBis) && Date.now() < Date.parse(d.neuBis);
@@ -25,6 +59,7 @@
 
   // Sofort im <head>: Design setzen, bevor irgendetwas gemalt wird.
   function setzeAttr(id) {
+    if (id === "atelier") { const a = atelierLesen(); if (a) atelierStil(a); }
     document.documentElement.dataset.design = id;
     const m = document.querySelector('meta[name="theme-color"]');
     if (m) m.setAttribute("content", META[id] || META.standard);
@@ -36,14 +71,54 @@
     const d = finde(id);
     set("friday_design", d.id);
     setzeAttr(d.id);
+    if (d.id === "atelier") { const a = atelierLesen(); if (a) set("friday_themefarbe", a.akzent); }
     if (theme && window.FridayTheme) window.FridayTheme(d.theme);
     malen();
     window.dispatchEvent(new Event("friday-settings"));
   }
-  window.FridayDesign = { liste: DESIGNS, anwenden, aktuell };
+  // Atelier-Design übernehmen (dauerhaft) – vom Vorschlags-Fenster aufgerufen.
+  function atelierUebernehmen(roh) {
+    const a = atelierLesen(roh);
+    if (!a) return false;
+    set("friday_atelier", JSON.stringify(a));
+    const i = DESIGNS.findIndex((x) => x.id === "atelier");
+    if (i >= 0) DESIGNS[i] = atelierEintrag(a); else DESIGNS.push(atelierEintrag(a));
+    atelierStil(a);
+    anwenden("atelier");
+    rasterNeu();
+    return true;
+  }
+  // Nur anschauen: nichts wird gespeichert (auch nicht auf dem Mac). zurueck() stellt den gespeicherten Look wieder her.
+  function atelierAnsehen(roh) {
+    const a = atelierLesen(roh);
+    if (!a) return false;
+    atelierStil(a);
+    document.documentElement.dataset.design = "atelier";
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(a.akzent.slice(i, i + 2), 16));
+    const root = document.documentElement.style;
+    root.setProperty("--cyan", a.akzent); root.setProperty("--akzent-rgb", `${r}, ${g}, ${b}`);
+    root.setProperty("--cyan-soft", `rgba(${r},${g},${b},0.12)`); root.setProperty("--line", `rgba(${r},${g},${b},0.24)`); root.setProperty("--gold", a.akzent);
+    window.dispatchEvent(new Event("friday-settings"));
+    return true;
+  }
+  function zurueck() {
+    const id = aktuell();
+    if (id === "atelier") { const a = atelierLesen(); if (a) atelierStil(a); } else atelierStil(null);
+    setzeAttr(id);
+    window.FridayTheme?.(get("friday_theme") || "orange");
+    window.dispatchEvent(new Event("friday-settings"));
+  }
+  function rasterNeu() {
+    document.querySelectorAll(".dz-raster").forEach((r) => { r.innerHTML = DESIGNS.map(karteHtml).join(""); });
+    malen();
+  }
+  window.FridayDesign = { liste: DESIGNS, anwenden, aktuell, atelierUebernehmen, atelierAnsehen, zurueck, atelier: () => atelierLesen() };
 
   // Wenn die Einstellungen vom Mac nachgeladen werden (anderes Gerät hat umgestellt)
-  window.addEventListener("storage", (e) => { if (e.key === "friday_design") { setzeAttr(aktuell()); malen(); } });
+  window.addEventListener("storage", (e) => {
+    if (e.key === "friday_atelier") { const a = atelierLesen(); const i = DESIGNS.findIndex((x) => x.id === "atelier"); if (a) { if (i >= 0) DESIGNS[i] = atelierEintrag(a); else DESIGNS.push(atelierEintrag(a)); } if (aktuell() === "atelier") setzeAttr("atelier"); try { rasterNeu(); } catch { /* noch nicht gebaut */ } }
+    if (e.key === "friday_design") { setzeAttr(aktuell()); malen(); }
+  });
 
   // ---------------- Oberfläche ----------------
   let box = null; // #settings

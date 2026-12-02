@@ -60,6 +60,7 @@ import { quickCommand as jarvisQuick } from "./jarvis-paket.js";
 import { quickCommand as werkzeugQuick } from "./werkzeugkasten.js";
 import { quickCommand as agentEinsatzQuick } from "./agenten-einsatz.js";
 import { quickCommand as wissensAgentQuick } from "./wissensagenten.js";
+import { quickCommand as schoepferQuick } from "./schoepferagenten.js";
 import { agentLosschicken } from "./agents.js";
 import { quickCommand as datenQuick } from "./oeffentlich.js";
 import { quickCommand as cockpitQuick } from "./cockpit.js";
@@ -74,7 +75,7 @@ import { quickCommand as sicherheitQuick } from "./sicherheit.js";
 import { quickCommand as arztQuick } from "./systemarzt.js";
 import { quickCommand as vorausQuick } from "./vorausschau.js";
 import { quickCommand as kontextQuick } from "./kontext.js";
-import { quickCommand as selbstlernenQuick, nachAntwort as selbstlernenNach } from "./selbstlernen.js";
+import { quickCommand as selbstlernenQuick, nachAntwort as selbstlernenNach, weg as antwortWeg } from "./selbstlernen.js";
 import { quickCommand as entscheidenQuick } from "./entscheiden.js";
 import { quickCommand as firmaQuick } from "./unternehmen.js";
 import { quickCommand as laborQuick } from "./entwicklung.js";
@@ -225,6 +226,7 @@ export async function ask(opts) {
     kanal: opts?.channel || "web",
     frage: `${opts?.image ? "📷 " : ""}${String(opts?.text || "")}`.trim().slice(0, 2000),
     antwort: String(res?.answer || "").slice(0, 4000),
+    weg: (() => { try { return antwortWeg(res || {}); } catch { return undefined; } })(), // v2.4.0: für den Spar-Berater
     ...(res?.actions?.length ? { aktionen: res.actions.filter((a) => typeof a === "string").slice(0, 8) } : {}),
   });
   // Selbstlernen (v1.184.0): Antwortqualität prüfen, Wissenslücken sammeln, Antwortwege zählen.
@@ -651,6 +653,8 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     try {
       const wq = wissensAgentQuick(text);
       if (wq) { actions.push(...wq.actions); return finish(wq.answer); }
+      const sq = await schoepferQuick(text);
+      if (sq) { actions.push(...sq.actions); return finish(sq.answer); }
       const ae = agentEinsatzQuick(text);
       if (ae) {
         const id = ae.team ? "team" : ae.id;
