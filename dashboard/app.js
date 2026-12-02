@@ -751,6 +751,8 @@
         else if (hat("studio")) window.FridayStudio?.open({ tab: "erstellen" });
         else if (hat("video_schnitt")) window.FridayStudio?.open({ tab: "schneiden" });
         if (hat("archiv")) window.FridayArchiv?.open();
+        // v3.0.0: "oeffne:<knopf-id>" öffnet ein Fenster wie der Knopf im Werkzeug-Menü.
+        for (const a of data.actions || []) if (typeof a === "string" && /^oeffne:[a-z0-9-]{2,40}$/.test(a)) document.getElementById(a.slice(7))?.click();
         if (hat("traden")) window.FridayMarkt?.open();
         if (hat("handelsbudget")) window.FridayMarkt?.openBudget();
         if (hat("gehirn")) window.FridayGehirn?.open();

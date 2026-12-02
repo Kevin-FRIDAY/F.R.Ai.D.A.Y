@@ -57,7 +57,9 @@ export async function getHolidays(land = "DE", jahr = new Date().getFullYear()) 
 
 // --- Position der Raumstation ISS (wheretheiss.at) ---
 export async function getISS() {
-  const r = await fetch("https://api.wheretheiss.at/v1/satellites/25544", { headers: UA, signal: AbortSignal.timeout(12000) }).then((x) => x.json());
+  // Ein zweiter Versuch, falls die Quelle kurz hängt (passiert z. B. direkt nach dem Aufwachen des Macs).
+  const hole = () => fetch("https://api.wheretheiss.at/v1/satellites/25544", { headers: UA, signal: AbortSignal.timeout(10000) }).then((x) => { if (!x.ok) throw new Error(`ISS-Quelle ${x.status}`); return x.json(); });
+  const r = await hole().catch(() => hole());
   return { breitengrad: Math.round(r.latitude * 100) / 100, laengengrad: Math.round(r.longitude * 100) / 100, hoehe_km: Math.round(r.altitude), geschwindigkeit_kmh: Math.round(r.velocity), ueber: r.visibility === "daylight" ? "Tagseite der Erde" : "Nachtseite der Erde" };
 }
 

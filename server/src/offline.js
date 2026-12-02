@@ -438,7 +438,7 @@ async function offlineAnswerIntern(text, { notfall = false } = {}) {
   }
 
   // --- Wetter und Luft ---
-  if (has(/\b(wetter|regnet es|wird es regnen|regenschirm|schirm mitnehmen|wie warm|wie kalt|temperatur|grad draußen|grad draussen)\b/) && t.length < 90 && !has(/\b(wochenende|nächste woche|naechste woche|soll ich|lohnt|urlaub|reise)\b/)) {
+  if (has(/\b(wetter|regnet es|wird es regnen|regenschirm|schirm mitnehmen|brauche? ich (heute |morgen )?(einen |nen )?schirm|wie warm|wie kalt|temperatur|grad draußen|grad draussen)\b/) && t.length < 90 && !has(/\b(wochenende|nächste woche|naechste woche|soll ich|lohnt|urlaub|reise)\b/)) {
     const ortM = t.match(U(/\b(?:in|für|fuer|von) (?:der |die |dem |den )?([a-zäöüß][a-zäöüß\- ]{1,30}?)(?: heute| morgen| übermorgen| jetzt| gerade| aus| los| und|$)/));
     const ort = ortM && !/^(heute|morgen|übermorgen|draußen|der|die|das|wohnung|hier)$/.test(ortM[1]) ? ortM[1] : config.city;
     const tag = has(U(/\bübermorgen\b|\buebermorgen\b/)) ? 2 : has(U(/\bmorgen\b/)) ? 1 : 0;

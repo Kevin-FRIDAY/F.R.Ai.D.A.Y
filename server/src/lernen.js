@@ -694,7 +694,7 @@ export function quickCommand(text) {
   const t = String(text || "").toLowerCase().replace(/^(hey |hallo |ok )?(friday|freitag)[ ,.]*/, "").replace(/[!?.]/g, "").trim();
   const lern = U(/\b(lernmodus|lern-modus|lernecke|lern-ecke|lernbereich|lernkarten?|karteikarten?|karteikasten|lernkartei|lehrermodus|lehrer-modus|lernhilfe|lernarchiv|lern-archiv|lernunterlagen|lern-unterlagen)\b/);
   const carla = U(/\b(carla|karla)\b.*\b(lernen|abfragen|lernecke|lernmodus)\b|\b(lernen|abfragen)\b.*\b(carla|karla)\b/);
-  if (!lern.test(t) && !carla.test(t) && !U(/^(frag mich ab|lass uns lernen|ich will lernen|ich möchte lernen|ich moechte lernen|wir lernen)\b/).test(t)) return null;
+  if (!lern.test(t) && !carla.test(t) && !U(/^(frag mich ab|lass uns lernen|lerne? mit mir|lernen wir|ich will lernen|ich möchte lernen|ich moechte lernen|wir lernen)\b/).test(t)) return null;
   // Kevin will nur testen/verbessern: keine Carla-Begrüßung, nichts zählt für Carlas Fortschritt.
   if (U(/\b(testen|testmodus|test-modus|ausprobieren|probieren)\b/).test(t) && lern.test(t)) return { answer: "Lernecke im Testmodus. Carla wird nicht begrüßt und ihr Fortschritt bleibt unverändert.", actions: ["lernen:test"] };
   if (U(/\b(archiv|lernarchiv|lern-archiv|unterlagen|lernunterlagen|dokumente|mitschriften?|skripte?)\b/).test(t)) return { answer: "", actions: ["lernen:archiv"] };

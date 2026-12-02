@@ -256,6 +256,11 @@ function alarmTitle(type, lon, lat, sev) {
   }
   return { EQ: "ERDBEBEN", FL: "ÜBERSCHWEMMUNG", VO: "VULKANAUSBRUCH", WF: "WALDBRAND", DR: "DÜRRE" }[type] || "KATASTROPHE";
 }
+// GDACS liefert englische Ländernamen ("Brazil") – Friday spricht Deutsch ("Brasilien").
+function deutscheLaender(text) {
+  return String(text || "").split(",").map((n) => n.trim()).filter(Boolean)
+    .map((n) => COUNTRIES.find((c) => c.en === n || c.name === n)?.name || n).join(", ");
+}
 export async function getAlarm() {
   if (alarmCache && Date.now() - alarmCache.at < 15 * 60 * 1000) return alarmCache.data;
   const day = (d) => new Date(Date.now() - d * 86400000).toISOString().slice(0, 10);
@@ -294,7 +299,7 @@ export async function getAlarm() {
     const ev = {
       typ: p.eventtype, titel: alarmTitle(p.eventtype, lon, lat, sev), name: p.eventname || p.name, beschreibung: p.name,
       stufe: p.alertlevel, lon, lat, wert: sev, einheit: p.severitydata?.severityunit || "", text: p.severitydata?.severitytext || "",
-      laender: p.country || "", von: p.fromdate, bericht: p.url?.report || "", menschen: null, bild: null, spur: [],
+      laender: deutscheLaender(p.country), von: p.fromdate, bericht: p.url?.report || "", menschen: null, bild: null, spur: [],
     };
     try {
       const det = await (await gdacsGet(`${GDACS}/events/geteventdata?eventtype=${p.eventtype}&eventid=${p.eventid}`)).json();

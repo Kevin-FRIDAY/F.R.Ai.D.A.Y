@@ -447,7 +447,13 @@ export function quickCommand(text, { locker = false } = {}) {
   if (locker) {
     const kern = t.replace(/^(was|wer|wie|wann|wo|warum|wieso|weshalb|welche[rsn]?|erklaer(e)?|erzaehl(e)?)( (ist|sind|war|hat|haben|mir|viel|viele|lange|hoch|gross|bedeutet|heisst))*( (der|die|das|ein|eine|einen|den))? /, "");
     const r = suche(kern, { limit: 1 });
-    if (r.eintraege[0] && kern.length >= 3) return antwort(r.eintraege[0], "Aus meinem Lexikon: ");
+    // v3.0.0: Nur wenn ein echtes Stichwort aus der Frage im Titel steht. Sonst kamen auf "nach Hause",
+    // "Das war's" oder "Was steht heute an?" zufällige Fakten (Brieftauben, Kölner Dom, Knigge).
+    const STOP = new Set(["heute", "morgen", "gerade", "jetzt", "steht", "machen", "mache", "bitte", "einen", "eine", "einem", "einer", "nicht", "noch", "schon", "auch", "dass", "habe", "haben", "kannst", "kann", "soll", "sollte", "wird", "werden", "mein", "meine", "meinen", "dein", "deine", "unser", "nach", "hause", "arbeit", "ende", "anfang", "warum", "wieso", "friday"]);
+    const woerter = kern.split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOP.has(w) && !/^\d+$/.test(w));
+    const e0 = r.eintraege[0];
+    const titelW = e0 ? norm(e0.titel).split(/[^a-z0-9]+/) : [];
+    if (e0 && kern.length >= 3 && woerter.some((w) => titelW.some((x) => x === w || (w.length >= 5 && (x.startsWith(w) || w.startsWith(x) && x.length >= 5))))) return antwort(e0, "Aus meinem Lexikon: ");
   }
   return null;
 }

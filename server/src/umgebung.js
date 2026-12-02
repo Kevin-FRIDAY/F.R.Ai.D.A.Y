@@ -80,7 +80,7 @@ export function satz(l) {
 
 export async function quickCommand(text) {
   const t = String(text || "").toLowerCase();
-  if (!/wie ist (die|meine) umgebung|umgebung(serkennung| prüfen| checken)|wie laut ist es|raumklima|wie ist die luft/.test(t)) return null;
+  if (!/wie ist (die|meine) umgebung|umgebung(serkennung| prüfen| checken)|wie laut ist es|raumklima|wie ist die luft\b/.test(t) || /luftqualit|feinstaub/.test(t)) return null;
   const l = await lage();
   return { answer: satz(l), actions: ["cockpit:zuhause"] };
 }

@@ -1365,7 +1365,7 @@
       $("alarm-sub").textContent = `${prettyName(ev.name)} · ${ev.laender.split(",").slice(0, 3).join(",")}`;
       const unit = ev.typ === "EQ" ? "MAGNITUDE" : ev.einheit === "km/h" ? "KM/H" : (ev.einheit || "").toUpperCase();
       $("alarm-einheit").textContent = unit;
-      countUp($("alarm-zahl"), ev.wert, ev.typ === "EQ" ? 1 : 0);
+      if (ev.wert) countUp($("alarm-zahl"), ev.wert, ev.typ === "EQ" ? 1 : 0); else { $("alarm-zahl").textContent = ""; $("alarm-einheit").textContent = ""; }
       const img = $("alarm-bild");
       if (ev.bild) { img.src = ev.bild; img.onerror = () => img.removeAttribute("src"); } else img.removeAttribute("src");
       const talk = speakLine(sentence(ev));
