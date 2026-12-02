@@ -295,11 +295,17 @@ def fem_rechnen(shape_mm, w, kraft_n, arbeitsordner, feinheit=25):
     # Einspann- und Lastzone: mindestens 1 % der Länge, so weit vergrößern (max. 10 %), bis genug Knoten drin sind –
     # sonst würde eine spitze Kante punktförmig gehalten und die Spannung dort unsinnig hoch.
     L = hi - lo
+    quer = [a for a in range(3) if a != achse]
+    breite = [max(p[a] for p in xyz.values()) - min(p[a] for p in xyz.values()) for a in quer]
+    def flaechig(knoten):
+        # Zone muss mindestens 30 % des Querschnitts überdecken (keine Spitze/Kante)
+        if len(knoten) < 6: return False
+        return all((max(xyz[n][a] for n in knoten) - min(xyz[n][a] for n in knoten)) >= 0.3 * b for a, b in zip(quer, breite))
     for anteil in (0.01, 0.02, 0.04, 0.07, 0.10):
         tol = L * anteil
         fest = [n for n, p in xyz.items() if p[achse] <= lo + tol]
         lastk = [n for n, p in xyz.items() if p[achse] >= hi - tol]
-        if len(fest) >= 60 and len(lastk) >= 60: break
+        if flaechig(fest) and flaechig(lastk): break
     if not fest or not lastk: raise RuntimeError("Einspannung oder Lastfläche nicht gefunden.")
     innen_lo, innen_hi = lo + 0.1 * L, hi - 0.1 * L
     mitte = {}
@@ -412,7 +418,7 @@ def netz(ordner, opt):
     ziel = ordner / "modell" / (stl.stem + "-repariert.stl")
     ms.save_current_mesh(str(ziel))
     ply = ordner / "modell" / (stl.stem + "-repariert.ply"); ms.save_current_mesh(str(ply), binary=True)
-    return {"ok": True, "befehl": "netz", "programm": "MeshLab (PyMeshLab " + getattr(pymeshlab, "__version__", "?") + ")", "vorher": vorher, "nachher": nachher, "schritte": schritte,
+    return {"ok": True, "befehl": "netz", "programm": "MeshLab (PyMeshLab " + paket_version("pymeshlab") + ")", "vorher": vorher, "nachher": nachher, "schritte": schritte,
             "dateien": [{"datei": str(ziel.relative_to(ordner)), "format": "STL (repariert)", "bytes": ziel.stat().st_size, "programm": "MeshLab"},
                         {"datei": str(ply.relative_to(ordner)), "format": "PLY (repariert)", "bytes": ply.stat().st_size, "programm": "MeshLab"}]}
 
@@ -520,11 +526,18 @@ def slicen(ordner, opt):
             "dateien": [{"datei": str(stl.relative_to(ordner)), "format": "STL (druckfertig skaliert)", "bytes": stl.stat().st_size, "programm": "CadQuery"},
                         {"datei": str(gcode.relative_to(ordner)), "format": "G-Code", "bytes": gcode.stat().st_size, "programm": "PrusaSlicer"}]}
 
+def paket_version(name):
+    try:
+        from importlib.metadata import version
+        return version(name)
+    except Exception:
+        return "?"
+
 def pakete():
     out = {"python": sys.version.split()[0]}
     for mod in ("cadquery", "build123d", "gmsh", "pymeshlab", "trimesh", "OCP"):
         try:
-            m = __import__(mod); out[mod] = getattr(m, "__version__", "ok")
+            m = __import__(mod); out[mod] = getattr(m, "__version__", None) or (paket_version(mod) if mod != "OCP" else "ok")
         except ModuleNotFoundError:
             out[mod] = None
         except Exception as e:
