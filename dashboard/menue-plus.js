@@ -32,24 +32,53 @@
   const sep = (name) => { const d = document.createElement("div"); d.className = "menu-sep"; d.setAttribute("role", "presentation"); d.textContent = name; return d; };
   const row = (t) => pop.querySelector(`.menu-row[data-target="${t}"]`);
 
-  // 1) Überlange Bereiche teilen (Reihenfolge bleibt in sich gleich)
+  // 1) v2.8.0: Nach Modi ordnen (modi-daten.js). Ohne Modi-Daten wie bisher: überlange Bereiche teilen.
+  const MD = window.FridayModiDaten;
   const kernZweit = pop.querySelector('a.menu-row[href="/core.html"]');
-  const sepAlltag = [...pop.querySelectorAll(".menu-sep")].find((s) => /alltag/i.test(s.textContent));
-  if (sepAlltag) {
-    const s = sep("Sehen");
-    pop.insertBefore(s, sepAlltag);
-    for (const t of SEHEN) { const r = row(t); if (r) pop.insertBefore(r, sepAlltag); }
-    if (kernZweit) pop.insertBefore(kernZweit, sepAlltag);
-  }
-  const sepSystem = [...pop.querySelectorAll(".menu-sep")].find((s) => /system/i.test(s.textContent));
-  if (sepSystem) {
-    pop.insertBefore(sep("Zuhause & Apps"), sepSystem);
-    for (const t of ZUHAUSE) { const r = row(t); if (r) pop.insertBefore(r, sepSystem); }
+  if (MD) {
+    const rows = [...pop.querySelectorAll(".menu-row")];
+    const ziel = (r) => r.dataset.target || r.getAttribute("href");
+    pop.querySelectorAll(".menu-sep").forEach((s) => s.remove());
+    const benutzt = new Set();
+    for (const m of MD.MODI) {
+      const s = sep(m.name);
+      s.dataset.modus = m.id;
+      pop.appendChild(s);
+      let anzahl = 0;
+      for (const e of m.f) {
+        if (MD.heimat.get(e.ziel) !== m.id) continue;
+        const r = rows.find((x) => ziel(x) === e.ziel);
+        if (!r || benutzt.has(r)) continue;
+        if (!HINWEIS[e.ziel] && !r.dataset.hint) r.dataset.hint = e.hint;
+        pop.appendChild(r); benutzt.add(r); anzahl++;
+      }
+      if (!anzahl) {
+        const b = document.createElement("div");
+        b.className = "menu-bald";
+        b.textContent = m.f.length ? "Funktionen stehen in anderen Modi" : "Kommt bald";
+        pop.appendChild(b);
+      }
+    }
+    const rest = rows.filter((r) => !benutzt.has(r));
+    if (rest.length) { pop.appendChild(sep("Weitere")); rest.forEach((r) => pop.appendChild(r)); }
+  } else {
+    const sepAlltag = [...pop.querySelectorAll(".menu-sep")].find((s) => /alltag/i.test(s.textContent));
+    if (sepAlltag) {
+      const s = sep("Sehen");
+      pop.insertBefore(s, sepAlltag);
+      for (const t of SEHEN) { const r = row(t); if (r) pop.insertBefore(r, sepAlltag); }
+      if (kernZweit) pop.insertBefore(kernZweit, sepAlltag);
+    }
+    const sepSystem = [...pop.querySelectorAll(".menu-sep")].find((s) => /system/i.test(s.textContent));
+    if (sepSystem) {
+      pop.insertBefore(sep("Zuhause & Apps"), sepSystem);
+      for (const t of ZUHAUSE) { const r = row(t); if (r) pop.insertBefore(r, sepSystem); }
+    }
   }
 
   // 2) Hinweise unter den Namen
   pop.querySelectorAll(".menu-row").forEach((r) => {
-    const h = HINWEIS[r.dataset.target] || (r.getAttribute("href") === "/core.html" ? "Kern auf zweitem Gerät" : "");
+    const h = HINWEIS[r.dataset.target] || r.dataset.hint || (r.getAttribute("href") === "/core.html" ? "Kern auf zweitem Gerät" : "");
     const svg = r.querySelector("svg");
     const name = [...r.childNodes].filter((n) => n !== svg).map((n) => n.textContent).join("").trim();
     const text = document.createElement("span");
@@ -79,9 +108,10 @@
       akt = document.createElement("div");
       akt.className = "wz-gruppe";
       akt.dataset.gruppe = el.textContent.trim().toLowerCase();
+      if (el.dataset.modus) akt.dataset.modus = el.dataset.modus;
       gruppen.appendChild(akt);
       akt.appendChild(el);
-    } else if (el.classList.contains("menu-row")) {
+    } else if (el.classList.contains("menu-row") || el.classList.contains("menu-bald")) {
       (akt || top).appendChild(el);
     }
   }
@@ -97,7 +127,7 @@
     let treffer = 0;
     pop.querySelectorAll(".menu-row").forEach((r) => { const ja = !q || (r.dataset.suche || "").includes(q); r.classList.toggle("wz-weg", !ja); if (ja) treffer++; });
     pop.querySelectorAll(".wz-gruppe").forEach((g) => g.classList.toggle("wz-weg", !g.querySelector(".menu-row:not(.wz-weg)")));
-    top.classList.toggle("wz-weg", !top.querySelector(".menu-row:not(.wz-weg)"));
+    top.classList.toggle("wz-weg", Boolean(q) && !top.querySelector(".menu-row:not(.wz-weg)"));
     leer.classList.toggle("hidden", treffer > 0);
     pop.classList.toggle("wz-sucht", Boolean(q));
   }
