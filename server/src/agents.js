@@ -49,6 +49,10 @@ export const AGENTS = [
   { id: "nachrichten", name: "Nachrichten-Agent", emoji: "📰", cat: "Recherche", purpose: "Holt die wichtigsten Meldungen der Tagesschau und liest sie vor.", examples: ["Schick den Nachrichten-Agenten los", "Was sind die Top-Meldungen?"], need: { type: "frei" } },
   { id: "uebersetzer", name: "Übersetzer", emoji: "🈯", cat: "Recherche", purpose: "Übersetzt Sätze in über 15 Sprachen (MyMemory).", examples: ["Englisch: Wo ist der Bahnhof?", "Türkisch: Guten Appetit"], need: { type: "frei" } },
 
+  // --- Wissen & Lernen (v2.3.0): lernen von selbst dazu, ohne Claude ---
+  { id: "scout", name: "Werkstatt-Scout", emoji: "🛰️", cat: "Wissen & Lernen", purpose: "Sucht regelmäßig in freien Quellen (GitHub, Poly Haven, Khronos, Sketchfab) nach Vorlagen und Verbesserungen für die 3D-Werkstatt. Sammelt nur Vorschläge mit Quelle und Lizenz – ändert nie selbst Code.", examples: ["Schick den Werkstatt-Scout los", "Was hat der Scout gefunden?"], need: { type: "frei" } },
+  { id: "lexikon", name: "Lexikon-Sammler", emoji: "📚", cat: "Wissen & Lernen", purpose: "Erweitert Fridays Lexikon laufend aus der Wikipedia – zuerst Fragen, die Friday nicht beantworten konnte. Jeder Eintrag mit Quelle und Lizenz.", examples: ["Schick den Lexikon-Sammler los", "Was hast du neu gelernt?"], need: { type: "frei" } },
+
   // --- Alltag & Umwelt (v1.165.0) ---
   { id: "strom", name: "Strompreis-Agent", emoji: "⚡", cat: "Alltag & Umwelt", purpose: "Findet die günstigsten Strom-Stunden an der Börse – fürs Waschen, Trocknen oder Auto-Laden.", examples: ["Schick den Strompreis-Agenten los", "Wann ist Strom heute billig?"], need: { type: "frei" } },
   { id: "pollen", name: "Pollen-Agent", emoji: "🌾", cat: "Alltag & Umwelt", purpose: "Pollenflug für dein Bundesland vom Deutschen Wetterdienst.", examples: ["Schick den Pollen-Agenten los", "Wie ist der Pollenflug?"], need: { type: "frei" } },
@@ -73,7 +77,7 @@ export const AGENTS = [
   { id: "system", name: "System-Agent", emoji: "🛡️", cat: "Entwicklung & Steuerung", purpose: "System-Check, Sicherungen und Updates.", examples: ["Mach einen System-Check", "Sicher dich jetzt"], need: { type: "frei" } },
 ];
 
-export const CATEGORIES = ["Organisation", "Stimme & Medien", "Lagezentrum", "Recherche", "Alltag & Umwelt", "Kreativ", "Entwicklung & Steuerung"];
+export const CATEGORIES = ["Organisation", "Stimme & Medien", "Lagezentrum", "Recherche", "Wissen & Lernen", "Alltag & Umwelt", "Kreativ", "Entwicklung & Steuerung"];
 
 // Woran man erkennt, dass ein Agent gerade arbeitet oder zuletzt gearbeitet hat:
 // b = Logbuch-Bereiche, w = Claude-Werkzeuge / Schnellbefehl-Aktionen (Teil vor ":").
@@ -102,6 +106,8 @@ const ARBEIT = {
   alexa: { b: ["alexa"], w: ["alexa"] },
   mac: { b: ["mac"], w: ["mac", "open_app"] },
   system: { b: ["system", "sicherung"], w: ["system_check", "logbuch", "glocke"] },
+  scout: { b: [], w: [] },
+  lexikon: { b: [], w: ["lexikon"] },
 };
 const wzName = (a) => String(a || "").split(":")[0];
 function passtZu(agentId, eintrag) {

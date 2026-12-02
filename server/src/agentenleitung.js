@@ -45,6 +45,8 @@ export const REGELN = {
   weltdaten: { re: /\d+\s?(km|kilometer)/i, text: "Höhe/Entfernung in km" },
   system: { re: /dienste|grünen bereich|laufen/i, punkte: 1, text: "Dienste-Status" },
   lage: { punkte: 1, text: "mindestens ein Land" },
+  scout: { re: /vorschl|werkstatt/i, text: "Vorschläge für die Werkstatt" },
+  lexikon: { re: /lexikon|eintr/i, text: "Lexikon-Stand" },
 };
 const PLATZHALTER = /\b(undefined|null|NaN)\b|\[object |\{\{|\$\{/;
 

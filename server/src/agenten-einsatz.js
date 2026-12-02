@@ -330,7 +330,13 @@ async function lage() {
   return { titel: "Weltlage", text: `Am meisten los ist gerade in ${list.slice(0, 3).map((c) => c.name).join(", ")}.${top(list[0]) ? ` ${list[0].name}: ${String(top(list[0])).replace(/[.!?]$/, "")}.` : ""}`, punkte: list.map((c) => `${c.name}: ${c.meldungen} Meldungen${top(c) ? ` – ${String(top(c)).slice(0, 90)}` : ""}`), quelle: "Lagezentrum (Google News)" };
 }
 
+// Wissens-Agenten (v2.3.0): laufen auch automatisch über den Herzschlag (wissensagenten.js), ohne Claude.
+async function scout() { return (await import("./wissensagenten.js")).scoutLauf(); }
+async function lexikon() { return (await import("./wissensagenten.js")).lexikonLauf(); }
+
 export const EINSAETZE = {
+  scout: { lauf: scout, knopf: "Nach Vorlagen suchen", ms: 45000 },
+  lexikon: { lauf: lexikon, knopf: "Lexikon erweitern", ms: 60000 },
   strom: { lauf: strom, knopf: "Günstige Stunden finden" },
   pollen: { lauf: pollen, knopf: "Pollenflug prüfen" },
   pegel: { lauf: pegel, knopf: "Wasserstände holen", eingabe: { label: "Ort (leer = Heimatort)", platzhalter: "z. B. Köln" } },
@@ -394,7 +400,7 @@ export async function einsetzen(id, eingabe = "", { name = id, kanal = "dashboar
   try {
     const r = await Promise.race([
       e.lauf(String(eingabe || "").slice(0, 500)),
-      new Promise((_, nein) => setTimeout(() => nein(new Error("Die Quelle antwortet gerade nicht (Zeitlimit).")), MAX_MS)),
+      new Promise((_, nein) => setTimeout(() => nein(new Error("Die Quelle antwortet gerade nicht (Zeitlimit).")), e.ms || MAX_MS)),
     ]);
     bericht = { agent: id, ok: true, titel: r.titel || name, text: String(r.text || "").replace(/\.\.(?=\s|$)/g, "."), punkte: (r.punkte || []).filter(Boolean).slice(0, 10), quelle: r.quelle || "", link: r.link || "", at: new Date().toISOString(), dauer_ms: Date.now() - start };
   } catch (err) {
@@ -433,6 +439,8 @@ const WORTE = {
   koch: /koch ?agent|koch(?:-| )?ideen/,
   erdbeben: /erdbeben/,
   weltraum: /weltraum ?agent|raketen ?agent/,
+  scout: /werkstatt ?scout|scout/,
+  lexikon: /lexikon ?sammler|wissens ?sammler/,
 };
 export function quickCommand(text) {
   const t = String(text || "").toLowerCase().replace(/[„“”"!?.,;:-]/g, " ").replace(/\s+/g, " ").trim()

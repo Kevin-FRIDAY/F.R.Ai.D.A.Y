@@ -41,7 +41,47 @@
     const c = (css().getPropertyValue("--cyan") || "#ff8a1e").trim();
     return /^#|^rgb/.test(c) ? c : "#ff8a1e";
   }
-  const FARBE = { aktiv: 0xff8a1e, arbeitet: 0xffd27a, mac: 0xf2c94c, setup: 0x5b5048, fehler: 0xff3b3b };
+  // ---------- Design-Paletten (v2.3.0): das Büro trägt das gewählte Design (Neon-Orange, Royal Purple, Platinum) ----------
+  const PALETTEN = {
+    standard: {
+      ak: null, ak2: 0xffc24a, arbeit: 0xffd27a, mac: 0xf2c94c, setup: 0x5b5048, bg: 0x040302,
+      himmel: [0x010000, 0x0d0602, 0x3a1906], sterne: 0xffd2a0, boden: [23, 17, 13], fuge: "#0a0705",
+      text: "#ffd9b0", text2: "rgba(255,210,160,0.8)", kante: "rgba(255,138,30,0.8)", kanteHell: "rgba(255,226,184,0.95)",
+      panel: ["rgba(22,12,5,0.86)", "rgba(8,5,3,0.86)"], panelHell: ["rgba(70,34,8,0.92)", "rgba(40,18,4,0.92)"],
+      monitor: ["#2a1406", "#0e0703"], hemi: [0xffd7b0, 0x1a0c05], fuell: 0xff9a50, sonne: 0xfff1e0, metall: 0x2e2824, platte: 0x1d1510, decke: 0x8a4a18,
+      robo: { aktiv: 0xd9741c, arbeitet: 0xffb347, mac: 0xc9a23a, setup: 0x4a423c }, roboGlow: 0x3a1600, roboArbeit: 0xff8a1e,
+      abt: [0xff8a1e, 0xffb347, 0xff6a3d, 0xffd27a, 0xff9e5e, 0xf2c94c, 0xff7b54, 0xffa94d],
+    },
+    royal: {
+      ak: 0xa855ff, ak2: 0xff4fd8, arbeit: 0xf0c8ff, mac: 0xffc46b, setup: 0x4a3d5e, bg: 0x07020f,
+      himmel: [0x020006, 0x12052a, 0x3d1170], sterne: 0xe6ccff, boden: [16, 9, 30], fuge: "#06020d",
+      text: "#f3e6ff", text2: "rgba(225,200,255,0.82)", kante: "rgba(176,102,255,0.85)", kanteHell: "rgba(255,170,240,0.95)",
+      panel: ["rgba(26,9,52,0.88)", "rgba(9,3,20,0.88)"], panelHell: ["rgba(88,30,150,0.92)", "rgba(40,10,80,0.92)"],
+      monitor: ["#1f0a3c", "#0a0318"], hemi: [0xe2c8ff, 0x12052a], fuell: 0xff6fe0, sonne: 0xf3e6ff, metall: 0x2a2236, platte: 0x1a1028, decke: 0x6a2bc8,
+      robo: { aktiv: 0x7b3fe0, arbeitet: 0xd88cff, mac: 0xc9a23a, setup: 0x3e3550 }, roboGlow: 0x22083f, roboArbeit: 0xff4fd8,
+      abt: [0xa855ff, 0xff4fd8, 0x7c5cff, 0xd38bff, 0xc04dff, 0x9b7bff, 0xff7ae0, 0xb98cff],
+    },
+    platinum: {
+      ak: 0x4da3ff, ak2: 0xdbe3ee, arbeit: 0xbfe3ff, mac: 0xf2c94c, setup: 0x4a5260, bg: 0x05070b,
+      himmel: [0x010204, 0x09111d, 0x1d3350], sterne: 0xdbe9ff, boden: [14, 19, 27], fuge: "#04060a",
+      text: "#eef4fc", text2: "rgba(214,226,242,0.82)", kante: "rgba(214,224,238,0.75)", kanteHell: "rgba(140,200,255,0.95)",
+      panel: ["rgba(20,27,38,0.88)", "rgba(6,8,12,0.88)"], panelHell: ["rgba(40,80,140,0.92)", "rgba(16,34,64,0.92)"],
+      monitor: ["#0f1a2a", "#05080e"], hemi: [0xe4eefc, 0x0a1220], fuell: 0x7ab8ff, sonne: 0xf4f8ff, metall: 0x5a6270, platte: 0x161c26, decke: 0x3a6aa8,
+      robo: { aktiv: 0xb9c4d4, arbeitet: 0x7cc0ff, mac: 0xc9a23a, setup: 0x454b55 }, roboGlow: 0x0a1a30, roboArbeit: 0x4da3ff,
+      abt: [0x4da3ff, 0x8fd3ff, 0xdbe3ee, 0x6fb8ff, 0xa9c6ec, 0x5cc8ff, 0xc8d6ea, 0x7aa7ff],
+    },
+  };
+  const designId = () => (PALETTEN[document.documentElement.dataset.design] ? document.documentElement.dataset.design : "standard");
+  function palette() {
+    const p = PALETTEN[designId()];
+    let ak = p.ak;
+    if (ak == null) { const c = akzent(); ak = /^#[0-9a-f]{6}$/i.test(c) ? parseInt(c.slice(1), 16) : 0xff8a1e; }
+    return { id: designId(), ...p, ak };
+  }
+  let P = palette();
+  const hx = (n) => `#${(n >>> 0).toString(16).padStart(6, "0").slice(-6)}`;
+  const rgba = (n, a) => `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  const farbeVon = (z) => ({ aktiv: P.ak, arbeitet: P.arbeit, mac: P.mac, setup: P.setup }[z] ?? P.ak);
 
   // ---------- Hilfen ----------
   function zeitText(iso) {
@@ -69,10 +109,17 @@
 
   // ---------- Daten ----------
   let daten = null;
+  let wissen = null; // Wissens-Agenten (Scout + Lexikon-Sammler)
   let ladeFehler = false;
+  let wissenZeit = 0;
+  async function ladeWissen(sofort) {
+    if (!sofort && Date.now() - wissenZeit < 20000) return;
+    wissenZeit = Date.now();
+    try { const r = await api("/api/wissensagenten"); if (r.ok) wissen = await r.json(); } catch { /* optional */ }
+  }
   async function laden() {
     try {
-      const r = await api("/api/agents");
+      const [r] = await Promise.all([api("/api/agents"), ladeWissen()]);
       if (!r.ok) throw new Error(String(r.status));
       daten = await r.json();
       ladeFehler = false;
@@ -92,9 +139,15 @@
     const c = daten.chefin || {};
     k.innerHTML = `<span class="bu-pill"><i class="bu-p aktiv"></i>${daten.aktiv} von ${daten.gesamt} bereit</span>`
       + `<span class="bu-pill"><i class="bu-p arbeitet"></i>${daten.arbeiten || 0} arbeiten gerade</span>`
+      + (wissen?.lexikon ? `<button type="button" class="bu-pill bu-wissen-pill" data-zeige="lexikon">🌱 ${Number(wissen.lexikon.gesamt || 0).toLocaleString("de-DE")} neu gelernt</button>` : "")
+      + (wissen?.scout ? `<button type="button" class="bu-pill bu-wissen-pill" data-zeige="scout">🛰️ ${wissen.scout.neu} Werkstatt-Vorschläge</button>` : "")
       + `<button type="button" class="bu-pill bu-chef-pill" data-chefin="1"><b>FRIDAY</b> ${esc(kurz(c.jetzt, 60))}</button>`;
   }
-  $("buero-kopf")?.addEventListener("click", (e) => { if (e.target.closest("[data-chefin]")) waehle("friday"); });
+  $("buero-kopf")?.addEventListener("click", (e) => {
+    if (e.target.closest("[data-chefin]")) { waehle("friday"); return; }
+    const z = e.target.closest("[data-zeige]");
+    if (z) { zeigeAnsicht("buero", false); waehle(z.dataset.zeige); }
+  });
 
   // ---------- Detail-Karte ----------
   const detail = $("buero-detail");
@@ -126,6 +179,7 @@
         ${a.heute ? `<p class="bu-d-text">Heute ${a.heute}× im Einsatz.</p>` : ""}
         <p class="bu-d-text">${esc(a.purpose)}</p>
         ${einsatzHtml(a)}
+        ${wissenHtml(a.id)}
         <div class="bu-d-ex">${(a.examples || []).map((x) => `<button type="button" class="agent-chip">${esc(x)}</button>`).join("")}</div>
         <span class="agent-hint">${esc(a.hint)}</span>`;
     }
@@ -141,6 +195,12 @@
     if (los) { losschicken(los.dataset.los); return; }
     const vor = e.target.closest("[data-vorlesen]");
     if (vor) { const b = vor.dataset.vorlesen === "team" ? teamBericht : daten?.agents.find((x) => x.id === vor.dataset.vorlesen)?.bericht; if (b?.text) F.say?.(b.text); return; }
+    const merk = e.target.closest("[data-wa-merk]");
+    if (merk) { wissenAktion(`/api/wissensagenten/scout/${encodeURIComponent(merk.dataset.waMerk)}`, { method: "POST", body: JSON.stringify({ status: "gemerkt" }) }); return; }
+    const weg = e.target.closest("[data-wa-weg]");
+    if (weg) { wissenAktion(`/api/wissensagenten/scout/${encodeURIComponent(weg.dataset.waWeg)}`, { method: "POST", body: JSON.stringify({ status: "verworfen" }) }); return; }
+    const loe = e.target.closest("[data-wa-loesch]");
+    if (loe) { wissenAktion(`/api/wissensagenten/lexikon/${encodeURIComponent(loe.dataset.waLoesch)}`, { method: "DELETE" }); return; }
     const chip = e.target.closest(".agent-chip");
     if (chip) {
       const t = $("text");
@@ -149,6 +209,56 @@
       t.value = chip.textContent;
       t.focus();
     }
+  });
+
+  // ---------- Wissens-Agenten (v2.3.0): Automatik, Vorschläge des Scouts, neu Gelerntes ----------
+  const ABSTAND = (m) => (m === 60 ? "jede Stunde" : m === 1440 ? "einmal am Tag" : m % 60 === 0 ? `alle ${m / 60} Stunden` : `alle ${m} Min.`);
+  const ART = { code: "💻 Code", modell: "🧊 Modell", vorlage: "📐 Vorlage", technik: "⚙️ Technik" };
+  function wissenHtml(id) {
+    if (id !== "scout" && id !== "lexikon") return "";
+    const w = wissen?.[id];
+    if (!w) return `<div class="bu-wa"><p class="muted">Lade …</p></div>`;
+    const auto = `<div class="bu-wa-auto">
+        <label class="bu-schalter"><input type="checkbox" data-wa-an="${id}" ${w.an ? "checked" : ""}><i></i><span>Läuft automatisch</span></label>
+        <select data-wa-min="${id}" aria-label="Wie oft" ${w.an ? "" : "disabled"}>${(wissen.intervalle || []).map((m) => `<option value="${m}" ${m === w.minuten ? "selected" : ""}>${ABSTAND(m)}</option>`).join("")}</select>
+      </div>
+      <small class="bu-wa-kosten">💚 ${esc(wissen.kosten || "kostenlos")}${w.letzter ? ` · letzter Lauf ${esc(zeitText(w.letzter.at))}` : ""}</small>`;
+    if (id === "scout") {
+      const liste = (w.vorschlaege || []).slice().sort((a, b) => (a.status === "gemerkt") - (b.status === "gemerkt") || 0).slice(0, 10);
+      return `<div class="bu-wa">${auto}
+        <div class="bu-wa-zahlen"><b>${w.neu}</b><span>neu</span><b>${w.gemerkt}</b><span>gemerkt</span></div>
+        <small class="muted">Der Scout ändert nie selbst Code. Du entscheidest: ⭐ merken oder ✕ verwerfen.</small>
+        ${liste.length ? `<ul class="bu-wa-liste">${liste.map((v) => `<li class="${v.status}">
+          <div class="bu-wa-kopf"><span class="bu-wa-art">${ART[v.art] || "•"}</span><a href="${esc(v.link)}" target="_blank" rel="noopener">${esc(kurz(v.titel, 60))} ↗</a></div>
+          <p>${esc(kurz(v.text, 150))}</p>
+          <small>${esc(v.quelle)} · ${esc(v.lizenz || "Lizenz prüfen")}${v.sterne ? ` · ★ ${Number(v.sterne).toLocaleString("de-DE")}` : ""}</small>
+          <div class="bu-wa-knopf">${v.status === "gemerkt" ? `<span class="bu-wa-gemerkt">⭐ gemerkt</span>` : `<button type="button" class="ghost small" data-wa-merk="${esc(v.id)}">⭐ Merken</button>`}<button type="button" class="ghost small" data-wa-weg="${esc(v.id)}">✕ Verwerfen</button></div>
+        </li>`).join("")}</ul>` : `<p class="muted bu-wa-leer">Noch keine Vorschläge – schick den Scout los.</p>`}
+      </div>`;
+    }
+    const liste = (w.eintraege || []).slice(0, 10);
+    return `<div class="bu-wa">${auto}
+      <div class="bu-wa-zahlen"><b>${Number(w.gesamt || 0).toLocaleString("de-DE")}</b><span>neu gelernt</span><b>${w.heute || 0}</b><span>heute</span></div>
+      <small class="muted">Aus der Wikipedia (CC BY-SA 4.0), jeder Eintrag mit Quelle. Friday beantwortet diese Fragen danach ohne Claude.</small>
+      ${liste.length ? `<ul class="bu-wa-liste">${liste.map((e) => `<li>
+        <div class="bu-wa-kopf"><span class="bu-wa-art">🌱</span><b>${esc(kurz(e.titel, 60))}</b></div>
+        <p>${esc(kurz(e.text, 160))}</p>
+        <small>${esc(e.herkunft || "Wikipedia")} · <a href="${esc(e.link)}" target="_blank" rel="noopener">Wikipedia ↗</a></small>
+        <div class="bu-wa-knopf"><button type="button" class="ghost small" data-wa-loesch="${esc(e.id)}">🗑 Entfernen</button></div>
+      </li>`).join("")}</ul>` : `<p class="muted bu-wa-leer">Noch nichts gelernt – schick den Sammler los.</p>`}
+    </div>`;
+  }
+  async function wissenAktion(url, opts) {
+    try { await api(url, { headers: { "Content-Type": "application/json" }, ...opts }); } catch { /* egal */ }
+    await ladeWissen(true);
+    if (auswahl) zeigeDetail(auswahl);
+    if (szene) aktualisiereSzene();
+  }
+  detail?.addEventListener("change", (e) => {
+    const an = e.target.closest("[data-wa-an]");
+    if (an) { wissenAktion(`/api/wissensagenten/${an.dataset.waAn}/einstellen`, { method: "POST", body: JSON.stringify({ an: an.checked }) }); return; }
+    const min = e.target.closest("[data-wa-min]");
+    if (min) wissenAktion(`/api/wissensagenten/${min.dataset.waMin}/einstellen`, { method: "POST", body: JSON.stringify({ minuten: Number(min.value) }) });
   });
 
   // ---------- Einsatz: Agenten wirklich losschicken ----------
@@ -195,6 +305,7 @@
       if (id === "team") teamBericht = { ok: false, text: "Team nicht erreichbar.", at: new Date().toISOString(), agent: "team" };
     } finally {
       laeuftEinsatz.delete(id);
+      if (id === "scout" || id === "lexikon") await ladeWissen(true);
       await laden();
     }
   }
@@ -235,7 +346,7 @@
     new window.THREE.GLTFLoader().load(url, ok, undefined, nein);
   });
 
-  function textSprite(T, zeilen, { breite = 256, hoehe = 72, groesse = 1.6, farbe = "#ffd9b0", rand = true, hell = false } = {}) {
+  function textSprite(T, zeilen, { breite = 256, hoehe = 72, groesse = 1.6, farbe = P.text, rand = true, hell = false } = {}) {
     const c = document.createElement("canvas");
     c.width = breite * 2; c.height = hoehe * 2;
     const g = c.getContext("2d");
@@ -250,10 +361,11 @@
       g.clearRect(0, 0, breite, hoehe);
       if (rand) {
         const grad = g.createLinearGradient(0, 0, 0, hoehe);
-        grad.addColorStop(0, opts.hell || hell ? "rgba(70,34,8,0.9)" : "rgba(22,12,5,0.85)");
-        grad.addColorStop(1, opts.hell || hell ? "rgba(40,18,4,0.9)" : "rgba(8,5,3,0.85)");
+        const pn = opts.hell || hell ? P.panelHell : P.panel;
+        grad.addColorStop(0, pn[0]);
+        grad.addColorStop(1, pn[1]);
         g.fillStyle = grad;
-        g.strokeStyle = opts.kante || "rgba(255,138,30,0.8)";
+        g.strokeStyle = opts.kante || P.kante;
         g.lineWidth = 2.5;
         const r = 14;
         g.beginPath();
@@ -262,6 +374,9 @@
         g.lineTo(r, hoehe - 2); g.quadraticCurveTo(2, hoehe - 2, 2, hoehe - r);
         g.lineTo(2, r); g.quadraticCurveTo(2, 2, r, 2);
         g.closePath(); g.fill(); g.stroke();
+        // feiner Glanz oben (Glas)
+        g.strokeStyle = "rgba(255,255,255,0.10)"; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(r, 5); g.lineTo(breite - r, 5); g.stroke();
       }
       g.textAlign = "center"; g.textBaseline = "middle";
       const n = z.filter(Boolean).length || 1;
@@ -269,7 +384,7 @@
         if (!zeile && i) return;
         const erste = i === 0;
         g.font = `${erste ? "600" : "400"} ${erste ? Math.round(hoehe * (n > 1 ? 0.34 : 0.46)) : Math.round(hoehe * 0.24)}px -apple-system, "SF Pro Text", "Segoe UI", sans-serif`;
-        g.fillStyle = erste ? (opts.farbe || farbe) : "rgba(255,210,160,0.8)";
+        g.fillStyle = erste ? (opts.farbe || farbe) : P.text2;
         const y = n === 1 ? hoehe / 2 : hoehe * (erste ? 0.38 : 0.74);
         g.fillText(zeile, breite / 2, y, breite - 16);
       });
@@ -291,11 +406,11 @@
       zeichne(a, puls) {
         const z = zustand(a);
         const grad = g.createLinearGradient(0, 0, 0, 160);
-        grad.addColorStop(0, z === "setup" ? "#1c1714" : "#2a1406");
-        grad.addColorStop(1, z === "setup" ? "#0d0b0a" : "#0e0703");
+        grad.addColorStop(0, z === "setup" ? "#17161a" : P.monitor[0]);
+        grad.addColorStop(1, z === "setup" ? "#0b0b0d" : P.monitor[1]);
         g.fillStyle = grad; g.fillRect(0, 0, 256, 160);
-        const ak = z === "arbeitet" ? "#ffd27a" : z === "aktiv" ? "#ff8a1e" : z === "mac" ? "#f2c94c" : "#6b5d52";
-        g.strokeStyle = "rgba(255,138,30,0.10)"; g.lineWidth = 1;
+        const ak = z === "setup" ? "#6b6470" : hx(farbeVon(z));
+        g.strokeStyle = rgba(P.ak, 0.10); g.lineWidth = 1;
         for (let x = 0; x < 256; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 160); g.stroke(); }
         for (let y = 0; y < 160; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); }
         g.fillStyle = ak; g.fillRect(0, 0, 256, 5);
@@ -308,11 +423,11 @@
         g.fillText(zeile, 128, 114);
         if (z === "arbeitet") {
           const w = 200, x0 = 28, p = (puls || 0) % 1;
-          g.fillStyle = "rgba(255,210,122,0.22)"; g.fillRect(x0, 136, w, 7);
-          g.fillStyle = "#ffd27a"; g.fillRect(x0 + p * (w - 60), 136, 60, 7);
+          g.fillStyle = rgba(P.arbeit, 0.22); g.fillRect(x0, 136, w, 7);
+          g.fillStyle = hx(P.arbeit); g.fillRect(x0 + p * (w - 60), 136, 60, 7);
         } else if (a.bericht?.ok) {
           g.font = "13px -apple-system, 'Segoe UI', sans-serif";
-          g.fillStyle = "rgba(255,210,160,0.75)";
+          g.fillStyle = P.text2;
           g.fillText(`Bericht ${zeitText(a.bericht.at)}`, 128, 140, 230);
         }
         tex.needsUpdate = true;
@@ -321,30 +436,59 @@
     return tex;
   }
 
-  // Boden mit Fugen-Raster: Fugen matter, Fliesen glänzend → echte Spiegelungen.
+  // Boden (v2.3.0): Sechseck-Fliesen wie in einem Kontrollraum. Fugen matt, Fliesen glänzend → echte Spiegelungen.
+  function hexPfad(g, n, zeichne) {
+    const r = n / 8, h = Math.sqrt(3) * r;
+    for (let y = -h; y < n + h; y += h) {
+      for (let x = -r, i = 0; x < n + 2 * r; x += r * 1.5, i++) {
+        const cy = y + (i % 2 ? h / 2 : 0);
+        g.beginPath();
+        for (let k = 0; k < 6; k++) { const w = (Math.PI / 3) * k; const px = x + r * Math.cos(w), py = cy + r * Math.sin(w); k ? g.lineTo(px, py) : g.moveTo(px, py); }
+        g.closePath();
+        zeichne(x, cy);
+      }
+    }
+  }
   function bodenTexturen(T) {
     const n = 512;
     const c = document.createElement("canvas");
     c.width = c.height = n;
     const g = c.getContext("2d");
     g.fillStyle = "#3a3a3a"; g.fillRect(0, 0, n, n); // Rauheit Fliese (dunkel = glatt)
-    g.strokeStyle = "#d0d0d0"; g.lineWidth = 6;
-    for (let i = 0; i <= n; i += n / 4) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, n); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(n, i); g.stroke(); }
+    g.strokeStyle = "#d0d0d0"; g.lineWidth = 7;
+    hexPfad(g, n, () => g.stroke());
     const rauh = new T.CanvasTexture(c);
     rauh.wrapS = rauh.wrapT = T.RepeatWrapping;
-    rauh.repeat.set(9, 9);
+    rauh.repeat.set(7, 7);
     const f = document.createElement("canvas");
     f.width = f.height = n;
     const h = f.getContext("2d");
-    h.fillStyle = "#17110d"; h.fillRect(0, 0, n, n);
-    for (let i = 0; i < 1400; i++) { h.fillStyle = `rgba(${40 + Math.random() * 30},${28 + Math.random() * 18},${20 + Math.random() * 12},${Math.random() * 0.35})`; h.fillRect(Math.random() * n, Math.random() * n, 2, 2); }
-    h.strokeStyle = "#0a0705"; h.lineWidth = 6;
-    for (let i = 0; i <= n; i += n / 4) { h.beginPath(); h.moveTo(i, 0); h.lineTo(i, n); h.stroke(); h.beginPath(); h.moveTo(0, i); h.lineTo(n, i); h.stroke(); }
+    const [br, bg, bb] = P.boden;
+    h.fillStyle = `rgb(${br},${bg},${bb})`; h.fillRect(0, 0, n, n);
+    // jede Fliese leicht anders (wie echtes Material)
+    hexPfad(h, n, () => { const v = Math.random() * 10 - 5; h.fillStyle = `rgb(${br + v},${bg + v},${bb + v})`; h.fill(); });
+    for (let i = 0; i < 1600; i++) { h.fillStyle = `rgba(${br + 30 + Math.random() * 30},${bg + 20 + Math.random() * 20},${bb + 20 + Math.random() * 20},${Math.random() * 0.3})`; h.fillRect(Math.random() * n, Math.random() * n, 2, 2); }
+    h.strokeStyle = P.fuge; h.lineWidth = 7;
+    hexPfad(h, n, () => h.stroke());
+    h.strokeStyle = rgba(P.ak, 0.10); h.lineWidth = 1.2;
+    hexPfad(h, n, () => h.stroke());
     const farbe = new T.CanvasTexture(f);
     farbe.encoding = T.sRGBEncoding;
     farbe.wrapS = farbe.wrapT = T.RepeatWrapping;
-    farbe.repeat.set(9, 9);
+    farbe.repeat.set(7, 7);
     return { rauh, farbe };
+  }
+
+  // Himmelskuppel mit Farbverlauf (Design-Farben) – statt schwarzem Nichts.
+  function himmel(T) {
+    const geo = new T.SphereGeometry(95, 32, 16);
+    const mat = new T.ShaderMaterial({
+      side: T.BackSide, depthWrite: false, fog: false,
+      uniforms: { unten: { value: new T.Color(P.himmel[0]) }, mitte: { value: new T.Color(P.himmel[1]) }, horizont: { value: new T.Color(P.himmel[2]) } },
+      vertexShader: "varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+      fragmentShader: "uniform vec3 unten; uniform vec3 mitte; uniform vec3 horizont; varying vec3 vP; void main(){ float h = vP.y; vec3 c = h < 0.0 ? mix(horizont*0.35, unten, clamp(-h*3.0,0.0,1.0)) : mix(horizont, mitte, clamp(pow(h,0.55),0.0,1.0)); float band = exp(-abs(h-0.04)*28.0)*0.35; gl_FragColor = vec4(c + horizont*band, 1.0); }",
+    });
+    return new T.Mesh(geo, mat);
   }
 
   // Farben im Code sind sRGB (wie im CSS) → für das physikalische Licht in linearen Raum umrechnen.
@@ -379,6 +523,7 @@
     const leinwand = $("buero-leinwand");
     if (!T || !leinwand) return null;
     const q = qualitaet();
+    P = palette();
     let renderer;
     try {
       renderer = new T.WebGLRenderer({ canvas: leinwand, antialias: q === "hoch", alpha: false, powerPreference: "high-performance" });
@@ -387,7 +532,7 @@
     }
     const dpr = Math.min(window.devicePixelRatio || 1, q === "niedrig" ? 1.25 : q === "mittel" ? 1.6 : 2);
     renderer.setPixelRatio(dpr);
-    renderer.setClearColor(0x040302, 1);
+    renderer.setClearColor(P.bg, 1);
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -396,16 +541,16 @@
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = true;
     const scene = new T.Scene();
-    scene.background = new T.Color(0x040302);
-    scene.fog = new T.Fog(0x040302, 30, 70);
+    scene.background = new T.Color(P.bg);
+    scene.fog = new T.Fog(P.bg, 34, 82);
+    scene.add(himmel(T));
     const camera = new T.PerspectiveCamera(46, 1, 0.1, 200);
 
-    const ak = new T.Color(akzent());
-    const akHex = ak.getHex();
+    const akHex = P.ak;
 
     // ---- Licht ----
-    scene.add(new T.HemisphereLight(0xffd7b0, 0x1a0c05, 0.35));
-    const sonne = new T.DirectionalLight(0xfff1e0, 1.15);
+    scene.add(new T.HemisphereLight(P.hemi[0], P.hemi[1], 0.38));
+    const sonne = new T.DirectionalLight(P.sonne, 1.1);
     sonne.position.set(9, 22, 12);
     sonne.castShadow = q !== "niedrig";
     sonne.shadow.mapSize.set(q === "hoch" ? 2048 : 1024, q === "hoch" ? 2048 : 1024);
@@ -418,7 +563,7 @@
     const kernLicht = new T.PointLight(akHex, 2.2, 22, 1.8);
     kernLicht.position.set(0, 3.4, 0);
     scene.add(kernLicht);
-    const fuell = new T.DirectionalLight(0xff9a50, 0.35);
+    const fuell = new T.DirectionalLight(P.fuell, 0.4);
     fuell.position.set(-12, 6, -10);
     scene.add(fuell);
 
@@ -426,13 +571,13 @@
     const tex = bodenTexturen(T);
     const M = {
       boden: new T.MeshStandardMaterial({ color: 0xffffff, map: tex.farbe, roughness: 1, roughnessMap: tex.rauh, metalness: 0.35, envMapIntensity: 0.45 }),
-      metall: new T.MeshStandardMaterial({ color: 0x2e2824, metalness: 0.9, roughness: 0.3, envMapIntensity: 0.6 }),
+      metall: new T.MeshStandardMaterial({ color: P.metall, metalness: 0.9, roughness: 0.3, envMapIntensity: 0.6 }),
       dunkel: new T.MeshStandardMaterial({ color: 0x141110, metalness: 0.55, roughness: 0.42 }),
-      platte: new T.MeshStandardMaterial({ color: 0x1d1510, metalness: 0.25, roughness: 0.18, envMapIntensity: 0.5 }),
+      platte: new T.MeshStandardMaterial({ color: P.platte, metalness: 0.25, roughness: 0.18, envMapIntensity: 0.5 }),
       neon: new T.MeshBasicMaterial({ color: new T.Color(akHex).multiplyScalar(1.6), toneMapped: false }),
-      neonWarm: new T.MeshBasicMaterial({ color: 0xffc98a, toneMapped: false }),
-      decke: new T.MeshBasicMaterial({ color: 0x8a4a18, toneMapped: false }),
-      glas: new T.MeshStandardMaterial({ color: 0x2a1a10, metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.14, envMapIntensity: 0.8, side: T.DoubleSide, depthWrite: false }),
+      neonWarm: new T.MeshBasicMaterial({ color: P.ak2, toneMapped: false }),
+      decke: new T.MeshBasicMaterial({ color: P.decke, toneMapped: false }),
+      glas: new T.MeshStandardMaterial({ color: P.platte, metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.14, envMapIntensity: 0.8, side: T.DoubleSide, depthWrite: false }),
       topf: new T.MeshStandardMaterial({ color: 0x2a2420, metalness: 0.1, roughness: 0.55 }),
       blatt: new T.MeshStandardMaterial({ color: 0x2f6b2c, metalness: 0, roughness: 0.6, side: T.DoubleSide }),
       tastatur: new T.MeshStandardMaterial({ color: 0x0f0d0c, metalness: 0.4, roughness: 0.5, emissive: akHex, emissiveIntensity: 0.06 }),
@@ -474,6 +619,26 @@
       decke.add(ring);
     }
     scene.add(decke);
+    // Holo-Kuppel: feines Gitter über dem ganzen Büro
+    const kuppel = new T.Mesh(new T.SphereGeometry(RW + 0.3, 36, 10, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: akHex, wireframe: true, transparent: true, opacity: q === "hoch" ? 0.05 : 0.035, depthWrite: false, toneMapped: false }));
+    kuppel.scale.y = 0.42; kuppel.position.y = 4.2;
+    scene.add(kuppel);
+    // Sterne hinter der Kuppel
+    if (q !== "niedrig") {
+      const N = q === "hoch" ? 900 : 450;
+      const pos = new Float32Array(N * 3);
+      for (let i = 0; i < N; i++) {
+        const w = Math.random() * Math.PI * 2, h = 0.08 + Math.random() * 0.9, r = 80;
+        pos[i * 3] = Math.cos(w) * Math.cos(h) * r; pos[i * 3 + 1] = Math.sin(h) * r; pos[i * 3 + 2] = Math.sin(w) * Math.cos(h) * r;
+      }
+      const sg = new T.BufferGeometry();
+      sg.setAttribute("position", new T.BufferAttribute(pos, 3));
+      scene.add(new T.Points(sg, new T.PointsMaterial({ color: P.sterne, size: 0.32, transparent: true, opacity: 0.75, depthWrite: false, fog: false, toneMapped: false })));
+    }
+    // Scan-Welle: läuft alle paar Sekunden von Friday über den ganzen Boden
+    const welle = new T.Mesh(new T.RingGeometry(0.94, 1, 128), new T.MeshBasicMaterial({ color: new T.Color(akHex).multiplyScalar(1.4), transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+    welle.rotation.x = -Math.PI / 2; welle.position.y = 0.015;
+    scene.add(welle);
 
     // ---- Friday in der Mitte ----
     const chefin = new T.Group();
@@ -496,7 +661,7 @@
     pultLicht.rotation.copy(pult.rotation); pultLicht.position.y = 1.1;
     chefin.add(pultLicht);
     // Hologramm-Figur (Ersatz, bis der echte Kopf geladen ist)
-    const holoMat = new T.MeshStandardMaterial({ color: 0xffb066, emissive: akHex, emissiveIntensity: 0.9, transparent: true, opacity: 0.5, roughness: 0.2, metalness: 0.2, depthWrite: false });
+    const holoMat = new T.MeshStandardMaterial({ color: P.ak2, emissive: akHex, emissiveIntensity: 0.9, transparent: true, opacity: 0.5, roughness: 0.2, metalness: 0.2, depthWrite: false });
     const koerper = new T.Mesh(new T.CylinderGeometry(0.32, 0.55, 1.6, 32, 1, true), holoMat);
     koerper.position.y = 1.3;
     chefin.add(koerper);
@@ -522,9 +687,46 @@
     const chefTreffer = new T.Mesh(new T.CylinderGeometry(1.2, 1.2, 3.4, 12), new T.MeshBasicMaterial({ visible: false }));
     chefTreffer.position.y = 1.7; chefTreffer.userData.id = "friday";
     chefin.add(chefTreffer);
-    const chefSchild = textSprite(T, ["FRIDAY", "Chefin"], { breite: 300, hoehe: 96, groesse: 3.2, hell: true, farbe: "#ffe2b8" });
+    const chefSchild = textSprite(T, ["FRIDAY", "Chefin"], { breite: 300, hoehe: 96, groesse: 3.2, hell: true, farbe: P.text });
     chefSchild.position.y = 3.75;
     chefin.add(chefSchild);
+    // Daten-Ring auf dem Boden um Friday (dreht sich langsam, Skala wie ein Instrument)
+    const ringTex = (() => {
+      const c = document.createElement("canvas"); c.width = c.height = 1024;
+      const g = c.getContext("2d");
+      g.translate(512, 512);
+      g.strokeStyle = rgba(P.ak, 0.9); g.lineWidth = 3;
+      g.beginPath(); g.arc(0, 0, 500, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 1.5; g.strokeStyle = rgba(P.ak, 0.5);
+      g.beginPath(); g.arc(0, 0, 420, 0, Math.PI * 2); g.stroke();
+      for (let i = 0; i < 180; i++) {
+        const w = (i / 180) * Math.PI * 2, lang = i % 15 === 0 ? 44 : i % 5 === 0 ? 26 : 12;
+        g.strokeStyle = rgba(i % 15 === 0 ? P.ak2 : P.ak, i % 15 === 0 ? 0.95 : 0.55); g.lineWidth = i % 15 === 0 ? 4 : 2;
+        g.beginPath(); g.moveTo(Math.cos(w) * 496, Math.sin(w) * 496); g.lineTo(Math.cos(w) * (496 - lang), Math.sin(w) * (496 - lang)); g.stroke();
+      }
+      g.font = "600 34px -apple-system, 'SF Pro Text', 'Segoe UI', sans-serif"; g.fillStyle = rgba(P.ak2, 0.9); g.textAlign = "center";
+      const wort = "F.R.Ai.D.A.Y  ·  AGENTEN-TEAM  ·  ONLINE  ·  ";
+      for (let k = 0; k < 2; k++) for (let i = 0; i < wort.length; i++) {
+        const w = (k * wort.length + i) / (wort.length * 2) * Math.PI * 2;
+        g.save(); g.rotate(w + Math.PI / 2); g.fillText(wort[i], 0, -446); g.restore();
+      }
+      const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t;
+    })();
+    const datenRing = new T.Mesh(new T.CircleGeometry(4.1, 96), new T.MeshBasicMaterial({ map: ringTex, transparent: true, opacity: 0.85, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+    datenRing.rotation.x = -Math.PI / 2; datenRing.position.y = 0.03;
+    scene.add(datenRing);
+    // Satelliten: so viele, wie Agenten gerade arbeiten, kreisen um Friday
+    const satelliten = [];
+    const satMat = new T.MeshBasicMaterial({ color: new T.Color(P.arbeit).multiplyScalar(1.6), toneMapped: false });
+    for (let i = 0; i < 8; i++) {
+      const m = new T.Mesh(new T.SphereGeometry(0.07, 10, 8), satMat);
+      m.visible = false;
+      chefin.add(m); satelliten.push(m);
+    }
+    // Lage-Tafel über Friday: Team-Kennzahlen (wird bei jedem Laden neu gezeichnet)
+    const tafel = textSprite(T, ["TEAM", ""], { breite: 620, hoehe: 96, groesse: 7.2, farbe: P.text });
+    tafel.position.y = 5.6;
+    chefin.add(tafel);
     scene.add(chefin);
 
     const pickbar = [chefTreffer];
@@ -547,6 +749,22 @@
     const monGeo = new T.PlaneGeometry(0.78, 0.48);
     const trefferGeo = new T.BoxGeometry(1.25, 2.0, 1.7);
     const sammel = { metall: [], dunkel: [], platte: [], neon: [], tastatur: [], topf: [], blatt: [] };
+    // Holo-Sockel unter jedem Agenten (weicher Lichtkreis in Abteilungsfarbe)
+    const sockelTex = (() => {
+      const c = document.createElement("canvas"); c.width = c.height = 128;
+      const g = c.getContext("2d");
+      const r = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+      r.addColorStop(0, "rgba(255,255,255,0.55)"); r.addColorStop(0.55, "rgba(255,255,255,0.18)"); r.addColorStop(0.86, "rgba(255,255,255,0.45)"); r.addColorStop(0.92, "rgba(255,255,255,0.05)"); r.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+      return new T.CanvasTexture(c);
+    })();
+    const sockelGeo = new T.PlaneGeometry(1.25, 1.25);
+    const orbGeo = new T.SphereGeometry(0.075, 14, 10);
+    const strahlGeo = new T.CylinderGeometry(0.05, 0.38, 3.2, 24, 1, true);
+    strahlGeo.translate(0, 1.6, 0);
+    const wuerfelGeo = new T.IcosahedronGeometry(0.2, 0);
+    const saeuleGeo = new T.CylinderGeometry(0.035, 0.035, 3.1, 8);
+    saeuleGeo.translate(0, 1.55, 0);
     const hinzu = (art, geo, matrix) => { const g = geo.clone(); g.applyMatrix4(matrix); sammel[art].push(g); };
 
     const R = 12.6;      // Radius der Arbeitsplätze
@@ -554,7 +772,7 @@
     const abteilungen = [];
     const zonenMat = new T.MeshBasicMaterial({ color: akHex, transparent: true, opacity: 0.05, side: T.DoubleSide, depthWrite: false });
     const zonenRandMat = new T.MeshBasicMaterial({ color: new T.Color(akHex).multiplyScalar(1.4), transparent: true, opacity: 0.8, side: T.DoubleSide, toneMapped: false });
-    const lichtLinieMat = () => new T.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.0, toneMapped: false });
+    const lichtLinieMat = () => new T.LineBasicMaterial({ color: P.arbeit, transparent: true, opacity: 0.0, toneMapped: false });
     const schattenTex = (() => {
       const c = document.createElement("canvas"); c.width = c.height = 64;
       const g = c.getContext("2d");
@@ -584,16 +802,32 @@
         const mitte = -Math.PI / 2 + (ci / n) * Math.PI * 2;
         const mitglieder = liste.filter((a) => a.cat === cat);
         const breite = (mitglieder.length * SCHRITT) / R;
-        const zone = new T.Mesh(new T.RingGeometry(R - 1.7, R + 2.0, 48, 1, -mitte - breite / 2 - 0.06, breite + 0.12), zonenMat);
+        // Jede Abteilung hat ihren eigenen Farbton aus dem Design
+        const dHex = P.abt[ci % P.abt.length];
+        const dKey = `neon${ci}`;
+        M[dKey] = new T.MeshBasicMaterial({ color: new T.Color(dHex).multiplyScalar(1.5), toneMapped: false });
+        sammel[dKey] = [];
+        const zone = new T.Mesh(new T.RingGeometry(R - 1.7, R + 2.0, 48, 1, -mitte - breite / 2 - 0.06, breite + 0.12), new T.MeshBasicMaterial({ color: dHex, transparent: true, opacity: 0.07, side: T.DoubleSide, depthWrite: false }));
         zone.rotation.x = -Math.PI / 2; zone.position.y = 0.008;
         scene.add(zone);
-        const zr = new T.Mesh(new T.RingGeometry(R + 1.96, R + 2.03, 64, 1, -mitte - breite / 2 - 0.06, breite + 0.12), zonenRandMat);
+        const zr = new T.Mesh(new T.RingGeometry(R + 1.96, R + 2.03, 64, 1, -mitte - breite / 2 - 0.06, breite + 0.12), new T.MeshBasicMaterial({ color: new T.Color(dHex).multiplyScalar(1.4), transparent: true, opacity: 0.85, side: T.DoubleSide, toneMapped: false }));
         zr.rotation.x = -Math.PI / 2; zr.position.y = 0.012;
         scene.add(zr);
-        const schild = textSprite(T, [cat.toUpperCase()], { breite: 480, hoehe: 64, groesse: 4.6, rand: false, farbe: "#ffa040" });
-        schild.position.set(Math.cos(mitte) * (R + 3.3), 0.95, Math.sin(mitte) * (R + 3.3));
+        const zi = new T.Mesh(new T.RingGeometry(R - 1.74, R - 1.7, 64, 1, -mitte - breite / 2 - 0.06, breite + 0.12), zr.material);
+        zi.rotation.x = -Math.PI / 2; zi.position.y = 0.012;
+        scene.add(zi);
+        // Holo-Schild der Abteilung mit Live-Zahlen, getragen von zwei Lichtsäulen
+        const schild = textSprite(T, [`◆ ${cat.toUpperCase()}`, ""], { breite: 520, hoehe: 92, groesse: 4.4, farbe: hx(dHex) });
+        schild.position.set(Math.cos(mitte) * (R + 3.4), 2.7, Math.sin(mitte) * (R + 3.4));
         scene.add(schild);
-        abteilungen.push({ cat, mitte, schild });
+        const saeulenMat = new T.MeshBasicMaterial({ color: new T.Color(dHex).multiplyScalar(1.3), transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false });
+        for (const sx of [-1, 1]) {
+          const w = mitte + sx * (breite / 2 + 0.06);
+          const sl = new T.Mesh(saeuleGeo, saeulenMat);
+          sl.position.set(Math.cos(w) * (R + 2.0), 0, Math.sin(w) * (R + 2.0));
+          scene.add(sl);
+        }
+        abteilungen.push({ cat, mitte, schild, farbe: dHex, text: "" });
         // Pflanzen an den Enden jeder Abteilung
         for (const s of [-1, 1]) {
           const w = mitte + s * (breite / 2 + 0.03);
@@ -610,7 +844,7 @@
           const at = (x, y, z, rx = 0, ry = 0) => new T.Matrix4().multiplyMatrices(W, new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, 0)), new T.Vector3(1, 1, 1)));
           // Tisch (verschmolzen)
           hinzu("platte", G.platte, at(0, 0.76, 0));
-          hinzu("neon", G.kante, at(0, 0.745, 0.33));
+          hinzu(dKey, G.kante, at(0, 0.745, 0.33));
           for (const sx of [-0.52, 0.52]) { hinzu("metall", G.bein, at(sx, 0.37, 0)); hinzu("metall", G.fuss, at(sx, 0.01, 0)); }
           hinzu("dunkel", G.rahmen, at(0, 1.12, 0.14));
           hinzu("metall", G.staender, at(0, 0.9, 0.17));
@@ -623,7 +857,7 @@
           monitor.rotation.y = Math.PI;
           g.add(monitor);
           // Ersatz-Figur (bis die 3D-Roboter geladen sind, oder wenn sie nicht laden)
-          const mat = new T.MeshStandardMaterial({ color: 0xffa04a, emissive: akHex, emissiveIntensity: 0.35, roughness: 0.35, metalness: 0.3 });
+          const mat = new T.MeshStandardMaterial({ color: P.robo.aktiv, emissive: akHex, emissiveIntensity: 0.35, roughness: 0.35, metalness: 0.3 });
           const figur = new T.Group();
           const fk = new T.Mesh(new T.CylinderGeometry(0.16, 0.24, 0.9, 16), mat); fk.position.y = 0.62; fk.castShadow = true;
           const fh = new T.Mesh(new T.SphereGeometry(0.17, 18, 14), mat); fh.position.y = 1.26; fh.castShadow = true;
@@ -639,9 +873,24 @@
           treffer.userData.id = a.id;
           g.add(treffer);
           pickbar.push(treffer);
-          const ring = new T.Mesh(new T.RingGeometry(0.72, 0.8, 48), new T.MeshBasicMaterial({ color: new T.Color(0xffe2b8).multiplyScalar(1.3), transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, toneMapped: false }));
+          const ring = new T.Mesh(new T.RingGeometry(0.72, 0.8, 48), new T.MeshBasicMaterial({ color: new T.Color(P.ak2).multiplyScalar(1.3), transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, toneMapped: false }));
           ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.02, -0.4);
           g.add(ring);
+          // Holo-Sockel, Status-Licht über dem Kopf, Arbeits-Lichtsäule und schwebender Daten-Kristall
+          const sockel = new T.Mesh(sockelGeo, new T.MeshBasicMaterial({ map: sockelTex, color: dHex, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+          sockel.rotation.x = -Math.PI / 2; sockel.position.set(0, 0.018, -0.64);
+          g.add(sockel);
+          const orb = new T.Mesh(orbGeo, new T.MeshBasicMaterial({ color: new T.Color(farbeVon("aktiv")).multiplyScalar(1.5), toneMapped: false }));
+          orb.position.set(0, 1.72, -0.66);
+          g.add(orb);
+          const fx = new T.Group();
+          fx.visible = false;
+          const lichtStrahl = new T.Mesh(strahlGeo, new T.MeshBasicMaterial({ color: P.arbeit, transparent: true, opacity: 0.12, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+          lichtStrahl.position.set(0, 0.78, 0.05);
+          const kristall = new T.Mesh(wuerfelGeo, new T.MeshBasicMaterial({ color: new T.Color(P.arbeit).multiplyScalar(1.4), wireframe: true, transparent: true, opacity: 0.9, toneMapped: false }));
+          kristall.position.set(0, 1.62, 0.12);
+          fx.add(lichtStrahl, kristall);
+          g.add(fx);
           const schildA = textSprite(T, [`${a.emoji} ${a.name}`, ""], { breite: 300, hoehe: 84, groesse: 1.55 });
           schildA.position.set(0, 2.15, -0.5);
           g.add(schildA);
@@ -651,9 +900,9 @@
           const kurve = new T.QuadraticBezierCurve3(welt, welt.clone().lerp(ziel, 0.5).setY(4.8), ziel);
           const linie = new T.Line(new T.BufferGeometry().setFromPoints(kurve.getPoints(48)), lichtLinieMat());
           scene.add(linie);
-          const punkt = new T.Mesh(new T.SphereGeometry(0.08, 12, 8), new T.MeshBasicMaterial({ color: new T.Color(0xffe2b8).multiplyScalar(2), transparent: true, opacity: 0, toneMapped: false }));
+          const punkt = new T.Mesh(new T.SphereGeometry(0.08, 12, 8), new T.MeshBasicMaterial({ color: new T.Color(P.arbeit).multiplyScalar(2), transparent: true, opacity: 0, toneMapped: false }));
           scene.add(punkt);
-          agenten.set(a.id, { gruppe: g, figur, kopf: fh, mat, monitor: mtex, schild: schildA, ring, winkel, kurve, linie, punkt, blob, phase: Math.random() * 6, zustand: "", daten: a, roboter: null });
+          agenten.set(a.id, { gruppe: g, figur, kopf: fh, mat, monitor: mtex, schild: schildA, ring, winkel, kurve, linie, punkt, blob, sockel, orb, fx, kristall, lichtStrahl, abtFarbe: dHex, phase: Math.random() * 6, zustand: "", daten: a, roboter: null });
         });
       });
       // Alle Tische, Beine, Bildschirmrahmen und Pflanzen zu je einem Zeichen-Aufruf verschmelzen
@@ -664,7 +913,7 @@
         for (const geo of liste) {
           if (!geo) continue;
           const mesh = new T.Mesh(geo, M[art]);
-          mesh.castShadow = art !== "neon" && q !== "niedrig";
+          mesh.castShadow = !art.startsWith("neon") && q !== "niedrig";
           mesh.receiveShadow = art === "platte" || art === "metall";
           scene.add(mesh);
         }
@@ -689,7 +938,7 @@
     }
 
     linearisiere(scene);
-    return { T, q, renderer, scene, camera, chefin, ringe, gitter, kopf, koerper, holoMat, strahl, kernLicht, sockelRing, pickbar, agenten, platziere, abteilungen, funken, M, composer: null, mixer: [], aufgebaut: false };
+    return { T, q, renderer, scene, camera, chefin, ringe, gitter, kopf, koerper, holoMat, strahl, kernLicht, sockelRing, pickbar, agenten, platziere, abteilungen, funken, M, welle, datenRing, satelliten, tafel, kuppel, design: P.id, composer: null, mixer: [], aufgebaut: false };
   }
 
   // Raum-Licht (Spiegelungen), Nachleuchten und echte 3D-Modelle nachladen – ohne den Start zu bremsen.
@@ -697,8 +946,9 @@
     if (!szene || szene.veredelt) return;
     szene.veredelt = true;
     const { T } = szene;
+    const meine = szene;
     try { await ladeSkript("vendor/three-extras.js"); } catch { return; }
-    if (!szene) return;
+    if (szene !== meine) return;
     // Spiegelungen: vorgefilterte Raum-Lichtumgebung
     try {
       if (T.RoomEnvironment) {
@@ -723,20 +973,20 @@
       }
     } catch { szene.composer = null; }
     // Echte 3D-Roboter
-    ladeGlb("vendor/roboter.glb").then((gltf) => { szene.roboterVorlage = gltf; if (szene.aufgebaut) setzeRoboter(); }).catch(() => { /* Ersatz-Figuren bleiben */ });
+    ladeGlb("vendor/roboter.glb").then((gltf) => { if (szene !== meine) return; szene.roboterVorlage = gltf; if (szene.aufgebaut) setzeRoboter(); }).catch(() => { /* Ersatz-Figuren bleiben */ });
     // Fridays Kopf als Hologramm in der Mitte
     ladeGlb("vendor/head.glb").then((gltf) => {
       let geo = null;
       gltf.scene.traverse((o) => { if (o.isMesh && !geo) geo = o.geometry; });
-      if (!geo || !szene) return;
+      if (!geo || szene !== meine) return;
       geo = geo.clone(); geo.center(); geo.computeBoundingBox();
       const hoehe = geo.boundingBox.max.y - geo.boundingBox.min.y;
       const s = 1.5 / hoehe;
-      const holo = new T.MeshStandardMaterial({ color: 0x281206, emissive: akzent(), emissiveIntensity: 0.6, metalness: 0.85, roughness: 0.25, envMapIntensity: 0.7 });
+      const holo = new T.MeshStandardMaterial({ color: P.platte, emissive: P.ak, emissiveIntensity: 0.6, metalness: 0.85, roughness: 0.25, envMapIntensity: 0.7 });
       const k = new T.Mesh(geo, holo);
       k.scale.setScalar(s); k.position.y = 2.2;
       k.castShadow = true;
-      const netz = new T.Mesh(geo, new T.MeshBasicMaterial({ color: new T.Color(akzent()).multiplyScalar(1.4), wireframe: true, transparent: true, opacity: 0.18, depthWrite: false, toneMapped: false }));
+      const netz = new T.Mesh(geo, new T.MeshBasicMaterial({ color: new T.Color(P.ak2).multiplyScalar(1.4), wireframe: true, transparent: true, opacity: 0.18, depthWrite: false, toneMapped: false }));
       netz.scale.setScalar(s * 1.01); netz.position.y = 2.2;
       linearisiere(k); linearisiere(netz);
       szene.chefin.add(k, netz);
@@ -822,7 +1072,6 @@
   }
 
   // Farben/Bildschirme/Linien an den echten Status anpassen
-  const ROBO_FARBE = { aktiv: 0xd9741c, arbeitet: 0xffb347, mac: 0xc9a23a, setup: 0x4a423c };
   function aktualisiereSzene() {
     if (!szene || !daten) return;
     if (!szene.aufgebaut) {
@@ -840,20 +1089,25 @@
       if (z !== s.zustand) {
         const vorher = s.zustand;
         s.zustand = z;
-        const farbe = FARBE[z];
-        setzeFarbe(s.mat.color, z === "setup" ? 0x3a322c : z === "arbeitet" ? 0xffe2b8 : 0xffa04a);
+        const farbe = farbeVon(z);
+        setzeFarbe(s.mat.color, P.robo[z] ?? P.robo.aktiv);
         setzeFarbe(s.mat.emissive, farbe);
         s.mat.emissiveIntensity = z === "setup" ? 0.05 : z === "arbeitet" ? 0.9 : 0.35;
         if (s.roboter) {
           for (const m of s.roboter.mats.haupt) {
-            setzeFarbe(m.color, ROBO_FARBE[z]);
-            setzeFarbe(m.emissive, z === "arbeitet" ? 0xff8a1e : z === "setup" ? 0x000000 : 0x3a1600);
+            setzeFarbe(m.color, P.robo[z] ?? P.robo.aktiv);
+            setzeFarbe(m.emissive, z === "arbeitet" ? P.roboArbeit : z === "setup" ? 0x000000 : P.roboGlow);
             m.emissiveIntensity = z === "arbeitet" ? 0.5 : 0.3;
           }
           spieleZustand(s, true);
           // Fertig mit Bericht → Daumen hoch
           if (vorher === "arbeitet" && z !== "arbeitet" && a.bericht?.ok) geste(a.id, "ThumbsUp");
         }
+        // Status-Licht, Holo-Sockel und Arbeits-Effekte
+        setzeFarbe(s.orb.material.color, farbe);
+        s.orb.material.color.multiplyScalar(z === "setup" ? 0.6 : 1.5);
+        s.sockel.material.opacity = z === "setup" ? 0.12 : z === "arbeitet" ? 0.9 : 0.5;
+        s.fx.visible = z === "arbeitet";
         s.monitor.userData.zeichne(a, 0);
       } else if (alt?.bericht?.at !== a.bericht?.at) {
         s.monitor.userData.zeichne(a, 0);
@@ -862,10 +1116,23 @@
       const neu = `${a.emoji} ${a.name}|${zeile2}|${z}`;
       if (s.schildText !== neu) {
         s.schildText = neu;
-        s.schild.userData.zeichne([`${a.emoji} ${a.name}`, zeile2], { kante: z === "arbeitet" ? "rgba(255,226,184,0.95)" : z === "setup" ? "rgba(120,100,85,0.6)" : undefined, hell: z === "arbeitet" });
+        s.schild.userData.zeichne([`${a.emoji} ${a.name}`, zeile2], { kante: z === "arbeitet" ? P.kanteHell : z === "setup" ? "rgba(120,110,125,0.6)" : rgba(s.abtFarbe, 0.85), hell: z === "arbeitet" });
         s.schild.material.opacity = z === "setup" ? 0.6 : 1;
       }
     }
+    // Abteilungs-Schilder mit Live-Zahlen
+    for (const ab of szene.abteilungen) {
+      const m = daten.agents.filter((a) => a.cat === ab.cat);
+      const bereit = m.filter((a) => a.status === "aktiv").length, arbeit = m.filter((a) => a.arbeitet).length;
+      const t = `${m.length} Agenten · ${bereit} bereit${arbeit ? ` · ${arbeit} im Einsatz` : ""}`;
+      if (t !== ab.text) { ab.text = t; ab.schild.userData.zeichne([`◆ ${ab.cat.toUpperCase()}`, t], { farbe: hx(ab.farbe), kante: rgba(ab.farbe, 0.8), hell: arbeit > 0 }); }
+    }
+    // Lage-Tafel über Friday
+    const w = wissen || {};
+    const zeile = [`${daten.aktiv}/${daten.gesamt} bereit`, `${daten.arbeiten || 0} im Einsatz`, w.lexikon ? `🌱 ${w.lexikon.gesamt.toLocaleString("de-DE")} neu gelernt` : "", w.scout ? `🛰️ ${w.scout.neu} Vorschläge` : ""].filter(Boolean).join("  ·  ");
+    if (szene.tafelText !== zeile) { szene.tafelText = zeile; szene.tafel.userData.zeichne(["F.R.Ai.D.A.Y · AGENTEN-TEAM", zeile], { hell: (daten.arbeiten || 0) > 0 }); }
+    const n = Math.min(szene.satelliten.length, daten.arbeiten || 0);
+    szene.satelliten.forEach((m, i) => { m.visible = i < n; });
   }
 
   // ---------- Kamera (eigene, leichte Orbit-Steuerung) ----------
@@ -1024,6 +1291,19 @@
     const mixDt = (szene.mixDt || 0) + dt;
     if (szene.q === "hoch" || szene.takt % 2 === 0) { for (const m of szene.mixer) m.update(mixDt); szene.mixDt = 0; } else szene.mixDt = mixDt;
     if (szene.funken) szene.funken.rotation.y += dt * 0.02;
+    // Große Schilder blenden aus, wenn die Kamera ganz nah davor steht (sonst verdecken sie beim Heranzoomen alles)
+    for (const ab of szene.abteilungen) ab.schild.material.opacity = Math.max(0, Math.min(1, (camera.position.distanceTo(ab.schild.position) - 6) / 5));
+    szene.tafel.material.opacity = Math.max(0, Math.min(1, (camera.position.distanceTo(szene.tafel.getWorldPosition(szene.tafelPos || (szene.tafelPos = new T.Vector3()))) - 6) / 4));
+    // Scan-Welle, Daten-Ring und Satelliten
+    const wp = (s * 0.11) % 1;
+    szene.welle.scale.setScalar(1 + wp * 20.5);
+    szene.welle.material.opacity = (1 - wp) * (chefArbeitet ? 0.5 : 0.3);
+    szene.datenRing.rotation.z += dt * (chefArbeitet ? 0.12 : 0.04);
+    szene.satelliten.forEach((m, i) => {
+      if (!m.visible) return;
+      const w = s * 0.9 + (i / szene.satelliten.length) * Math.PI * 2;
+      m.position.set(Math.cos(w) * 1.55, 2.0 + Math.sin(s * 2 + i) * 0.35, Math.sin(w) * 1.55);
+    });
 
     // Agenten: atmen, arbeitende pulsieren und schicken Daten zu Friday
     monitorTakt += dt;
@@ -1033,7 +1313,13 @@
       const z = a.zustand;
       const atmen = Math.sin(s * 1.6 + a.phase);
       if (!a.roboter) a.kopf.position.y = 1.26 + atmen * 0.015;
+      a.orb.position.y = 1.72 + atmen * 0.03;
       if (z === "arbeitet") {
+        a.kristall.rotation.y += dt * 1.8; a.kristall.rotation.x += dt * 0.9;
+        a.kristall.position.y = 1.62 + Math.sin(s * 2.4 + a.phase) * 0.06;
+        a.lichtStrahl.material.opacity = 0.1 + Math.sin(s * 5 + a.phase) * 0.05;
+        a.orb.scale.setScalar(1 + Math.sin(s * 8 + a.phase) * 0.35);
+        a.sockel.rotation.z += dt * 0.8;
         a.mat.emissiveIntensity = 0.7 + Math.sin(s * 6 + a.phase) * 0.3;
         if (!a.roboter) a.kopf.rotation.y = Math.sin(s * 3 + a.phase) * 0.4;
         a.linie.material.opacity = 0.55 + Math.sin(s * 4) * 0.2;
@@ -1044,6 +1330,7 @@
       } else {
         a.linie.material.opacity = 0;
         a.punkt.material.opacity = 0;
+        if (a.orb.scale.x !== 1) a.orb.scale.setScalar(1);
         a.kopf.rotation.y *= 0.95;
       }
       if (a.ring.material.opacity > 0) a.ring.rotation.z += dt;
@@ -1073,8 +1360,11 @@
       szene = baueSzene();
       if (!szene) { zeigeFallback("Dieses Gerät kann das 3D-Büro nicht zeigen. Tipp oben auf ☰ Liste."); return; }
       $("buero-fallback")?.classList.add("hidden");
-      eingabeAn($("buero-leinwand"));
-      new ResizeObserver(groesse).observe($("buero-leinwand"));
+      if (!eingabeGebunden) {
+        eingabeGebunden = true;
+        eingabeAn($("buero-leinwand"));
+        new ResizeObserver(groesse).observe($("buero-leinwand"));
+      }
       soll.radius = kam.radius = startRadius();
       soll.phi = kam.phi = startPhi();
       if (daten) aktualisiereSzene();
@@ -1089,6 +1379,23 @@
     laeuft = false;
     cancelAnimationFrame(rafId);
   }
+  let eingabeGebunden = false;
+  // Design gewechselt (Neon-Orange / Royal Purple / Platinum / eigene Farbe) → Büro in den neuen Farben neu aufbauen.
+  const designSchluessel = () => `${designId()}|${designId() === "standard" ? akzent() : ""}`;
+  let gebautFuer = designSchluessel();
+  function designPruefen() {
+    const k = designSchluessel();
+    if (k === gebautFuer) return;
+    gebautFuer = k;
+    if (!szene) { P = palette(); return; }
+    const war = laeuft;
+    stoppe();
+    try { szene.composer?.renderTarget1?.dispose(); szene.composer?.renderTarget2?.dispose(); szene.renderer.dispose(); } catch { /* egal */ }
+    szene = null;
+    if (war) starte();
+  }
+  window.addEventListener("friday-settings", () => setTimeout(designPruefen, 30));
+  window.addEventListener("storage", (e) => { if (e.key === "friday_design" || e.key === "friday_theme") setTimeout(designPruefen, 30); });
 
   function offen() { return !sheet.classList.contains("hidden"); }
   function pruefeLauf() {

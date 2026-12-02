@@ -59,6 +59,7 @@ import { neuerWaechter as schleifenWaechter } from "./schleifen.js";
 import { quickCommand as jarvisQuick } from "./jarvis-paket.js";
 import { quickCommand as werkzeugQuick } from "./werkzeugkasten.js";
 import { quickCommand as agentEinsatzQuick } from "./agenten-einsatz.js";
+import { quickCommand as wissensAgentQuick } from "./wissensagenten.js";
 import { agentLosschicken } from "./agents.js";
 import { quickCommand as datenQuick } from "./oeffentlich.js";
 import { quickCommand as cockpitQuick } from "./cockpit.js";
@@ -648,6 +649,8 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   // Agenten-Einsatz ("schick den Pollen-Agenten los", "Team-Lagebericht") – ohne Claude, mit echten Daten.
   if (mode !== "translate" && !image && text) {
     try {
+      const wq = wissensAgentQuick(text);
+      if (wq) { actions.push(...wq.actions); return finish(wq.answer); }
       const ae = agentEinsatzQuick(text);
       if (ae) {
         const id = ae.team ? "team" : ae.id;

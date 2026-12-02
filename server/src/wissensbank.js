@@ -15,6 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { COUNTRIES } from "./lagezentrum.js";
+import { DATA_DIR } from "./config.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const LEXIKON_DIR = process.env.FRIDAY_LEXIKON_DIR || path.resolve(here, "..", "daten", "lexikon");
@@ -188,6 +189,17 @@ export function laden(neu = false) {
     eintraege.push(...l);
     kategorien.push({ id: "laender", name: "Länder der Welt", icon: "🗺️", n: l.length });
   } catch { /* Länderliste optional */ }
+  // v2.3.0: vom Lexikon-Sammler neu gelernt (Wikipedia, mit Quelle) – liegt in data/, wird bei Updates nicht überschrieben
+  try {
+    const g = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "lexikon-gelernt.json"), "utf8"));
+    const liste = (Array.isArray(g?.eintraege) ? g.eintraege : []).filter((e) => e?.titel && e?.text);
+    if (liste.length) {
+      for (const e of liste) {
+        eintraege.push({ id: `gelernt-${e.id}`, kat: "gelernt", titel: e.titel, text: e.text, info: [e.beschreibung, `${e.quelle || "Wikipedia"} · ${e.lizenz || "CC BY-SA 4.0"}`].filter(Boolean).join(" · "), link: e.link || "", quelle: e.quelle || "Wikipedia", aliase: e.frage ? [e.frage] : [] });
+      }
+      kategorien.push({ id: "gelernt", name: "Neu gelernt (Wikipedia)", icon: "🌱", n: liste.length });
+    }
+  } catch { /* noch nichts gelernt */ }
   // Suchindex: normierte Titel und Aliase → Einträge
   const index = new Map();
   const add = (k, e) => { const n = norm(k); if (!n) return; if (!index.has(n)) index.set(n, []); if (!index.get(n).includes(e)) index.get(n).push(e); };
@@ -209,7 +221,7 @@ export function laden(neu = false) {
 
 // ---------- Nachschlagen ----------
 // Reihenfolge, wenn ein Wort in mehreren Bereichen vorkommt (z. B. "Berlin": Stadt vor Bundesland).
-const VORRANG = ["technik", "geld", "natur", "weltraum", "koerper", "notfall", "erde", "tiere", "pflanzen", "staedte", "bundeslaender", "personen", "erfindungen", "geschichte", "kochen", "ernaehrung", "mac", "alltag", "berufe", "politik", "sport", "musik", "kultur", "glaube", "marken", "autos", "mathe", "sternzeichen", "elemente", "abkuerzungen", "laender", "weltstaedte", "fremdwoerter", "sprichwoerter", "englisch"];
+const VORRANG = ["technik", "geld", "natur", "weltraum", "koerper", "notfall", "erde", "tiere", "pflanzen", "staedte", "bundeslaender", "personen", "erfindungen", "geschichte", "kochen", "ernaehrung", "mac", "alltag", "berufe", "politik", "sport", "musik", "kultur", "glaube", "marken", "autos", "mathe", "sternzeichen", "elemente", "abkuerzungen", "laender", "weltstaedte", "fremdwoerter", "sprichwoerter", "englisch", "gelernt"];
 const rang = (k) => { const i = VORRANG.indexOf(k); return i < 0 ? 99 : i; };
 const ARTIKEL = /^(der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines|mein|meine|unser|unsere) /;
 
@@ -271,7 +283,7 @@ export function statistik() {
 }
 
 /** Für die Anzeige: nur die Felder, die das Dashboard braucht. */
-export const fuerAnzeige = (e) => ({ id: e.id, kat: e.kat, titel: e.titel, text: e.text, info: e.info || "", icon: laden().katMap[e.kat]?.icon || "📚", bereich: laden().katMap[e.kat]?.name || e.kat });
+export const fuerAnzeige = (e) => ({ id: e.id, kat: e.kat, titel: e.titel, text: e.text, info: e.info || "", ...(e.link ? { link: e.link } : {}), icon: laden().katMap[e.kat]?.icon || "📚", bereich: laden().katMap[e.kat]?.name || e.kat });
 
 // ---------- Sprachbefehle (ohne Claude) ----------
 function vorbereiten(text) {
