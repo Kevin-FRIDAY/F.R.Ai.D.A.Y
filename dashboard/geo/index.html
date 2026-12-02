@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <!-- v2.10.0: Geo-Karte aus dem Beitrag „FRIDAY – Überwachung (öffentliche Geoanalyse)“ (friday-beitraege PR #2, MIT).
+       Nur öffentliche Kartendaten und eigene Markierungen; keine Personen, keine fremden Kameras. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d12">
+  <title>FRIDAY · Geo-Karte</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://server.arcgisonline.com">
+  <link rel="preconnect" href="https://gibs.earthdata.nasa.gov">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand"><span class="brand-mark">F</span><span>FRIDAY<small>COMMAND SYSTEM</small></span></div>
+      <a class="nav zurueck" href="/"><span>←</span> Zurück zu Friday</a>
+      <div class="rail-label">MODULE</div>
+      <a class="nav active" href="#"><span>◎</span> Überwachung</a>
+      <a class="nav" href="#layers"><span>▧</span> Kartenebenen</a>
+      <a class="nav" href="#public-data"><span>⌁</span> Öffentliche Daten</a>
+      <a class="nav" href="#markers"><span>⌖</span> Markierungen</a>
+      <div class="rail-bottom"><span class="live-dot"></span> SYSTEM ONLINE<small>GEO MODULE · PREVIEW</small></div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">FRIDAY / GEOINT WORKSPACE</div><h1>Überwachung <span class="pill">BETA · AUSBAU</span></h1></div>
+        <div class="top-actions"><span class="utc" id="clock">--:--:-- UTC</span><button class="icon-btn" id="locate" title="Eigenen Standort anzeigen">⌖</button><button class="avatar">F</button></div>
+      </header>
+      <section class="toolbar">
+        <form id="search-form" class="search"><span>⌕</span><input id="place-search" autocomplete="off" placeholder="Ort, Adresse oder Koordinaten suchen …"><button type="submit">SUCHEN</button></form>
+        <div class="toolbar-right"><button class="tool-btn" id="show-globe">◎ 3D-GLOBUS</button><button class="tool-btn" id="toggle-compare">▣ VERGLEICH</button><button class="tool-btn" id="measure-toggle">⌁ MESSEN</button><button class="tool-btn" id="add-marker">＋ MARKIERUNG</button><button class="tool-btn" id="clear-markers">MARKER LÖSCHEN</button></div>
+      </section>
+      <section class="workspace">
+        <div class="map-wrap">
+          <div class="map-topline"><span><i class="live-dot"></i> KARTENANSICHT</span><span id="map-status">KARTENDATEN WERDEN GELADEN</span></div>
+          <div id="map" aria-label="Interaktive Karte"></div>
+          <div class="map-controls"><button id="zoom-in">＋</button><button id="zoom-out">−</button><button id="reset-view">⌂</button></div>
+          <div class="map-legend"><span><i class="legend-blue"></i> Eigene Markierung</span><span><i class="legend-orange"></i> Öffentliches Ereignis</span></div>
+          <div class="scale-note">ESRI · OSM · NASA GIBS</div>
+        </div>
+        <aside class="inspector">
+          <div class="panel-head"><div><div class="eyebrow">ANALYSEKONSOLE</div><h2>Objekt-Details</h2></div><span class="status-tag">BEREIT</span></div>
+          <div class="coord-card"><span class="eyebrow">AUSGEWÄHLTE POSITION</span><strong id="coord">52.5200° N, 13.4050° E</strong><small id="place-name">Berlin · Standardansicht</small></div>
+          <div class="section"><div class="section-title">DISTANZMESSUNG</div><div class="measure-value" id="measure-result">Messmodus aus · 0 Punkte</div><button class="mini-btn ghost" id="measure-clear">MESSUNG LÖSCHEN</button></div>
+          <div class="section" id="layers"><div class="section-title">KARTENEBENEN</div>
+            <label class="layer-option"><input type="radio" name="basemap" value="satellite" checked><span class="layer-thumb satellite"></span><span><b>Satellit</b><small>Esri World Imagery</small></span></label>
+            <label class="layer-option"><input type="radio" name="basemap" value="streets"><span class="layer-thumb streets"></span><span><b>Straßenkarte</b><small>OpenStreetMap</small></span></label>
+            <label class="layer-option"><input type="radio" name="basemap" value="terrain"><span class="layer-thumb terrain"></span><span><b>Gelände</b><small>OpenTopoMap</small></span></label>
+          </div>
+          <div class="section" id="history"><div class="section-title">HISTORISCHE SATELLITENDATEN</div>
+            <label class="field-label" for="history-date">Aufnahmedatum (NASA MODIS)</label>
+            <input id="history-date" class="date-field" type="date" value="2024-06-01" min="2000-02-24">
+            <div class="history-actions"><button class="mini-btn" id="history-apply">DATUM ANWENDEN</button><button class="mini-btn ghost" id="history-off">AUS</button></div>
+            <label class="field-label" for="history-opacity">Deckkraft <span id="opacity-value">75 %</span></label>
+            <input id="history-opacity" type="range" min="10" max="100" value="75">
+            <div class="data-note" id="history-note">NASA GIBS · MODIS Terra True Color · mittlere Auflösung. Verfügbarkeit und nächster gültiger Aufnahmetag hängen vom Produkt ab.</div>
+          </div>
+          <div class="section" id="public-data"><div class="section-title">ÖFFENTLICHE DATEN</div>
+            <button class="data-row" id="infrastructure"><span class="data-icon">⌖</span><span><b>Öffentliche Infrastruktur</b><small>OpenStreetMap · aktueller Kartenausschnitt</small></span><span class="switch" id="infra-switch">LADEN</span></button><div class="data-note" id="infra-note">Flughäfen, Bahnhöfe und Energieanlagen aus OpenStreetMap. Daten können unvollständig oder veraltet sein.</div>
+            <button class="data-row" id="earthquakes"><span class="data-icon">⌁</span><span><b>Erdbeben weltweit</b><small>USGS · letzte 7 Tage</small></span><span class="switch" id="quake-switch">AUS</span></button>
+            <div class="data-note" id="quake-note">Overlay deaktiviert. Beim Aktivieren werden öffentliche Ereignisdaten geladen.</div>
+          </div>
+          <div class="section" id="markers"><div class="section-title">EIGENE MARKIERUNGEN <span id="marker-count">0</span></div><div class="marker-actions"><button class="mini-btn ghost" id="export-geojson">GEOJSON EXPORT</button><button class="mini-btn ghost" id="import-geojson">GEOJSON IMPORT</button><input id="geojson-file" type="file" accept=".json,.geojson,application/geo+json,application/json" hidden></div><div id="marker-list" class="marker-list"><div class="empty">Noch keine Markierungen. Klicke auf die Karte oder auf „Markierung“.</div></div></div>
+          <div class="section" id="local-images"><div class="section-title">LOKALER BILDVERGLEICH</div><label class="field-label" for="image-before">Bild A · z. B. älteres Bild</label><input id="image-before" class="file-field" type="file" accept="image/png,image/jpeg,image/webp"><label class="field-label" for="image-after">Bild B · z. B. neueres Bild</label><input id="image-after" class="file-field" type="file" accept="image/png,image/jpeg,image/webp"><div class="image-compare" id="image-compare" hidden><figure><img id="preview-before" alt="Lokales Vergleichsbild A"><figcaption>Bild A</figcaption></figure><figure><img id="preview-after" alt="Lokales Vergleichsbild B"><figcaption>Bild B</figcaption></figure></div><p class="data-note" id="image-note">Bilder werden ausschließlich in diesem Browser angezeigt und nicht hochgeladen. Das ist ein manueller Sichtvergleich, keine KI-Analyse.</p><button class="mini-btn ghost" id="clear-images">BILDER ENTFERNEN</button></div>
+          <div class="section"><div class="section-title">DATEN & GRENZEN</div><div class="disclaimer">Satellitenkacheln können unterschiedliche Aufnahmezeitpunkte haben. NASA MODIS ist keine hochauflösende Detailkamera. Kein garantierter Echtzeit-Satellitenblick. KI-Bildanalyse ist erst nach Anbindung eines lokalen Friday-Vision-Modells verfügbar.</div></div>
+        </aside>
+      </section>
+      <section class="compare-wrap" id="compare-wrap" hidden>
+        <div class="compare-heading"><div><div class="eyebrow">ZEIT- / EBENENVERGLEICH</div><b>Synchronisierte zweite Kartenansicht</b></div><button class="mini-btn ghost" id="close-compare">SCHLIESSEN</button></div>
+        <div class="compare-grid"><div class="compare-map-card"><div class="compare-map-tools"><span>ANSICHT A · AKTUELL</span><select id="compare-layer-a" aria-label="Kartenebene Ansicht A"><option value="satellite">Satellit</option><option value="streets">Straße</option><option value="terrain">Gelände</option></select></div><div id="compare-map-a" class="compare-map"></div></div><div class="compare-map-card"><div class="compare-map-tools"><span>ANSICHT B · VERGLEICH</span><select id="compare-layer-b" aria-label="Kartenebene Ansicht B"><option value="streets" selected>Straße</option><option value="satellite">Satellit</option><option value="terrain">Gelände</option></select></div><div id="compare-map-b" class="compare-map"></div></div></div>
+        <p class="data-note">Beide Karten folgen derselben Position und Zoomstufe. In Ansicht B kann eine andere Kartenebene oder das NASA-Datumsbild gewählt werden.</p>
+      </section>
+      <section class="globe-modal" id="globe-modal" hidden aria-label="3D-Globus">
+        <div class="globe-head"><div><div class="eyebrow">FRIDAY / PLANETARE ÜBERSICHT</div><b>Interaktiver 3D-Globus</b></div><button class="mini-btn ghost" id="close-globe">SCHLIESSEN</button></div>
+        <div id="globe-view"></div>
+        <p class="data-note">Globale Übersicht mit öffentlicher Erdtextur. Für präzise Orts- und Detailanalyse bitte die Kartenansicht verwenden.</p>
+      </section>
+      <footer><span>FRIDAY GEO WORKSPACE</span><span>ÖFFENTLICHE QUELLEN · KEINE PERSONENIDENTIFIKATION</span><span id="coords-footer">52.5200 / 13.4050</span></footer>
+    </main>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js" integrity="sha384-1uolMBZ25k3zJcNwCLEv49+L+m2dZudqAzsoSAJfQTzDCSBxJzrMuZ2dkp/5JKiT" crossorigin="anonymous"></script>
+  <script src="app.js"></script>
+</body>
+</html>
