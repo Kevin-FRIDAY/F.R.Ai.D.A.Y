@@ -431,3 +431,7 @@ html[data-design="royal"][data-aufbau="bild"] .reactor::after {
 .ka-alarm { border-color: rgba(255, 80, 80, .45) !important; }
 .ka-punkt.ka-p-schlecht, .ka-punkt.ka-p-red { background: #ff4545; box-shadow: 0 0 6px #ff4545; }
 .ka-punkt.ka-p-gemischt, .ka-punkt.ka-p-orange, .ka-punkt.ka-p-beben { background: #ffb020; box-shadow: 0 0 6px #ffb020; }
+
+/* ---------- v2.4.0: Atelier-Design (vom Design-Atelier-Agenten) ---------- */
+.dz-bild-atelier { background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--dz-ak) 35%, transparent), transparent 60%), var(--dz-bg); }
+.dz-bild-atelier .dz-kreis { border-color: var(--dz-ak); box-shadow: 0 0 12px var(--dz-ak); }

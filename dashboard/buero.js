@@ -110,12 +110,17 @@
   // ---------- Daten ----------
   let daten = null;
   let wissen = null; // Wissens-Agenten (Scout + Lexikon-Sammler)
+  let schoepfer = null; // v2.4.0: Design-Atelier, Modul-Schmiede, Friday-Doktor, Spar-Berater
   let ladeFehler = false;
   let wissenZeit = 0;
   async function ladeWissen(sofort) {
     if (!sofort && Date.now() - wissenZeit < 20000) return;
     wissenZeit = Date.now();
-    try { const r = await api("/api/wissensagenten"); if (r.ok) wissen = await r.json(); } catch { /* optional */ }
+    try {
+      const [r, r2] = await Promise.all([api("/api/wissensagenten"), api("/api/schoepfer").catch(() => null)]);
+      if (r.ok) wissen = await r.json();
+      if (r2?.ok) schoepfer = await r2.json();
+    } catch { /* optional */ }
   }
   async function laden() {
     try {
@@ -141,10 +146,13 @@
       + `<span class="bu-pill"><i class="bu-p arbeitet"></i>${daten.arbeiten || 0} arbeiten gerade</span>`
       + (wissen?.lexikon ? `<button type="button" class="bu-pill bu-wissen-pill" data-zeige="lexikon">🌱 ${Number(wissen.lexikon.gesamt || 0).toLocaleString("de-DE")} neu gelernt</button>` : "")
       + (wissen?.scout ? `<button type="button" class="bu-pill bu-wissen-pill" data-zeige="scout">🛰️ ${wissen.scout.neu} Werkstatt-Vorschläge</button>` : "")
+      + (schoepfer ? `<button type="button" class="bu-pill bu-wissen-pill bu-vs-pill" data-zu-vorschlaegen="">💡 ${["atelier", "schmiede", "doktor", "sparer"].reduce((n, k) => n + (schoepfer[k]?.offen || 0), 0) + (wissen?.scout?.neu || 0)} Agenten-Vorschläge</button>` : "")
       + `<button type="button" class="bu-pill bu-chef-pill" data-chefin="1"><b>FRIDAY</b> ${esc(kurz(c.jetzt, 60))}</button>`;
   }
   $("buero-kopf")?.addEventListener("click", (e) => {
     if (e.target.closest("[data-chefin]")) { waehle("friday"); return; }
+    const zv = e.target.closest("[data-zu-vorschlaegen]");
+    if (zv) { window.FridayVorschlaege?.open({ agent: zv.dataset.zuVorschlaegen || "" }); return; }
     const z = e.target.closest("[data-zeige]");
     if (z) { zeigeAnsicht("buero", false); waehle(z.dataset.zeige); }
   });
@@ -199,6 +207,8 @@
     if (merk) { wissenAktion(`/api/wissensagenten/scout/${encodeURIComponent(merk.dataset.waMerk)}`, { method: "POST", body: JSON.stringify({ status: "gemerkt" }) }); return; }
     const weg = e.target.closest("[data-wa-weg]");
     if (weg) { wissenAktion(`/api/wissensagenten/scout/${encodeURIComponent(weg.dataset.waWeg)}`, { method: "POST", body: JSON.stringify({ status: "verworfen" }) }); return; }
+    const zuV = e.target.closest("[data-zu-vorschlaegen]");
+    if (zuV) { window.FridayVorschlaege?.open({ agent: zuV.dataset.zuVorschlaegen }); return; }
     const loe = e.target.closest("[data-wa-loesch]");
     if (loe) { wissenAktion(`/api/wissensagenten/lexikon/${encodeURIComponent(loe.dataset.waLoesch)}`, { method: "DELETE" }); return; }
     const chip = e.target.closest(".agent-chip");
@@ -214,7 +224,26 @@
   // ---------- Wissens-Agenten (v2.3.0): Automatik, Vorschläge des Scouts, neu Gelerntes ----------
   const ABSTAND = (m) => (m === 60 ? "jede Stunde" : m === 1440 ? "einmal am Tag" : m % 60 === 0 ? `alle ${m / 60} Stunden` : `alle ${m} Min.`);
   const ART = { code: "💻 Code", modell: "🧊 Modell", vorlage: "📐 Vorlage", technik: "⚙️ Technik" };
+  const SCHOEPFER = ["atelier", "schmiede", "doktor", "sparer"];
+  function schoepferHtml(id) {
+    const w = schoepfer?.[id];
+    if (!w) return `<div class="bu-wa"><p class="muted">Lade …</p></div>`;
+    const liste = (w.vorschlaege || []).slice(0, 4);
+    const icon = { atelier: "🎨", schmiede: "🧩", doktor: "🩺", sparer: "💡" }[id];
+    return `<div class="bu-wa">
+      <div class="bu-wa-auto">
+        <label class="bu-schalter"><input type="checkbox" data-sa-an="${id}" ${w.an ? "checked" : ""}><i></i><span>Läuft automatisch</span></label>
+        <select data-sa-min="${id}" aria-label="Wie oft" ${w.an ? "" : "disabled"}>${(schoepfer.intervalle || []).map((m) => `<option value="${m}" ${m === w.minuten ? "selected" : ""}>${ABSTAND(m)}</option>`).join("")}</select>
+      </div>
+      <small class="bu-wa-kosten">💚 ${esc(schoepfer.kosten || "kostenlos")}${w.letzter ? ` · letzter Lauf ${esc(zeitText(w.letzter))}` : ""}</small>
+      <div class="bu-wa-zahlen"><b>${w.offen || 0}</b><span>offene Vorschläge</span><b>${w.laeufe || 0}</b><span>Läufe</span></div>
+      <small class="muted">Macht nur Vorschläge – ändert nie selbst Code. Übernommen wird nur, was du per Knopf annimmst.</small>
+      ${liste.length ? `<ul class="bu-wa-liste">${liste.map((v) => `<li><div class="bu-wa-kopf"><span class="bu-wa-art">${icon}</span><b>${esc(kurz(v.titel, 60))}</b></div><p>${esc(kurz(v.text, 140))}</p></li>`).join("")}</ul>` : `<p class="muted bu-wa-leer">Gerade nichts offen.</p>`}
+      <div class="bu-wa-knopf"><button type="button" class="bu-wa-zu" data-zu-vorschlaegen="${id}">💡 Zu den Vorschlägen</button></div>
+    </div>`;
+  }
   function wissenHtml(id) {
+    if (SCHOEPFER.includes(id)) return schoepferHtml(id);
     if (id !== "scout" && id !== "lexikon") return "";
     const w = wissen?.[id];
     if (!w) return `<div class="bu-wa"><p class="muted">Lade …</p></div>`;
@@ -257,6 +286,10 @@
   detail?.addEventListener("change", (e) => {
     const an = e.target.closest("[data-wa-an]");
     if (an) { wissenAktion(`/api/wissensagenten/${an.dataset.waAn}/einstellen`, { method: "POST", body: JSON.stringify({ an: an.checked }) }); return; }
+    const san = e.target.closest("[data-sa-an]");
+    if (san) { wissenAktion(`/api/schoepfer/${san.dataset.saAn}/einstellen`, { method: "POST", body: JSON.stringify({ an: san.checked }) }); return; }
+    const smin = e.target.closest("[data-sa-min]");
+    if (smin) { wissenAktion(`/api/schoepfer/${smin.dataset.saMin}/einstellen`, { method: "POST", body: JSON.stringify({ minuten: Number(smin.value) }) }); return; }
     const min = e.target.closest("[data-wa-min]");
     if (min) wissenAktion(`/api/wissensagenten/${min.dataset.waMin}/einstellen`, { method: "POST", body: JSON.stringify({ minuten: Number(min.value) }) });
   });
@@ -305,7 +338,7 @@
       if (id === "team") teamBericht = { ok: false, text: "Team nicht erreichbar.", at: new Date().toISOString(), agent: "team" };
     } finally {
       laeuftEinsatz.delete(id);
-      if (id === "scout" || id === "lexikon") await ladeWissen(true);
+      if (id === "scout" || id === "lexikon" || SCHOEPFER.includes(id)) await ladeWissen(true);
       await laden();
     }
   }

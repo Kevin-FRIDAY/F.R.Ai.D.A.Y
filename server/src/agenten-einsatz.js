@@ -333,10 +333,16 @@ async function lage() {
 // Wissens-Agenten (v2.3.0): laufen auch automatisch über den Herzschlag (wissensagenten.js), ohne Claude.
 async function scout() { return (await import("./wissensagenten.js")).scoutLauf(); }
 async function lexikon() { return (await import("./wissensagenten.js")).lexikonLauf(); }
+// Schöpfer-Agenten (v2.4.0): machen nur Vorschläge (Werkzeug-Menü → Vorschläge), ohne Claude.
+const schoepfer = (fn) => async () => (await import("./schoepferagenten.js"))[fn]();
 
 export const EINSAETZE = {
   scout: { lauf: scout, knopf: "Nach Vorlagen suchen", ms: 45000 },
   lexikon: { lauf: lexikon, knopf: "Lexikon erweitern", ms: 60000 },
+  atelier: { lauf: schoepfer("atelierLauf"), knopf: "Neue Designs entwerfen" },
+  schmiede: { lauf: schoepfer("schmiedeLauf"), knopf: "Module entwerfen", ms: 40000 },
+  doktor: { lauf: schoepfer("doktorLauf"), knopf: "Friday untersuchen", ms: 40000 },
+  sparer: { lauf: schoepfer("sparerLauf"), knopf: "Spar-Tipps suchen", ms: 40000 },
   strom: { lauf: strom, knopf: "Günstige Stunden finden" },
   pollen: { lauf: pollen, knopf: "Pollenflug prüfen" },
   pegel: { lauf: pegel, knopf: "Wasserstände holen", eingabe: { label: "Ort (leer = Heimatort)", platzhalter: "z. B. Köln" } },
@@ -441,6 +447,10 @@ const WORTE = {
   weltraum: /weltraum ?agent|raketen ?agent/,
   scout: /werkstatt ?scout|scout/,
   lexikon: /lexikon ?sammler|wissens ?sammler/,
+  atelier: /design ?atelier|atelier/,
+  schmiede: /modul ?schmiede|schmiede/,
+  doktor: /friday ?doktor|^doktor$/,
+  sparer: /spar ?berater/,
 };
 export function quickCommand(text) {
   const t = String(text || "").toLowerCase().replace(/[„“”"!?.,;:-]/g, " ").replace(/\s+/g, " ").trim()

@@ -18,7 +18,7 @@
     "sport-open": "Spiele & Ergebnisse live", "oeffentlich-open": "Offene Datenquellen",
     "werkstatt-open": "3D-Modelle bauen", "webseiten-open": "Webseiten erstellen", "ideen-open": "Ideen sammeln & prüfen", "schnitt-open": "Videos schneiden",
     "archiv-open": "Fotos & Werke", "logbuch-open": "Was Friday getan hat", "dokwissen-open": "Wissen aus Dokumenten", "backups-btn": "Sichern & zurückholen",
-    "gehirn-open": "Gedächtnis & Denken", "call-btn": "Freihändig sprechen", "agents-open": "Fridays Helfer", "kern-open": "Fridays Kern",
+    "gehirn-open": "Gedächtnis & Denken", "call-btn": "Freihändig sprechen", "agents-open": "Fridays Helfer", "vorschlaege-open": "Ideen der Agenten annehmen", "kern-open": "Fridays Kern",
     "glocke-open": "Freigaben bestätigen", "wache-open": "Eigene Kamera bewachen", "vision-open": "Friday sieht mit",
     "camera-live-btn": "Live-Kamera", "look-btn": "Bildschirm zeigen",
     "konten-open": "Banken & Konten", "lernen-open": "Lernen mit Friday", "apple-open": "Kalender, Erinnerungen …", "dwaechter-open": "Dauerhaft beobachten",

@@ -753,6 +753,9 @@
         const cockpitA = data.actions?.find((a) => a === "cockpit" || (typeof a === "string" && a.startsWith("cockpit:")));
         if (cockpitA) window.FridayCockpit?.open({ tab: cockpitA.startsWith("cockpit:") ? cockpitA.slice(8) : "uebersicht" });
         if (hat("oekosystem")) window.FridayOekosystem?.open();
+        // Agenten-Vorschläge (v2.4.0): "vorschlaege" oder "vorschlaege:<agent>"
+        const vsA = data.actions?.find((a) => a === "vorschlaege" || (typeof a === "string" && a.startsWith("vorschlaege:")));
+        if (vsA) window.FridayVorschlaege?.open({ agent: vsA.startsWith("vorschlaege:") ? vsA.slice(12) : "" });
         // Agenten-Einsatz (v1.165.0): Büro öffnen und den losgeschickten Agenten zeigen
         const bueroA = aktion("buero:");
         if (bueroA) window.Friday?.buero?.zeige(bueroA.slice(6));

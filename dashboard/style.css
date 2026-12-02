@@ -4535,3 +4535,90 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
 .bu-wa-knopf button { padding: 4px 9px; font-size: 12px; }
 .bu-wa-gemerkt { font-size: 12px; color: var(--cyan); align-self: center; }
 .bu-wa-leer { margin: 0; font-size: 12.5px; }
+
+/* ==========================================================================
+   v2.4.0 – Agenten-Vorschläge (vorschlaege.js) + Schöpfer-Agenten im Büro
+   ========================================================================== */
+.vs-box { width: min(980px, 96vw); }
+.vs-intro { margin: 0; }
+.vs-filter { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+.vs-filter::-webkit-scrollbar { display: none; }
+.vs-chip {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 7px 13px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px;
+  color: var(--text); background: var(--u-karte, rgba(var(--akzent-rgb), .06)); border: 1px solid var(--u-rand-soft, var(--line)); box-shadow: var(--u-schein, none);
+}
+.vs-chip b { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--cyan); color: #0b0614; font-size: 11px; line-height: 18px; text-align: center; }
+.vs-chip.an { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan), 0 0 16px rgba(var(--akzent-rgb), .35); }
+.vs-leiste { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.vs-umschalter { display: inline-flex; border: 1px solid var(--u-rand-soft, var(--line)); border-radius: 10px; overflow: hidden; }
+.vs-umschalter button { font: inherit; font-size: 12.5px; padding: 6px 14px; background: transparent; color: var(--muted); border: 0; cursor: pointer; }
+.vs-umschalter button.an { background: rgba(var(--akzent-rgb), .18); color: var(--text); }
+.vs-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.vs-karte {
+  display: flex; flex-direction: column; gap: 9px; padding: 13px 14px; border-radius: 14px; min-width: 0;
+  background: var(--u-glas, rgba(var(--glas-rgb), .8)); border: 1px solid var(--u-rand-soft, var(--line)); box-shadow: var(--u-schein, none);
+}
+.vs-karte.vs-hoch { border-color: rgba(255, 90, 74, .7); box-shadow: 0 0 18px rgba(255, 90, 74, .18); }
+.vs-karte.vs-fertig { opacity: .72; }
+.vs-karte header { display: flex; gap: 10px; align-items: flex-start; }
+.vs-karte header > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vs-karte header b { font-size: 14.5px; color: var(--u-titel, var(--text)); line-height: 1.3; overflow-wrap: anywhere; }
+.vs-karte header small { font-size: 11.5px; color: var(--muted); }
+.vs-icon { font-size: 20px; width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgba(var(--akzent-rgb), .12); border: 1px solid var(--u-rand-soft, var(--line)); }
+.vs-dringend { color: #ff6b5a; font-style: normal; font-weight: 700; }
+.vs-karte > p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text); opacity: .9; }
+.vs-knoepfe { display: flex; gap: 7px; flex-wrap: wrap; margin-top: auto; align-items: center; }
+.vs-ok {
+  font: inherit; font-size: 13px; font-weight: 600; padding: 7px 13px; border-radius: 10px; cursor: pointer; color: #0b0614; border: 0;
+  background: linear-gradient(135deg, var(--cyan), color-mix(in srgb, var(--cyan) 60%, #fff)); box-shadow: 0 0 14px rgba(var(--akzent-rgb), .45);
+}
+.vs-ok:disabled { opacity: .6; cursor: wait; }
+.vs-erledigt { font-size: 12.5px; color: var(--muted); }
+.vs-ergebnis { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.vs-ergebnis p { margin: 0; color: #45e38b; }
+.vs-ergebnis textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 12px; color: var(--text); background: rgba(0,0,0,.35); border: 1px solid var(--u-rand-soft, var(--line)); border-radius: 8px; padding: 7px; resize: vertical; }
+.vs-ergebnis button { align-self: flex-start; }
+.vs-link { font-size: 12.5px; color: var(--cyan); text-decoration: none; }
+.vs-probe { font-size: 12.5px; line-height: 1.5; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.28); border-left: 2px solid var(--cyan); }
+.vs-probe small { display: block; color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; }
+.vs-tests { display: flex; gap: 5px; flex-wrap: wrap; }
+.vs-tests span { font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid; }
+.vs-tests .ok { color: #45e38b; } .vs-tests .nein { color: #ff6b5a; }
+/* Design-Vorschau als Mini-Dashboard in den Farben des Entwurfs */
+.vs-design { display: flex; flex-direction: column; gap: 8px; }
+.vs-mini { position: relative; display: grid; grid-template-columns: 18% 1fr; gap: 6px; height: 112px; padding: 8px; border-radius: 12px; overflow: hidden;
+  background: radial-gradient(ellipse at 20% 10%, color-mix(in srgb, var(--d-ak) 30%, transparent), transparent 60%), radial-gradient(ellipse at 90% 100%, color-mix(in srgb, var(--d-ak2) 24%, transparent), transparent 60%), var(--d-bg);
+  border: 1px solid color-mix(in srgb, var(--d-ak) 55%, transparent); box-shadow: inset 0 0 22px rgba(0,0,0,.5), 0 0 18px color-mix(in srgb, var(--d-ak) 25%, transparent); }
+.vs-mini i { display: block; font-style: normal; }
+.vs-m-side { display: flex !important; flex-direction: column; gap: 5px; padding: 6px 5px; border-radius: 8px; background: rgba(var(--d-glas), .75); border: 1px solid color-mix(in srgb, var(--d-ak) 45%, transparent); }
+.vs-m-side i { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--d-mu) 55%, transparent); }
+.vs-m-side i:first-child { background: var(--d-ak); box-shadow: 0 0 8px var(--d-ak); }
+.vs-m-mitte { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.vs-m-kreis { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--d-ak); box-shadow: 0 0 14px var(--d-ak), inset 0 0 10px var(--d-ak2); }
+.vs-m-text { font-size: 9px; letter-spacing: .2em; color: var(--d-tx); text-shadow: 0 0 8px var(--d-ak); }
+.vs-m-reihe { display: flex !important; gap: 5px; width: 100%; }
+.vs-m-reihe i { flex: 1; height: 16px; border-radius: 5px; background: rgba(var(--d-glas), .8); border: 1px solid color-mix(in srgb, var(--d-ak2) 50%, transparent); }
+.vs-farben { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.vs-farben span { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10.5px; color: var(--muted); text-align: center; }
+.vs-farben i { width: 100%; height: 14px; border-radius: 5px; border: 1px solid rgba(255,255,255,.18); }
+.vs-farben small { font-size: 9.5px; font-family: ui-monospace, monospace; opacity: .8; }
+/* Leiste beim Ansehen eines Designs: Fenster wird klein, damit man das Dashboard sieht */
+.vs-vorschau { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 9000; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+  padding: 10px 14px; border-radius: 14px; background: var(--u-glas, rgba(var(--glas-rgb), .92)); border: 1px solid var(--cyan); box-shadow: 0 0 24px rgba(var(--akzent-rgb), .45); font-size: 13.5px; max-width: calc(100vw - 32px); }
+.vs-vorschau.hidden { display: none; }
+#vorschlaege.vs-mini-modus { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; pointer-events: none; }
+#vorschlaege.vs-mini-modus .vs-box { visibility: hidden; }
+.menu-row .vs-zahl { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--cyan); color: #0b0614; font-size: 11px; line-height: 20px; text-align: center; box-shadow: 0 0 10px rgba(var(--akzent-rgb), .5); }
+.menu-row .vs-zahl[hidden] { display: none; }
+.bu-wa-zu { font: inherit; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 10px; border: 0; cursor: pointer; color: #0b0614; background: linear-gradient(135deg, var(--cyan), color-mix(in srgb, var(--cyan) 60%, #fff)); }
+.bu-vs-pill { border-color: var(--cyan) !important; }
+@media (max-width: 900px) {
+  .vs-liste { grid-template-columns: 1fr; }
+  .vs-ok, .vs-knoepfe .ghost { min-height: 38px; }
+}
+.vs-box .hf-inhalt > * { flex-shrink: 0; }
+.vs-filter { flex: none; min-height: 40px; align-items: center; }
+.vs-knoepfe .ghost { font: inherit; font-size: 12.5px; padding: 6px 11px; border-radius: 10px; min-height: 0; }
+/* v2.4.0 Fix: die drehenden Ringe um den Kern ragten auf dem iPhone seitlich heraus (Seite 480 px breit statt 393 px) */
+@media (max-width: 900px) { .hero { overflow-x: clip; } }
+.vs-leiste .vs-los { font: inherit; font-size: 12.5px; padding: 6px 12px; border-radius: 10px; min-height: 0; }

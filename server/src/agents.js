@@ -53,6 +53,12 @@ export const AGENTS = [
   { id: "scout", name: "Werkstatt-Scout", emoji: "🛰️", cat: "Wissen & Lernen", purpose: "Sucht regelmäßig in freien Quellen (GitHub, Poly Haven, Khronos, Sketchfab) nach Vorlagen und Verbesserungen für die 3D-Werkstatt. Sammelt nur Vorschläge mit Quelle und Lizenz – ändert nie selbst Code.", examples: ["Schick den Werkstatt-Scout los", "Was hat der Scout gefunden?"], need: { type: "frei" } },
   { id: "lexikon", name: "Lexikon-Sammler", emoji: "📚", cat: "Wissen & Lernen", purpose: "Erweitert Fridays Lexikon laufend aus der Wikipedia – zuerst Fragen, die Friday nicht beantworten konnte. Jeder Eintrag mit Quelle und Lizenz.", examples: ["Schick den Lexikon-Sammler los", "Was hast du neu gelernt?"], need: { type: "frei" } },
 
+  // --- Erschaffen & Verbessern (v2.4.0): machen nur Vorschläge, übernommen wird per Knopf (Werkzeug-Menü → Vorschläge) ---
+  { id: "atelier", name: "Design-Atelier", emoji: "🎨", cat: "Erschaffen & Verbessern", purpose: "Entwirft laufend neue Farb-Designs für Friday – mit Farbharmonie und geprüftem Kontrast. Vorschau und Übernehmen per Knopf unter Vorschläge.", examples: ["Schick das Design-Atelier los", "Gibt es neue Designs?"], need: { type: "frei" } },
+  { id: "schmiede", name: "Modul-Schmiede", emoji: "🧩", cat: "Erschaffen & Verbessern", purpose: "Baut neue Sprach-Module als Entwurf (Rätsel, Orakel, Zungenbrecher …) und testet sie in der Sandbox. Eingeschaltet wird nur, was du annimmst.", examples: ["Schick die Modul-Schmiede los", "Zeig mir die Vorschläge"], need: { type: "frei" } },
+  { id: "doktor", name: "Friday-Doktor", emoji: "🩺", cat: "Erschaffen & Verbessern", purpose: "Untersucht Friday regelmäßig: Hintergrund-Aufgaben, Fehler, Daten-Dateien, Sicherung und Speicherplatz – mit sicheren Reparatur-Vorschlägen.", examples: ["Schick den Friday-Doktor los", "Zeig mir die Vorschläge"], need: { type: "frei" } },
+  { id: "sparer", name: "Spar-Berater", emoji: "💡", cat: "Erschaffen & Verbessern", purpose: "Findet Fragen, die oft an Claude gehen und immer gleich beantwortet werden, und schlägt dafür kostenlose feste Antworten vor.", examples: ["Schick den Spar-Berater los", "Welche Vorschläge haben die Agenten?"], need: { type: "frei" } },
+
   // --- Alltag & Umwelt (v1.165.0) ---
   { id: "strom", name: "Strompreis-Agent", emoji: "⚡", cat: "Alltag & Umwelt", purpose: "Findet die günstigsten Strom-Stunden an der Börse – fürs Waschen, Trocknen oder Auto-Laden.", examples: ["Schick den Strompreis-Agenten los", "Wann ist Strom heute billig?"], need: { type: "frei" } },
   { id: "pollen", name: "Pollen-Agent", emoji: "🌾", cat: "Alltag & Umwelt", purpose: "Pollenflug für dein Bundesland vom Deutschen Wetterdienst.", examples: ["Schick den Pollen-Agenten los", "Wie ist der Pollenflug?"], need: { type: "frei" } },
@@ -77,7 +83,7 @@ export const AGENTS = [
   { id: "system", name: "System-Agent", emoji: "🛡️", cat: "Entwicklung & Steuerung", purpose: "System-Check, Sicherungen und Updates.", examples: ["Mach einen System-Check", "Sicher dich jetzt"], need: { type: "frei" } },
 ];
 
-export const CATEGORIES = ["Organisation", "Stimme & Medien", "Lagezentrum", "Recherche", "Wissen & Lernen", "Alltag & Umwelt", "Kreativ", "Entwicklung & Steuerung"];
+export const CATEGORIES = ["Organisation", "Stimme & Medien", "Lagezentrum", "Recherche", "Wissen & Lernen", "Erschaffen & Verbessern", "Alltag & Umwelt", "Kreativ", "Entwicklung & Steuerung"];
 
 // Woran man erkennt, dass ein Agent gerade arbeitet oder zuletzt gearbeitet hat:
 // b = Logbuch-Bereiche, w = Claude-Werkzeuge / Schnellbefehl-Aktionen (Teil vor ":").
@@ -108,6 +114,10 @@ const ARBEIT = {
   system: { b: ["system", "sicherung"], w: ["system_check", "logbuch", "glocke"] },
   scout: { b: [], w: [] },
   lexikon: { b: [], w: ["lexikon"] },
+  atelier: { b: [], w: [] },
+  schmiede: { b: [], w: [] },
+  doktor: { b: [], w: [] },
+  sparer: { b: [], w: [] },
 };
 const wzName = (a) => String(a || "").split(":")[0];
 function passtZu(agentId, eintrag) {
