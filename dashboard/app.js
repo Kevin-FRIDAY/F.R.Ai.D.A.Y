@@ -1811,12 +1811,36 @@
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   // "Friday" zählt überall im Satz (außer "Black Friday"). Das deutsche Wort "Freitag" zählt nur ganz am
   // Anfang ("Freitag, wie spät ist es?"), sonst springt sie bei "am Freitag fahren wir zu Oma" an.
-  const WAKE_WORT = /(?<!black\s)\b(?:friday|fraidei|freiday|frei day)\b[,.!?]?\s*/i;
+  // v2.7.0 Mikrofon-Empfindlichkeit (Einstellungen → Stimme & Hören, friday_mikro 1–5, Standard 4 „Hoch“).
+  // Die Spracherkennung von Apple/Google hat keinen Lautstärke-Regler. Leises Sprechen wird dort aber oft
+  // „falsch gehört“ (Fraiday, Fry day, Frida …) oder der Satz bricht in Denkpausen ab. Je höher die Stufe,
+  // desto mehr ähnliche Wörter zählen als „Friday“, desto mehr Vorschläge der Erkennung werden geprüft und
+  // desto länger wartet Friday auf deinen Befehl. Whisper (hoeren.js) verstärkt zusätzlich echt den Ton.
+  const MIKRO_STUFEN = ["", "Gering", "Normal (wie früher)", "Erhöht", "Hoch", "Maximal"];
+  const mikroStufe = () => { const n = Math.round(Number(storage.get("friday_mikro"))); return n >= 1 && n <= 5 ? n : 4; };
+  window.Friday.mikroStufe = mikroStufe;
+  window.Friday.mikroStufen = MIKRO_STUFEN;
+  const WAKE_GENAU = /(?<!black\s)\b(?:friday)\b[,.!?]?\s*/i;
+  const WAKE_WORT_NORMAL = /(?<!black\s)\b(?:friday|fraidei|freiday|frei day)\b[,.!?]?\s*/i;
+  // Stufe 3+: so schreibt die Erkennung „Friday“ oft, wenn man es leise oder deutsch ausspricht.
+  const WAKE_AEHNLICH = /(?<!black\s)\b(?:friday|fraidei|freiday|frei day|fraiday|fraidey|freidey|freidei|freidai|fridey|fridei|fridai|frydai|frydei|fryday|fry day|frei dei|frai day|frai dei|freyday|frajdej|fridays)\b[,.!?]?\s*/i;
+  // Stufe 4+: Namen, die fast gleich klingen – nur ganz am Satzanfang („Frida, wie spät ist es?“). Stufe 5: überall.
+  const NAH = "(?:frida|frieda|freda|freddy|freddie|fredi|fraidi|freidi|fritag)";
+  const WAKE_NAH_START = new RegExp(`^\\s*(?:(?:hey|hi|hallo|ok|okay|na)[,]?\\s+)?${NAH}\\b[,.!?]?\\s*`, "i");
+  const WAKE_NAH_UEBERALL = new RegExp(`(?<!black\\s)\\b${NAH}\\b[,.!?]?\\s*`, "i");
   const WAKE_START = /^\s*(?:(?:hey|hi|hallo|ok|okay|na)[,]?\s+)?freitag\b[,.!?]?\s*/i;
+  // Das Weckwort selbst (überall im Satz) – je nach Stufe.
+  function wakeWort(t) {
+    const st = mikroStufe();
+    const s = String(t || "");
+    if (st <= 1) return s.match(WAKE_GENAU);
+    if (st === 2) return s.match(WAKE_WORT_NORMAL);
+    return s.match(WAKE_AEHNLICH) || (st >= 5 ? s.match(WAKE_NAH_UEBERALL) : null);
+  }
   const WAKE = {
     [Symbol.match](said) {
       const t = String(said || "");
-      return t.match(WAKE_WORT) || t.match(WAKE_START);
+      return wakeWort(t) || t.match(WAKE_START) || (mikroStufe() >= 4 ? t.match(WAKE_NAH_START) : null);
     },
   };
   window.Friday.weckwort = (said) => { const m = String(said || "").match(WAKE); return m ? { index: m.index, ende: m.index + m[0].length } : null; };
@@ -1928,7 +1952,8 @@
     rec.lang = "de-DE";
     rec.continuous = true;
     rec.interimResults = true;
-    rec.maxAlternatives = 1;
+    // v2.7.0: Ab Stufe 3 liefert die Erkennung mehrere Vorschläge; steckt „Friday“ nur in Vorschlag 2 oder 3, zählt es trotzdem.
+    rec.maxAlternatives = mikroStufe() >= 3 ? 3 : 1;
     ohr.rec = rec; ohr.laeuft = true; ohr.gestartet = ohr.lebenszeichen = Date.now();
     ohrRundeNeu();
     rec.onstart = () => { if (ohr.rec === rec) { ohr.lebenszeichen = Date.now(); ohr.verweigert = 0;
@@ -1940,7 +1965,14 @@
       ohr.kaputt = 0;
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const r = e.results[i];
-        const text = String(r[0]?.transcript || "").trim();
+        let text = String(r[0]?.transcript || "").trim();
+        if (ohr.modus === "warten" && r.length > 1 && !text.match(WAKE)) {
+          const ab = ohr.verbraucht.get(i) || 0;
+          for (let k = 1; k < r.length; k++) {
+            const alt = String(r[k]?.transcript || "").trim();
+            if (alt.length >= ab && alt.slice(ab).match(WAKE)) { text = alt; break; }
+          }
+        }
         clearTimeout(ohr.stabil.get(i));
         // v1.122.2: Safari auf dem iPhone meldet im Dauer-Zuhören oft NIE "fertig" (isFinal) und hängt
         // alles Gesagte an denselben Satz an. Darum: Ändert sich ein Zwischenstand eine Weile nicht mehr,
@@ -2001,11 +2033,12 @@
   }
   function stabilMs(text, i) {
     const rest = String(text || "").slice(ohr.verbraucht.get(i) || 0);
-    const m = rest.match(WAKE_WORT);
+    const m = wakeWort(rest);
     const nachWort = m ? rest.slice(m.index + m[0].length).trim() : rest.trim();
     const befehl = ohr.modus === "befehl" || (m && nachWort.length > 1);
     if (!befehl) return IST_IOS ? 1200 : 1500;
-    return IST_IOS ? 1800 : 2000;
+    // v2.7.0: Wer leise spricht, macht oft kleine Pausen – höhere Stufe wartet etwas länger aufs Satzende.
+    return (IST_IOS ? 1800 : 2000) + [0, 0, 0, 300, 500, 800][mikroStufe()];
   }
   // v2.6.2: Safari beendet die Erkennung oft direkt nach dem Satz, ohne ihn als „fertig“ zu melden.
   // Früher ging der Satz dann verloren (Kevin: „Friday“ → „Ja, Boss?“ → Befehl → nichts). Jetzt zählt der letzte Stand.
@@ -2039,12 +2072,14 @@
     ohr.befehlMikro = ohr.laeuft && Date.now() - ohr.gestartet > 300;
     document.body.classList.toggle("gespraech", folge);
     setState(folge ? "Ich höre weiter …" : "Ich höre", "listening");
-    befehlZeit(frage ? 12000 : befehlMs());
+    befehlZeit(befehlMs());
   }
   // Wie lange der Befehl-Modus auf den nächsten Satz wartet. Im langen Gespräch: die eingestellte Zeit.
   function befehlMs() {
     const d = ohr.befehl.folge && !ohr.befehl.frage ? gespraechDauer() : 0;
-    return d > 0 ? d * 1000 : ohr.befehl.frage ? 12000 : 8000;
+    // v2.7.0: Ab Stufe „Hoch“ wartet Friday nach „Ja, Boss?“ länger auf deinen Befehl.
+    const plus = [0, 0, 0, 1000, 2000, 4000][mikroStufe()];
+    return d > 0 ? d * 1000 : (ohr.befehl.frage ? 12000 : 8000) + plus;
   }
   function befehlZeit(ms) {
     clearTimeout(ohr.befehlTimer);
@@ -2145,7 +2180,7 @@
   function nachWeckwort(said, m) {
     let rest = said.slice(m.index + m[0].length).replace(/^[,.!?\s]+/, "");
     for (let k = 0; k < 3; k++) {
-      const w = rest.match(WAKE_WORT);
+      const w = wakeWort(rest);
       if (!w || w.index > 0) break;
       rest = rest.slice(w[0].length).replace(/^[,.!?\s]+/, "");
     }
@@ -2253,6 +2288,27 @@
   window.Friday.wakePause = () => { befehlEnde(); ohrStopp(); };
   window.Friday.wakeWeiter = () => ohrSpaeter(300);
   window.Friday.ohrZustand = () => ({ laeuft: ohr.laeuft, modus: ohr.modus, speaking, busy, tipp: ohr.brauchtTipp });
+  // v2.7.0: Regler „Mikrofon-Empfindlichkeit“ (Einstellungen → Stimme & Hören → Zuhören).
+  const MIKRO_TEXT = ["", "Nur ein deutlich gesprochenes „Friday“ zählt. Gut bei lauter Umgebung.",
+    "So wie bisher.", "Erkennt auch ähnlich klingende „Friday“ und wartet etwas länger.",
+    "Leises Sprechen reicht. Friday prüft mehrere Vorschläge und wartet länger auf deinen Befehl.",
+    "Hört auch Flüstern. Springt dafür öfter mal aus Versehen an."];
+  (() => {
+    const el = $("set-mikro");
+    if (!el) return;
+    const text = () => { const t = $("set-mikro-text"); if (t) t.textContent = `${MIKRO_STUFEN[mikroStufe()]}: ${MIKRO_TEXT[mikroStufe()]}`; };
+    el.value = String(mikroStufe());
+    text();
+    el.addEventListener("input", () => {
+      storage.set("friday_mikro", String(Math.round(Number(el.value)) || 4));
+      text();
+      window.dispatchEvent(new Event("friday-settings"));
+    });
+    // Neue Stufe gilt sofort: Mikrofon kurz neu starten (nur wenn Friday gerade einfach wartet).
+    el.addEventListener("change", () => {
+      if (ohr.laeuft && ohr.modus === "warten" && !speaking && !busy) { ohrStopp(); ohrSpaeter(IST_IOS ? 500 : 200); }
+    });
+  })();
 
   // Wächter: Ist das Ohr aus, obwohl es laufen dürfte, wieder anwerfen. Hängt es still (Chrome/Safari
   // melden manchmal nichts mehr), nach 2 Minuten ohne Lebenszeichen frisch starten.

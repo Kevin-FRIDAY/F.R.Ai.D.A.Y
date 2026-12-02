@@ -80,6 +80,7 @@
     "set-lautstaerke": (v) => `${Math.round(v * 100)} %`,
     "set-tonlaut": (v) => `${Math.round(v * 100)} %`,
     "set-visionschwelle": (v) => `${Math.round(v)} %`,
+    "set-mikro": (v) => ["", "Gering", "Normal", "Erhöht", "Hoch", "Maximal"][Math.round(v)] || v,
   };
   const regler = [...box.querySelectorAll("input[type=range]")];
   regler.forEach((r) => {
