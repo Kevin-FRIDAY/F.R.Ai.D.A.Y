@@ -158,7 +158,8 @@
     if (server.bereit === false) teile.push(`⚠ ${server.grund || "Whisper ist am Mac nicht bereit."}`);
     else if (server.bereit) teile.push(`✓ Whisper ist bereit${server.geladen ? " und geladen" : ""}${server.letzte_dauer_ms ? `, zuletzt ${Math.round(server.letzte_dauer_ms / 100) / 10} s` : ""}.`);
     if (!kannAufnehmen) teile.push("Dieses Gerät kann keine Aufnahmen machen.");
-    teile.push(hatGeraetOhr ? "Das Weckwort „Friday“ hört weiter das Gerät. Mit Whisper nimmt Friday danach deinen Befehl auf (nach „Friday“ allein, nach einem Tipp auf den Kopf, bei Rückfragen)." : "Dieses Gerät hat keine eigene Spracherkennung: Tipp auf Fridays Kopf und sprich, Whisper versteht dich.");
+    if (window.FridayWhisperOhr?.aktiv?.()) teile.push("Auf diesem iPhone hört Whisper auch auf das Weckwort „Friday“ (v3.6.0) – Safaris Spracherkennung wird nicht gebraucht. Einmal nach dem Öffnen irgendwo tippen, dann „Friday, …“ sagen.");
+    else teile.push(hatGeraetOhr ? "Das Weckwort „Friday“ hört weiter das Gerät. Mit Whisper nimmt Friday danach deinen Befehl auf (nach „Friday“ allein, nach einem Tipp auf den Kopf, bei Rückfragen)." : "Dieses Gerät hat keine eigene Spracherkennung: Tipp auf Fridays Kopf und sprich, Whisper versteht dich.");
     info.textContent = teile.join(" ");
     const m = $("set-hoeren-modell");
     if (m && server.modell && document.activeElement !== m) m.value = server.modell;
