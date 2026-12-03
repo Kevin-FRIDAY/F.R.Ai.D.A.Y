@@ -87,6 +87,7 @@ import { kontenRouten, kontenRueckrufRoute, kontenStart } from "./konten.js";
 import { revolutXRouten } from "./revolut-x.js";
 import { revolutXBotRouten, revxBotStartBeiNeustart } from "./revolut-x-bot.js";
 import { marktplusRouten, marktWacheStart } from "./marktplus.js";
+import { tradingSuiteRouten } from "./trading-suite-api.js";
 import { eveWeiterleitung, eveStarten } from "./eve-prozess.js";
 import { eveSchutzAn } from "./eve-schutz.js";
 import * as produkt from "./produkt.js";
@@ -872,6 +873,8 @@ kontenRouten(app, asyncRoute);
 if (!IST_EVE) revolutXRouten(app, asyncRoute);
 if (!IST_EVE) revolutXBotRouten(app);
 marktplusRouten(app, asyncRoute);
+// v3.9.0: Traden-Zentrale (Beitrag #14) – Paper-Depot, Strategie-Labor, Risiko, Preis-Alarme, KI-Vergleich. Nur Spielgeld.
+tradingSuiteRouten(app);
 wacheRouten(app, asyncRoute);
 // Kontrollraum (v1.135.0): Regelwerk, Schleifen-Schutz, Gedächtnis, Herzschlag, Kosten-Deckel, Seele, Fähigkeiten, Änderungen.
 kernRouten(app, asyncRoute);
