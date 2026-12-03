@@ -1036,3 +1036,18 @@ function start() {
   setStatus("Bereit. Belegte Quellen: USGS, Open-Meteo, NASA GIBS, OSM. Flug-/Schiffsdaten sind bewusst NICHT angebunden.");
 }
 start();
+
+// v3.2.0: Schnittstelle für die gemeinsame Überwachungs-Zentrale (gleiche Herkunft, nur lokal).
+window.FridayKontroll = Object.freeze({
+  setView(lat, lng, label = "Ort aus der Zentrale") {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return false;
+    const geo = { lat, lon: lng };
+    waehleOrt(String(label).slice(0, 100), geo, "Friday-Zentrale");
+    fliegeZu(geo);
+    return true;
+  },
+  getSelection() {
+    const a = zustand.auswahl;
+    return a && a.geo ? { lat: a.geo.lat, lng: a.geo.lon, label: a.titel } : null;
+  },
+});

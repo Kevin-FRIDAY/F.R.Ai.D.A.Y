@@ -1,10 +1,18 @@
-# Überwachung 2 und Kontrollzentrum (v3.1.0)
+# Überwachung: Lagezentrale, Kontrollzentrum und Geo-Karte (v3.2.0)
 
-Zwei neue Seiten aus dem Beitrags-Repo (friday-beitraege), beide im **Überwachungs-Modus** als Kachel:
+**Neu in v3.2.0:** Alle drei Überwachungs-Ansichten sind zu **einer** Kachel „Überwachung“ zusammengefasst
+(Adresse `/ueberwachung-zentrale/`). Oben wechselst du per Reiter zwischen **Lagezentrale**, **Kontrollzentrum**
+und **Geo-Karte**. Das Suchfeld oben gilt für alle drei: Suchst du z. B. „Hamburg“, springen alle Ansichten dorthin.
+Beim Wechsel des Reiters kommt dein zuletzt gewählter Ort mit, und Friday merkt sich den zuletzt offenen Reiter.
+Es geht keine Funktion verloren. Die einzelnen Seiten gibt es weiterhin unter ihren alten Adressen.
+
+## Die drei Ansichten (seit v3.1.0)
+
+Aus dem Beitrags-Repo (friday-beitraege):
 
 | Kachel | Adresse | Was sie kann |
 |---|---|---|
-| **Überwachung 2** | `/ueberwachung2/` | Lagezentrale mit Nachrichten (GDELT), Erdbeben (USGS), Katastrophen (GDACS), Naturereignissen (NASA EONET), Satellitenkarte, 3D-Globus, Bildvergleich, GeoJSON-Analyse, Ereignis-Cluster und Gebietsalarm (nur solange die Seite offen ist). |
+| **Lagezentrale** (Überwachung 2) | `/ueberwachung2/` | Lagezentrale mit Nachrichten (GDELT), Erdbeben (USGS), Katastrophen (GDACS), Naturereignissen (NASA EONET), Satellitenkarte, 3D-Globus, Bildvergleich, GeoJSON-Analyse, Ereignis-Cluster und Gebietsalarm (nur solange die Seite offen ist). |
 | **Kontrollzentrum** | `/ueberwachung/` | Eigener Globus, Wetter (Open-Meteo), Infrastruktur im 50-km-Umkreis (OpenStreetMap), Erdbeben, Beobachtungslisten, Berichte und Export (Markdown, CSV, GeoJSON, PDF). |
 
 Außerdem merkt sich die **Geo-Karte** jetzt deine Markierungen (nur in diesem Browser) und ein Tipp auf eine
@@ -16,4 +24,4 @@ Markierung in der Liste fliegt dorthin. „Friday, wechsle in den Architektur-Mo
 - **Lokale KI (optional):** Überwachung 2 kann eine Meldung oder ein eigenes Bild von **Ollama auf deinem Mac**
   auswerten lassen (`http://127.0.0.1:11434`). Nichts geht in eine Cloud. Ohne Ollama ist der Knopf einfach ohne Wirkung.
 - Bibliotheken (Karte, Globus) werden in fester, geprüfter Version geladen.
-- Zurück zu Friday: Pfeil oben rechts (Überwachung 2) bzw. oben links (Kontrollzentrum).
+- Zurück zu Friday: Pfeil oben links in der Zentrale.
