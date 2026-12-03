@@ -1891,20 +1891,6 @@
   const NUR_STOPP = /^(?:(?:bitte|jetzt|mal)\s+)?(?:stopp?|halt|ruhe|still|sei still|sei ruhig|schluss|aus|hör auf|hoer auf|aufhören|aufhoeren|warte|moment|danke|ok(?:ay)?|genug|pause|das reicht|reicht|es reicht)(?:\s+(?:bitte|jetzt|friday|boss))*[ .!]*$/i;
   const IST_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
-  // v3.3.4 Hör-Anzeige (iPhone): Eine kleine Zeile unter Fridays Kopf zeigt live, was das Mikrofon versteht
-  // („👂 friday zeig mir …“) oder warum nicht (Fehler). So sieht man sofort, ob die Spracherkennung überhaupt Text liefert.
-  const ohrLive = (() => {
-    if (!IST_IOS) return () => {};
-    let el = null, weg = null;
-    return (text, art = "") => {
-      if (!el) { el = document.createElement("div"); el.id = "ohr-live"; el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
-      el.textContent = String(text || "").slice(0, 70);
-      el.className = "an " + art;
-      clearTimeout(weg);
-      weg = setTimeout(() => { el.className = ""; }, art === "bad" ? 9000 : 2500);
-    };
-  })();
-
   const ohr = {
     rec: null,          // das eine Mikrofon
     laeuft: false,
@@ -2012,7 +1998,6 @@
             if (alt.length >= ab && alt.slice(ab).match(WAKE)) { text = alt; break; }
           }
         }
-        if (text) ohrLive("👂 " + text.slice(-60), text.match(WAKE) ? "wort" : "");
         clearTimeout(ohr.stabil.get(i));
         // v1.122.2: Safari auf dem iPhone meldet im Dauer-Zuhören oft NIE "fertig" (isFinal) und hängt
         // alles Gesagte an denselben Satz an. Darum: Ändert sich ein Zwischenstand eine Weile nicht mehr,
@@ -2026,7 +2011,6 @@
     rec.onerror = (e) => {
       if (ohr.rec !== rec) return;
       const f = e?.error || "";
-      if (f && f !== "no-speech" && f !== "aborted") ohrLive(`⚠ Spracherkennung: ${f === "service-not-allowed" ? "vom iPhone gesperrt (Diktierfunktion/Siri?)" : f === "not-allowed" ? "nicht erlaubt" : f}`, "bad");
       if (f && f !== "no-speech" && f !== "aborted") diag.schritt(`Mikrofon-Fehler: ${f}${f === "not-allowed" ? " (einmal tippen oder Mikrofon erlauben)" : ""}`, "bad");
       // v1.122.7: "audio-capture" = Safari bekommt das Mikrofon nicht (Ton-Wiedergabe, Anruf, Siri,
       // andere App). Wiedergabe freigeben, länger warten; klappt es zweimal nicht, per Tipp neu starten.
