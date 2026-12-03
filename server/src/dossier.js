@@ -339,6 +339,16 @@ export async function erstelle(anfrage, { fortschritt = () => {}, vorher = null 
   if (!angaben.some((a) => a.feld === "verwaltung") && gem) angaben.push({ feld: "verwaltung", label: "Liegt in", wert: [gem, adr.state].filter(Boolean).join(", "), quelle: "nominatim", zeit: zeitNom });
   if (adr.postcode && !angaben.some((a) => a.feld === "plz")) angaben.push({ feld: "plz", label: "Postleitzahl", wert: adr.postcode, quelle: "nominatim", zeit: zeitNom });
 
+  // Gleiche Angabe aus mehreren Quellen → eine Zeile mit allen Quellen (zählt als bestätigt)
+  const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9äöüß]/g, "");
+  for (let i = 0; i < angaben.length; i++) {
+    const a = angaben[i];
+    for (let j = angaben.length - 1; j > i; j--) {
+      const b = angaben[j];
+      if (b.feld === a.feld && b.quelle !== a.quelle && norm(b.wert) === norm(a.wert)) { a.bestaetigt = [...new Set([...(a.bestaetigt || []), b.quelle])]; angaben.splice(j, 1); }
+    }
+  }
+
   // 6) Tabellen
   const tabellen = [];
   if (profil.id === "flughafen") {

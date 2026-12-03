@@ -76,7 +76,7 @@ export async function hole(url, { art = "json", maxAlterMs = 24 * 3600e3, timeou
   else roh = Buffer.from(await r.text(), "utf8");
   if (roh.length > MAX_BYTES) throw new Error("Antwort zu groß");
   const daten = art === "bytes" ? roh : art === "text" ? roh.toString("utf8") : JSON.parse(roh.toString("utf8"));
-  inCache(key, roh, endung);
+  if (art !== "text" || !/^overpass /.test(key) || roh.toString("utf8", 0, 1) === "{") inCache(key, roh, endung);
   return { daten, zeit: new Date().toISOString(), ausCache: false };
 }
 
@@ -86,21 +86,21 @@ export const OVERPASS = [
   "https://overpass.private.coffee/api/interpreter",
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ];
-export async function overpass(abfrage, { maxAlterMs = 24 * 3600e3, timeout = 35000 } = {}) {
+export async function overpass(abfrage, { maxAlterMs = 24 * 3600e3, timeout = 25000 } = {}) {
   const q = `[out:json][timeout:25];${abfrage}`;
   let letzter = null;
-  for (let runde = 0; runde < 2; runde++) {
-    for (const server of OVERPASS) {
-      try {
-        const r = await hole(server, { methode: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, timeout, maxAlterMs, schluessel: `overpass ${q}`, art: "text" });
-        const t = String(r.daten).trim();
-        if (!t.startsWith("{")) throw new Error("Overpass ausgelastet");
-        const d = JSON.parse(t);
-        if (d.remark && /error|timed out|runtime/i.test(d.remark) && !(d.elements || []).length) throw new Error("Overpass: " + d.remark.slice(0, 80));
-        return { daten: d, zeit: r.zeit, server };
-      } catch (e) { letzter = e; }
-    }
-    if (runde === 0) await new Promise((r) => setTimeout(r, testModus ? 0 : 2500));
+  // Einmal alle Server, danach nur noch einmal den Hauptserver (schont die Dienste, Dossier wartet nicht ewig)
+  const reihe = [...OVERPASS, null, OVERPASS[0]];
+  for (const server of reihe) {
+    if (!server) { await new Promise((r) => setTimeout(r, testModus ? 0 : 4000)); continue; }
+    try {
+      const r = await hole(server, { methode: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, timeout, maxAlterMs, schluessel: `overpass ${q}`, art: "text" });
+      const t = String(r.daten).trim();
+      if (!t.startsWith("{")) throw new Error("Overpass ausgelastet");
+      const d = JSON.parse(t);
+      if (d.remark && /error|timed out|runtime/i.test(d.remark) && !(d.elements || []).length) throw new Error("Overpass: " + d.remark.slice(0, 80));
+      return { daten: d, zeit: r.zeit, server };
+    } catch (e) { letzter = e; }
   }
   throw letzter || new Error("Overpass nicht erreichbar");
 }

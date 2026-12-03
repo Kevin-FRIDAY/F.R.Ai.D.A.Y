@@ -128,6 +128,8 @@ export async function wikidataAngaben(qid) {
       const uid = r.v.unit && r.v.unit !== "1" ? r.v.unit.split("/").pop() : "";
       einheit = EINHEIT[uid] || (uid ? labels[uid] || "" : "");
       wert = `${num.toLocaleString("de-DE", { maximumFractionDigits: 2 })}${einheit ? " " + einheit : ""}`;
+      // Fuß in Meter umrechnen (Original in Klammern), damit alles in einer Einheit vergleichbar ist
+      if (einheit === "ft") { wert = `${Math.round(num * 0.3048).toLocaleString("de-DE")} m (${wert})`; num = num * 0.3048; einheit = "m"; }
     }
     if (!wert) continue;
     const key = r.def.feld;

@@ -7,6 +7,7 @@
     kontroll: { pfad: "/ueberwachung/", titel: "Kontrollzentrum" },
     geo: { pfad: "/geo/", titel: "Geo-Karte" },
     wache: { pfad: "/gebietswache/", titel: "Gebiets-Wache" }, // v3.8.0 (Beitrag #13)
+    dossier: { pfad: "/dossier/", titel: "Orts-Dossier" }, // v3.10.0
   };
   const MERKER = "friday_ueberwachung_reiter";
   const $ = (id) => document.getElementById(id);
@@ -24,7 +25,7 @@
     try {
       const w = rahmen[name]?.contentWindow;
       if (!w) return null;
-      return name === "kontroll" ? w.FridayKontroll || null : w.FridayGeo || null;
+      return name === "kontroll" ? w.FridayKontroll || null : name === "dossier" ? w.FridayDossier || null : w.FridayGeo || null;
     } catch { return null; }
   }
   function setzeOrt(name, ort) {
@@ -117,6 +118,8 @@
   async function suche(text) {
     const q = String(text || "").trim().slice(0, 200);
     if (!q) return;
+    // v3.10.0: Im Reiter „Dossier“ startet die Suche ein Dossier zu diesem Ort/Objekt.
+    if (aktiv === "dossier") { dossier("q:" + q); return; }
     let ort = parseKoordinaten(q);
     if (!ort) {
       zeile("Suche läuft …");
@@ -148,6 +151,21 @@
   if (par.get("ort")) suche(par.get("ort"));
   else if (gemeinsamerOrt) zeile("Ort für alle Ansichten: " + gemeinsamerOrt.label + " · von Friday per Sprache gewählt");
 
+  /** v3.10.0: Dossier-Reiter zeigen und dort einen Auftrag verfolgen (job:<id>), ein Dossier öffnen (id:<id>) oder suchen (q:<text>). */
+  function dossier(wert) {
+    zeige("dossier");
+    const [art, ...rest] = String(wert || "").split(":");
+    const arg = rest.join(":");
+    let n = 0;
+    const t = setInterval(() => {
+      const a = api("dossier");
+      if (!a && ++n < 60) return;
+      clearInterval(t);
+      if (!a) return;
+      if (art === "job") a.job(arg); else if (art === "id") a.oeffne(arg); else if (art === "q") a.starte(arg);
+    }, 150);
+  }
+
   const fenster = (name) => { try { return rahmen[name]?.contentWindow || null; } catch { return null; } };
-  window.FridayUeberwachung = Object.freeze({ zeige, suche, zeigeOrt, fenster, get aktiv() { return aktiv; } });
+  window.FridayUeberwachung = Object.freeze({ zeige, suche, zeigeOrt, fenster, dossier, get aktiv() { return aktiv; } });
 })();

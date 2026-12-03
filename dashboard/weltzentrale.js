@@ -6,7 +6,8 @@
 //   ◎ Überwachung     = Lagezentrale (/ueberwachung2/)        ┐
 //   ◍ Kontrollzentrum = Kontrollzentrum (/ueberwachung/)       ├ laufen in der Überwachungs-Zentrale (ueberwachung-fenster.js)
 //   ▧ Geo-Karte       = Geo-Karte (/geo/)                      │
-//   ⚠ Gebiets-Wache   = eigene Gebiete + Zeitleiste (/gebietswache/, v3.8.0) ┘
+//   ⚠ Gebiets-Wache   = eigene Gebiete + Zeitleiste (/gebietswache/, v3.8.0) │
+//   ◈ Dossier         = Orts-Dossier (/dossier/, v3.10.0)                    ┘
 // Die Leiste oben gehört zu beiden Teilen; wer umschaltet, bleibt im selben Fenster. Nur öffentliche Quellen.
 // Aktionen vom Server: welt_reiter:<welt|lage|kontroll|geo>, weltzentrale (letzter Reiter).
 (() => {
@@ -17,8 +18,9 @@
     { id: "kontroll", icon: "◍", name: "Kontrollzentrum", kurz: "Kontrolle", hinweis: "Kontrollzentrum mit Karte und Kennzahlen" },
     { id: "geo", icon: "▧", name: "Geo-Karte", kurz: "Geo", hinweis: "Detail-Karte mit Satellit und Orten" },
     { id: "wache", icon: "⚠", name: "Gebiets-Wache", kurz: "Wache", hinweis: "Eigene Gebiete, öffentliche Ereignisse, Zeitleiste (v3.8.0)" },
+    { id: "dossier", icon: "◈", name: "Dossier", kurz: "Dossier", hinweis: "Orts-Dossier: Friday recherchiert einen Ort oder ein Objekt komplett (v3.10.0)" },
   ];
-  const UEW = new Set(["lage", "kontroll", "geo", "wache"]);
+  const UEW = new Set(["lage", "kontroll", "geo", "wache", "dossier"]);
   const MERKER = "friday_weltzentrale_reiter";
   const lies = () => { try { return localStorage.getItem(MERKER); } catch { return null; } };
   const merke = (v) => { try { localStorage.setItem(MERKER, v); } catch {} };

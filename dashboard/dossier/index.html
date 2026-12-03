@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <!-- v3.10.0: Orts-Dossier. „Friday, zeig mir den Flughafen BER“ → Friday erkennt das Objekt, sammelt öffentliche Daten,
+       rechnet, vergleicht Satellitenbilder und schreibt einen Bericht. Nur öffentliche Daten auf Lexikon-/Kartenniveau,
+       keine Personen, keine Sicherheits- oder Schwachstellen-Auswertung. Jede Angabe mit Quelle und Zeitstempel. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d12">
+  <title>FRIDAY · Orts-Dossier</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+  <link rel="stylesheet" href="dossier.css">
+</head>
+<body>
+  <header class="kopf">
+    <form id="suche" class="suche" autocomplete="off">
+      <span class="lupe">◈</span>
+      <input id="suchfeld" type="search" placeholder="Ort oder Objekt, z. B. Flughafen BER, Köhlbrandbrücke, Bodensee" aria-label="Ort oder Objekt für das Dossier" enterkeyhint="search">
+      <button type="submit" class="haupt">Dossier erstellen</button>
+    </form>
+    <select id="gespeichert" aria-label="Gespeicherte Dossiers"><option value="">Gespeicherte Dossiers …</option></select>
+  </header>
+
+  <section id="fortschritt" class="fortschritt" hidden aria-live="polite">
+    <div class="fs-kopf"><span class="spinner"></span><b id="fs-titel">Friday recherchiert …</b><small id="fs-zeit"></small></div>
+    <ol id="fs-liste"></ol>
+  </section>
+
+  <section id="leer" class="leer">
+    <h1>Orts-Dossier</h1>
+    <p>Nenne einen Ort oder ein Objekt – Friday erkennt den Typ (Flughafen, Bahnhof, Hafen, Stadt, Straße, Brücke, Gebäude, Industrie-/Energieanlage, Landschaft), holt die passenden öffentlichen Quellen, rechnet Flächen und Längen nach, vergleicht Satellitenbilder und schreibt einen Bericht.</p>
+    <p class="beispiele">Beispiele: <button data-bsp="Flughafen BER">Flughafen BER</button><button data-bsp="Hamburger Hafen">Hamburger Hafen</button><button data-bsp="Köhlbrandbrücke">Köhlbrandbrücke</button><button data-bsp="Hauptbahnhof Köln">Hauptbahnhof Köln</button><button data-bsp="Bodensee">Bodensee</button></p>
+    <p class="grenze">Nur öffentliche Daten auf Lexikon- und Kartenniveau · keine Personen · keine Sicherheits- oder Schwachstellen-Auswertung · fehlende Angaben werden gekennzeichnet, nie geschätzt.</p>
+  </section>
+
+  <main id="dossier" class="dossier" hidden>
+    <section class="kartenteil">
+      <div class="titelzeile">
+        <div class="titel"><span id="d-icon" class="d-icon"></span><div><h1 id="d-name"></h1><small id="d-typ"></small></div></div>
+        <div class="aktionen">
+          <button type="button" id="b-aktualisieren" title="Alle Quellen neu abfragen">⟳ Aktualisieren</button>
+          <label class="auto" title="Friday fragt die Quellen regelmäßig selbst neu ab und merkt sich, was sich geändert hat"><input type="checkbox" id="b-auto"> Auto
+            <select id="b-auto-std" aria-label="Wie oft"><option value="6">6 Std.</option><option value="24" selected>täglich</option><option value="168">wöchentlich</option></select></label>
+          <div class="export"><button type="button" id="b-export">⤓ Export</button>
+            <div class="export-menue" hidden><a data-f="html">Bericht (HTML, druckbar als PDF)</a><a data-f="md">Markdown</a><a data-f="geojson">GeoJSON (Karte)</a><a data-f="json">JSON (alle Daten)</a></div></div>
+          <button type="button" id="b-geo" title="Ort an die Geo-Karte übergeben">▧ Geo-Karte</button>
+          <button type="button" id="b-loeschen" class="leise" title="Dossier löschen">🗑</button>
+        </div>
+      </div>
+      <div class="karte-wrap">
+        <div id="karte" aria-label="Interaktive Karte"></div>
+        <div id="karte3d" hidden aria-label="3D-Ansicht"></div>
+        <div class="karte-werkzeug">
+          <select id="k-basis" aria-label="Kartengrundlage">
+            <option value="esri">Satellit (Esri, aktuell)</option>
+            <option value="osm">Straßenkarte (OSM)</option>
+            <option value="topo">Gelände (OpenTopoMap)</option>
+          </select>
+          <button type="button" id="k-wisch" title="Zwei Ansichten mit Wischregler vergleichen">⇆ Wischen</button>
+          <button type="button" id="k-messen" title="Strecke oder Fläche messen: auf die Karte tippen">📏 Messen</button>
+          <button type="button" id="k-3d" title="3D-Ansicht mit Gelände">⛰ 3D</button>
+        </div>
+        <div class="wisch-leiste" id="wisch-leiste" hidden>
+          <label>Links <select id="w-a"></select></label>
+          <label>Rechts <select id="w-b"></select></label>
+          <input type="range" id="w-regler" min="0" max="100" value="50" aria-label="Wischregler">
+        </div>
+        <div class="mess-info" id="mess-info" hidden></div>
+        <div class="karte-quelle" id="karte-quelle"></div>
+      </div>
+    </section>
+
+    <section class="infoteil">
+      <nav class="reiter" role="tablist">
+        <button role="tab" data-r="uebersicht" aria-selected="true">Übersicht</button>
+        <button role="tab" data-r="technik">Technik</button>
+        <button role="tab" data-r="bilder">Bilder</button>
+        <button role="tab" data-r="vergleich">Bildvergleich</button>
+        <button role="tab" data-r="bericht">Bericht</button>
+        <button role="tab" data-r="quellen">Quellen</button>
+      </nav>
+      <div class="seite" data-s="uebersicht"></div>
+      <div class="seite" data-s="technik" hidden></div>
+      <div class="seite" data-s="bilder" hidden></div>
+      <div class="seite" data-s="vergleich" hidden></div>
+      <div class="seite" data-s="bericht" hidden></div>
+      <div class="seite" data-s="quellen" hidden></div>
+    </section>
+  </main>
+
+  <div id="gross" class="gross" hidden role="dialog" aria-label="Bild groß"><button type="button" class="zu" aria-label="Schließen">✕</button><img alt=""><p></p></div>
+  <div id="hinweis" class="hinweis" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+  <script src="dossier.js"></script>
+</body>
+</html>
