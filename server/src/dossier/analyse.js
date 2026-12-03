@@ -160,7 +160,7 @@ export function sprechtext(d) {
   const e = haupt(d, "einwohner"); if (e) teile.push(`Rund ${e.wert} Einwohner.`);
   const lst = haupt(d, "leistung"); if (lst) teile.push(`Leistung ${lst.wert}.`);
   const fl = haupt(d, "flaeche", ["friday", "wikidata"]); if (fl && teile.length < 3) teile.push(`Fläche ${fl.wert}.`);
-  teile.push(`Datenqualität ${d.qualitaet?.stufe || "unbekannt"}, ${d.quellen.filter((x) => x.status === "ok").length} Quellen.${d.fehlend?.length ? ` ${d.fehlend.length} Angaben habe ich nicht gefunden.` : ""}`);
+  teile.push(`Datenqualität ${d.qualitaet?.stufe || "unbekannt"}, ${d.quellen.filter((x) => x.status === "ok").length} Quellen.${d.fehlend?.length ? ` ${d.fehlend.length === 1 ? "Eine Angabe habe" : `${d.fehlend.length} Angaben habe`} ich nicht gefunden.` : ""}`);
   return teile.join(" ");
 }
 

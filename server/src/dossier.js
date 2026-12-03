@@ -123,7 +123,7 @@ const OSM_FELDER = [
   ["lanes", "spuren", "Fahrstreifen"], ["surface", "belag", "Belag", (v) => Q.belagText(v) || v], ["ref", "nummer", "Nummer / Kennung"],
   ["height", "hoehe_bauwerk", "Höhe (Bauwerk)", (v) => `${v.replace(/\s*m$/, "")} m`, (v) => parseFloat(v)], ["building:levels", "etagen", "Stockwerke"],
   ["plant:output:electricity", "leistung", "Installierte Leistung"], ["plant:source", "energietraeger", "Energieträger"], ["generator:source", "energietraeger", "Energieträger"],
-  ["railway:station_category", "kategorie", "Bahnhofskategorie"], ["bridge:structure", "bauart", "Bauart"], ["heritage", "denkmal", "Denkmalschutz (Stufe)"],
+  ["railway:station_category", "kategorie", "Bahnhofskategorie"], ["bridge:structure", "bauart", "Bauart", (v) => ({ suspension: "Hängebrücke", "cable-stayed": "Schrägseilbrücke", beam: "Balkenbrücke", arch: "Bogenbrücke", truss: "Fachwerkbrücke", viaduct: "Viadukt", simple_suspension: "einfache Hängebrücke", floating: "Pontonbrücke" }[v] || v)], ["heritage", "denkmal", "Denkmalschutz (Stufe)"],
   ["industrial", "branche", "Branche"], ["protect_class", "schutzstatus", "Schutzklasse"], ["width", "breite", "Breite", (v) => `${v.replace(/\s*m$/, "")} m`, (v) => parseFloat(v)],
   ["length", "laenge", "Länge", (v) => `${v.replace(/\s*m$/, "")} m`, (v) => parseFloat(v)], ["depth", "tiefe", "Tiefe", (v) => `${v.replace(/\s*m$/, "")} m`, (v) => parseFloat(v)],
   ["building", "nutzung", "Gebäudeart", (v) => (v === "yes" ? "" : v)], ["amenity", "nutzung", "Einrichtung"], ["seamark:harbour:category", "kategorie", "Hafenart"],
@@ -327,7 +327,7 @@ export async function erstelle(anfrage, { fortschritt = () => {}, vorher = null 
       const t0 = m.elemente[0].tags;
       for (const a of osmAngaben(t0, osm.zeit, "osm")) if (!angaben.some((x) => x.feld === a.feld)) angaben.push(a);
     }
-    if (m.id === "fahrbahnen" && m.elemente.length && !angaben.some((a) => a.feld === "laenge" && a.quelle !== "friday")) {
+    if (m.id === "fahrbahnen" && m.elemente.length) {
       const l = Math.max(...m.elemente.map((e) => e.laengeM || 0));
       if (l) angaben.push({ feld: "laenge", label: "Länge (längster Brückenabschnitt in der Karte)", wert: laengeText(l), quelle: "friday", basis: ["osm"], zeit: osm.zeit, roh: l, einheit: "m" });
     }
@@ -468,8 +468,7 @@ export async function quickCommand(text, { warteMs = 9000 } = {}) {
   const actions = ["ueberwachung_zentrale", "welt_reiter:dossier", `dossier_job:${job.id}`];
   if (fertig) { job.gesprochen = true; return { answer: `Okay Boss. ${job.sprechtext}`, actions }; }
   if (job.status === "fehler") return { answer: job.fehler, actions: job.code === 403 ? [] : actions };
-  const name = e.wunsch.profil ? `${e.wunsch.profil.name.split(" /")[0]} ${e.wunsch.name}` : e.anfrage;
-  return { answer: `Okay Boss, ich stelle das Dossier zu ${name} zusammen. Karten, Lexikon und Satellitenbilder laufen schon ein, ich sage Bescheid, wenn der Bericht steht.`, actions };
+  return { answer: `Okay Boss, ich stelle das Dossier zu ${e.anfrage} zusammen. Karten, Lexikon und Satellitenbilder laufen schon ein, ich sage Bescheid, wenn der Bericht steht.`, actions };
 }
 
 // ---------------------------------------------------------------- Schnittstellen
