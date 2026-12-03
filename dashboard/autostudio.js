@@ -767,5 +767,8 @@
   el.addEventListener("click", (e) => { if (e.target.closest("[data-friday-modell]") && aktuell) zeigeModell(aktuell.marke, aktuell.modell, aktuell.farbe); });
 
   // Gemeinsamer Name mit dem Schnitt-Team (schnitt.js): zusammenführen statt überschreiben.
-  window.FridayStudio = Object.assign(window.FridayStudio || {}, { zeige, schliessen, baueAuto, echt });
+  // v3.10.0 (Werkstatt-Zentrale): zuletzt gezeigtes Auto wieder aufmachen; false, wenn noch keins da war.
+  const auf = () => { if (!aktuell) return false; oeffnen(); return true; };
+  window.FridayStudio = Object.assign(window.FridayStudio || {}, { zeige, schliessen, baueAuto, echt, auf });
+  Object.defineProperty(window.FridayStudio, "autoOffen", { get: () => !el.classList.contains("hidden"), configurable: true });
 })();
