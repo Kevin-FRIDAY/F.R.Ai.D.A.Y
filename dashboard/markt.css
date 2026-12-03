@@ -233,3 +233,37 @@
 #markt.mx .mx-kpi.mx-guthaben small, #markt.mx .mx-kpi.mx-guthaben b, #markt.mx .mx-kpi.mx-guthaben span { grid-column: 1; }
 #markt.mx .mx-kpi.mx-guthaben .mx-knopf { grid-column: 2; grid-row: 1 / 4; }
 @media (max-width: 600px) { #markt.mx .mx-kpi.mx-guthaben { grid-template-columns: 1fr; } #markt.mx .mx-kpi.mx-guthaben .mx-knopf { grid-column: 1; grid-row: auto; margin-top: 6px; } }
+
+/* ---------- Traden Command Center ---------- */
+#markt.mx .mx-suite-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#markt.mx .mx-suite-head h2,#markt.mx .mx-suite-card h2 { margin:0; color:#ffe0c2; font:700 15px ui-monospace,Menlo,monospace; letter-spacing:.12em; }
+#markt.mx .mx-suite-head p,#markt.mx .mx-suite-card>p { margin:5px 0 0; color:var(--muted); font-size:12px; }
+#markt.mx .mx-suite-card { display:flex; flex-direction:column; gap:14px; padding:18px; }
+#markt.mx .mx-suite-card h3 { margin:0; color:#ffc58d; font:700 11px ui-monospace,Menlo,monospace; letter-spacing:.14em; }
+#markt.mx .mx-suite-form { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+#markt.mx .mx-suite-form label,#markt.mx .mx-suite-wide { display:flex; flex-direction:column; gap:6px; min-width:0; color:var(--muted); font-size:11px; }
+#markt.mx .mx-suite-form input,#markt.mx .mx-suite-form select,#markt.mx .mx-suite-wide input { width:100%; min-width:0; min-height:40px; padding:8px 10px; border:1px solid var(--mx-rand); border-radius:9px; color:#fff; background:rgba(0,0,0,.35); font:13px ui-monospace,Menlo,monospace; }
+#markt.mx .mx-suite-primary,#markt.mx .mx-suite-refresh { align-self:flex-start; min-height:38px; padding:0 16px; border:1px solid var(--mx-rand-stark); border-radius:9px; color:#160b03; background:linear-gradient(135deg,#ffd1a1,var(--mx-a)); font:700 11px ui-monospace,Menlo,monospace; cursor:pointer; }
+#markt.mx .mx-suite-refresh { color:#ffd1a1; background:transparent; }
+#markt.mx .mx-suite-primary:disabled { opacity:.5; cursor:wait; }
+#markt.mx .mx-suite-message,#markt.mx .mx-suite-result { padding:12px; border:1px solid var(--mx-rand); border-radius:10px; color:#ffd1a1; background:rgba(255,140,50,.05); font-size:12px; line-height:1.55; }
+#markt.mx .mx-suite-message.error,#markt.mx .mx-suite-result.error { color:#ff9b9b; }
+#markt.mx .mx-suite-result small { display:block; margin-top:8px; color:var(--muted); }
+#markt.mx .mx-suite-list { display:flex; flex-direction:column; gap:8px; color:var(--muted); font-size:12px; }
+#markt.mx .mx-suite-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:9px 0; border-bottom:1px solid var(--mx-rand); }
+#markt.mx .mx-suite-row b { color:#ffe0c2; }
+#markt.mx .mx-suite-row button { padding:5px 9px; border:1px solid var(--mx-rand); border-radius:7px; color:#ffd1a1; background:transparent; }
+#markt.mx .mx-suite-wide { margin:12px 0; }
+@media(max-width:680px) {
+  #markt.mx .mx-suite-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #markt.mx .mx-suite-card { padding:13px; }
+  #markt.mx .mx-suite-row { align-items:flex-start; flex-direction:column; }
+  #markt.mx .mx-tabs { overflow-x:auto; scrollbar-width:thin; }
+}
+
+#markt.mx .mx-suite-models { display:flex; flex-wrap:wrap; gap:9px; }
+#markt.mx .mx-suite-model { display:flex; align-items:center; gap:7px; padding:8px 11px; border:1px solid var(--mx-rand); border-radius:9px; color:#ffd1a1; background:rgba(255,140,50,.05); font-size:12px; }
+#markt.mx .mx-suite-model input { accent-color:var(--mx-a); }
+#markt.mx .mx-suite-ai-result { margin-top:10px; padding:10px 0; border-top:1px solid var(--mx-rand); }
+#markt.mx .mx-suite-ai-result p { margin:6px 0; color:#f5e6d8; font-size:12px; line-height:1.5; }
+#markt.mx .mx-suite-knoepfe { display:flex; flex-wrap:wrap; gap:10px; }

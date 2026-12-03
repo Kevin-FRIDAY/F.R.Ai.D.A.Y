@@ -134,7 +134,7 @@ export function passtZu(params = {}) {
   return true;
 }
 
-function kopf() {
+export function kopf() {
   const h = { "Content-Type": "application/json" };
   if (einstellungen().art === "cloud") h.Authorization = `Bearer ${schluessel()}`;
   return h;
