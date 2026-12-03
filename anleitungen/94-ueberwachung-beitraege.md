@@ -25,3 +25,10 @@ Markierung in der Liste fliegt dorthin. „Friday, wechsle in den Architektur-Mo
   auswerten lassen (`http://127.0.0.1:11434`). Nichts geht in eine Cloud. Ohne Ollama ist der Knopf einfach ohne Wirkung.
 - Bibliotheken (Karte, Globus) werden in fester, geprüfter Version geladen.
 - Zurück zu Friday: Pfeil oben links in der Zentrale.
+
+## Friday Analyse im Kontrollzentrum (v3.2.1)
+Tipp einfach ein Land oder einen Ort ein, z. B. **USA**, **Japan**, **Hamburg** oder „Was ist los in Taiwan?“.
+Friday springt dorthin, schaltet die Satellitenebene ein und fasst zusammen: Position, Wetter jetzt, Erdbeben in
+der Region, Hinweis auf Infrastruktur. Unter „Quellen & Medien“ erscheinen Links zu Wikipedia, Nachrichten,
+öffentlichen Webcams, NASA Worldview und OpenStreetMap. Versteht Friday eine Frage nicht und du bist in Friday
+angemeldet, fragt das Kontrollzentrum die Friday-KI (Claude) über deinen eigenen Server.

@@ -514,8 +514,8 @@ function waehleOrt(titel, geo, quelleName) {
       setStatus(`Favorit gespeichert: ${titel}`);
     } else setStatus("Favorit bereits vorhanden.");
   };
-  ladeWetter(geo);
-  zeichneGlobus(); zeichneKarte();
+  zeigeMedienLinks(titel, geo);
+  return ladeWetter(geo);
 }
 function waehleEreignis(q) {
   zustand.auswahl = { titel: q.titel, geo: { lat: q.geo.lat, lon: q.geo.lon } };
@@ -667,8 +667,10 @@ async function ladeWetter(geo) {
       `<div>Wolken: ${c.cloud_cover} % · Niederschlag: ${c.precipitation} mm</div>` +
       `<div class="zeitmarke">Erfassungszeit: ${c.time} UTC · Abgerufen: ${fmtZeit(new Date().toISOString())}</div>` +
       `<div class="zeitmarke">Quelle: Open-Meteo (CC-BY 4.0)</div>`;
+    return { ...c, windrichtung };
   } catch (err) {
     ziel.innerHTML = `<span class="fehler">Open-Meteo nicht erreichbar (${escapeHtml(err.message)}). Keine Wetterdaten – keine Schätzwerte.</span>`;
+    return null;
   }
 }
 
@@ -838,9 +840,114 @@ function quickAntwort(text) {
   if (hat("wetter")) {
     if (!zustand.auswahl) return { aktion: "wetter", meldung: "Kein Ort gewählt. Wähle einen Ort für die Open-Meteo-Abfrage." };
     ladeWetter(zustand.auswahl.geo);
-    return { aktion: "wetter", meldung: "Wetterabfrage (Open-Meteo) für die gewählten Koordinaten." };
+    return { aktion: "wetter", meldung: `Wetter für ${zustand.auswahl.titel} steht jetzt links im Wetter-Fenster (Open-Meteo, aktuelle Messung).` };
   }
   return { aktion: "unbekannt", meldung: "Nicht verstanden. Verstanden werden: Satellitenansicht <Ort> · Ereignismeldungen · vergleiche Satellitenaufnahmen · Flug-/Schiffsverkehr (Status) · Bericht erstellen · Wetter." };
+}
+
+// ---------- v3.2.1: Freie Eingaben verstehen (Länder, Orte, „Lage in …“) ----------
+const FUELLWOERTER = /(?<![\wäöüß])(bitte|friday|zeig(e)?( mir)?|was ist( los)?|wie ist|wie sieht'?s|aus|die|der|das|den|dem|lage|lagebild|analyse|analysiere|analysieren|überblick|ueberblick|status|situation|info(s)?|in|im|für|fuer|über|ueber|von|zu|mal|aktuell(e|en)?|gerade|jetzt|heute|satellitenansicht|satellitenbild|wetter|ereignisse|ereignismeldungen|meldungen|erdbeben|verkehr|flugverkehr|flüge|schiffe?|schiffsverkehr)(?![\wäöüß])/gi;
+const KURZNAMEN = { usa: "United States", us: "United States", "vereinigte staaten": "United States", amerika: "United States", uk: "United Kingdom", england: "United Kingdom", grossbritannien: "United Kingdom", "großbritannien": "United Kingdom", uae: "United Arab Emirates", vae: "United Arab Emirates", "emirate": "United Arab Emirates", drc: "Democratic Republic of the Congo" };
+function ortAusText(text) {
+  const roh = String(text || "").replace(/[?!.„“"]/g, " ").replace(FUELLWOERTER, " ").replace(/\s+/g, " ").trim();
+  return roh.length >= 2 ? roh.slice(0, 80) : "";
+}
+function entfernungKm(a, b) {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+async function geokodiere(name) {
+  const q = KURZNAMEN[name.toLowerCase()] || name;
+  const daten = await holeJSON(`https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=de&q=${encodeURIComponent(q)}`);
+  if (!Array.isArray(daten) || !daten.length) return null;
+  const t = daten[0], bb = Array.isArray(t.boundingbox) ? t.boundingbox.map(Number) : null;
+  return { titel: t.display_name, geo: { lat: parseFloat(t.lat), lon: parseFloat(t.lon) }, bbox: bb && bb.every(Number.isFinite) ? bb : null, typ: t.addresstype || t.type || "" };
+}
+function ereignisseBei(ort) {
+  const [s, n, w, o] = ort.bbox || [];
+  const inBox = (g) => ort.bbox && g.lat >= s - 1 && g.lat <= n + 1 && g.lon >= w - 1 && g.lon <= o + 1;
+  return zustand.quakes.filter((q) => inBox(q.geo) || entfernungKm(ort.geo, q.geo) <= 300);
+}
+async function lageAnalyse(ort) {
+  setzeEbene("gibs-truecolor");
+  const wetter = await waehleOrt(ort.titel, ort.geo, "OSM Nominatim");
+  fliegeZu(ort.geo);
+  if (!zustand.quakes.length) { try { await ladeErdbeben(); } catch {} }
+  const beben = ereignisseBei(ort).sort((a, b) => (b.staerke ?? 0) - (a.staerke ?? 0));
+  const tage = parseInt($("tageFilter").value, 10) || 7, mag = parseFloat($("magFilter").value) || 2.5;
+  const zeilen = [`Lage-Analyse: ${ort.titel}`];
+  zeilen.push(`• Position: ${ort.geo.lat.toFixed(3)}°, ${ort.geo.lon.toFixed(3)}° – Globus und Karte stehen jetzt dort, Satellitenebene NASA MODIS (${zustand.gibsDatum}).`);
+  zeilen.push(wetter
+    ? `• Wetter jetzt: ${wetter.temperature_2m} °C, Wind ${wetter.wind_speed_10m} km/h aus ${wetter.windrichtung}, Wolken ${wetter.cloud_cover} %, Niederschlag ${wetter.precipitation} mm (Open-Meteo).`
+    : "• Wetter: Open-Meteo gerade nicht erreichbar.");
+  zeilen.push(beben.length
+    ? `• Erdbeben (USGS, letzte ${tage} Tage, ab M${mag}): ${beben.length} in der Region, stärkstes M${beben[0].staerke ?? "?"} – ${beben[0].titel}.`
+    : `• Erdbeben (USGS, letzte ${tage} Tage, ab M${mag}): keine in der Region gemeldet.`);
+  zeilen.push("• Infrastruktur: „Im Umkreis holen (50 km)“ zeigt Flughäfen, Bahnhöfe, Häfen, Kraftwerke (OpenStreetMap).");
+  zeilen.push("• Verkehr: Flug- und Schiffspositionen sind nicht angebunden (bräuchten Konto/Schlüssel) – es wird nichts erfunden.");
+  zeilen.push("• Nachrichten und Bilder: siehe Links unter „Quellen & Medien“ oder Reiter Lagezentrale.");
+  return { aktion: "lage", meldung: zeilen.join("\n") };
+}
+async function frageFridayKI(frage) {
+  let token = null;
+  try { token = localStorage.getItem("friday_token"); } catch {}
+  if (!token) return null;
+  try {
+    const kontext = zustand.auswahl ? ` (Gewählter Ort im Kontrollzentrum: ${zustand.auswahl.titel})` : "";
+    const r = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ text: `Überwachung/Lagebild, nur öffentliche Informationen, kurz auf Deutsch: ${frage}${kontext}` }),
+    });
+    if (!r.ok) return null;
+    const d = await r.json();
+    const text = d && (d.answer || d.text || d.antwort);
+    return typeof text === "string" && text.trim() ? { aktion: "ki", quelle: "ki", meldung: text.trim().slice(0, 1500) } : null;
+  } catch { return null; }
+}
+async function analysiere(frage) {
+  const ort = ortAusText(frage);
+  const t = frage.toLowerCase();
+  const brauchtOrt = /satellitenansicht|satellitenbild|wetter/.test(t);
+  // Befehl mit Ortsname („Satellitenansicht Japan“, „Wetter Hamburg“): erst den Ort setzen.
+  if (brauchtOrt && ort) {
+    try { const o = await geokodiere(ort); if (o) { await waehleOrt(o.titel, o.geo, "OSM Nominatim"); fliegeZu(o.geo); } } catch {}
+  }
+  const lokal = quickAntwort(frage);
+  if (lokal.aktion !== "unbekannt") return lokal;
+  // Sonst: Land/Ort erkennen und Lage-Analyse liefern.
+  if (ort) {
+    try {
+      const o = await geokodiere(ort);
+      if (o) return await lageAnalyse(o);
+    } catch (err) {
+      const ki = await frageFridayKI(frage);
+      if (ki) return ki;
+      return { aktion: "fehler", meldung: `Ortssuche (OpenStreetMap) gerade nicht erreichbar (${err.message}).` };
+    }
+  }
+  const ki = await frageFridayKI(frage);
+  if (ki) return ki;
+  return { aktion: "unbekannt", meldung: "Das habe ich nicht verstanden. Nenne einfach ein Land oder einen Ort (z. B. „USA“, „Japan“, „Hamburg“, „Lage in Taiwan“) oder: Ereignismeldungen · Wetter · Satellitenansicht <Ort> · vergleiche Satellitenaufnahmen · Bericht erstellen." };
+}
+function zeigeMedienLinks(titel, geo) {
+  const el = document.querySelector("#fensterQuellen .medienhinweis");
+  if (!el) return;
+  const kurz = String(titel).split(",")[0].trim();
+  const enc = encodeURIComponent(kurz);
+  const links = [
+    [`https://de.wikipedia.org/wiki/Spezial:Suche?search=${enc}`, "Wikipedia"],
+    [`https://news.google.com/search?q=${enc}&hl=de&gl=DE&ceid=DE:de`, "Nachrichten"],
+    [`https://www.windy.com/-Webcams/webcams?${geo.lat.toFixed(3)},${geo.lon.toFixed(3)},9`, "Öffentliche Webcams (Windy)"],
+    [`https://worldview.earthdata.nasa.gov/?v=${(geo.lon - 4).toFixed(2)},${(geo.lat - 3).toFixed(2)},${(geo.lon + 4).toFixed(2)},${(geo.lat + 3).toFixed(2)}`, "NASA Worldview"],
+    [`https://www.openstreetmap.org/#map=10/${geo.lat.toFixed(4)}/${geo.lon.toFixed(4)}`, "OpenStreetMap"],
+  ];
+  el.classList.remove("medienhinweis");
+  el.classList.add("medienlinks");
+  el.innerHTML = `<div><strong>${escapeHtml(kurz)}</strong> – öffentliche Quellen (öffnen in neuem Tab):</div>` +
+    links.map(([u, n]) => `<a href="${u}" target="_blank" rel="noopener">${escapeHtml(n)}</a>`).join(" · ") +
+    `<div class="zeitmarke">Medien werden nicht nachgebaut oder simuliert, nur verlinkt.</div>`;
 }
 
 function oeffneVergleich() {
@@ -945,11 +1052,14 @@ function verdrahte() {
     $("zeitAnzeige").textContent = `letzte ${e.target.value} Tage`;
     ladeErdbeben();
   };
-  $("kiBtn").onclick = () => {
+  $("kiBtn").onclick = async () => {
     const frage = $("kiEingabe").value;
     if (!frage.trim()) return;
-    const antwort = quickAntwort(frage);
-    $("kiAntwort").innerHTML = `<div><strong>FRIDAY:</strong> ${escapeHtml(antwort.meldung)}</div><div class="zeitmarke">Analyse: lokal, regelbasiert · ${fmtZeit(new Date().toISOString())} · keine Cloud-Anbindung</div>`;
+    $("kiAntwort").innerHTML = '<span class="leer">Friday analysiert …</span>';
+    const antwort = await analysiere(frage);
+    if (antwort.aktion === "bericht") return; // Bericht steht schon im Panel
+    const art = antwort.quelle === "ki" ? "Friday-KI (Claude) über deinen Friday-Server" : "lokal, regelbasiert · keine Cloud-Anbindung";
+    $("kiAntwort").innerHTML = `<div style="white-space:pre-line"><strong>FRIDAY:</strong> ${escapeHtml(antwort.meldung)}</div><div class="zeitmarke">Analyse: ${art} · ${fmtZeit(new Date().toISOString())}</div>`;
   };
   $("kiEingabe").addEventListener("keydown", (e) => { if (e.key === "Enter") $("kiBtn").onclick(); });
   $("berichtBtn").onclick = () => {
