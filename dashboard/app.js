@@ -135,7 +135,30 @@
       if (!an()) return;
       box(); zeichne(); zeigen();
     }
-    return { schritt, liste: () => liste.slice() };
+    // v3.3.3: Die Schritte gehen zusätzlich an den Mac (server/data/diag-geraete.jsonl), damit Fehler auf dem
+    // iPhone (Mikrofon, Weckwort) später nachvollziehbar sind, auch wenn niemand auf den Bildschirm schaut.
+    let raus = [], rausTimer = null;
+    const geraet = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? "iPhone" : /Android/i.test(navigator.userAgent) ? "Android" : "Computer";
+    function senden() {
+      rausTimer = null;
+      if (!raus.length || !token) return;
+      const paket = raus.splice(0, 80);
+      fetch("/api/diag/geraet", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ geraet, app: !!(navigator.standalone || window.matchMedia?.("(display-mode: standalone)").matches), schritte: paket }) }).catch(() => {});
+    }
+    const schrittLokal = schritt;
+    function schrittMitMac(text, stufe = "info") {
+      const vorher = liste.length && liste.at(-1);
+      schrittLokal(text, stufe);
+      const neu = liste.at(-1);
+      if (!neu || neu === vorher) return;
+      raus.push({ t: Date.now(), text: neu.text, stufe });
+      if (raus.length > 200) raus.splice(0, raus.length - 200);
+      if (!rausTimer) rausTimer = setTimeout(senden, 4000);
+    }
+    addEventListener("pagehide", senden);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") senden(); });
+    return { schritt: schrittMitMac, liste: () => liste.slice() };
   })();
   window.FridayDiag = diag;
   // Diagnose für alles (v1.122.7): Programmfehler, Fenster auf/zu, Lagezentrum, Netz, Mac-Verbindung.
@@ -2018,7 +2041,7 @@
       // Safari schickt nach einem Fehler manchmal kein Ende-Signal mehr: dann selbst beenden.
       setTimeout(() => { if (ohr.rec === rec) ohrEnde(rec); }, 1200);
     };
-    rec.onend = () => ohrEnde(rec);
+    rec.onend = () => { if (ohr.rec === rec) diag.schritt(`Mikrofon aus (nach ${Math.round((Date.now() - ohr.gestartet) / 1000)} s${ohr.angelaufen ? "" : ", nie angesprungen"})`); ohrEnde(rec); };
     try { rec.start(); } catch { ohr.rec = null; ohr.laeuft = false; ohr.gestoppt = Date.now(); ohrSpaeter(1000); return; }
     zeigeRuhe();
   }
@@ -2220,7 +2243,16 @@
       return;
     }
     // Sonst zählt nur, was mit "Friday" angesprochen wird. Nebengespräche, TV und Geräusche: ignorieren.
-    if (!m) { if (fertig) erledigt(); return; }
+    if (!m) {
+      if (fertig) {
+        erledigt();
+        // v3.3.3: Zeigen, dass etwas ankam – aber nur die ersten Wörter (fremde Gespräche gehören nicht ins Protokoll).
+        const w = said.split(/\s+/);
+        diag.schritt(`Gehört ohne „Friday“: „${w.slice(0, 3).join(" ")}${w.length > 3 ? " …" : ""}“`);
+        ohr.ohneWort = (ohr.ohneWort || 0) + 1;
+      }
+      return;
+    }
     if (speaking) {
       if (!unterbrechenAn()) return;
       // Sagt Friday das Wort gerade selbst, erst den fertigen Satz abwarten (könnte ihr Echo sein).

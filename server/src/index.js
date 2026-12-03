@@ -46,6 +46,7 @@ import { haBereit } from "./homeassistant.js";
 import { startTelegram } from "./telegram.js";
 import * as store from "./store.js";
 import * as logbuch from "./logbuch.js";
+import * as geraeteDiag from "./geraete-diag.js";
 import * as datenbank from "./datenbank.js";
 import { statistik as lexikonStatistik, zufallsFakt as lexikonFakt } from "./wissensbank.js";
 const { alleEintraege } = datenbank;
@@ -234,6 +235,10 @@ kontenRueckrufRoute(app, asyncRoute);
 
 app.use("/api", requireAuth);
 faceIntelligenceRouten(app);
+// v3.3.3 Geräte-Diagnose: Das iPhone schickt seine Diagnose-Schritte (Mikrofon, Weckwort, Fehler) hierher.
+// Steht VOR dem Aktivitäts-Merker, damit es Auto-Updates nicht blockiert.
+app.post("/api/diag/geraet", (req, res) => { geraeteDiag.speichern(req.body || {}, req.get("user-agent") || ""); res.json({ ok: true }); });
+app.get("/api/diag/geraet", (req, res) => res.json({ eintraege: geraeteDiag.lesen(Number(req.query.n) || 300) }));
 // Aktivität merken (für automatische Updates nur in ruhigen Momenten).
 app.use("/api", (req, res, next) => { if (req.method !== "GET") markActive(); next(); });
 
