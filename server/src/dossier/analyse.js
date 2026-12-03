@@ -135,7 +135,7 @@ export function bericht(d) {
     const jahre = sat.map((b) => b.jahr).filter(Boolean);
     bi.push(satz(`${sat.length} Satellitenbilder aus ${Math.min(...jahre)} bis ${Math.max(...jahre)} verfügbar; die schärfsten (Sentinel-2, 10 m) als wolkenfreie Jahresmosaike.`, ["friday"]));
   }
-  for (const v of (d.bildvergleiche || []).slice(-3)) bi.push(satz(`Bildvergleich ${v.a} ↔ ${v.b}: ${zahl(v.anteil, 1)} % der Bildpunkte verändert (Pixelvergleich am ${v.zeit.slice(0, 10)}; Jahreszeit, Licht und Bildquelle können Unterschiede vortäuschen).`, ["friday"]));
+  for (const v of (d.bildvergleiche || []).slice(-3)) bi.push(satz(`Bildvergleich ${v.a} ↔ ${v.b}: ${zahl(v.anteil, 1)} % der Fläche ${v.art === "bebaut" ? "neu bebaut/versiegelt (Hinweis)" : "verändert"} (Bildvergleich am ${v.zeit.slice(0, 10)}; Jahreszeit, Licht und Bildquelle können Unterschiede vortäuschen).`, ["friday"]));
   if (bi.length) ab.push({ id: "bilder", titel: "Bilder und Veränderungen", saetze: bi });
   // 7. Umfeld (öffentliche Ereignisse, Wetter)
   const uf = [];

@@ -22,7 +22,7 @@
   let karte = null, basis = null, objektEbene = null, wisch = null, messen = null, karte3d = null;
   const bildUrl = new Map(); // Bild-ID → blob:-Adresse (geladen mit Anmeldung)
   const extraBilder = [];    // vom Nutzer nachgeladene Tagesaufnahmen
-  let vgl = { a: null, b: null, modus: "wischen", schwelle: 40 };
+  let vgl = { a: null, b: null, modus: "wischen", schwelle: 55, art: "alle" };
   let quellNr = {};
 
   // ------------------------------------------------------------------ Kartenebenen (Lizenz steht jeweils dabei)
@@ -337,7 +337,7 @@
       <div id="v-buehne"></div>
       <div class="vgl-ergebnis" id="v-ergebnis"></div>
       <p class="q">Gleiche Quelle vergleichen (z. B. Sentinel-2 2017 ↔ 2025): gleicher Ausschnitt, gleiche Auflösung. Zwischen verschiedenen Quellen täuschen Farben und Schärfe Veränderungen vor.</p>
-      ${(d.bildvergleiche || []).length ? `<h3>Gespeicherte Vergleiche</h3><ul>${d.bildvergleiche.slice().reverse().map((v) => `<li>${esc(v.a)} ↔ ${esc(v.b)}: <b>${zahl(v.anteil, 1)} %</b> verändert <span class="q">${esc(zeit(v.zeit))} · Schwelle ${v.schwelle}</span></li>`).join("")}</ul>` : ""}`;
+      ${(d.bildvergleiche || []).length ? `<h3>Gespeicherte Vergleiche</h3><ul>${d.bildvergleiche.slice().reverse().map((v) => `<li>${esc(v.a)} ↔ ${esc(v.b)}: <b>${zahl(v.anteil, 1)} %</b> ${v.art === "bebaut" ? "neu bebaut" : "verändert"} <span class="q">${esc(zeit(v.zeit))} · Schwelle ${v.schwelle}${v.art === "bebaut" ? " · nur neu bebaut" : ""}</span></li>`).join("")}</ul>` : ""}`;
     $("#v-a").addEventListener("change", (e) => { vgl.a = e.target.value; vergleichZeigen(); });
     $("#v-b").addEventListener("change", (e) => { vgl.b = e.target.value; vergleichZeigen(); });
     $$(".vgl-modus button", s).forEach((b) => b.addEventListener("click", () => { vgl.modus = b.dataset.m; vergleichZeigen(); }));
@@ -377,19 +377,21 @@
     const w = Math.min(ia.naturalWidth, ib.naturalWidth), h = Math.min(ia.naturalHeight, ib.naturalHeight);
     const pa = pixel(ia, w, h), pb = pixel(ib, w, h);
     buehne.innerHTML = `<div class="vgl-buehne"><canvas id="v-canvas" width="${w}" height="${h}"></canvas></div>`;
-    erg.innerHTML = `<label class="q">Empfindlichkeit (Schwelle) <b id="v-schw">${vgl.schwelle}</b><input type="range" id="v-schwelle" min="10" max="120" value="${vgl.schwelle}"></label>
+    erg.innerHTML = `<div class="vgl-regler"><label class="q">Was markieren <select id="v-art"><option value="alle"${vgl.art === "alle" ? " selected" : ""}>alle Veränderungen</option><option value="bebaut"${vgl.art === "bebaut" ? " selected" : ""}>nur neu bebaut / versiegelt (grün → grau)</option></select></label>
+      <label class="q">Empfindlichkeit (Schwelle) <b id="v-schw">${vgl.schwelle}</b><input type="range" id="v-schwelle" min="15" max="140" value="${vgl.schwelle}"></label></div>
       <div id="v-anteil" class="karte-k"></div><button type="button" class="leise-btn" id="v-speichern">Ergebnis im Dossier speichern</button>
-      <p class="q">Rot = Bildpunkte, die sich zwischen A und B stark unterscheiden. Helligkeit beider Bilder wird vorher angeglichen. Jahreszeit, Schatten, Wolken und verschiedene Sensoren können Veränderungen vortäuschen – das ist ein Sichthinweis, keine Messung.</p>`;
+      <p class="q">Rot = Flächen (je 6 × 6 Bildpunkte), die sich zwischen A und B deutlich unterscheiden. Farbe und Helligkeit beider Bilder werden vorher angeglichen. Felder, Jahreszeit, Schatten, Wolken und verschiedene Sensoren können Veränderungen vortäuschen – „nur neu bebaut“ blendet das meiste davon aus. Das ist ein Sichthinweis, keine Messung.</p>`;
     let anteil = 0;
     const zeichne = () => {
-      anteil = unterschied(pa, pb, w, h, vgl.schwelle, $("#v-canvas"));
-      $("#v-anteil").innerHTML = `<b>${zahl(anteil, 1)} %</b> der Bildpunkte verändert (A ${esc(etA)} → B ${esc(etB)})`;
+      anteil = unterschied(pa, pb, w, h, vgl.schwelle, $("#v-canvas"), vgl.art);
+      $("#v-anteil").innerHTML = `<b>${zahl(anteil, 1)} %</b> der Fläche ${vgl.art === "bebaut" ? "neu bebaut/versiegelt (Hinweis)" : "verändert"} (A ${esc(etA)} → B ${esc(etB)})`;
     };
     zeichne();
     $("#v-schwelle").addEventListener("input", (e) => { vgl.schwelle = Number(e.target.value); $("#v-schw").textContent = vgl.schwelle; zeichne(); });
+    $("#v-art").addEventListener("change", (e) => { vgl.art = e.target.value; zeichne(); });
     $("#v-speichern").addEventListener("click", async () => {
       try {
-        const r = await api(`/api/dossier/${encodeURIComponent(d.id)}/bildvergleich`, { method: "POST", body: JSON.stringify({ a: A.id, b: B.id, anteil, schwelle: vgl.schwelle }) });
+        const r = await api(`/api/dossier/${encodeURIComponent(d.id)}/bildvergleich`, { method: "POST", body: JSON.stringify({ a: A.id, b: B.id, anteil, schwelle: vgl.schwelle, art: vgl.art }) });
         const j = await r.json();
         d.analyse = j.analyse; d.bildvergleiche = j.bildvergleiche;
         seiteBericht(); hinweis("Im Dossier gespeichert – steht jetzt auch im Bericht.");
@@ -398,25 +400,45 @@
   }
   const ladeImg = (src) => new Promise((ok, f) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => f(new Error("Bild lädt nicht")); i.src = src; });
   function pixel(img, w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h); return x.getImageData(0, 0, w, h); }
-  /** Unterschied zweier Bilder: Helligkeit angleichen, Farbabstand je Pixel, über Schwelle = rot. Gibt den Anteil in % zurück. */
-  function unterschied(a, b, w, h, schwelle, canvas) {
+  /** Unterschied zweier Bilder. B wird je Farbkanal an A angeglichen (Mittelwert + Streuung), dann in
+   *  6×6-Blöcken verglichen (glättet Rauschen und kleine Versätze). art "bebaut": nur Blöcke, die in A
+   *  grün und in B grau-hell sind. Gibt den veränderten Flächenanteil in % zurück. */
+  function unterschied(a, b, w, h, schwelle, canvas, art = "alle") {
     const n = w * h, A = a.data, B = b.data;
-    let ma = 0, mb = 0;
-    for (let i = 0; i < n * 4; i += 4) { ma += A[i] + A[i + 1] + A[i + 2]; mb += B[i] + B[i + 1] + B[i + 2]; }
-    const f = mb > 0 ? ma / mb : 1;
+    const ma = [0, 0, 0], mb = [0, 0, 0], sa = [0, 0, 0], sb = [0, 0, 0];
+    for (let i = 0; i < n * 4; i += 4) for (let k = 0; k < 3; k++) { ma[k] += A[i + k]; mb[k] += B[i + k]; }
+    for (let k = 0; k < 3; k++) { ma[k] /= n; mb[k] /= n; }
+    for (let i = 0; i < n * 4; i += 4) for (let k = 0; k < 3; k++) { sa[k] += (A[i + k] - ma[k]) ** 2; sb[k] += (B[i + k] - mb[k]) ** 2; }
+    const fak = [0, 1, 2].map((k) => { const x = Math.sqrt(sa[k] / n), y = Math.sqrt(sb[k] / n); return y > 1 ? x / y : 1; });
     const ctx = canvas.getContext("2d");
     const out = ctx.createImageData(w, h);
-    let veraendert = 0;
-    for (let i = 0; i < n * 4; i += 4) {
-      const dr = A[i] - B[i] * f, dg = A[i + 1] - B[i + 1] * f, db = A[i + 2] - B[i + 2] * f;
-      const dist = Math.sqrt(dr * dr + dg * dg + db * db);
-      const grau = (B[i] + B[i + 1] + B[i + 2]) / 3 * 0.55;
-      if (dist > schwelle) { veraendert++; out.data[i] = 255; out.data[i + 1] = 40; out.data[i + 2] = 60; }
-      else { out.data[i] = grau; out.data[i + 1] = grau; out.data[i + 2] = grau; }
-      out.data[i + 3] = 255;
+    const BL = 6;
+    let veraendert = 0, gesamt = 0;
+    for (let by = 0; by < h; by += BL) for (let bx = 0; bx < w; bx += BL) {
+      const ca = [0, 0, 0], cb = [0, 0, 0]; let z = 0;
+      const ye = Math.min(h, by + BL), xe = Math.min(w, bx + BL);
+      for (let y = by; y < ye; y++) for (let x = bx; x < xe; x++) {
+        const i = (y * w + x) * 4; z++;
+        for (let k = 0; k < 3; k++) { ca[k] += A[i + k]; cb[k] += (B[i + k] - mb[k]) * fak[k] + ma[k]; }
+      }
+      for (let k = 0; k < 3; k++) { ca[k] /= z; cb[k] /= z; }
+      const dist = Math.hypot(ca[0] - cb[0], ca[1] - cb[1], ca[2] - cb[2]);
+      let treffer = dist > schwelle;
+      if (treffer && art === "bebaut") {
+        const gruenA = ca[1] - (ca[0] + ca[2]) / 2;
+        const hellB = (cb[0] + cb[1] + cb[2]) / 3, buntB = Math.max(...cb) - Math.min(...cb);
+        treffer = gruenA > 4 && hellB > 95 && buntB < 30;
+      }
+      gesamt += z; if (treffer) veraendert += z;
+      for (let y = by; y < ye; y++) for (let x = bx; x < xe; x++) {
+        const i = (y * w + x) * 4, grau = ((B[i] + B[i + 1] + B[i + 2]) / 3) * 0.55;
+        if (treffer) { out.data[i] = 255 * 0.75 + grau * 0.25; out.data[i + 1] = 40; out.data[i + 2] = 60; }
+        else { out.data[i] = grau; out.data[i + 1] = grau; out.data[i + 2] = grau; }
+        out.data[i + 3] = 255;
+      }
     }
     ctx.putImageData(out, 0, 0);
-    return (veraendert / n) * 100;
+    return gesamt ? (veraendert / gesamt) * 100 : 0;
   }
 
   // ------------------------------------------------------------------ Bericht + Quellen

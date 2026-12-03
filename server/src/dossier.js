@@ -393,13 +393,13 @@ export async function erstelle(anfrage, { fortschritt = () => {}, vorher = null 
 }
 
 /** Nach einem Bildvergleich im Dashboard: Ergebnis festhalten und Bericht neu schreiben. */
-export function bildvergleichMerken(id, { a, b, anteil, schwelle } = {}) {
+export function bildvergleichMerken(id, { a, b, anteil, schwelle, art } = {}) {
   const d = lade(id);
   if (!d) return null;
   const ids = new Set((d.bilder || []).map((x) => x.id));
   const ok = (x) => ids.has(x) || /^(modis|hls)-\d{4}-\d\d-\d\d$/.test(x);
   if (!ok(a) || !ok(b) || !(Number(anteil) >= 0 && Number(anteil) <= 100)) throw Object.assign(new Error("Ungültiger Bildvergleich"), { status: 400 });
-  d.bildvergleiche = [...(d.bildvergleiche || []), { a, b, anteil: Math.round(Number(anteil) * 10) / 10, schwelle: Number(schwelle) || 40, zeit: new Date().toISOString(), methode: "Pixelvergleich (Helligkeit/Farbe) im Dashboard" }].slice(-20);
+  d.bildvergleiche = [...(d.bildvergleiche || []), { a, b, anteil: Math.round(Number(anteil) * 10) / 10, schwelle: Number(schwelle) || 55, art: art === "bebaut" ? "bebaut" : "alle", zeit: new Date().toISOString(), methode: "Blockvergleich 6×6 (Farbe angeglichen) im Dashboard" }].slice(-20);
   d.analyse = bericht(d);
   return speichere(d);
 }
