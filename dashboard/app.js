@@ -1943,12 +1943,13 @@
     clearTimeout(ohr.timer);
     ohr.timer = setTimeout(ohrStart, ms);
   }
-  function ohrStart() {
+  function ohrStart(imTipp = false) {
     clearTimeout(ohr.timer);
     if (!Recognition || ohr.laeuft || !ohrDarf()) return;
-    // iPhone: direkt nach dem Ausschalten ist das Mikrofon noch belegt.
+    // iPhone: direkt nach dem Ausschalten ist das Mikrofon noch belegt. (v3.3.2: im Fingertipp nicht warten,
+    // sonst startet es außerhalb des Tipps und das iPhone lässt es stumm hängen.)
     const pause = (IST_IOS ? 450 : 150) - (Date.now() - ohr.gestoppt);
-    if (pause > 0) { ohrSpaeter(pause); return; }
+    if (pause > 0 && !imTipp) { ohrSpaeter(pause); return; }
     let rec;
     try { rec = new Recognition(); } catch { ohrSpaeter(2000); return; }
     rec.lang = "de-DE";
@@ -1956,9 +1957,9 @@
     rec.interimResults = true;
     // v2.7.0: Ab Stufe 3 liefert die Erkennung mehrere Vorschläge; steckt „Friday“ nur in Vorschlag 2 oder 3, zählt es trotzdem.
     rec.maxAlternatives = mikroStufe() >= 3 ? 3 : 1;
-    ohr.rec = rec; ohr.laeuft = true; ohr.gestartet = ohr.lebenszeichen = Date.now();
+    ohr.rec = rec; ohr.laeuft = true; ohr.gestartet = ohr.lebenszeichen = Date.now(); ohr.angelaufen = 0;
     ohrRundeNeu();
-    rec.onstart = () => { if (ohr.rec === rec) { ohr.lebenszeichen = Date.now(); ohr.verweigert = 0;
+    rec.onstart = () => { if (ohr.rec === rec) { ohr.lebenszeichen = Date.now(); ohr.verweigert = 0; ohr.angelaufen = Date.now(); ohr.haengt = 0;
       // v2.6.2: Das Befehls-Fenster zählt erst ab jetzt (iPhone: Mikrofon startet nach „Ja, Boss?“ spürbar später).
       if (ohr.modus === "befehl" && !ohr.befehl.whisper) { ohr.befehlMikro = true; if (!ohr.jaOffen) befehlZeit(Math.max(ohr.befehlBis - Date.now(), befehlMs())); } diag.schritt(ohr.modus === "befehl" ? "Mikrofon an, warte auf Befehl" : "Mikrofon an, warte auf „Friday“"); zeigeRuhe(); } };
     rec.onresult = (e) => {
@@ -2289,7 +2290,7 @@
   // Für die Lernecke (lernen.js): eigenes Mikrofon, solange sie abfragt.
   window.Friday.wakePause = () => { befehlEnde(); ohrStopp(); };
   window.Friday.wakeWeiter = () => ohrSpaeter(300);
-  window.Friday.ohrZustand = () => ({ laeuft: ohr.laeuft, modus: ohr.modus, speaking, busy, tipp: ohr.brauchtTipp });
+  window.Friday.ohrZustand = () => ({ laeuft: ohr.laeuft, an: !!(ohr.laeuft && ohr.angelaufen), modus: ohr.modus, speaking, busy, tipp: ohr.brauchtTipp, haengt: !!ohr.haengt });
   // v2.7.0: Regler „Mikrofon-Empfindlichkeit“ (Einstellungen → Stimme & Hören → Zuhören).
   const MIKRO_TEXT = ["", "Nur ein deutlich gesprochenes „Friday“ zählt. Gut bei lauter Umgebung.",
     "So wie bisher.", "Erkennt auch ähnlich klingende „Friday“ und wartet etwas länger.",
@@ -2315,6 +2316,13 @@
   // Wächter: Ist das Ohr aus, obwohl es laufen dürfte, wieder anwerfen. Hängt es still (Chrome/Safari
   // melden manchmal nichts mehr), nach 2 Minuten ohne Lebenszeichen frisch starten.
   setInterval(() => {
+    // v3.3.2: Mikrofon „läuft“, hat sich aber nie gemeldet (iPhone startet es ohne Tipp manchmal stumm):
+    // nicht still weiterwarten, sondern auf dem iPhone den Tipp-Knopf wieder zeigen.
+    if (ohr.laeuft && !ohr.angelaufen && Date.now() - ohr.gestartet > 4000) {
+      diag.schritt("Mikrofon springt nicht an", "bad");
+      ohrStopp();
+      if (IST_IOS) { ohr.brauchtTipp = true; ohr.haengt = Date.now(); zeigeRuhe(); return; }
+    }
     if (!ohrDarf()) return;
     if (!ohr.laeuft) { ohrStart(); return; }
     if (!speaking && !busy && ohr.modus === "warten" && Date.now() - ohr.lebenszeichen > 120000) { ohrStopp(); ohrSpaeter(300); }
@@ -2329,13 +2337,26 @@
   });
 
   // iPhone/Safari: Mikrofon darf oft erst nach einem Tipp starten – dann direkt beim Tipp anwerfen.
+  // v3.3.2 (Kevins Video 11:11): Beim ersten Tipp startete das Mikrofon, dann schaltete „Ton freischalten“ es
+  // wieder aus und 1,6 s später OHNE Tipp neu an. Das iPhone ließ es dann stumm hängen (oranger Punkt weg,
+  // Friday hörte nichts). Jetzt: erst Ton freischalten (Mikro noch aus), dann das Mikrofon beim Loslassen
+  // desselben Tipps starten – beides im Fingertipp, nichts wird danach umgeschaltet.
   const ohrNachTipp = () => {
     if (!wakeActive) return;
-    if (ohr.kaputt >= 2) { ohr.kaputt = 0; ohr.verweigert = 0; ohr.sperrText = ""; ohrStopp(); }
-    if (!ohr.laeuft) { ohr.brauchtTipp = false; ohrStart(); }
+    if (ohr.kaputt >= 2 || ohr.haengt) { ohr.kaputt = 0; ohr.verweigert = 0; ohr.sperrText = ""; ohr.haengt = 0; ohrStopp(); }
+    if (IST_IOS && !tonFrei && !speaking) { tonFreischalten(); ohr.startBeimLoslassen = true; return; }
+    if (!ohr.laeuft) { ohr.brauchtTipp = false; stimmPause = false; ohrStart(true); }
+  };
+  const ohrBeimLoslassen = () => {
+    if (!ohr.startBeimLoslassen) return;
+    ohr.startBeimLoslassen = false;
+    if (!ohr.laeuft) { ohr.brauchtTipp = false; stimmPause = false; ohrStart(true); }
   };
   document.addEventListener("pointerdown", ohrNachTipp, true);
   document.addEventListener("keydown", ohrNachTipp, true);
+  document.addEventListener("touchend", ohrBeimLoslassen, true);
+  document.addEventListener("click", ohrBeimLoslassen, true);
+  document.addEventListener("keyup", ohrBeimLoslassen, true);
 
   // v1.122.3: Ton freischalten. Das iPhone spielt Stimme und Audio nur ab, wenn das erste Abspielen
   // durch einen Fingertipp ausgelöst wurde. Ein Sprachbefehl zählt dafür nicht, darum blieb Friday dort
@@ -2363,9 +2384,11 @@
     // v1.122.7: Auf dem iPhone darf dabei das Mikrofon nicht laufen, sonst bekommt Safari es danach
     // nicht mehr ("audio-capture", Friday hört nichts). Also: Mikro kurz aus, Stille abspielen,
     // Audio wieder freigeben, Mikro neu starten.
-    if (IST_IOS) { clearTimeout(ohr.timer); stimmPause = true; ohrStopp(); diag.schritt("Ton wird freigeschaltet (Mikro kurz aus)"); }
+    // v3.3.2: Nur wenn das Mikrofon schon läuft, muss es kurz aus (sonst startet es der Tipp selbst danach).
+    const mikroLief = IST_IOS && (ohr.laeuft || stimmPause);
+    if (mikroLief) { clearTimeout(ohr.timer); stimmPause = true; ohrStopp(); diag.schritt("Ton wird freigeschaltet (Mikro kurz aus)"); }
     const fertig = () => {
-      if (!IST_IOS) return;
+      if (!mikroLief) return;
       try { if (audio.src === STILLE || audio.src.startsWith("data:")) { audio.pause(); audio.removeAttribute("src"); audio.load(); } } catch { /* egal */ }
       if (!speaking) { stimmPause = false; ohrSpaeter(700); }
     };
@@ -2411,29 +2434,40 @@
     el.hidden = true;
     el.innerHTML = '<b>🎙 Einmal tippen</b><span>Dann hört Friday auf „Friday …“ und darf sprechen.<br>Das iPhone erlaubt das erst nach einem Tipp.</span>';
     document.body.appendChild(el);
-    let getippt = false, okBis = 0;
-    const brauchts = () => document.visibilityState !== "hidden" && wakeActive && (!getippt || ohr.brauchtTipp);
+    let getippt = false, wartetSeit = 0;
+    const TEXT = {
+      start: '<b>🎙 Einmal tippen</b><span>Dann hört Friday auf „Friday …“ und darf sprechen.<br>Das iPhone erlaubt das erst nach einem Tipp.</span>',
+      nochmal: '<b>🎙 Nochmal tippen</b><span>Das Mikrofon ist nicht angesprungen.<br>Ein Tipp startet es neu.</span>',
+      laeuft: '<b>… Mikrofon startet</b><span>Einen Moment.</span>',
+      ok: '<b>✓ Ich höre zu</b><span>Sag „Friday …“</span>',
+    };
+    let zustand = "";
+    const setze = (z) => { if (z === zustand) return; zustand = z; el.innerHTML = TEXT[z]; el.classList.toggle("ok", z === "ok"); };
     const zeige = () => {
-      if (Date.now() < okBis) return;
-      const soll = brauchts();
+      const oz = window.Friday.ohrZustand?.() || {};
+      let z = "";
+      if (document.visibilityState === "hidden" || !wakeActive) z = "";
+      else if (oz.tipp || oz.haengt) z = getippt ? "nochmal" : "start";
+      else if (!getippt) z = "start";
+      else if (wartetSeit && oz.an) { z = "ok"; wartetSeit = 0; setTimeout(() => { if (zustand === "ok") { setze(""); el.hidden = true; document.body.classList.remove("tipp-noetig"); } }, 1600); }
+      else if (wartetSeit && Date.now() - wartetSeit < 6000) z = "laeuft";
+      else if (wartetSeit) { z = "nochmal"; getippt = false; wartetSeit = 0; }
+      else if (zustand === "ok") z = "ok";
+      if (z) setze(z);
+      const soll = !!z;
       if (el.hidden === !soll) return;
       el.hidden = !soll;
       document.body.classList.toggle("tipp-noetig", soll);
-      if (soll) diag.schritt("iPhone: warte auf einen Tipp (Mikrofon + Stimme freischalten)", "warn");
+      if (soll && z !== "ok") diag.schritt("iPhone: warte auf einen Tipp (Mikrofon + Stimme freischalten)", "warn");
     };
     const tipp = () => {
-      const warNoetig = !el.hidden;
-      getippt = true;
-      if (!warNoetig) return;
-      el.classList.add("ok");
-      el.innerHTML = '<b>✓ Ich höre zu</b><span>Sag „Friday …“</span>';
-      okBis = Date.now() + 1600;
-      setTimeout(() => { el.hidden = true; el.classList.remove("ok"); document.body.classList.remove("tipp-noetig"); okBis = 0; zeige(); }, 1600);
+      if (el.hidden || zustand === "ok" || zustand === "laeuft") { getippt = true; return; }
+      getippt = true; wartetSeit = Date.now();
+      setTimeout(zeige, 0);
     };
     document.addEventListener("pointerdown", tipp, true);
-    document.addEventListener("touchend", tipp, true);
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") getippt = false; setTimeout(zeige, 50); });
-    setInterval(zeige, 1000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { getippt = false; wartetSeit = 0; } setTimeout(zeige, 50); });
+    setInterval(zeige, 400);
     setTimeout(zeige, 300);
     window.Friday.tippStart = { offen: () => !el.hidden };
   })();
