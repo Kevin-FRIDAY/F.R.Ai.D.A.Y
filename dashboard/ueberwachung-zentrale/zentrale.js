@@ -80,6 +80,8 @@
     schreib(MERKER, name);
     document.querySelectorAll(".reiter button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.ansicht === name)));
     for (const n of Object.keys(rahmen)) rahmen[n].hidden = n !== name;
+    // v3.7.0: Friday (Welt-Zentrale) zeigt den Reiter in seiner eigenen Leiste oben an.
+    try { if (window.parent !== window) window.parent.dispatchEvent(new CustomEvent("friday-uew-reiter", { detail: { ansicht: name } })); } catch {}
     if (!rahmen[name]) erstelleRahmen(name);
     else if (gemeinsamerOrt) setzeOrt(name, gemeinsamerOrt);
     // Leaflet/Globus messen ihre Größe neu, wenn der Rahmen wieder sichtbar wird.
@@ -135,6 +137,8 @@
   $("suche").addEventListener("submit", (e) => { e.preventDefault(); suche($("suchfeld").value); });
 
   const par = new URLSearchParams(location.search);
+  // v3.7.0: In Friday eingebettet → eigene Reiter und Zurück-Pfeil weg, die Welt-Zentrale-Leiste übernimmt.
+  if (par.get("eingebettet") === "1") document.documentElement.classList.add("eingebettet");
   const start = par.get("ansicht") || lies(MERKER) || "lage";
   // v3.3.0: Friday öffnet die Überwachung mit Ort (?lat=&lng=&zoom=&label= oder ?ort=Hamburg).
   if (par.get("lat") && par.get("lng")) gemeinsamerOrt = { lat: Number(par.get("lat")), lng: Number(par.get("lng")), zoom: Number(par.get("zoom")) || 6, label: par.get("label") || "Ort von Friday" };

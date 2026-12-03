@@ -28,7 +28,7 @@ test("Ansagen: Architektur fragt, Überwachung öffnet die Überwachung", async 
   assert.deepEqual(a.actions, ["modus:architekt", "zuhoeren"]);
   const u = await quickCommand("Friday, starte die Überwachung", "t2");
   assert.match(u.answer, /ich sehe alles.*versteckt sich niemand/i);
-  assert.deepEqual(u.actions, ["modus:ueberwachung", "ueberwachung_zentrale", "zuhoeren"]);
+  assert.deepEqual(u.actions, ["modus:ueberwachung", "ueberwachung_zentrale", "welt_reiter:lage", "zuhoeren"]);
 });
 
 test("Liste und aus", async () => {
@@ -82,4 +82,19 @@ test("Tiefen-Lage: AA-Abschnitt, Lokalpresse ohne große Medien, Beben im Land",
   assert.equal(bebenImLand(findeLand("japan"), [{ ort: "Honshu, Japan" }]).length, 1);
   const s = sprechText({ aa: { stufe: "warnung", aktuelles: "Vor Reisen in die Ukraine wird gewarnt." }, lokal: [], beben: [], katastrophen: [] });
   assert.equal(s, "Das Auswärtige Amt warnt vor Reisen dorthin.");
+});
+
+test("Welt-Zentrale (v3.7.0): Lagezentrum und Überwachung im selben Fenster, Reiter per Sprache", async () => {
+  vergiss();
+  const { quickCommand: weltQuick } = await import("./weltgespraech.js");
+  for (const s of ["Friday, öffne das Lagezentrum", "zeig mir das Lage Zentrum", "Lagezentrum", "öffne die Welt-Zentrale"]) {
+    const w = await weltQuick(s, "wz");
+    assert.ok(w?.actions.includes("weltgeschehen"), s);
+  }
+  const u = await quickCommand("Friday, starte Überwachung", "wz");
+  assert.ok(u.actions.includes("ueberwachung_zentrale") && u.actions.includes("welt_reiter:lage"));
+  assert.deepEqual((await quickCommand("öffne das Kontrollzentrum", "wz")).actions, ["ueberwachung_zentrale", "welt_reiter:kontroll"]);
+  assert.deepEqual((await quickCommand("zeig mir die Geo-Karte", "wz")).actions, ["ueberwachung_zentrale", "welt_reiter:geo"]);
+  assert.equal(await quickCommand("wie ist das Wetter", "wz2"), null);
+  vergiss();
 });

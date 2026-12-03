@@ -99,6 +99,12 @@ const wartet = new Map(); // Kanal -> { modus, folge, bis, erste }
 
 const UEBERWACHUNG_DIREKT = /^(bitte )?((starte?|aktiviere?|öffne|oeffne|zeig( mir)?|mach|schalt(e)?)( mal)? (die |mir die )?)?(überwachung|ueberwachung)( an| ein| starten| aktivieren| öffnen| oeffnen)?( bitte)?$/;
 
+// v3.7.0: Weitere Reiter der Welt-Zentrale direkt ansteuern („öffne das Kontrollzentrum“, „zeig mir die Geo-Karte“).
+const REITER_DIREKT = [
+  { id: "kontroll", re: /^(bitte )?((öffne|oeffne|zeig( mir)?|starte?|geh (in|ins|zum)|wechsel(e)? (in|ins|zum)) (mal )?(das |mir das |den )?)?kontroll[- ]?zentrum( öffnen| oeffnen| zeigen| starten| bitte)?$/, satz: ["Kontrollzentrum ist offen, Boss.", "Kontrollzentrum, bitte sehr."] },
+  { id: "geo", re: /^(bitte )?((öffne|oeffne|zeig( mir)?|starte?|wechsel(e)? (in|zur|auf)) (mal )?(die |mir die )?)?geo[- ]?karte( öffnen| oeffnen| zeigen| starten| bitte)?$/, satz: ["Hier ist die Geo-Karte, Boss.", "Geo-Karte steht."] },
+];
+
 /** Erkennt nur echte Modus-Befehle – „Notfallmodus“, „Gäste-Modus“, „Sparmodus“ & Co. bleiben bei ihren Modulen. */
 export function erkenne(text) {
   const t = norm(text).replace(ANREDE, "");
@@ -206,6 +212,9 @@ async function folgeBefehl(t, channel) {
  */
 export async function quickCommand(text, channel = "web") {
   const t = norm(text).replace(ANREDE, "");
+  for (const r of REITER_DIREKT) {
+    if (r.re.test(t)) { wartet.set(channel, { modus: "ueberwachung", folge: "ort", bis: Date.now() + WARTE_MS, erste: false }); return { answer: pick(r.satz), actions: ["ueberwachung_zentrale", `welt_reiter:${r.id}`] }; }
+  }
   const e = erkenne(text);
   if (!e) {
     if (!t || t.length > 90) return null;
@@ -218,7 +227,9 @@ export async function quickCommand(text, channel = "web") {
   if (e.art === "aus") return { answer: pick(["Modus beendet, Boss.", "Modus aus. Ich mach kurz Pause. Haha, nein, tu ich nicht."]), actions: ["modus:aus"] };
   const m = e.modus;
   const actions = [`modus:${m.id}`];
-  if (m.id === "ueberwachung") actions.push("ueberwachung_zentrale");
+  // v3.7.0: Überwachung ist ein Reiter der Welt-Zentrale (gleiches Fenster wie das Lagezentrum).
+  if (m.id === "ueberwachung") actions.push("ueberwachung_zentrale", "welt_reiter:lage");
+  if (m.id === "welt") actions.push("welt_reiter:welt");
   if (m.frage) {
     actions.push("zuhoeren");
     wartet.set(channel, { modus: m.id, folge: m.folge || "", bis: Date.now() + WARTE_MS, erste: true });
