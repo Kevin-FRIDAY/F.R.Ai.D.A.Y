@@ -45,7 +45,8 @@ import { quickCommand as modiQuick } from "./modi.js";
 import { quickCommand as spielQuick } from "./spiele.js";
 import { quickCommand as marktplusQuick } from "./marktplus.js";
 import { quickCommand as tradenQuick } from "./traden.js";
-import { quickCommand as routenQuick } from "./routen.js";
+import { quickCommand as routenQuick, finde as routenFinde } from "./routen.js";
+import { quickCommand as gebietswacheQuick } from "./gebietswache.js";
 import { quickCommand as helferQuick } from "./helfer.js";
 import { quickCommand as wunschQuick } from "./wunschliste.js";
 import { fruehBefehl as sternFrueh, gaeste, vorrang as sternVorrang } from "./sternideen.js";
@@ -457,6 +458,15 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
+  // Gebiets-Wache (v3.8.0): "Gebietswache für Japan", "beobachte die Gegend um Kiel", "was gibt es Neues in meinen Gebieten".
+  if (mode !== "translate" && !image && text) {
+    try {
+      const gw = await gebietswacheQuick(text, { finde: routenFinde });
+      if (gw) { actions.push(...gw.actions); return finish(gw.answer); }
+    } catch (err) {
+      console.error("Gebiets-Wache:", err.message);
+    }
+  }
   // Modi (v2.8.0): "Friday, Architekt-Modus", "zeig mir die Modi", "Modus aus" – ohne Claude, öffnet den Modus im Dashboard.
   if (mode !== "translate" && !image && text) {
     try {

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <!-- v3.8.0: Gebiets-Wache (aus Beitrag friday-beitraege #13). Eigene Gebiete auf der vorhandenen Geo-Karte,
+       öffentliche Ereignisse aus Fridays Datenquellen (USGS, NASA EONET/FIRMS, GDACS, Flug-Notfallcodes). Keine Personen. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d12">
+  <title>FRIDAY · Gebiets-Wache</title>
+  <link rel="stylesheet" href="seite.css">
+</head>
+<body>
+  <section class="werkzeug" aria-label="Gebiete anlegen">
+    <form id="neu" class="neu" autocomplete="off">
+      <input id="ort" type="search" placeholder="Land oder Ort, z. B. Japan oder Kiel" aria-label="Land oder Ort">
+      <select id="radius" aria-label="Umkreis">
+        <option value="25">25 km</option><option value="100" selected>100 km</option><option value="300">300 km</option><option value="1000">1.000 km</option>
+      </select>
+      <button type="submit" class="haupt">+ Gebiet</button>
+    </form>
+    <button type="button" id="ausschnitt" title="Den sichtbaren Kartenausschnitt als Gebiet speichern (Name aus dem Ortsfeld)">▭ Kartenausschnitt</button>
+    <button type="button" id="pruefen" title="Alle Gebiete jetzt prüfen">⟳ Jetzt prüfen</button>
+  </section>
+  <div id="gebiete" class="gebiete" aria-label="Meine Gebiete"></div>
+  <p id="meldung" class="meldung" aria-live="polite">Nur öffentliche Ereignisse: Erdbeben, Brände, Stürme, Fluten, Vulkane, Katastrophen und Flug-Notfallcodes. Keine Personen, keine Kameras.</p>
+  <friday-alarm-center id="zentrale">
+    <iframe slot="map" id="karte" class="karte" title="Geo-Karte mit deinen Gebieten" src="/geo/" allow="fullscreen"></iframe>
+  </friday-alarm-center>
+  <script type="module" src="seite.js"></script>
+</body>
+</html>

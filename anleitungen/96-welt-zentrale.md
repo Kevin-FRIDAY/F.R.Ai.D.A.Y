@@ -8,6 +8,7 @@ Alles, was den Globus und die Weltkarte betrifft, liegt jetzt in **einem** Fenst
 | ◎ **Überwachung** | Lagezentrale mit Karte und Tiefen-Lage (nur öffentliche Quellen) |
 | ◍ **Kontrollzentrum** | Kontrollzentrum mit Globus/Karte und Kennzahlen |
 | ▧ **Geo-Karte** | Detail-Karte mit Satellit und Orten |
+| ⚠ **Gebiets-Wache** | Eigene Gebiete, öffentliche Ereignisse, Zeitleiste (ab v3.8.0, siehe 97-gebiets-wache.md) |
 
 Du bleibst beim Umschalten im selben Fenster. ✕ oben rechts (oder Esc) schließt alles.
 

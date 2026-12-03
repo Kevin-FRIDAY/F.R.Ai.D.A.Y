@@ -6,6 +6,7 @@
     lage: { pfad: "/ueberwachung2/", titel: "Lagezentrale" },
     kontroll: { pfad: "/ueberwachung/", titel: "Kontrollzentrum" },
     geo: { pfad: "/geo/", titel: "Geo-Karte" },
+    wache: { pfad: "/gebietswache/", titel: "Gebiets-Wache" }, // v3.8.0 (Beitrag #13)
   };
   const MERKER = "friday_ueberwachung_reiter";
   const $ = (id) => document.getElementById(id);
@@ -147,5 +148,6 @@
   if (par.get("ort")) suche(par.get("ort"));
   else if (gemeinsamerOrt) zeile("Ort für alle Ansichten: " + gemeinsamerOrt.label + " · von Friday per Sprache gewählt");
 
-  window.FridayUeberwachung = Object.freeze({ zeige, suche, zeigeOrt, get aktiv() { return aktiv; } });
+  const fenster = (name) => { try { return rahmen[name]?.contentWindow || null; } catch { return null; } };
+  window.FridayUeberwachung = Object.freeze({ zeige, suche, zeigeOrt, fenster, get aktiv() { return aktiv; } });
 })();

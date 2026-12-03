@@ -5,7 +5,8 @@
 //   🌍 Lagezentrum    = Weltgeschehen-Globus (lagezentrum.js, Abschnitt #lage) mit Welt-Runde, Welt-Alarm, Lagebild …
 //   ◎ Überwachung     = Lagezentrale (/ueberwachung2/)        ┐
 //   ◍ Kontrollzentrum = Kontrollzentrum (/ueberwachung/)       ├ laufen in der Überwachungs-Zentrale (ueberwachung-fenster.js)
-//   ▧ Geo-Karte       = Geo-Karte (/geo/)                      ┘
+//   ▧ Geo-Karte       = Geo-Karte (/geo/)                      │
+//   ⚠ Gebiets-Wache   = eigene Gebiete + Zeitleiste (/gebietswache/, v3.8.0) ┘
 // Die Leiste oben gehört zu beiden Teilen; wer umschaltet, bleibt im selben Fenster. Nur öffentliche Quellen.
 // Aktionen vom Server: welt_reiter:<welt|lage|kontroll|geo>, weltzentrale (letzter Reiter).
 (() => {
@@ -15,8 +16,9 @@
     { id: "lage", icon: "◎", name: "Überwachung", kurz: "Überwachung", hinweis: "Lagezentrale: öffentliche Lage, Ereignisse, Tiefen-Lage" },
     { id: "kontroll", icon: "◍", name: "Kontrollzentrum", kurz: "Kontrolle", hinweis: "Kontrollzentrum mit Karte und Kennzahlen" },
     { id: "geo", icon: "▧", name: "Geo-Karte", kurz: "Geo", hinweis: "Detail-Karte mit Satellit und Orten" },
+    { id: "wache", icon: "⚠", name: "Gebiets-Wache", kurz: "Wache", hinweis: "Eigene Gebiete, öffentliche Ereignisse, Zeitleiste (v3.8.0)" },
   ];
-  const UEW = new Set(["lage", "kontroll", "geo"]);
+  const UEW = new Set(["lage", "kontroll", "geo", "wache"]);
   const MERKER = "friday_weltzentrale_reiter";
   const lies = () => { try { return localStorage.getItem(MERKER); } catch { return null; } };
   const merke = (v) => { try { localStorage.setItem(MERKER, v); } catch {} };
@@ -120,7 +122,19 @@
   addEventListener("friday-aktionen", (e) => {
     const acts = (e.detail?.actions || []).filter((x) => typeof x === "string");
     const r = acts.find((a) => a.startsWith("welt_reiter:"));
-    if (r) { zeige(r.slice("welt_reiter:".length)); return; }
+    if (r) {
+      zeige(r.slice("welt_reiter:".length));
+      // Neues Gebiet per Sprache angelegt → Gebiets-Wache neu laden, damit es sofort auf der Karte steht.
+      if (acts.some((a) => a.startsWith("gebietswache_zeige:"))) {
+        let n = 0;
+        const t = setInterval(() => {
+          let gw = null;
+          try { gw = document.querySelector("#uew iframe")?.contentWindow?.FridayUeberwachung?.fenster?.("wache")?.FridayGebietswache; } catch {}
+          if (gw) { clearInterval(t); gw.neuLaden(true); } else if (++n > 30) clearInterval(t);
+        }, 300);
+      }
+      return;
+    }
     if (acts.includes("weltzentrale")) zeige(lies() || "welt");
   });
 

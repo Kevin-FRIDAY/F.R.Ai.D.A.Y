@@ -59,7 +59,7 @@
       kurz: "Eigenes Zuhause, Welt-Lage & System im Blick",
       text: "Deine eigenen Kameras, öffentliche Warnungen und Fridays eigener Zustand. Keine fremden Personen, keine fremden Kameras.",
       grenze: "Nur deine eigenen Kameras und öffentliche Quellen – Friday beobachtet keine fremden Personen.",
-      sag: ["Friday, öffne die Kamera-Wache", "Gibt es eine Unwetterwarnung?", "Zeig mir den Welt-Alarm", "Läuft alles?"],
+      sag: ["Friday, starte Überwachung", "Gebietswache für Japan", "Was gibt es Neues in meinen Gebieten?", "Läuft alles?"],
       f: [
         ["Kamera-Wache (Zuhause)", "Eigene Kameras bewachen", "#wache-open"],
         ["Friday Vision", "Friday sieht mit", "#vision-open"],
@@ -69,6 +69,7 @@
         ["Welt-Alarm", "Größte Katastrophen weltweit", "#lage-btn>#lage-alarm-btn"],
         ["Überwachung", "Welt-Zentrale: Überwachung, Kontrollzentrum, Geo-Karte (öffentlich)", "fn:FridayWelt.zeige|\"lage\""],
         ["Lagezentrum", "Derselbe Bereich, Reiter Globus", "fn:FridayWelt.zeige|\"welt\""],
+        ["Gebiets-Wache", "Eigene Gebiete: Beben, Brände, Stürme melden", "fn:FridayWelt.zeige|\"wache\""],
         ["Sicherheit", "Anmeldungen, Datenlecks, Schutz", "ck:sicherheit"],
         ["System-Check", "Läuft alles?", "#syscheck-btn"],
       ],
