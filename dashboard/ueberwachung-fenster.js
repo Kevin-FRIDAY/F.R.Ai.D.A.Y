@@ -27,7 +27,8 @@
         <aside class="uew-tl" hidden><div class="uew-tl-inhalt"></div></aside>
       </div>`;
     rahmen = box.querySelector("iframe");
-    const q = new URLSearchParams(params || {});
+    // v3.7.0: eingebettet=1 → die Zentrale blendet ihre eigenen Reiter aus, die Welt-Zentrale-Leiste oben übernimmt.
+    const q = new URLSearchParams({ eingebettet: "1", ...(params || {}) });
     rahmen.src = "/ueberwachung-zentrale/" + (q.toString() ? "?" + q : "");
     rahmen.addEventListener("load", () => {
       // Der Zurück-Pfeil der Zentrale schließt hier einfach das Fenster.
@@ -47,7 +48,7 @@
     const z = zentrale();
     if (!z) { if (versuch < 40) setTimeout(() => abarbeiten(versuch + 1), 150); return; }
     const liste = warteschlange; warteschlange = [];
-    for (const [art, wert] of liste) { try { art === "ort" ? z.zeigeOrt(wert) : z.suche(wert); } catch {} }
+    for (const [art, wert] of liste) { try { art === "ort" ? z.zeigeOrt(wert) : art === "ansicht" ? z.zeige(wert) : z.suche(wert); } catch {} }
   }
 
   function auf(opts = {}) {
@@ -56,21 +57,31 @@
       const p = {};
       if (opts.ort) Object.assign(p, { lat: opts.ort.lat, lng: opts.ort.lng, zoom: opts.ort.zoom, label: opts.ort.label });
       else if (opts.suche) p.ort = opts.suche;
+      if (opts.ansicht) p.ansicht = opts.ansicht;
       bauen(p);
     } else {
       box.hidden = false;
+      if (opts.ansicht) { warteschlange.push(["ansicht", opts.ansicht]); abarbeiten(); }
       if (opts.ort) { warteschlange.push(["ort", opts.ort]); abarbeiten(); }
       else if (opts.suche) { warteschlange.push(["suche", opts.suche]); abarbeiten(); }
     }
     document.documentElement.classList.add("uew-offen");
     if (opts.tiefe) tiefenlage(opts.tiefe);
+    melde(true, opts.ansicht);
   }
 
   function zu() {
-    if (!box) return;
+    if (!box || box.hidden) return;
     box.hidden = true;
     document.documentElement.classList.remove("uew-offen");
+    melde(false);
   }
+
+  // v3.7.0: Die Welt-Zentrale (weltzentrale.js) hört mit, damit Lagezentrum und Überwachung EIN Fenster sind.
+  function melde(offen, ansicht) {
+    try { dispatchEvent(new CustomEvent("friday-uew", { detail: { offen, ansicht: ansicht || zentrale()?.aktiv || null } })); } catch {}
+  }
+  function tiefenSchalter() { const a = box?.querySelector(".uew-tl"); if (a) a.hidden = !a.hidden; }
 
   async function tiefenlage(id) {
     const aside = box?.querySelector(".uew-tl");
@@ -127,7 +138,7 @@
     auf(opts);
   });
 
-  window.FridayUeberwachungFenster = Object.freeze({ auf, zu, get offen() { return Boolean(box && !box.hidden); } });
+  window.FridayUeberwachungFenster = Object.freeze({ auf, zu, tiefenSchalter, get offen() { return Boolean(box && !box.hidden); } });
 
   const st = document.createElement("style");
   st.textContent = `

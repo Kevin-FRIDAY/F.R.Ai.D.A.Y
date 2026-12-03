@@ -1400,6 +1400,7 @@
   }
   window.FridayLage = {
     open,
+    close, // v3.7.0: die Welt-Zentrale schaltet zwischen Lagezentrum und Überwachung um
     offen: () => !$("lage").classList.contains("hidden"),
     showCountry: async (id, opts = {}) => {
       leicht = Boolean(opts.leicht);

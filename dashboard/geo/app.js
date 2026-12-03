@@ -293,7 +293,22 @@
     clearMarkers(){
       markers.forEach(m=>map.removeLayer(m.marker));markers=[];speichereMarker();renderMarkers();
     },
-    getSelection(){return {...selected};}
+    getSelection(){return {...selected};},
+    // v3.8.0 Gebiets-Wache: eigene Gebiete (GeoJSON-Polygone) und Treffer auf dieser Karte zeigen.
+    showAreas(areas,punkte){
+      try{
+        if(window.__gwLayer)map.removeLayer(window.__gwLayer);
+        const g=L.featureGroup();
+        (Array.isArray(areas)?areas:[]).forEach(a=>{if(!a||!a.geometry)return;
+          L.geoJSON(a.geometry,{style:{color:a.enabled===false?"#8a96a3":"#ff8a32",weight:2,fillOpacity:.08,dashArray:a.enabled===false?"6 6":null}})
+            .bindTooltip(String(a.name||"Gebiet").slice(0,60)).addTo(g);});
+        (Array.isArray(punkte)?punkte:[]).slice(0,300).forEach(p=>{if(!Array.isArray(p.point))return;
+          L.circleMarker([p.point[1],p.point[0]],{radius:5,color:"#ff4d6d",weight:1,fillOpacity:.8}).bindTooltip(String(p.title||"").slice(0,90)).addTo(g);});
+        g.addTo(map);window.__gwLayer=g;return true;
+      }catch{return false;}
+    },
+    fitAreas(){try{const b=window.__gwLayer&&window.__gwLayer.getBounds();if(b&&b.isValid())map.fitBounds(b,{padding:[20,20]});return true;}catch{return false;}},
+    getBounds(){const b=map.getBounds();return [b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(x=>Math.round(x*1e4)/1e4);}
   });
   window.dispatchEvent(new CustomEvent("friday:geo-ready",{detail:{version:window.FridayGeo.version,capabilities:["map","markers","selection","geojson","imagery-compare","gespeicherte-markierungen"]}}));
   function clock(){$("clock").textContent=new Date().toISOString().slice(11,19)+" UTC";}

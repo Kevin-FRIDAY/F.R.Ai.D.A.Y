@@ -1,0 +1,15 @@
+:root{color-scheme:dark;--bg:#090d12;--panel:#101720;--line:#253443;--muted:#8293a3;--text:#e9f0f5;--accent:#ff8a32}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+body{padding:12px 14px 28px;display:flex;flex-direction:column;gap:10px}
+button,input,select{font:inherit;color:inherit;background:#182330;border:1px solid #344556;border-radius:9px;padding:8px 10px}
+button{cursor:pointer;white-space:nowrap}button.haupt{border-color:#e87928;background:#462817;color:#ffd3a8}
+.werkzeug{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.neu{display:flex;gap:8px;flex:1 1 380px;min-width:0}.neu input{flex:1;min-width:0}
+.gebiete{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 10px;border:1px solid #2d3b49;border-radius:99px;background:#141f2b;font-size:13px}
+.chip.aus{opacity:.55}.chip button{padding:3px 7px;border-radius:99px;font-size:12px}
+.meldung{margin:0;color:var(--muted);font-size:12px}
+.karte{display:block;width:100%;height:min(46vh,420px);border:0;border-radius:10px;background:#0b1118}
+friday-alarm-center{--friday-panel:#0e151d}
+@media(max-width:680px){body{padding:10px 10px 24px}.karte{height:38vh}.neu{flex-basis:100%}}

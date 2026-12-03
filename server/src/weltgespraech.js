@@ -29,11 +29,13 @@ function vorbereiten(text) {
   t = t.replace(/^(hey |hallo |hi |ok |okay )?(friday|freitag|fraiday)( |$)/, "").trim();
   t = t.replace(/^(bitte |kannst du (mir |uns )?(bitte )?|könntest du (mir |uns )?(bitte )?|koenntest du (mir )?(bitte )?)/, "").trim();
   // Spracherkennung schreibt "Weltgeschehen" gern auseinander oder verhört sich ("Welt gesehen").
-  t = t.replace(/\bwelt ?ge(sch|s)ehen\b/g, "weltgeschehen").replace(/\bwelt ?karte\b/g, "weltkarte");
+  t = t.replace(/\bwelt ?ge(sch|s)ehen\b/g, "weltgeschehen").replace(/\bwelt ?karte\b/g, "weltkarte")
+    .replace(/\blage[- ]?zentrum\b/g, "lagezentrum").replace(/\bwelt[- ]?zentrale\b/g, "weltzentrale");
   return t;
 }
 
-const WELT = "(?:das |den |die )?(?:weltgeschehen|weltkarte|globus)";
+// v3.7.0: „Lagezentrum“ und „Welt-Zentrale“ öffnen dasselbe Fenster im Lagezentrum-Reiter (Globus).
+const WELT = "(?:das |den |die )?(?:weltgeschehen|weltkarte|globus|lagezentrum|weltzentrale)";
 // "zeig mir das Weltgeschehen", "öffne den Globus", "Weltgeschehen", "Weltgeschehen öffnen"
 const OEFFNEN = new RegExp(`^(?:(?:zeig|zeige|öffne|oeffne|starte|mach|bring)(?: mir| uns)?(?: mal)?(?: bitte)? )?${WELT}(?: an| auf| öffnen| oeffnen| zeigen| starten| bitte)?$`);
 // "zeig mir das Weltgeschehen in Japan", "Weltgeschehen USA"

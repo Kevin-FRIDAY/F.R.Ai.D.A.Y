@@ -26,3 +26,7 @@ body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
   .suche input{font-size:16px;padding:8px 10px}
   .zeile{padding:4px 10px;font-size:10px}
 }
+
+/* v3.7.0: In Friday eingebettet (Welt-Zentrale) – Reiter und Zurück stehen in Fridays Leiste oben. */
+html.eingebettet .reiter, html.eingebettet .zurueck, html.eingebettet .marke { display: none; }
+html.eingebettet .kopf { padding-top: 6px; padding-bottom: 6px; }
