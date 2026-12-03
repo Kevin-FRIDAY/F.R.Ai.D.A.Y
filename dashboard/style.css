@@ -4727,3 +4727,20 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
   .side-nav > .side-panel:first-child .nav-item[data-nav="wissen"] { display: none; }
   .side-nav > .side-panel:first-child .nav-item[data-nav="system"] { grid-column: 4; }
 }
+
+/* v3.3.1 iPhone-Startknopf: Mikrofon + Stimme brauchen dort einen ersten Tipp */
+#tipp-start {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 9000;
+  width: min(86vw, 360px); padding: 22px 20px; border-radius: 20px; cursor: pointer;
+  display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center;
+  color: var(--u-titel, #fff); font: inherit;
+  background: var(--u-glas, rgba(20, 12, 6, .94)); border: 1px solid var(--u-rand, #ff8a1f);
+  box-shadow: var(--u-glow, 0 0 28px rgba(255, 138, 31, .3)), 0 18px 60px rgba(0, 0, 0, .6);
+  animation: tipp-puls 1.8s ease-in-out infinite;
+}
+#tipp-start[hidden] { display: none; }
+#tipp-start b { font-size: 22px; letter-spacing: .02em; }
+#tipp-start span { font-size: 14px; opacity: .8; line-height: 1.4; }
+#tipp-start.ok { animation: none; border-color: #3ddc84; }
+@keyframes tipp-puls { 50% { box-shadow: 0 0 46px color-mix(in srgb, var(--cyan, #ff8a1f) 55%, transparent), 0 18px 60px rgba(0, 0, 0, .6); } }
+html.perf-fluessig #tipp-start { animation: none; }

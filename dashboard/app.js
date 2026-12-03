@@ -2399,6 +2399,45 @@
   window.addEventListener("pageshow", () => ohrSpaeter(400));
   setTimeout(ohrStart, 800);
 
+  // v3.3.1 iPhone-Startknopf. Safari auf dem iPhone gibt Mikrofon UND Stimme erst nach einem Fingertipp frei
+  // (Apple-Regel, lässt sich nicht umgehen). Kevin hat in der S-Bahn „Friday, zeig mir …“ gesagt und nichts
+  // passierte, weil Friday frisch geöffnet war. Darum steht jetzt nach dem Öffnen und nach dem Zurückkommen
+  // ein großer Knopf da, bis einmal getippt wurde. Ein Tipp irgendwo reicht (die Tipp-Wächter oben schalten frei).
+  (() => {
+    if (!IST_IOS || !Recognition) return;
+    const el = document.createElement("button");
+    el.id = "tipp-start";
+    el.type = "button";
+    el.hidden = true;
+    el.innerHTML = '<b>🎙 Einmal tippen</b><span>Dann hört Friday auf „Friday …“ und darf sprechen.<br>Das iPhone erlaubt das erst nach einem Tipp.</span>';
+    document.body.appendChild(el);
+    let getippt = false, okBis = 0;
+    const brauchts = () => document.visibilityState !== "hidden" && wakeActive && (!getippt || ohr.brauchtTipp);
+    const zeige = () => {
+      if (Date.now() < okBis) return;
+      const soll = brauchts();
+      if (el.hidden === !soll) return;
+      el.hidden = !soll;
+      document.body.classList.toggle("tipp-noetig", soll);
+      if (soll) diag.schritt("iPhone: warte auf einen Tipp (Mikrofon + Stimme freischalten)", "warn");
+    };
+    const tipp = () => {
+      const warNoetig = !el.hidden;
+      getippt = true;
+      if (!warNoetig) return;
+      el.classList.add("ok");
+      el.innerHTML = '<b>✓ Ich höre zu</b><span>Sag „Friday …“</span>';
+      okBis = Date.now() + 1600;
+      setTimeout(() => { el.hidden = true; el.classList.remove("ok"); document.body.classList.remove("tipp-noetig"); okBis = 0; zeige(); }, 1600);
+    };
+    document.addEventListener("pointerdown", tipp, true);
+    document.addEventListener("touchend", tipp, true);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") getippt = false; setTimeout(zeige, 50); });
+    setInterval(zeige, 1000);
+    setTimeout(zeige, 300);
+    window.Friday.tippStart = { offen: () => !el.hidden };
+  })();
+
   // ---------- Friday anrufen (freihändiges Gespräch: zuhören ↔ antworten) ----------
   let callActive = false, callRec = null, callMuted = false, callVoicePrev = null;
   const callStatus = (t) => { const e = $("call-status"); if (e) e.textContent = t; };
