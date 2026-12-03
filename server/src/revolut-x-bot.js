@@ -68,6 +68,19 @@ const SPERRE_NACH_ABBRUCH_MS = 60 * 60000;
 // Revolut X überlastet, Kurs fehlt) überspringen nur die Runde; Friday versucht es mit wachsender Wartezeit erneut
 // (1, 2, 4, 8, max. 15 Min.). Pausiert wird nur noch, wenn Weitermachen echtes Geld gefährden könnte:
 // unklarer Auftrag (sonst Doppelkauf möglich), Verlustgrenze, fehlender Zugang oder gesperrter Echtgeldhandel.
+// v3.5.0: Kevins Wunsch: Gewinne nicht wieder einsetzen, sondern als Guthaben zur Seite legen.
+// Beim Verkauf fließt nur der Einsatz (bzw. bei Verlust der Rest) zurück ins Handelsgeld; der Gewinn geht ins Guthaben.
+// Reine Buchhaltung in Friday: Das Geld bleibt auf Kevins Revolut-X-Konto, Auszahlen macht Kevin selbst.
+export function verbucheVerkauf(einsatz, erloes, basis) {
+  const e = Number(erloes) || 0, b = Number(basis) || 0;
+  const gewinn = Math.max(0, e - b);
+  return { einsatz: Number(einsatz || 0) + e - gewinn, guthabenPlus: gewinn };
+}
+function bucheVerkauf(qty, exit, pos) {
+  const r = verbucheVerkauf(state.einsatz, qty * exit, qty * Number(pos.einstieg || 0));
+  state.einsatz = r.einsatz;
+  if (r.guthabenPlus > 0) state.guthaben = Number(state.guthaben || 0) + r.guthabenPlus;
+}
 export function mussPausieren(error, pendingOffen) {
   if (pendingOffen) return true;
   if (error?.pausieren) return true;
@@ -348,7 +361,7 @@ async function tick() {
         const result = await order("sell", q, q.bid, pos);
         const qty = Number(result.filled_quantity || result.quantity || pos.menge);
         const exit = Number(result.average_fill_price || result.price || q.bid);
-        state.einsatz += qty * exit; state.positions = state.positions.filter((p) => p.symbol !== pos.symbol);
+        bucheVerkauf(qty, exit, pos); state.positions = state.positions.filter((p) => p.symbol !== pos.symbol);
         logTrade({ art: "Verkauf", symbol: q.symbol, menge: qty, preis: exit, betrag: qty * exit, basis: qty * pos.einstieg, grund: "Verlustlimit", pnl: qty * (exit - pos.einstieg), status: result.status || result.state || "ausgeführt" });
       }
       state.an = false; state.letzteAktion = now; state.meldung = "Verlustgrenze erreicht; Positionen verkauft und Autohandel gestoppt."; save(); return;
@@ -366,7 +379,7 @@ async function tick() {
         catch (e) { if (!e.nichtAusgefuehrt && mussPausieren(e, state.pending)) throw e; state.meldung = `Verkauf ${q.symbol} gerade nicht möglich: ${String(e.message || e).slice(0, 120)} Neuer Versuch in der nächsten Runde.`; save(); continue; } // Position bleibt, nächster Versuch im nächsten Durchlauf
         const qty = Number(result.filled_quantity || result.quantity || pos.menge);
         const exit = Number(result.average_fill_price || result.price || q.bid);
-        state.einsatz += qty * exit; state.positions = state.positions.filter((p) => p.symbol !== pos.symbol);
+        bucheVerkauf(qty, exit, pos); state.positions = state.positions.filter((p) => p.symbol !== pos.symbol);
         state.letzteAktion = now;
         logTrade({ art: "Verkauf", symbol: q.symbol, menge: qty, preis: exit, betrag: qty * exit, basis: qty * pos.einstieg, grund: change1h < -0.012 ? "Trendabbruch" : "Gewinnziel", pnl: qty * (exit - pos.einstieg), status: result.status || result.state || "ausgeführt" });
       }
@@ -423,7 +436,7 @@ export function revxBotStatus() {
   const exits = geschlosseneVerkaeufe().slice(-10);
   return {
     an: state.an, budget: state.budget, verlustLimit: state.verlustLimit, startKapital: state.startKapital,
-    einsatz: state.einsatz, positions: state.positions, position: state.positions[0] || null, pending: state.pending, kurse: state.kurse || [],
+    einsatz: state.einsatz, guthaben: Number(state.guthaben || 0), ausgezahlt: Number(state.ausgezahlt || 0), positions: state.positions, position: state.positions[0] || null, pending: state.pending, kurse: state.kurse || [],
     analysen: state.analysen || [], anzahlMaerkte: (state.kurse || []).length, scanZeit: state.scanZeit || null,
     lernen: lernProfil(), eintrittsschwelle: eintrittsschwelle(),
     treffer: exits.length ? exits.filter((t) => t.pnl > 0).length / exits.length : null,
@@ -469,6 +482,16 @@ export function revxBotPendingGeprueft() {
   if (fortsetzen) { const r = revxBotStart(); if (r.ok) state.meldung = "Auftrag geprüft; Handel läuft wieder."; save(); }
   return { ok: true, status: revxBotStatus() };
 }
+// v3.5.0: Kevin trägt ein, dass er Guthaben in Revolut X selbst ausgezahlt hat. Friday bewegt dabei kein Geld.
+export function revxGuthabenAusgezahlt(betrag) {
+  const g = Number(state.guthaben || 0), a = Number(betrag);
+  if (!Number.isFinite(a) || a <= 0) return { ok: false, error: "Bitte einen Betrag über 0 € eingeben." };
+  if (a > g + 0.005) return { ok: false, error: `Im Guthaben liegen nur ${g.toFixed(2).replace(".", ",")} €.` };
+  state.guthaben = Math.max(0, g - a); state.ausgezahlt = Number(state.ausgezahlt || 0) + a;
+  console.log("Revolut X: Guthaben als ausgezahlt eingetragen", a.toFixed(2));
+  save();
+  return { ok: true, status: revxBotStatus() };
+}
 export function revxBotStop() { state.an = false; if (timer) clearInterval(timer); timer = null; state.meldung = "Gestoppt. Offene Positionen bleiben bestehen; Friday verkauft sie nicht automatisch beim Stoppen."; save(); return revxBotStatus(); }
 export function revxBotStartBeiNeustart() { scheduleObservation(); if (!LIVE_TRADING_ENABLED && state.an) { state.an = false; state.meldung = "Autohandel beim Start aus Sicherheitsgründen pausiert; Echtgeldhandel ist gesperrt."; save(); } if (state.pending) { if (state.an) state.fortsetzenNachPruefung = true; state.an = false; state.meldung = "Neustart mit unklarem Auftrag; bitte Revolut X prüfen."; save(); } else if (state.an) schedule(); }
 export function revolutXBotRouten(app) {
@@ -484,5 +507,6 @@ export function revolutXBotRouten(app) {
   app.post("/api/revolut-x/bot/einstellen", (req, res) => { const r = revxBotEinstellen(req.body || {}); res.status(r.ok ? 200 : 400).json(r); });
   app.post("/api/revolut-x/bot/start", (_req, res) => { const r = revxBotStart(); res.status(r.ok ? 200 : 400).json(r); });
   app.post("/api/revolut-x/bot/stop", (_req, res) => res.json(revxBotStop()));
+  app.post("/api/revolut-x/bot/guthaben-ausgezahlt", (req, res) => { const r = revxGuthabenAusgezahlt(req.body?.betrag); res.status(r.ok ? 200 : 400).json(r); });
   app.post("/api/revolut-x/bot/pending-geprueft", (_req, res) => res.json(revxBotPendingGeprueft()));
 }
