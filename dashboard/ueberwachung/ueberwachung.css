@@ -198,3 +198,7 @@ label { color: var(--text-dimm); }
 
 /* v3.1.0: Rückweg zu Friday */
 a.marke.zurueck{color:inherit;text-decoration:none;cursor:pointer}
+
+/* v3.2.1 */
+.medienlinks a { color: var(--orange); margin-right: 4px; }
+.medienlinks { line-height: 1.8; }
