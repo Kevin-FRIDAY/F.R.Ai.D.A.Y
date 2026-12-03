@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- Beitrag „Überwachung“ aus friday-beitraege (PR #6), MIT. Nur öffentliche Quellen, keine Schlüssel. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>FRIDAY · ÜBERWACHUNG</title>
+<link rel="stylesheet" href="ueberwachung.css">
+</head>
+<body>
+<header id="topnav" class="leiste obere-leiste">
+  <a class="marke zurueck" href="/" title="Zurück zu Friday">← <span class="punkt"></span>FRIDAY · ÜBERWACHUNG</a>
+  <div class="suchzentrale">
+    <input id="suche" type="search" placeholder="Ort, Stadt oder Koordinaten (z.&nbsp;B. 52.52, 13.40) …" autocomplete="off">
+    <button id="sucheBtn" class="knopf" title="Suche (Nominatim / Koordinaten)">Suchen</button>
+  </div>
+  <div class="ansicht-umschalter">
+    <button id="modusGlobus" class="knopf aktiv" title="3D-Globus">Globus</button>
+    <button id="modusKarte" class="knopf" title="2D-Karte">Karte</button>
+  </div>
+  <div class="ebenenwahl">
+    <label for="ebene">Ebene</label>
+    <select id="ebene">
+      <option value="gibs-satellit">Satellit (Blue Marble)</option>
+      <option value="gibs-truecolor">Satellit historisch (MODIS True Color)</option>
+      <option value="gibs-nacht">Nachtansicht (Black Marble)</option>
+      <option value="osm">Straßenkarte (OSM)</option>
+      <option value="topo">Gelände (OpenTopoMap)</option>
+    </select>
+    <label for="gibsDatum" id="gibsDatumWrap" class="versteckt">Aufnahmedatum
+      <input id="gibsDatum" type="date" value="">
+    </label>
+  </div>
+  <div class="aktionen">
+    <button id="autoRotieren" class="knopf aktiv" title="Automatische Drehung">Rotation</button>
+    <button id="vergleichBtn" class="knopf" title="Zwei Aufnahmen nebeneinander vergleichen">Vergleich</button>
+    <button id="vollbild" class="knopf" title="Vollbildmodus">Vollbild</button>
+  </div>
+</header>
+
+<main id="hauptraum">
+  <aside id="links" class="spalte links klappbar offen">
+    <button class="klapp-knopf" data-ziel="links" title="Leiste ein-/ausklappen">◀ Info</button>
+    <div class="spalteninhalt">
+      <section class="fenster" id="fensterAuswahl">
+        <h2>Auswahl</h2>
+        <div id="auswahlInhalt" class="inhalt">Kein Ort gewählt. Auf den Globus oder die Karte klicken, Ort suchen oder Koordinaten eingeben.</div>
+      </section>
+      <section class="fenster" id="fensterWetter">
+        <h2>Wetter <span class="quellnote">Open-Meteo</span></h2>
+        <div id="wetterInhalt" class="inhalt">Kein Ort gewählt.</div>
+      </section>
+      <section class="fenster" id="fensterEreignisse">
+        <h2>Ereignisse <span class="quellnote">USGS · Erdbeben</span></h2>
+        <div class="filterzeile">
+          <label>ab Stärke <input id="magFilter" type="number" value="2.5" min="0" max="10" step="0.5"></label>
+          <label>Tage <input id="tageFilter" type="number" value="7" min="1" max="90" step="1"></label>
+          <button id="ereignisseAktualisieren" class="knopf klein">Aktualisieren</button>
+        </div>
+        <div id="ereignisseInhalt" class="inhalt liste">Wird geladen …</div>
+      </section>
+      <section class="fenster" id="fensterInfrastruktur">
+        <h2>Infrastruktur <span class="quellnote">OSM Overpass</span></h2>
+        <div class="filterzeile" id="infraKategorien"></div>
+        <div id="infraInhalt" class="inhalt">Ort wählen und Kategorie anwählen.</div>
+      </section>
+    </div>
+  </aside>
+
+  <section id="buehne">
+    <canvas id="globus" aria-label="Interaktiver 3D-Globus"></canvas>
+    <div id="kartenContainer" class="versteckt"><canvas id="karte" aria-label="Interaktive 2D-Karte"></canvas></div>
+    <div id="globeHinweis" class="hinweisfolie versteckt"></div>
+    <div id="statusFol" class="statusfolie">
+      <span id="statusText">Bereit.</span>
+      <span id="quellenStand"></span>
+    </div>
+  </section>
+
+  <aside id="rechts" class="spalte rechts klappbar offen">
+    <button class="klapp-knopf rechts" data-ziel="rechts" title="Leiste ein-/ausklappen">Quellen ▶</button>
+    <div class="spalteninhalt">
+      <section class="fenster" id="fensterKI">
+        <h2>FRIDAY Analyse <span class="quellnote">lokal, regelbasiert</span></h2>
+        <div class="filterzeile">
+          <input id="kiEingabe" type="text" placeholder="z. B. „Bericht mit allen Quellen“ …">
+          <button id="kiBtn" class="knopf klein">Fragen</button>
+        </div>
+        <div id="kiAntwort" class="inhalt">Befehle: Satellitenansicht &lt;Ort&gt; · Ereignismeldungen · vergleiche Satellitenaufnahmen · Flug-/Schiffsverkehr (Status) · Bericht erstellen · Wetter.</div>
+      </section>
+      <section class="fenster" id="fensterBerichte">
+        <h2>Berichte &amp; Export</h2>
+        <div class="filterzeile umbruch">
+          <button id="berichtBtn" class="knopf klein">Bericht erstellen</button>
+          <button id="exportCsv" class="knopf klein">Ereignisse CSV</button>
+          <button id="exportGeojson" class="knopf klein">GeoJSON</button>
+          <button id="exportPdf" class="knopf klein">PDF / Drucken</button>
+        </div>
+        <div id="gespeicherteBerichte" class="inhalt liste"></div>
+      </section>
+      <section class="fenster" id="fensterBeobachtung">
+        <h2>Beobachtungslisten <span class="quellnote">lokal gespeichert</span></h2>
+        <div class="filterzeile">
+          <input id="beobName" type="text" placeholder="Region oder Ort …">
+          <input id="beobMag" type="number" value="4" min="0" max="10" step="0.5" title="Alarming ab Stärke">
+          <button id="beobHinzu" class="knopf klein">Überwachen</button>
+        </div>
+        <div id="beobInhalt" class="inhalt liste"></div>
+        <div id="alarme" class="inhalt alarme"></div>
+      </section>
+      <section class="fenster" id="fensterQuellen">
+        <h2>Quellen &amp; Medien</h2>
+        <div class="inhalt medienhinweis">Es sind keine freien, schlüsselfreien Foto-/Videoquellen angebunden. Medien werden nicht simuliert – stattdessen wird die Originalquelle jedes Ereignisses verlinkt.</div>
+        <div id="quellenInhalt" class="inhalt liste"></div>
+      </section>
+    </div>
+  </aside>
+</main>
+
+<footer id="untereLeiste" class="leiste">
+  <div class="zeitleiste">
+    <label for="zeitSlider">Zeitfenster (Erdbeben)</label>
+    <input id="zeitSlider" type="range" min="1" max="90" value="7" step="1">
+    <span id="zeitAnzeige">letzte 7 Tage</span>
+  </div>
+  <div class="statuszone">
+    <label class="schalter"><input id="quakesAn" type="checkbox" checked> Erdbeben</label>
+    <label class="schalter"><input id="infraAn" type="checkbox" checked> Infrastruktur</label>
+    <label class="schalter"><input id="favoritenAn" type="checkbox" checked> Favoriten</label>
+    <button id="filterReset" class="knopf klein">Filter zurücksetzen</button>
+  </div>
+  <div id="datenschutzhinweis" class="datenschutz">Lokale Verarbeitung · externe Abfragen nur an die aufgeführten Quellen · Favoriten/Listen nur im Browser (localStorage) · keine Keys eingebettet</div>
+</footer>
+
+<div id="vergleichModal" class="modal versteckt" role="dialog" aria-modal="true" aria-label="Satellitenbild-Vergleich">
+  <div class="modal-inhalt">
+    <h2>Aufnahmen vergleichen <span class="quellnote">NASA GIBS MODIS True Color</span></h2>
+    <div class="filterzeile">
+      <label>A <input id="vergleichA" type="date"></label>
+      <label>B <input id="vergleichB" type="date"></label>
+      <button id="vergleichLaden" class="knopf klein">Laden</button>
+      <button id="vergleichSchliessen" class="knopf klein">Schließen</button>
+    </div>
+    <div id="vergleichBildbereich" class="vergleichsbilder">
+      <figure><canvas id="vergleichCanvasA" width="360" height="360"></canvas><figcaption id="vergleichCaptionA">—</figcaption></figure>
+      <figure><canvas id="vergleichCanvasB" width="360" height="360"></canvas><figcaption id="vergleichCaptionB">—</figcaption></figure>
+    </div>
+    <p class="hinweis">Beide Ansichten zeigen echte historische GIBS-Aufnahmen (ca. 2,8°-Ausschnitt um die gewählte Position, Zoomstufe 6). Lädt eine Aufnahme nicht, wird das ehrlich angezeigt. Wolkenbedeckung/Qualität liefert GIBS hier nicht als Metadatum und wird daher nicht angezeigt.</p>
+  </div>
+</div>
+
+<script src="ueberwachung.js"></script>
+</body>
+</html>

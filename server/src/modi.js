@@ -29,7 +29,7 @@ export function erkenne(text) {
   for (const m of MODI) {
     const w = m.worte;
     // „Architekt-Modus“, „Architektmodus“, „Architekten Modus“, „in den Architekt-Modus“, „Modus Architekt“, „Architekt-Bereich“
-    const re = new RegExp(`^(bitte )?((wechsel(e)?|geh|schalt(e)?|spring) (bitte )?(in|zum|auf) (den )?|(aktiviere?|starte?|öffne|oeffne|zeig( mir)?) (den |mir den )?)?(${w})[- ]?(modus|bereich)( an| ein| starten| aktivieren| öffnen)?( bitte)?$|^modus (${w})$`);
+    const re = new RegExp(`^(bitte )?((wechsel(e)?|wechsle|geh|schalt(e)?|spring) (bitte )?(in|zum|auf) (den )?|(aktiviere?|starte?|öffne|oeffne|zeig( mir)?) (den |mir den )?)?(${w})[- ]?(modus|bereich)( an| ein| starten| aktivieren| öffnen)?( bitte)?$|^modus (${w})$`);
     if (re.test(t)) return { art: "modus", modus: m };
   }
   return null;

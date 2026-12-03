@@ -16,6 +16,25 @@
   let compareLayerA = null, compareLayerB = null, compareHistoryLayer = null, syncing = false, globeInstance = null;
   let selected = { lat: start[0], lng: start[1] };
 
+  // Eigene Markierungen lokal im Browser behalten (kein Cloud-Dienst, keine Übertragung).
+  const SPEICHER = "friday_geo_markers";
+  function speichereMarker(){
+    try{ localStorage.setItem(SPEICHER, JSON.stringify(markers.slice(0,500).map(m=>({lat:m.lat,lng:m.lng,label:m.label})))); }catch{}
+  }
+  function ladeGespeicherte(){
+    try{
+      const roh = JSON.parse(localStorage.getItem(SPEICHER) || "[]");
+      if(!Array.isArray(roh)) return 0;
+      let n = 0;
+      for(const m of roh.slice(0,500)){
+        if(!m || !Number.isFinite(m.lat) || !Number.isFinite(m.lng) || m.lat < -90 || m.lat > 90 || m.lng < -180 || m.lng > 180) continue;
+        addMarker(m.lat, m.lng, (typeof m.label === "string" && m.label) ? m.label : "Gespeicherte Markierung", {silent:true});
+        n++;
+      }
+      return n;
+    }catch{ return 0; }
+  }
+
   function coords(lat,lng){return lat.toFixed(5)+"° "+(lat>=0?"N":"S")+"  /  "+lng.toFixed(5)+"° "+(lng>=0?"E":"W");}
   function selectPoint(lat,lng,label){
     selected={lat,lng};$("coord").textContent=coords(lat,lng);
@@ -28,6 +47,7 @@
     const safeLabel=String(label).slice(0,100);
     const marker=L.marker([lat,lng]).addTo(map).bindPopup("<b>"+escapeHtml(safeLabel)+"</b><br>"+coords(lat,lng));
     markers.push({marker,lat,lng,label:safeLabel});
+    speichereMarker();
     if(!options.silent){
       selectPoint(lat,lng,safeLabel);renderMarkers();
       window.dispatchEvent(new CustomEvent("friday:geo-marker-added",{detail:{lat,lng,label:safeLabel}}));
@@ -36,7 +56,14 @@
   function renderMarkers(){
     $("marker-count").textContent=markers.length;
     $("marker-list").innerHTML=markers.length?markers.map((m,i)=>'<div class="marker-item"><span><b>'+escapeHtml(m.label)+'</b><br><small>'+m.lat.toFixed(4)+', '+m.lng.toFixed(4)+'</small></span><button data-remove="'+i+'" aria-label="Markierung entfernen">ENTFERNEN</button></div>').join(""):'<div class="empty">Noch keine Markierungen. Klicke auf die Karte oder auf „Markierung“.</div>';
-    $("marker-list").querySelectorAll("[data-remove]").forEach(btn=>btn.addEventListener("click",()=>{const item=markers.splice(Number(btn.dataset.remove),1)[0];map.removeLayer(item.marker);renderMarkers();}));
+    $("marker-list").querySelectorAll("[data-remove]").forEach(btn=>btn.addEventListener("click",()=>{const item=markers.splice(Number(btn.dataset.remove),1)[0];map.removeLayer(item.marker);speichereMarker();renderMarkers();}));
+    $("marker-list").querySelectorAll(".marker-item").forEach((item)=>item.addEventListener("click",(e)=>{
+      if(e.target.closest("[data-remove]"))return;
+      const m=markers[Array.prototype.indexOf.call(item.parentNode.children,item)];
+      if(!m)return;
+      map.flyTo([m.lat,m.lng],Math.max(map.getZoom(),14));
+      selectPoint(m.lat,m.lng,m.label);
+    }));
   }
   function setBase(target,name){
     if(target.hasLayer(target===map?baseLayer:(target===compareA?compareLayerA:compareLayerB))) target.removeLayer(target===map?baseLayer:(target===compareA?compareLayerA:compareLayerB));
@@ -83,7 +110,7 @@
   $("add-marker").onclick=()=>{measureMode=false;$("measure-toggle").classList.remove("active");pendingMarker=!pendingMarker;$("add-marker").textContent=pendingMarker?"KARTE ANKLICKEN":"＋ MARKIERUNG";$("map-status").textContent=pendingMarker?"POSITION FÜR MARKER WÄHLEN":"KARTENANSICHT";};
   $("measure-toggle").onclick=()=>{pendingMarker=false;$("add-marker").textContent="＋ MARKIERUNG";measureMode=!measureMode;$("measure-toggle").classList.toggle("active",measureMode);$("map-status").textContent=measureMode?"MESSMODUS: PUNKTE AUF DER KARTE SETZEN":"KARTENANSICHT";};
   $("measure-clear").onclick=()=>{if(measurementLine)map.removeLayer(measurementLine);measurementDots.forEach(dot=>map.removeLayer(dot));measurementLine=null;measurementDots=[];measurementPoints=[];$("measure-result").textContent="Messmodus aus · 0 Punkte";};
-  $("clear-markers").onclick=()=>{markers.forEach(m=>map.removeLayer(m.marker));markers=[];renderMarkers();};
+  $("clear-markers").onclick=()=>{markers.forEach(m=>map.removeLayer(m.marker));markers=[];speichereMarker();renderMarkers();};
   $("search-form").addEventListener("submit",async e=>{
     e.preventDefault();const q=$("place-search").value.trim();if(!q)return;
     $("map-status").textContent="SUCHE LÄUFT …";
@@ -146,7 +173,7 @@
     try{
       const response=await fetch("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_week.geojson");if(!response.ok)throw new Error("USGS derzeit nicht erreichbar");
       const geo=await response.json();
-      quakeLayer=L.geoJSON(geo,{pointToLayer:(feature,latlng)=>L.circleMarker(latlng,{radius:Math.max(4,Math.min(11,feature.properties.mag*2)),color:"#ff8a32",fillColor:"#ff8a32",fillOpacity:.65,weight:1}),onEachFeature:(feature,layer)=>{const p=feature.properties;layer.bindPopup("<b>"+escapeHtml(p.place||"Erdbeben")+"</b><br>Magnitude: "+p.mag+"<br>"+new Date(p.time).toLocaleString("de-DE"));}}).addTo(map);
+      quakeLayer=L.geoJSON(geo,{pointToLayer:(feature,latlng)=>L.circleMarker(latlng,{radius:Math.max(4,Math.min(11,(feature.properties.mag??0)*2)),color:"#ff8a32",fillColor:"#ff8a32",fillOpacity:.65,weight:1}),onEachFeature:(feature,layer)=>{const p=feature.properties;layer.bindPopup("<b>"+escapeHtml(p.place||"Erdbeben")+"</b><br>Magnitude: "+(p.mag!=null?p.mag:"keine Angabe")+"<br>"+new Date(p.time).toLocaleString("de-DE"));}}).addTo(map);
       quakeEnabled=true;$("quake-switch").textContent="AN";$("quake-switch").classList.add("on");$("quake-note").textContent=geo.features.length+" öffentliche Ereignisse · USGS · letzte 7 Tage.";
     }catch(err){$("quake-note").textContent=err.message;}
   }
@@ -178,7 +205,7 @@
 
   function openGlobe(){
     $("globe-modal").hidden=false;
-    if(globeInstance){globeInstance.width($("globe-view").clientWidth);return;}
+    if(globeInstance){globeInstance.width($("globe-view").clientWidth).height($("globe-view").clientHeight);return;}
     if(typeof Globe!=="function"){$("globe-view").textContent="3D-Globus konnte nicht geladen werden. Bitte Internetverbindung prüfen.";return;}
     globeInstance=Globe()($("globe-view"))
       .globeImageUrl("https://cdn.jsdelivr.net/npm/three-globe@2.45.7/example/img/earth-blue-marble.jpg")
@@ -187,7 +214,7 @@
       .showAtmosphere(true).atmosphereColor("#4b9bd1").atmosphereAltitude(0.18)
       .pointOfView({lat:selected.lat,lng:selected.lng,altitude:2.2},900);
     globeInstance.controls().autoRotate=true;globeInstance.controls().autoRotateSpeed=0.35;
-    window.addEventListener("resize",()=>{if(globeInstance)globeInstance.width($("globe-view").clientWidth);});
+    window.addEventListener("resize",()=>{if(globeInstance)globeInstance.width($("globe-view").clientWidth).height($("globe-view").clientHeight);});
   }
   $("show-globe").onclick=openGlobe;
   $("close-globe").onclick=()=>$("globe-modal").hidden=true;
@@ -220,6 +247,7 @@
         lastPoint={lat,lng};count++;
       }
       if(!count)throw new Error("Keine gültigen Punkt-Markierungen enthalten.");
+      speichereMarker();
       renderMarkers();
       if(lastPoint)selectPoint(lastPoint.lat,lastPoint.lng,"Letzte importierte Markierung");
       window.dispatchEvent(new CustomEvent("friday:geo-markers-imported",{detail:{count}}));
@@ -252,7 +280,7 @@
 
   // Stable integration surface for the native Friday shell / WebView.
   window.FridayGeo=Object.freeze({
-    version:"0.3.0",
+    version:"0.4.0",
     setView(lat,lng,zoom=13){
       if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat>90||lng < -180||lng>180)return false;
       map.setView([lat,lng],Math.max(2,Math.min(19,Number(zoom)||13)));
@@ -263,12 +291,14 @@
       addMarker(lat,lng,typeof label==="string"?label.slice(0,100):"Friday-Markierung");return true;
     },
     clearMarkers(){
-      markers.forEach(m=>map.removeLayer(m.marker));markers=[];renderMarkers();
+      markers.forEach(m=>map.removeLayer(m.marker));markers=[];speichereMarker();renderMarkers();
     },
     getSelection(){return {...selected};}
   });
-  window.dispatchEvent(new CustomEvent("friday:geo-ready",{detail:{version:window.FridayGeo.version,capabilities:["map","markers","selection","geojson","imagery-compare"]}}));
+  window.dispatchEvent(new CustomEvent("friday:geo-ready",{detail:{version:window.FridayGeo.version,capabilities:["map","markers","selection","geojson","imagery-compare","gespeicherte-markierungen"]}}));
   function clock(){$("clock").textContent=new Date().toISOString().slice(11,19)+" UTC";}
-  clock();setInterval(clock,1000);renderMarkers();
-  $("map-status").textContent="SATELLITENKARTENEBENE AKTIV";
+  clock();setInterval(clock,1000);
+  const geladen=ladeGespeicherte();
+  if(!geladen)renderMarkers();
+  $("map-status").textContent=geladen?geladen+" GESPEICHERTE MARKIERUNGEN GELADEN":"SATELLITENKARTENEBENE AKTIV";
 })();
