@@ -59,8 +59,9 @@
       kurz: "Eigenes Zuhause, Welt-Lage & System im Blick",
       text: "Deine eigenen Kameras, öffentliche Warnungen und Fridays eigener Zustand. Keine fremden Personen, keine fremden Kameras.",
       grenze: "Nur deine eigenen Kameras und öffentliche Quellen – Friday beobachtet keine fremden Personen.",
-      sag: ["Friday, starte Überwachung", "Gebietswache für Japan", "Was gibt es Neues in meinen Gebieten?", "Läuft alles?"],
+      sag: ["Friday, starte Überwachung", "Öffne die Kamera-Zentrale", "Gebietswache für Japan", "Was gibt es Neues in meinen Gebieten?", "Läuft alles?"],
       f: [
+        ["Kamera-Zentrale", "Kamera, Vision, Kamera-Wache und Fotos in einem Fenster", "fn:FridayKamera.zeige|\"kamera\""],
         ["Kamera-Wache (Zuhause)", "Eigene Kameras bewachen", "#wache-open"],
         ["Friday Vision", "Friday sieht mit", "#vision-open"],
         ["Kamera", "Live-Kamera", "#camera-live-btn"],
@@ -98,8 +99,9 @@
       id: "bau", name: "Bau", farbe: "#ffb347",
       kurz: "Maschinen, Fahrzeuge & Prototypen konstruieren",
       text: "Friday baut Autos, Flugzeuge, Schiffe und Maschinen als 3D-Modell, zerlegt sie und rechnet nach.",
-      sag: ["Friday, bau mir einen Sportwagen", "Zeig mir die BMW-M-Modelle", "Zerleg den Motor", "Explosionsansicht vom Triebwerk"],
+      sag: ["Friday, bau mir einen Sportwagen", "Öffne die Werkstatt-Zentrale", "Zeig mir die BMW-M-Modelle", "Zerleg den Motor", "Explosionsansicht vom Triebwerk"],
       f: [
+        ["Werkstatt-Zentrale", "3D, Haus, Autos, Engine, Webseiten, Spiele, Video in einem Fenster", "fn:FridayWerkstattZentrale.zeige|\"bau3d\""],
         ["Werkstatt (3D)", "3D-Modelle bauen", "#werkstatt-open"],
         ["Auto-Studio", "Modellreihen wie BMW M, AMG, RS", "bau:BMW M Modellreihe"],
         ["Sportwagen bauen", "Vorlage, ohne Guthaben", "bau:bau mir einen Sportwagen"],

@@ -385,7 +385,7 @@ export function quickCommand(text, kanal = "web") {
   const hatSpiel = SPIEL_WORT.test(t);
 
   // Spiele-Werkstatt / Liste öffnen
-  if (/^(?:öffne|oeffne|zeig|zeige|mach)(?: mir)?(?: mal)? (?:die |deine |meine |fridays )?(?:spiele ?werkstatt|spiele ?datenbank|spiele|games|spielesammlung)(?: auf| bitte)?$/.test(t)
+  if (/^(?:öffne|oeffne|zeig|zeige|mach)(?: mir)?(?: mal)? (?:die |deine |meine |fridays )?(?:spiele[- ]?werkstatt|spiele[- ]?datenbank|spiele|games|spielesammlung)(?: auf| bitte)?$/.test(t)
     || /^(?:welche|was für) spiele (?:hast du|habe ich|gibt es)(?: schon)?(?: gebaut)?$/.test(t)) {
     const n = listeSpiele().length;
     return { answer: n ? `Hier ist deine Spiele-Werkstatt, Boss. ${n === 1 ? "Ein Spiel" : `${n} Spiele`} liegen bereit.` : "Hier ist die Spiele-Werkstatt, Boss. Noch leer. Sag einfach: Bau mir ein Spiel.", actions: ["spiele"] };
