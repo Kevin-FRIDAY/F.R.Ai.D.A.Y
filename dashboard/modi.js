@@ -171,6 +171,8 @@
     if (id === "aus") { setze(""); if (w.offen()) zeichne(); return; }
     if (!MD.finde(id)) return;
     setze(id);
+    // v3.3.0: „starte die Überwachung“ öffnet direkt die Überwachung (ueberwachung-fenster.js), nicht das Modus-Fenster.
+    if (acts.includes("ueberwachung_zentrale")) { if (w.offen()) w.zu(); return; }
     w.auf({ modus: id });
   });
   addEventListener("storage", (e) => { if (e.key === KEY) { setze(lies()); if (w.offen()) zeichne(); } });

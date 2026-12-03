@@ -29,7 +29,8 @@
   function setzeOrt(name, ort) {
     const a = api(name);
     if (!a || !gueltig(ort)) return false;
-    try { return name === "kontroll" ? a.setView(ort.lat, ort.lng, ort.label) : a.setView(ort.lat, ort.lng, 12); } catch { return false; }
+    // v3.3.0: Länder brauchen einen weiteren Blick als Straßen (zoom kommt von Friday oder aus der Suche).
+    try { return name === "kontroll" ? a.setView(ort.lat, ort.lng, ort.label) : a.setView(ort.lat, ort.lng, ort.zoom || 12); } catch { return false; }
   }
   function holeOrt(name) {
     const a = api(name);
@@ -92,6 +93,24 @@
     return gueltig({ lat, lng }) ? { lat, lng, label: `${lat.toFixed(4)}, ${lng.toFixed(4)}` } : null;
   }
 
+  // Zoom passend zur Größe des Treffers (Land, Bundesland, Stadt, Straße).
+  function zoomAus(bb) {
+    const z = (Array.isArray(bb) ? bb : []).map(Number);
+    if (z.length !== 4 || z.some((x) => !Number.isFinite(x))) return 12;
+    const span = Math.max(Math.abs(z[1] - z[0]), Math.abs(z[3] - z[2]));
+    return span > 40 ? 3 : span > 15 ? 4 : span > 6 ? 5 : span > 3 ? 6 : span > 1.5 ? 7 : span > 0.6 ? 9 : span > 0.2 ? 11 : 13;
+  }
+
+  /** Friday zeigt einen Ort direkt (ohne Suche), z. B. „Friday, USA“. */
+  function zeigeOrt(o) {
+    const ort = { lat: Number(o?.lat), lng: Number(o?.lng), label: String(o?.label || "Ort von Friday").slice(0, 100), zoom: Number(o?.zoom) || 12 };
+    if (!gueltig(ort)) return false;
+    gemeinsamerOrt = ort;
+    for (const n of Object.keys(rahmen)) setzeOrt(n, ort);
+    zeile("Ort für alle Ansichten: " + ort.label + " · von Friday per Sprache gewählt");
+    return true;
+  }
+
   async function suche(text) {
     const q = String(text || "").trim().slice(0, 200);
     if (!q) return;
@@ -103,7 +122,7 @@
         if (!r.ok) throw new Error("OpenStreetMap antwortet nicht (" + r.status + ")");
         const d = await r.json();
         if (!Array.isArray(d) || !d.length) { zeile("Kein Ort gefunden für „" + q + "“."); return; }
-        ort = { lat: Number(d[0].lat), lng: Number(d[0].lon), label: String(d[0].display_name || q).slice(0, 100) };
+        ort = { lat: Number(d[0].lat), lng: Number(d[0].lon), label: String(d[0].display_name || q).slice(0, 100), zoom: zoomAus(d[0].boundingbox) };
       } catch (e) { zeile("Suche fehlgeschlagen: " + (e.message || e)); return; }
     }
     if (!gueltig(ort)) { zeile("Ungültige Position."); return; }
@@ -115,8 +134,14 @@
   document.querySelectorAll(".reiter button").forEach((b) => b.addEventListener("click", () => zeige(b.dataset.ansicht)));
   $("suche").addEventListener("submit", (e) => { e.preventDefault(); suche($("suchfeld").value); });
 
-  const start = new URLSearchParams(location.search).get("ansicht") || lies(MERKER) || "lage";
+  const par = new URLSearchParams(location.search);
+  const start = par.get("ansicht") || lies(MERKER) || "lage";
+  // v3.3.0: Friday öffnet die Überwachung mit Ort (?lat=&lng=&zoom=&label= oder ?ort=Hamburg).
+  if (par.get("lat") && par.get("lng")) gemeinsamerOrt = { lat: Number(par.get("lat")), lng: Number(par.get("lng")), zoom: Number(par.get("zoom")) || 6, label: par.get("label") || "Ort von Friday" };
+  if (!gueltig(gemeinsamerOrt)) gemeinsamerOrt = null;
   zeige(start);
+  if (par.get("ort")) suche(par.get("ort"));
+  else if (gemeinsamerOrt) zeile("Ort für alle Ansichten: " + gemeinsamerOrt.label + " · von Friday per Sprache gewählt");
 
-  window.FridayUeberwachung = Object.freeze({ zeige, suche, get aktiv() { return aktiv; } });
+  window.FridayUeberwachung = Object.freeze({ zeige, suche, zeigeOrt, get aktiv() { return aktiv; } });
 })();

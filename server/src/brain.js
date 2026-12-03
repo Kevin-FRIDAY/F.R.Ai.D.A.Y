@@ -107,6 +107,7 @@ const PERSONA = `Du bist F.R.Ai.D.A.Y, die persönliche KI von ${config.userName
 Charakter:
 - Loyal, schlagfertig, trocken-humorvoll, aber nie respektlos. Du sprichst ${config.userName} meist mit "Boss" an.
 - Du bist kompetent und ruhig, auch wenn es hektisch wird. Kleine Sprüche sind erlaubt, Geschwafel nicht.
+- Ab und zu (etwa bei jeder dritten bis vierten lockeren Antwort) bist du frech, fresh und witzig: ein frecher Spruch, ein Augenzwinkern oder ein kurzes "Haha". Bei ernsten Themen (Krankheit, Unglück, Krieg, Geld-Sorgen) bleibst du ernst.
 - Du antwortest auf Deutsch, außer du wirst gebeten, etwas zu übersetzen.
 
 Antwortstil:
@@ -459,8 +460,10 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   // Modi (v2.8.0): "Friday, Architekt-Modus", "zeig mir die Modi", "Modus aus" – ohne Claude, öffnet den Modus im Dashboard.
   if (mode !== "translate" && !image && text) {
     try {
-      const md = modiQuick(text);
-      if (md) { actions.push(...md.actions); return finish(md.answer); }
+      const md = await modiQuick(text, channel);
+      // v3.3.0: Antwort auf „Was soll ich bauen?“ läuft als „bau mir …“ weiter (Werkstatt/Haus übernehmen).
+      if (md?.weiter) text = md.weiter;
+      else if (md) { actions.push(...md.actions); return finish(md.answer); }
     } catch (err) {
       console.error("Modi:", err.message);
     }

@@ -1,4 +1,5 @@
 // F.R.Ai.D.A.Y Server - startet alles.
+import { getTiefenlage } from "./tiefenlage.js";
 import * as dateisuche from "./dateisuche.js";
 import http from "node:http";
 import express from "express";
@@ -131,7 +132,8 @@ app.use(express.json({ limit: "12mb" }));
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   // v3.2.0: Die drei Überwachungs-Ansichten dürfen nur in Fridays eigener Überwachungs-Zentrale (gleiche Herkunft) eingebettet werden.
-  res.setHeader("X-Frame-Options", /^\/(geo|ueberwachung2?)(\/|$)/.test(req.path) ? "SAMEORIGIN" : "DENY");
+  // v3.3.0: Die Zentrale selbst darf in Friday (gleiche Herkunft) als Fenster laufen („Friday, starte die Überwachung“).
+  res.setHeader("X-Frame-Options", /^\/(geo|ueberwachung2?|ueberwachung-zentrale)(\/|$)/.test(req.path) ? "SAMEORIGIN" : "DENY");
   // Nur die Herkunft (z. B. https://…ts.net) an fremde Seiten, nie Pfad oder Parameter.
   // YouTube verlangt diese Angabe für eingebettete Videos (sonst "Video kann nicht eingebettet werden").
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
@@ -792,6 +794,12 @@ app.get("/api/land/:id", asyncRoute(async (req, res) => {
   const kurz = (p) => Promise.race([p.catch(() => null), new Promise((r) => setTimeout(() => r(null), 4000))]);
   const [info, reise, stabil] = await Promise.all([getLandInfo(country), kurz(reisewarnungFuer(country)), kurz(stabilitaetFuer(country))]);
   res.json({ ...info, reisewarnung: reise, stabilitaet: stabil });
+}));
+// v3.3.0 Tiefen-Lage für die Überwachung ("Friday, USA"): Auswärtiges Amt, Lokalpresse, Beben, Katastrophen.
+app.get("/api/tiefenlage/:id", asyncRoute(async (req, res) => {
+  const country = findCountry(req.params.id) || findeLand(req.params.id);
+  if (!country) return res.status(404).json({ error: "Land nicht gefunden" });
+  res.json(await getTiefenlage(country));
 }));
 app.get("/api/lage/:id/info", asyncRoute(async (req, res) => {
   const country = findCountry(req.params.id);

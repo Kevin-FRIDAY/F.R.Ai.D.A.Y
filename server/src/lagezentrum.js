@@ -432,7 +432,7 @@ const newsImgCache = new Map(); // id -> { at, bilder }
 let gdeltQueue = Promise.resolve();
 let lastGdelt = 0;
 
-function queueGdelt(fn) {
+export function queueGdelt(fn) {
   const run = gdeltQueue.then(async () => {
     const wait = 5200 - (Date.now() - lastGdelt);
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));

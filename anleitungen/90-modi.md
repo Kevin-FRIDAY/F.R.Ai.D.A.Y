@@ -12,6 +12,32 @@ Es wurde nichts gelöscht: Jede Funktion öffnet sich genau wie vorher.
 - **Sprache:** „Friday, Architekt-Modus“, „wechsel in den Überwachungsmodus“, „zeig mir die Modi“, „Modus aus“.
   Das geht ohne Claude-Guthaben.
 
+## Modi per Sprache starten (v3.3.0)
+
+Jeder Modus begrüßt dich mit einer eigenen Ansage – mal sachlich, mal frech, mal mit einem Lacher.
+Stellt Friday dabei eine Frage, hört sie danach einmal ohne „Friday“ zu.
+
+| Du sagst | Friday sagt / macht |
+|---|---|
+| „Friday, starte Architektur-Modus“ | „Okay Boss, was soll ich bauen?“ – dann z. B. „ein Einfamilienhaus“ → wird gebaut |
+| „Friday, starte die Überwachung“ / „Überwachungsmodus“ | „Okay Boss, ich sehe alles. Vor mir versteckt sich niemand.“ – die Überwachung geht direkt in Friday auf |
+| danach „USA“ (oder „zeig mir Hamburg“) | Karte springt hin, rechts erscheint die **Tiefen-Lage**, Friday liest das Wichtigste vor |
+| „Friday, Bau-Modus“ | „Was bauen wir? Auto, Flugzeug oder Rakete?“ – dann z. B. „einen Sportwagen“ |
+| „Friday, Welt-Modus“ | „Wohin fliegen wir?“ – dann ein Land → Lage-Briefing |
+| „nein danke“ / „das war's“ | Friday hört auf zu fragen |
+
+**Tiefen-Lage** heißt: nicht die Schlagzeilen, die jeder liest, sondern öffentliche Quellen, die kaum einer liest –
+der Abschnitt „Aktuelles“ aus den Reise- und Sicherheitshinweisen des Auswärtigen Amts, Krisen-Meldungen aus der
+Lokalpresse des Landes (GDELT, große Medien ausgeblendet), Erdbeben der letzten 48 Stunden (USGS) und laufende
+Katastrophen (GDACS). Alles öffentlich – keine fremden Personen, keine fremden Kameras.
+
+## Weltgeschehen: Ebenen erst bei Bedarf (v3.3.0)
+
+Im Weltgeschehen sind jetzt alle Ebenen (Flugzeuge, Schiffe, Satelliten, Erdbeben …) beim Start **aus** – das macht
+vor allem das iPhone flüssiger. Fragst du nach etwas („zeig mir die ISS“, „zeig mir die Schiffe“, „Welt-Alarm“),
+blendet Friday die passende Ebene sofort selbst ein. Schaltest du unter **⚙ Ebenen** etwas von Hand an, merkt Friday
+sich das. Auf dem Handy steht der Globus außerdem fast still, während Friday spricht oder zuhört.
+
 ## Die Modi
 
 | Modus | Was drin ist |
