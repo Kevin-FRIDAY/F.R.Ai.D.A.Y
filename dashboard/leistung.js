@@ -187,6 +187,9 @@
     get globusMs() {
       if (!fokus) return 250;
       const basis = stufe === "fluessig" ? 66 : 30;
+      // v3.3.0: Handy – während Friday spricht oder zuhört, steht der Globus fast still (2,5×/s), damit Stimme
+      // und Mikrofon genug Rechenzeit haben (Kevin: „Friday hängt beim Reden am Handy im Lagezentrum“).
+      if (stufe === "fluessig" && /\b(speaking|listening|thinking)\b/.test(document.getElementById("reactor")?.className || "")) return 400;
       return schwereEbenen() ? Math.max(basis, 45) : basis;
     },
     // Kopf: Spricht/hört Friday → volle Bilder/s. Sonst bewegt er sich nur langsam → 30 reichen.
