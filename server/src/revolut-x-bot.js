@@ -64,6 +64,19 @@ function grundText(o) {
   return r ? `Revolut X: ${r}` : `Status ${o?.status}`;
 }
 const SPERRE_NACH_ABBRUCH_MS = 60 * 60000;
+// v3.3.7: Kevin will, dass der Bot "eigentlich nie pausiert". Vorübergehende Störungen (Netz weg, Zeitüberschreitung,
+// Revolut X überlastet, Kurs fehlt) überspringen nur die Runde; Friday versucht es mit wachsender Wartezeit erneut
+// (1, 2, 4, 8, max. 15 Min.). Pausiert wird nur noch, wenn Weitermachen echtes Geld gefährden könnte:
+// unklarer Auftrag (sonst Doppelkauf möglich), Verlustgrenze, fehlender Zugang oder gesperrter Echtgeldhandel.
+export function mussPausieren(error, pendingOffen) {
+  if (pendingOffen) return true;
+  if (error?.pausieren) return true;
+  const text = String(error?.message || error || "");
+  return /Echtgeldhandel ist .*gesperrt|Revolut-X-Zugang fehlt|Signature verification|Unauthenticated/i.test(text) || error?.status === 401 || error?.status === 403;
+}
+export function wartezeitNachStoerung(anzahl) {
+  return Math.min(15 * 60000, 60000 * 2 ** Math.max(0, Number(anzahl || 1) - 1));
+}
 async function signed(method, route, body) {
   const a = auth(); if (!a) throw Error("Revolut-X-Zugang fehlt.");
   const ts = Date.now().toString(), raw = body ? JSON.stringify(body) : "";
@@ -162,7 +175,7 @@ async function order(side, q, price, position = null) {
     error.nichtAusgefuehrt = true;
     throw error;
   }
-  if (!Number(result.filled_quantity || result.quantity)) throw Error("Ausführung nicht bestätigt; Bot pausiert. Bitte Auftrag in Revolut X prüfen.");
+  if (!Number(result.filled_quantity || result.quantity)) { const e = Error("Ausführung nicht bestätigt; Bot pausiert. Bitte Auftrag in Revolut X prüfen."); e.pausieren = true; throw e; }
   state.pending = null; save();
   return result;
 }
@@ -317,6 +330,7 @@ async function hydrateHistory(qs) {
 }
 async function tick() {
   if (!state.an || tickLaeuft) return;
+  if (Number(state.naechsterVersuch || 0) > Date.now()) return; // v3.3.7: Wartezeit nach kurzer Störung
   tickLaeuft = true;
   try {
     const qs = await quotes();
@@ -330,7 +344,7 @@ async function tick() {
       state.meldung = "Verlustgrenze erreicht; offene Positionen werden geschlossen …"; save();
       for (const pos of [...state.positions]) {
         const q = qs.find((x) => x.symbol === pos.symbol);
-        if (!q) throw Error(`Kurs für ${pos.symbol} fehlt; Bot pausiert.`);
+        if (!q) throw Error(`Kurs für ${pos.symbol} fehlt; neuer Versuch gleich.`);
         const result = await order("sell", q, q.bid, pos);
         const qty = Number(result.filled_quantity || result.quantity || pos.menge);
         const exit = Number(result.average_fill_price || result.price || q.bid);
@@ -342,14 +356,14 @@ async function tick() {
 
     for (const pos of [...state.positions]) {
       const q = qs.find((x) => x.symbol === pos.symbol);
-      if (!q) throw Error(`Kurs für ${pos.symbol} fehlt; Bot pausiert.`);
+      if (!q) continue; // v3.3.7: Kurs fehlt gerade; Position bleibt, nächste Runde neu prüfen
       const hist = state.beobachtungen[q.symbol] || [], old = hist.filter((x) => x.at <= now - 55 * 60000).at(-1);
       const change1h = old ? q.mid / old.mid - 1 : 0;
       if (change1h < -0.012 || q.mid >= pos.einstieg * 1.025) {
         state.meldung = `Verkauf ${q.symbol} wird verarbeitet …`; save();
         let result;
         try { result = await order("sell", q, q.bid, pos); }
-        catch (e) { if (!e.nichtAusgefuehrt) throw e; state.meldung = e.message; save(); continue; } // Position bleibt, nächster Versuch im nächsten Durchlauf
+        catch (e) { if (!e.nichtAusgefuehrt && mussPausieren(e, state.pending)) throw e; state.meldung = `Verkauf ${q.symbol} gerade nicht möglich: ${String(e.message || e).slice(0, 120)} Neuer Versuch in der nächsten Runde.`; save(); continue; } // Position bleibt, nächster Versuch im nächsten Durchlauf
         const qty = Number(result.filled_quantity || result.quantity || pos.menge);
         const exit = Number(result.average_fill_price || result.price || q.bid);
         state.einsatz += qty * exit; state.positions = state.positions.filter((p) => p.symbol !== pos.symbol);
@@ -379,16 +393,29 @@ async function tick() {
       catch (e) { if (!e.nichtAusgefuehrt) throw e; abbruch = e.message; break; } // nichts gekauft; nächster Versuch im nächsten Durchlauf
       const qty = Number(result.filled_quantity || result.quantity || 0);
       const fill = Number(result.average_fill_price || result.price || q.ask);
-      if (!(qty > 0)) throw Error("Füllung nicht bestätigt; Bot pausiert, bitte Revolut X prüfen.");
+      if (!(qty > 0)) { const e = Error("Füllung nicht bestätigt; Bot pausiert, bitte Revolut X prüfen."); e.pausieren = true; throw e; }
       const cost = qty * fill;
       state.einsatz = Math.max(0, state.einsatz - cost);
       state.positions.push({ symbol: q.symbol, menge: qty, einstieg: fill, einsatz: cost, seit: now });
       held.add(q.symbol); state.letzteAktion = now; bought++;
       logTrade({ art: "Kauf", symbol: q.symbol, menge: qty, preis: fill, betrag: cost, grund: `Signal aus ${qs.length} Märkten; Score ${q.score.toFixed(4)}, 1 Std. ${(q.change1h * 100).toFixed(2)} %, 24 Std. ${q.day.toFixed(2)} %, Spread ${(q.spread * 100).toFixed(2)} %`, trend1h: q.change1h, trend3h: q.change3h, trend24h: q.day, score: q.score, threshold: q.threshold, status: result.status || result.state || "ausgeführt" });
     }
+    state.stoerungen = 0; state.naechsterVersuch = 0;
     state.meldung = abbruch && !bought ? `${abbruch} Erneuter Versuch für dieses Paar frühestens in 60 Min.` : bought ? `${bought} ${bought === 1 ? "Kauf" : "Käufe"} nach Marktsignal ausgeführt; ${state.positions.length} Position${state.positions.length === 1 ? "" : "en"} offen.` : candidates.length ? "Freies Budget wird für weitere passende Signale zurückgehalten." : `Analysiert ${qs.length} EUR-Märkte; derzeit kein neues ausreichend starkes Signal.`;
     save();
-  } catch (e) { state.an = false; state.meldung = `Pausiert: ${String(e.message || e).slice(0, 160)}`; save(); }
+  } catch (e) {
+    const text = String(e?.message || e).slice(0, 160);
+    if (mussPausieren(e, state.pending)) {
+      state.an = false; state.fortsetzenNachPruefung = !!state.pending; state.meldung = `Pausiert: ${text}`;
+    } else {
+      state.stoerungen = Number(state.stoerungen || 0) + 1;
+      const warte = wartezeitNachStoerung(state.stoerungen);
+      state.naechsterVersuch = Date.now() + warte;
+      state.meldung = `Läuft weiter. Kurze Störung (${text}); neuer Versuch in ${Math.round(warte / 60000)} Min.`;
+      console.log("Revolut X Bot: Störung, läuft weiter", state.stoerungen, text);
+    }
+    save();
+  }
   finally { tickLaeuft = false; }
 }
 function schedule() { if (timer) clearInterval(timer); timer = setInterval(tick, TRADE_INTERVAL_MS); timer.unref?.(); }
@@ -425,6 +452,7 @@ export function revxBotStart() {
   // v1.203.0: Startwert = freies Geld + heutiger Wert der offenen Positionen (nicht das Budget).
   // Sonst würde der Verluststopp sofort alles verkaufen, wenn alte Positionen leicht im Minus liegen.
   state.startKapital = startWert();
+  state.stoerungen = 0; state.naechsterVersuch = 0; state.fortsetzenNachPruefung = false;
   state.an = true; state.meldung = `Läuft; Friday prüft alle liquiden EUR-Kryptopaare und kann bis zu ${MAX_OPEN_POSITIONS} passende Positionen parallel aufbauen.`; save(); scheduleObservation(); schedule(); tick();
   return { ok: true, status: revxBotStatus() };
 }
@@ -433,13 +461,16 @@ export function revxBotStart() {
 export function revxBotPendingGeprueft() {
   if (!state.pending) return { ok: true, status: revxBotStatus() };
   console.log("Revolut X: unklarer Auftrag von Kevin als geprüft markiert", state.pending.symbol, state.pending.side);
-  state.pending = null; state.an = false;
+  const fortsetzen = !!state.fortsetzenNachPruefung;
+  state.pending = null; state.an = false; state.fortsetzenNachPruefung = false;
   state.meldung = "Auftrag als geprüft markiert. Handel ist pausiert; starte ihn im Handelsbudget neu, wenn alles stimmt.";
   save();
+  // v3.3.7: Lief der Bot vor dem unklaren Auftrag, geht es nach Kevins Prüfung automatisch weiter.
+  if (fortsetzen) { const r = revxBotStart(); if (r.ok) state.meldung = "Auftrag geprüft; Handel läuft wieder."; save(); }
   return { ok: true, status: revxBotStatus() };
 }
 export function revxBotStop() { state.an = false; if (timer) clearInterval(timer); timer = null; state.meldung = "Gestoppt. Offene Positionen bleiben bestehen; Friday verkauft sie nicht automatisch beim Stoppen."; save(); return revxBotStatus(); }
-export function revxBotStartBeiNeustart() { scheduleObservation(); if (!LIVE_TRADING_ENABLED && state.an) { state.an = false; state.meldung = "Autohandel beim Start aus Sicherheitsgründen pausiert; Echtgeldhandel ist gesperrt."; save(); } if (state.pending) { state.an = false; state.meldung = "Neustart mit unklarem Auftrag; bitte Revolut X prüfen."; save(); } else if (state.an) schedule(); }
+export function revxBotStartBeiNeustart() { scheduleObservation(); if (!LIVE_TRADING_ENABLED && state.an) { state.an = false; state.meldung = "Autohandel beim Start aus Sicherheitsgründen pausiert; Echtgeldhandel ist gesperrt."; save(); } if (state.pending) { if (state.an) state.fortsetzenNachPruefung = true; state.an = false; state.meldung = "Neustart mit unklarem Auftrag; bitte Revolut X prüfen."; save(); } else if (state.an) schedule(); }
 export function revolutXBotRouten(app) {
   app.get("/api/revolut-x/bot", async (_req, res) => {
     try {

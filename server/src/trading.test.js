@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { berechneMaximalenEinsatz, pruefeRisikogrenzen, rundeMenge, signaturText, sicherNichtAusgefuehrt } from "./revolut-x-bot.js";
+import { berechneMaximalenEinsatz, pruefeRisikogrenzen, rundeMenge, signaturText, sicherNichtAusgefuehrt, mussPausieren, wartezeitNachStoerung } from "./revolut-x-bot.js";
 import { signalOf } from "./markt.js";
 
 test("Positionsgröße hält Gebührenreserve und Positionslimit ein", () => {
@@ -49,4 +49,24 @@ test("v2.5.1: abgebrochener Auftrag ohne Füllung gilt sicher als nicht ausgefü
   assert.equal(sicherNichtAusgefuehrt({ status: "cancelled", filled_quantity: "0.5" }), false);
   assert.equal(sicherNichtAusgefuehrt({ status: "new", filled_quantity: "0" }), false);
   assert.equal(sicherNichtAusgefuehrt(null), false);
+});
+
+test("v3.3.7: kurze Störungen pausieren den Bot nicht", () => {
+  assert.equal(mussPausieren(Error("Kursdaten sind gerade nicht verfügbar."), null), false);
+  assert.equal(mussPausieren(Object.assign(Error("fetch failed"), {}), null), false);
+  assert.equal(mussPausieren(Object.assign(Error("Revolut X antwortet mit Fehler 503"), { status: 503 }), null), false);
+  assert.equal(mussPausieren(Object.assign(Error("Revolut X antwortet mit Fehler 422"), { status: 422 }), null), false);
+});
+
+test("v3.3.7: Geld-Sicherungen pausieren weiterhin", () => {
+  assert.equal(mussPausieren(Error("fetch failed"), { symbol: "TON-EUR" }), true); // unklarer Auftrag offen
+  assert.equal(mussPausieren(Object.assign(Error("x"), { pausieren: true }), null), true);
+  assert.equal(mussPausieren(Error("Echtgeldhandel ist aus Sicherheitsgründen gesperrt."), null), true);
+  assert.equal(mussPausieren(Object.assign(Error("Fehler 401"), { status: 401 }), null), true);
+});
+
+test("v3.3.7: Wartezeit wächst und ist auf 15 Min. begrenzt", () => {
+  assert.equal(wartezeitNachStoerung(1), 60000);
+  assert.equal(wartezeitNachStoerung(3), 240000);
+  assert.equal(wartezeitNachStoerung(10), 900000);
 });
