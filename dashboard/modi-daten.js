@@ -68,6 +68,8 @@
         ["Unwetter-Warnungen", "Amtliche Warnungen vom DWD", "wl:unwetter"],
         ["Welt-Alarm", "Größte Katastrophen weltweit", "#lage-btn>#lage-alarm-btn"],
         ["Geo-Karte", "Karten, Erdbeben, NASA-Bilder (öffentlich)", "url:/geo/"],
+        ["Überwachung 2", "Nachrichten, Katastrophen, Bildvergleich (öffentlich)", "url:/ueberwachung2/"],
+        ["Kontrollzentrum", "Globus, Wetter, Infrastruktur, Berichte (öffentlich)", "url:/ueberwachung/"],
         ["Sicherheit", "Anmeldungen, Datenlecks, Schutz", "ck:sicherheit"],
         ["System-Check", "Läuft alles?", "#syscheck-btn"],
       ],

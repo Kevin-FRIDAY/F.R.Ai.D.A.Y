@@ -5,6 +5,7 @@ import { quickCommand, erkenne } from "./modi.js";
 test("Modus per Sprache", () => {
   const faelle = {
     "Friday, Architekt-Modus": "architekt", "Architektmodus": "architekt", "wechsel in den Überwachungsmodus": "ueberwachung",
+    "Wechsle in den Architektur-Modus": "architekt", "Modus Architektur": "architekt",
     "Planungs-Modus": "planung", "Friday Bau-Modus an": "bau", "aktiviere den Handelsmodus": "handel", "Modus Kreativ": "kreativ",
     "Welt-Modus": "welt", "zuhause modus": "zuhause", "Wissensmodus": "wissen", "Kommando-Modus": "kommando", "Systemmodus": "system",
     "Unterwegs-Modus": "unterwegs", "Gesundheitsmodus": "gesundheit", "Friday, Überwachungs Modus": "ueberwachung",

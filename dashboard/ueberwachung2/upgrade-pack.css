@@ -1,0 +1,24 @@
+/* MAX upgrade pack – responsive health panel and accessibility polish */
+.upgrade-panel{margin:10px 12px 12px;padding:12px;background:linear-gradient(145deg,#101b24,#0b1118);border:1px solid #53616d55;border-radius:8px;box-shadow:inset 0 1px #ffffff08}
+.upgrade-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.upgrade-head b{display:block;color:#e5d4ae;font-size:10px;letter-spacing:1.2px}
+.upgrade-head small{display:block;color:#8393a1;font-size:8px;letter-spacing:.8px;margin-top:3px}
+.upgrade-pill{font-size:8px;padding:4px 6px;border:1px solid #56d69a55;border-radius:12px;color:#75dba7;white-space:nowrap}
+.upgrade-pill.offline{border-color:#ff8a3255;color:#ffad70}
+.upgrade-sources{display:grid;gap:5px}
+.upgrade-source{display:flex;align-items:center;gap:7px;padding:6px 7px;background:#070d13;border:1px solid #ffffff0d;border-radius:5px;min-width:0}
+.upgrade-source>span:nth-child(2){min-width:0;flex:1}
+.upgrade-source b{display:block;font-size:9px;color:#d9e3eb}
+.upgrade-source small{display:block;font-size:8px;color:#8293a3;overflow-wrap:anywhere}
+.upgrade-source time{font:8px ui-monospace,monospace;color:#718391;white-space:nowrap}
+.upgrade-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#7d8992}
+.upgrade-source.ok .upgrade-dot{background:#56d69a;box-shadow:0 0 7px #56d69a88}
+.upgrade-source.fail .upgrade-dot{background:#ff795f;box-shadow:0 0 7px #ff795f88}
+.upgrade-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+.upgrade-actions button{background:#18232c;border:1px solid #485766;color:#d8e2e9;border-radius:5px;padding:7px 5px;font-size:8px;font-weight:800;letter-spacing:.5px;cursor:pointer}
+.upgrade-actions button:first-child{grid-column:1/-1;color:#e5c98d;border-color:#8c754b}
+.upgrade-actions button:disabled{opacity:.55;cursor:wait}
+.upgrade-note{font-size:8px;line-height:1.45;color:#8796a2;margin:8px 0 0}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #e6b866!important;outline-offset:2px}
+@media(max-width:760px){.upgrade-panel{margin:8px;padding:10px}.upgrade-actions button{min-height:36px}.upgrade-source small{font-size:8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
