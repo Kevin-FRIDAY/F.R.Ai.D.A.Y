@@ -286,6 +286,14 @@ export function quickCommand(text) {
     const b = baldWeg(2);
     return { answer: b.length ? `Der Kühlschrank ist offen. Bald weg muss: ${baldSatz(b)}.` : "Der Kühlschrank ist offen. Gerade läuft nichts ab.", actions: ["kuehlschrank"] };
   }
+  // v3.0.0: "Was ist im Kühlschrank?" (Beispielsatz im Modus Zuhause) landete im Lexikon.
+  if (U(/^was (ist|habe ich|hab ich|haben wir|gibt es|gibts)( noch| alles)? (im|in meinem|in unserem) (kühlschrank|kuehlschrank)$/).test(t)) {
+    const v = vorrat();
+    if (!v.length) return { answer: "Ich kenne deinen Kühlschrank noch nicht. Fotografier einen Kassenbon im Kühlschrank-Fenster oder sag: Ich habe Milch und Eier gekauft.", actions: ["kuehlschrank"] };
+    const namen = v.slice(0, 8).map((x) => x.name);
+    const b = baldWeg(2);
+    return { answer: `Im Kühlschrank sind ${v.length === 1 ? "ein Teil" : `${v.length} Sachen`}: ${namen.join(", ")}${v.length > 8 ? " und mehr" : ""}.${b.length ? ` Bald weg muss: ${baldSatz(b)}.` : ""}`, actions: ["kuehlschrank"] };
+  }
   if (WAS_WEG.test(t)) {
     const b = baldWeg(3);
     if (!vorrat().length) return { answer: "Ich kenne deinen Kühlschrank noch nicht. Fotografier einen Kassenbon im Kühlschrank-Fenster oder sag: Ich habe Milch und Eier gekauft.", actions: ["kuehlschrank"] };

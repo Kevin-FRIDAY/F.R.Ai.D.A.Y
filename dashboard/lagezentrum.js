@@ -1347,13 +1347,14 @@
     $("alarm-titel").textContent = "SCANNE ERDE …"; $("alarm-zahl").textContent = ""; $("alarm-einheit").textContent = ""; $("alarm-stufe").textContent = ""; $("alarm-sub").textContent = ""; $("alarm-bild").removeAttribute("src");
     wrap.classList.add("alarm-sweeping");
     const dataP = api("/api/lage-alarm").then((r) => r.json());
-    await speakLine("Oh nein, Chef. Da ist was.");
+    await speakLine("Moment, Chef. Ich scanne die Erde.");
     let data;
     try { data = await dataP; } catch { data = null; } // Fehler = keine Daten, nicht "Entwarnung"
     wrap.classList.remove("alarm-sweeping");
     if (run !== alarmRun) return;
     if (!data || !Array.isArray(data.ereignisse)) { $("alarm-titel").textContent = "DATEN NICHT ERREICHBAR"; await speakLine("Chef, ich komme gerade nicht an die Katastrophen-Daten. Ich versuche es später noch einmal."); return stopAlarm(); }
     if (!data.ereignisse.length) { $("alarm-titel").textContent = "KEINE GROSSE LAGE"; await speakLine("Entwarnung, Chef. Gerade gibt es keine große Katastrophe."); return stopAlarm(); }
+    if (data.ruhig) { $("alarm-titel").textContent = "KEINE GROSSE LAGE"; await speakLine("Gute Nachricht, Chef: Gerade gibt es keine große Katastrophe. Ich zeige dir die stärksten laufenden Ereignisse."); }
     for (const ev of data.ereignisse) {
       if (run !== alarmRun) return;
       alarmEv = ev;
@@ -1364,7 +1365,7 @@
       $("alarm-sub").textContent = `${prettyName(ev.name)} · ${ev.laender.split(",").slice(0, 3).join(",")}`;
       const unit = ev.typ === "EQ" ? "MAGNITUDE" : ev.einheit === "km/h" ? "KM/H" : (ev.einheit || "").toUpperCase();
       $("alarm-einheit").textContent = unit;
-      countUp($("alarm-zahl"), ev.wert, ev.typ === "EQ" ? 1 : 0);
+      if (ev.wert) countUp($("alarm-zahl"), ev.wert, ev.typ === "EQ" ? 1 : 0); else { $("alarm-zahl").textContent = ""; $("alarm-einheit").textContent = ""; }
       const img = $("alarm-bild");
       if (ev.bild) { img.src = ev.bild; img.onerror = () => img.removeAttribute("src"); } else img.removeAttribute("src");
       const talk = speakLine(sentence(ev));
@@ -1379,9 +1380,9 @@
     }
     if (run !== alarmRun) return;
     alarmEv = null; placeAlarm();
-    $("alarm-titel").textContent = `${data.ereignisse.length} KATASTROPHEN`; $("alarm-zahl").textContent = ""; $("alarm-einheit").textContent = ""; $("alarm-stufe").textContent = ""; $("alarm-sub").textContent = `Quelle: ${data.quelle}`; $("alarm-bild").removeAttribute("src");
+    $("alarm-titel").textContent = data.ruhig ? `${data.ereignisse.length} EREIGNISSE · GRÜN` : `${data.ereignisse.length} KATASTROPHEN`; $("alarm-zahl").textContent = ""; $("alarm-einheit").textContent = ""; $("alarm-stufe").textContent = ""; $("alarm-sub").textContent = `Quelle: ${data.quelle}`; $("alarm-bild").removeAttribute("src");
     flyToWorld();
-    await speakLine(`${data.ereignisse.length} Katastrophen in wenigen Wochen, Chef. Und hier merkt keiner was davon.`);
+    await speakLine(data.ruhig ? "Alles im grünen Bereich, Chef. Ich behalte die Lage im Auge." : `${data.ereignisse.length} Katastrophen in wenigen Wochen, Chef. Und hier merkt keiner was davon.`);
     if (run === alarmRun) setTimeout(() => { if (run === alarmRun) stopAlarm(); }, 2500);
   }
   $("lage-alarm-btn")?.addEventListener("click", () => playAlarm());

@@ -119,7 +119,8 @@ export function innenAntwort(text, bau, stand = {}) {
     erstes = !imRundgang;
   } else if (imRundgang && ZURUECK.test(t)) {
     idx = (stand.idx - 1 + liste.length) % liste.length;
-  } else if (imRundgang && WEITER.test(t) && t.split(" ").length <= 6) {
+  } else if (imRundgang && WEITER.test(t) && (/\b(raum|zimmer)\b/.test(t) ? t.split(" ").length <= 6 : t.split(" ").length <= 2)) {
+    // v3.0.0: "Wann ist der nächste Raketenstart?" ist kein Rundgang-Befehl – ohne "Raum" nur kurze Sätze wie "weiter".
     idx = (stand.idx + 1) % liste.length;
   } else if (innen && (HAUSWORT.test(t) || imRundgang || t.split(" ").length <= 5)) {
     idx = Math.max(0, liste.findIndex((r) => r.typ === "flur" || r.typ === "garderobe"));

@@ -102,37 +102,88 @@ function vorkommen(start, dauer, rrule, von, bis) {
 }
 
 // ---------- Termine lesen ----------
-let cache = { key: "", zeit: 0, liste: [] };
+// v3.0.0: Der Apple-Kalender braucht auf manchen Macs 30–60 s. Damit "Mein Tag", Kontext, Widget,
+// Taktik und Vorausschau nicht so lange hängen, wartet termine() standardmäßig nur kurz und liefert
+// sonst den letzten bekannten Stand. Die Abfrage läuft im Hintergrund weiter und füllt den Speicher.
+// Der Mac liest ohnehin alle Termine; darum holt Friday immer gleich 15 Tage auf einmal ("Fenster")
+// und schneidet daraus heute, morgen oder die Woche. Alle 10 Minuten wird das Fenster im Hintergrund erneuert.
+const FENSTER = 15;
+const cache = new Map(); // fensterKey -> { zeit, roh, von, tage }
+const laufend = new Map(); // fensterKey -> Promise
+let fehlerBis = 0, letzterFehler = "";
 
-/**
- * Termine ab heute+von für "tage" Tage.
- * @returns {Promise<{ok:true, termine:Array<{titel, start:Date, ende:Date, ganz:boolean, kalender:string}>} | {ok:false, error:string}>}
- */
-export async function termine(von = 0, tage = 1) {
-  if (!isAgentOnline()) return { ok: false, error: macFehler({ error: "nicht verbunden" }) };
-  const key = `${von}|${tage}|${teile().d}`;
-  if (cache.key === key && Date.now() - cache.zeit < 90_000) return { ok: true, termine: cache.liste };
-  const r = await agent("kalender_termine", { von, tage });
-  if (!r.ok) return { ok: false, error: macFehler(r) };
+async function holeRoh(von, tage, key) {
+  const r = await agent("kalender_termine", { von, tage }, 120000);
+  if (!r.ok) { fehlerBis = Date.now() + 3 * 60_000; letzterFehler = macFehler(r); return { ok: false, error: letzterFehler }; }
+  fehlerBis = 0;
+  const c = { zeit: Date.now(), roh: r.termine || [], von, tage };
+  cache.set(key, c);
+  return { ok: true, c };
+}
+
+function ausschneiden(roh, von, tage) {
   const vonS = von * 86400, bisS = (von + tage) * 86400;
   const ausblenden = new Set(d().ausblenden || []);
   const liste = [];
-  for (const t of r.termine || []) {
+  for (const t of roh) {
     if (ausblenden.has(t.kal)) continue;
-    const dauer = Math.max(0, t.e - t.s);
-    const starts = t.rrule ? vorkommen(t.s, dauer, t.rrule, vonS, bisS) : t.s < bisS && t.e > vonS ? [t.s] : [];
+    const s0 = sekunden(t.s), e0 = sekunden(t.e);
+    if (!Number.isFinite(s0) || !Number.isFinite(e0)) continue;
+    const dauer = Math.max(0, e0 - s0);
+    const starts = t.rrule ? vorkommen(s0, dauer, t.rrule, vonS, bisS) : s0 < bisS && e0 > vonS ? [s0] : [];
     for (const s of starts) {
       liste.push({ titel: String(t.titel || "Termin").trim() || "Termin", start: abHeute(s), ende: abHeute(s + dauer), ganz: Boolean(t.ganz), kalender: t.kal });
     }
   }
   // Doppelte (gleicher Titel + Zeit in zwei Kalendern) nur einmal
   const gesehen = new Set();
-  const sauber = liste
+  return liste
     .sort((a, b) => (tageBis(a.start) - tageBis(b.start)) || (b.ganz - a.ganz) || (a.start - b.start))
     .filter((x) => { const k = `${x.titel}|${+x.start}`; if (gesehen.has(k)) return false; gesehen.add(k); return true; });
-  cache = { key, zeit: Date.now(), liste: sauber };
-  return { ok: true, termine: sauber };
 }
+
+/** Sekunden ab heute 0:00. Ältere Mac-Agenten schicken große Werte als "-1,003968E+9" oder "Tage:Sekunden". */
+export function sekunden(x) {
+  if (typeof x === "number") return x;
+  const t = String(x ?? "").trim();
+  const m = t.match(/^(-?\d+):(-?\d+)$/);
+  if (m) return Number(m[1]) * 86400 + Number(m[2]);
+  return Number(t.replace(/\s/g, "").replace(",", "."));
+}
+
+/**
+ * Termine ab heute+von für "tage" Tage.
+ * @param {{warten?: number}} [opt] wie lange höchstens gewartet wird (ms); danach letzter Stand
+ * @returns {Promise<{ok:true, termine:Array<{titel, start:Date, ende:Date, ganz:boolean, kalender:string}>, alt?:boolean} | {ok:false, error:string}>}
+ */
+export async function termine(von = 0, tage = 1, { warten = 8000 } = {}) {
+  if (!isAgentOnline()) return { ok: false, error: macFehler({ error: "nicht verbunden" }) };
+  const imFenster = von >= 0 && von + tage <= FENSTER;
+  const fv = imFenster ? 0 : von, ft = imFenster ? FENSTER : tage;
+  const key = `${fv}|${ft}|${teile().d}`;
+  const c = cache.get(key);
+  const aus = (x, alt) => ({ ok: true, termine: ausschneiden(x.roh, von, tage), ...(alt ? { alt: true } : {}) });
+  if (c && Date.now() - c.zeit < 5 * 60_000) return aus(c);
+  if (Date.now() < fehlerBis && !laufend.has(key)) return c ? aus(c, true) : { ok: false, error: letzterFehler };
+  let p = laufend.get(key);
+  if (!p) {
+    p = holeRoh(fv, ft, key).catch((err) => ({ ok: false, error: macFehler({ error: err.message }) })).finally(() => laufend.delete(key));
+    laufend.set(key, p);
+  }
+  let timer;
+  const zuLang = new Promise((res) => { timer = setTimeout(() => res(null), warten); });
+  const r = await Promise.race([p, zuLang]);
+  clearTimeout(timer);
+  if (r?.ok) return aus(r.c);
+  if (r) return c ? aus(c, true) : r;
+  if (c) return aus(c, true);
+  return { ok: false, error: `Der Kalender am Mac antwortet gerade sehr langsam, ${name()}. Ich hole die Termine im Hintergrund, frag mich gleich nochmal.` };
+}
+
+// Im Hintergrund frisch halten, damit "Was steht heute an?" sofort antwortet.
+const vorladen = () => { if (isAgentOnline() && kalenderBereit()) termine(0, 1, { warten: 0 }).catch(() => {}); };
+setTimeout(vorladen, 30_000).unref?.();
+setInterval(vorladen, 10 * 60_000).unref?.();
 
 function terminSatz(t, mitTag = false) {
   const tag = mitTag ? `${tagText(t.start)} ` : "";
@@ -248,7 +299,7 @@ export async function command({ action, value, tag, uhrzeit, dauer, ganztag, ort
     case "termine": {
       const von = Number.isFinite(Number(value)) ? Number(value) : 0;
       const n = Math.max(1, Math.min(31, Number(tage) || 1));
-      const r = await termine(von, n);
+      const r = await termine(von, n, { warten: 25000 });
       if (!r.ok) return r;
       const wann = n > 1 ? "in diesem Zeitraum" : von === 0 ? "heute" : von === 1 ? "morgen" : tagText(abHeute(von * 86400));
       return { ok: true, text: termineVorlesen(r.termine, wann, { mitTag: n > 1 }), termine: r.termine.map((t) => ({ titel: t.titel, start: t.start.toISOString(), ende: t.ende.toISOString(), ganztag: t.ganz, kalender: t.kalender })) };
@@ -341,12 +392,12 @@ export async function quick(t, roh = t) {
   if (frage) {
     if (!online) return null; // Offline-Gehirn zeigt dann Fridays eigene Erinnerungen
     if (has(/\bdiese woche\b|\bwoche\b/)) {
-      const r = await termine(0, 7);
+      const r = await termine(0, 7, { warten: 25000 });
       return r.ok ? termineVorlesen(r.termine, "diese Woche", { mitTag: true }) : r.error;
     }
     const tag = findeTag(t);
     const plus = tag ? tag.plus : 0;
-    const r = await termine(plus, 1);
+    const r = await termine(plus, 1, { warten: 25000 });
     if (!r.ok) return r.error;
     let liste = r.termine;
     if (plus === 0) liste = liste.filter((x) => x.ganz || +x.ende > Date.now());
@@ -357,7 +408,7 @@ export async function quick(t, roh = t) {
   // Nächster Termin
   if (has(/^(was ist|wann ist|wo ist)? ?mein(en?)? nächste[nr]? termin$|^nächster termin$|^naechster termin$|^(wann|was) ist (mein )?(der )?nächste[nr]? termin$/)) {
     if (!online) return null;
-    const r = await termine(0, 14);
+    const r = await termine(0, 14, { warten: 25000 });
     if (!r.ok) return r.error;
     const n = r.termine.find((x) => !x.ganz && +x.start > Date.now()) || r.termine.find((x) => x.ganz && tageBis(x.start) > 0);
     if (!n) return "In den nächsten zwei Wochen steht nichts im Kalender.";
@@ -372,7 +423,7 @@ export async function quick(t, roh = t) {
     if (!online) return macFehler({ error: "nicht verbunden" });
     const tag = findeTag(t);
     const plus = tag ? tag.plus : 0;
-    const r = await termine(plus, 1);
+    const r = await termine(plus, 1, { warten: 25000 });
     if (!r.ok) return r.error;
     const tg = tagPlus(plus);
     const fz = freieZeiten(r.termine, tg);
@@ -417,7 +468,7 @@ export function grossWie(stueck, roh) {
 // Für das Briefing und "Was steht heute an": kurzer Satz oder null.
 export async function heuteSatz(plus = 0) {
   if (!kalenderBereit()) return null;
-  const r = await termine(plus, 1).catch(() => null);
+  const r = await termine(plus, 1, { warten: 25000 }).catch(() => null);
   if (!r || !r.ok) return null;
   const liste = plus === 0 ? r.termine.filter((x) => x.ganz || +x.ende > Date.now()) : r.termine;
   if (!liste.length) return plus === 0 ? (r.termine.length ? "Im Kalender steht heute nichts mehr." : "Im Kalender steht heute nichts.") : null;

@@ -71,6 +71,8 @@ const clampVolume = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0))
 // Zeiten kommen als Sekunden ab heute 0:00 Uhr (Ortszeit des Macs) zurück, so gibt es keine Probleme mit Datumsformaten.
 const RS = String.fromCharCode(30), US = String.fromCharCode(31);
 const jsonVal = (v) => { try { return JSON.parse(v || "{}") || {}; } catch { return {}; } };
+// "Tage:Sekunden" (siehe AS_SEK) oder einfache Zahl → Sekunden
+const sekZahl = (x) => { const m = String(x ?? "").trim().match(/^(-?\d+):(-?\d+)$/); return m ? Number(m[1]) * 86400 + Number(m[2]) : Number(String(x ?? "").replace(",", ".")); };
 const zahl = (v, min, max, std) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : std; };
 const zeilen = (out) => String(out || "").split(RS).filter((z) => z.length).map((z) => z.split(US));
 
@@ -86,7 +88,16 @@ on machDatum(y, mo, dd, h, mi)
   return d
 end machDatum`;
 
-const KALENDER_TERMINE = `
+// AppleScript-Ganzzahlen reichen nur bis 2^29 (~17 Jahre in Sekunden). Darüber käme "-1,003968E+9" heraus
+// (deutsches Komma, gerundet). Darum Tage und Rest getrennt: "Tage:Sekunden".
+const AS_SEK = `
+on sek(x)
+  set tg to x div 86400
+  set r to (x - tg * 86400) as integer
+  return (tg as integer as text) & ":" & (r as text)
+end sek`;
+
+const KALENDER_TERMINE = `${AS_SEK}
 on run argv
   set vonTag to (item 1 of argv) as integer
   set anzTage to (item 2 of argv) as integer
@@ -115,7 +126,7 @@ on run argv
             if s < d2 and ((item i of es) > d1 or rc is not "") then
               set n to item i of ns
               if n is missing value then set n to ""
-              set out to out & n & US & ((s - basis) as integer as text) & US & (((item i of es) - basis) as integer as text) & US & ((item i of ads) as text) & US & cn & US & rc & RS
+              set out to out & n & US & my sek(s - basis) & US & my sek((item i of es) - basis) & US & ((item i of ads) as text) & US & cn & US & rc & RS
             end if
           end repeat
         end try
@@ -178,7 +189,7 @@ on run argv
   return out
 end run`;
 
-const ERINNERUNGEN_LISTE = `
+const ERINNERUNGEN_LISTE = `${AS_SEK}
 on run argv
   set basis to current date
   set time of basis to 0
@@ -196,7 +207,7 @@ on run argv
           if dd is missing value then
             set dt to ""
           else
-            set dt to ((dd - basis) as integer as text)
+            set dt to my sek(dd - basis)
           end if
           set out to out & (item i of ns) & US & dt & US & ln & RS
         end repeat
@@ -293,9 +304,42 @@ async function osaFile(script, args, timeout) {
 const zeitArgs = (z) => (z = z || {}, [zahl(z.y, 2000, 2100, 2026), zahl(z.m, 1, 12, 1), zahl(z.d, 1, 31, 1), zahl(z.h, 0, 23, 9), zahl(z.mi, 0, 59, 0)]);
 
 
+// ---------- v3.0.0: Kalender schnell über EventKit (JavaScript for Automation) ----------
+// Liefert dieselbe Form wie das AppleScript (Sekunden ab heute 0:00), Wiederholungen sind schon aufgelöst.
+// Gibt null zurück, wenn macOS keinen vollen Lese-Zugriff erlaubt → dann AppleScript.
+const KALENDER_EVENTKIT = `
+ObjC.import("EventKit");
+function run(argv) {
+  var von = parseInt(argv[0], 10) || 0, tage = parseInt(argv[1], 10) || 1, nurKal = argv[2] || "";
+  var st = $.EKEventStore.authorizationStatusForEntityType(0);
+  if (Number(st) !== 3) return JSON.stringify({ ok: false, status: Number(st) });
+  var store = $.EKEventStore.alloc.init;
+  var b = new Date(); b.setHours(0, 0, 0, 0);
+  var basis = b.getTime() / 1000;
+  var d1 = $.NSDate.dateWithTimeIntervalSince1970(basis + von * 86400);
+  var d2 = $.NSDate.dateWithTimeIntervalSince1970(basis + (von + tage) * 86400 + 3600);
+  var evs = store.eventsMatchingPredicate(store.predicateForEventsWithStartDateEndDateCalendars(d1, d2, $()));
+  var out = [];
+  for (var i = 0; i < evs.count; i++) {
+    var e = evs.objectAtIndex(i);
+    var kal = ObjC.unwrap(e.calendar.title) || "";
+    if (nurKal && kal !== nurKal) continue;
+    out.push({ titel: ObjC.unwrap(e.title) || "", s: Math.round(e.startDate.timeIntervalSince1970 - basis), e: Math.round(e.endDate.timeIntervalSince1970 - basis), ganz: !!e.allDay, kal: kal, rrule: "" });
+  }
+  return JSON.stringify({ ok: true, termine: out });
+}`;
+let eventkitAus = 0;
+async function kalenderSchnell(v) {
+  if (Date.now() < eventkitAus) return null;
+  const out = await run("osascript", ["-l", "JavaScript", "-e", KALENDER_EVENTKIT, String(zahl(v.von, -400, 400, 0)), String(zahl(v.tage, 1, 62, 1)), String(v.kalender || "").slice(0, 80)], 15000);
+  const j = JSON.parse(out);
+  if (!j.ok) { eventkitAus = Date.now() + 30 * 60_000; return null; } // kein Zugriff: eine halbe Stunde nicht erneut versuchen
+  return j.termine;
+}
+
 // ---------- v1.134.0: Apple Notizen, Kontakte, Musik (Idee aus OpenJarvis) ----------
 // Wie beim Kalender: Texte gehen als argv an AppleScript, nie in den Code. Zeiten als Sekunden ab heute 0:00.
-const NOTIZEN_LISTE = `
+const NOTIZEN_LISTE = `${AS_SEK}
 on run argv
   set RS to character id 30
   set US to character id 31
@@ -307,13 +351,13 @@ on run argv
     set ids to id of every note
     set ds to modification date of every note
     repeat with i from 1 to count of ns
-      set out to out & (item i of ns) & US & (item i of ids) & US & (((item i of ds) - basis) as integer as text) & RS
+      set out to out & (item i of ns) & US & (item i of ids) & US & my sek((item i of ds) - basis) & RS
     end repeat
   end tell
   return out
 end run`;
 
-const NOTIZEN_SUCHEN = `
+const NOTIZEN_SUCHEN = `${AS_SEK}
 on run argv
   set q to item 1 of argv
   set RS to character id 30
@@ -333,7 +377,7 @@ on run argv
       if n > 15 then exit repeat
       set t to plaintext of nt
       if (length of t) > 1500 then set t to text 1 thru 1500 of t
-      set out to out & (name of nt) & US & (id of nt) & US & (((modification date of nt) - basis) as integer as text) & US & t & RS
+      set out to out & (name of nt) & US & (id of nt) & US & my sek((modification date of nt) - basis) & US & t & RS
     end repeat
   end tell
   return out
@@ -433,10 +477,10 @@ on run argv
   set US to character id 31
   if not (application "Music" is running) then return "stopped"
   tell application "Music"
-    set st to player state as text
-    if st is "stopped" then return st
+    set zustand to player state as text
+    if zustand is "stopped" then return zustand
     set t to current track
-    return st & US & (name of t) & US & (artist of t) & US & (album of t) & US & ((shuffle enabled) as text)
+    return zustand & US & (name of t) & US & (artist of t) & US & (album of t) & US & ((shuffle enabled) as text)
   end tell
 end run`;
 
@@ -773,8 +817,12 @@ const actions = {
   },
   async kalender_termine({ value }) {
     const v = jsonVal(value);
-    const out = await osaFile(KALENDER_TERMINE, [zahl(v.von, -400, 400, 0), zahl(v.tage, 1, 62, 1), String(v.kalender || "").slice(0, 80)], 45000);
-    return { termine: zeilen(out).map(([titel, s, e, ganz, kal, rrule]) => ({ titel, s: Number(s), e: Number(e), ganz: ganz === "true", kal, rrule: rrule || "" })) };
+    // v3.0.0: Erst der schnelle Weg über EventKit (unter 1 s). Nur wenn macOS dafür keinen vollen
+    // Kalender-Zugriff gibt, der langsame Weg über die Kalender-App (kann 30–60 s dauern).
+    const schnell = await kalenderSchnell(v).catch(() => null);
+    if (schnell) return { termine: schnell, weg: "eventkit" };
+    const out = await osaFile(KALENDER_TERMINE, [zahl(v.von, -400, 400, 0), zahl(v.tage, 1, 62, 1), String(v.kalender || "").slice(0, 80)], 110000);
+    return { termine: zeilen(out).map(([titel, s, e, ganz, kal, rrule]) => ({ titel, s: sekZahl(s), e: sekZahl(e), ganz: ganz === "true", kal, rrule: rrule || "" })) };
   },
   async kalender_neu({ value }) {
     const v = jsonVal(value);
@@ -789,7 +837,7 @@ const actions = {
   },
   async erinnerungen_liste() {
     const out = await osaFile(ERINNERUNGEN_LISTE, [], 45000);
-    return { erinnerungen: zeilen(out).map(([titel, faellig, liste]) => ({ titel, faellig: faellig === "" || faellig == null ? null : Number(faellig), liste })) };
+    return { erinnerungen: zeilen(out).map(([titel, faellig, liste]) => ({ titel, faellig: faellig === "" || faellig == null ? null : sekZahl(faellig), liste })) };
   },
   async erinnerungen_neu({ value }) {
     const v = jsonVal(value);
@@ -823,7 +871,7 @@ const actions = {
   async notizen_liste({ value }) {
     const v = jsonVal(value);
     const out = await osaFile(NOTIZEN_LISTE, [], 60000);
-    const alle = zeilen(out).map(([name, id, s]) => ({ name, id, s: Number(s) }));
+    const alle = zeilen(out).map(([name, id, s]) => ({ name, id, s: sekZahl(s) }));
     alle.sort((a, b) => b.s - a.s);
     return { notizen: alle.slice(0, zahl(v.anzahl, 1, 200, 30)), gesamt: alle.length };
   },
@@ -831,7 +879,7 @@ const actions = {
     const q = String(jsonVal(value).text || "").trim().slice(0, 100);
     if (!q) throw new Error("Wonach soll ich suchen?");
     const out = await osaFile(NOTIZEN_SUCHEN, [q], 60000);
-    return { notizen: zeilen(out).map(([name, id, s, text]) => ({ name, id, s: Number(s), text })) };
+    return { notizen: zeilen(out).map(([name, id, s, text]) => ({ name, id, s: sekZahl(s), text })) };
   },
   async notiz_lesen({ value }) {
     const id = String(jsonVal(value).id || "");

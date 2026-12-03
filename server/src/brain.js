@@ -85,6 +85,7 @@ import { quickCommand as forschungQuick } from "./forschung.js";
 import { quickCommand as zwillingQuick } from "./zwilling.js";
 import { quickCommand as zuhauseQuick } from "./zuhause.js";
 import { quickCommand as tagesplanQuick } from "./tagesplan.js";
+import { quickCommand as schnellhilfeQuick } from "./schnellhilfe.js";
 // Auftrags-Kern (v1.161.0): Aufträge wirklich ausführen und ehrlich melden, ob es geklappt hat.
 import { erkenne as auftragErkennen, neuesProtokoll, nachhakText, sollNachhaken, ehrlich, NUR_ANGEKUENDIGT } from "./auftragskern.js";
 import { tabelleErstellen, vorlageFuer } from "./tabellen.js";
@@ -784,6 +785,16 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (wk) { actions.push(...wk.actions); return finish(wk.answer); }
     } catch (err) {
       console.error("Werkzeugkasten:", err.message);
+    }
+  }
+
+  // Schnellhilfe (v3.0.0): Welt-Alarm, Sicherung, Update, Heimweg, Verabschiedung … ohne Claude.
+  if (mode !== "translate" && !image && text) {
+    try {
+      const sh = await schnellhilfeQuick(text, channel);
+      if (sh) { actions.push(...sh.actions); return finish(sh.answer); }
+    } catch (err) {
+      console.error("Schnellhilfe:", err.message);
     }
   }
 

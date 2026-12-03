@@ -380,6 +380,7 @@ export async function getBrennpunkte() {
     for (const s of netz?.stoerungen || []) if (s.aktiv) add(findCountry(s.id), "internet", `Internet-Störung (${s.stufe})`);
     for (const q of beben || []) if (q.staerke >= 5.5) add(landAusText(q.ort) || naechstesLand(q.lon, q.lat, 6), "beben", `Erdbeben M${q.staerke.toFixed(1)}`);
     for (const e of alarm?.ereignisse || []) {
+      if (e.stufe === "Green") continue; // ruhige Lage: grüne Ereignisse sind kein Brennpunkt
       const c = landAusText(e.laender) || naechstesLand(e.lon, e.lat, 6);
       add(c, "katastrophe", `${e.titel || e.typ} (${e.stufe === "Red" ? "rot" : "orange"})`);
     }
