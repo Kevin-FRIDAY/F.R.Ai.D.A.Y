@@ -114,6 +114,7 @@ import { tagesplanRouten, tagesplanStart } from "./tagesplan.js";
 import { funktionstestStart } from "./funktionstest.js";
 import { mark13Routen } from "./mark13.js";
 import { faceIntelligenceRouten } from "./face-intelligence.js";
+import { erweiterungsRouten } from "./erweiterungszentrum.js";
 
 const missing = checkConfig();
 if (missing.length) {
@@ -896,6 +897,7 @@ forschungRouten(app, asyncRoute);
 zwillingRouten(app, asyncRoute);
 zuhauseRouten(app, asyncRoute);
 tagesplanRouten(app, asyncRoute);
+erweiterungsRouten(app, () => ({ version: runningVersion(), agentOnline: isAgentOnline() }));
 
 // --- Dashboard ---
 app.use(express.static(DASHBOARD_DIR, { index: "index.html" }));
