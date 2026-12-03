@@ -1953,7 +1953,7 @@
 
   function ohrDarf() {
     return wakeActive && !stimmPause && !ohr.brauchtTipp && !callActive && !window.Friday?.mikroBelegt
-      && document.visibilityState !== "hidden";
+      && document.visibilityState !== "hidden" && !window.FridayWhisperOhr?.aktiv?.(); // v3.4.0: iPhone hört über Whisper
   }
   function zeigeRuhe() {
     if (busy || speaking || ohr.modus === "befehl") return;
@@ -2308,6 +2308,7 @@
     ohrStart();
   }
   window.Friday.zuhoeren = listenOnce;
+  window.Friday.sprachBefehl = (cmd) => ausfuehren(cmd); // v3.4.0 für das Whisper-Ohr (whisper-ohr.js)
 
   $("reactor").addEventListener("click", () => {
     if (window.FridayHoeren?.nimmtAuf()) { window.FridayHoeren.fertig(); return; } // Tipp = fertig gesprochen
