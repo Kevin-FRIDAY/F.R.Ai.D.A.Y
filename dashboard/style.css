@@ -4744,3 +4744,11 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
 #tipp-start.ok { animation: none; border-color: #3ddc84; }
 @keyframes tipp-puls { 50% { box-shadow: 0 0 46px color-mix(in srgb, var(--cyan, #ff8a1f) 55%, transparent), 0 18px 60px rgba(0, 0, 0, .6); } }
 html.perf-fluessig #tipp-start { animation: none; }
+
+/* v3.3.4 Hör-Anzeige (nur iPhone): was das Mikrofon gerade versteht */
+#ohr-live { position: fixed; left: 50%; transform: translateX(-50%); top: calc(10px + env(safe-area-inset-top)); z-index: 8999;
+  max-width: calc(100vw - 32px); padding: 6px 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: #ffe9d2; background: rgba(20, 12, 6, .88); border: 1px solid rgba(255, 138, 31, .45); opacity: 0; pointer-events: none; transition: opacity .3s; }
+#ohr-live.an { opacity: 1; }
+#ohr-live.wort { border-color: #3ddc84; color: #c9ffd9; }
+#ohr-live.bad { border-color: #ff5a5a; color: #ffc2c2; }
