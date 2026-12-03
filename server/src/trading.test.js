@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { berechneMaximalenEinsatz, pruefeRisikogrenzen, rundeMenge, signaturText, sicherNichtAusgefuehrt, mussPausieren, wartezeitNachStoerung } from "./revolut-x-bot.js";
+import { berechneMaximalenEinsatz, pruefeRisikogrenzen, rundeMenge, signaturText, sicherNichtAusgefuehrt, mussPausieren, wartezeitNachStoerung, verbucheVerkauf } from "./revolut-x-bot.js";
 import { signalOf } from "./markt.js";
 
 test("Positionsgröße hält Gebührenreserve und Positionslimit ein", () => {
@@ -69,4 +69,16 @@ test("v3.3.7: Wartezeit wächst und ist auf 15 Min. begrenzt", () => {
   assert.equal(wartezeitNachStoerung(1), 60000);
   assert.equal(wartezeitNachStoerung(3), 240000);
   assert.equal(wartezeitNachStoerung(10), 900000);
+});
+
+test("v3.5.0: Gewinn geht ins Guthaben, Einsatz zurück ins Handelsgeld", () => {
+  const r = verbucheVerkauf(5, 10.6, 10);
+  assert.ok(Math.abs(r.einsatz - 15) < 1e-9);
+  assert.ok(Math.abs(r.guthabenPlus - 0.6) < 1e-9);
+});
+
+test("v3.5.0: Verlust wird nicht aus dem Guthaben genommen", () => {
+  const r = verbucheVerkauf(5, 9.5, 10);
+  assert.ok(Math.abs(r.einsatz - 14.5) < 1e-9);
+  assert.equal(r.guthabenPlus, 0);
 });

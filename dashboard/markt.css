@@ -226,3 +226,10 @@
 }
 
 #markt.mx .mx-warnung .mx-knopf { align-self: flex-start; margin-top: 6px; border-color: rgba(255,93,108,.6); background: rgba(255,93,108,.12); color: #ffd0d4; }
+
+/* v3.5.0: Guthaben (zur Seite gelegte Gewinne) über die ganze Breite */
+#markt.mx .mx-kpi.mx-guthaben { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; column-gap: 12px; align-items: center; }
+#markt.mx .mx-kpi.mx-guthaben::before { background: var(--mx-gruen); box-shadow: 0 0 10px var(--mx-gruen); }
+#markt.mx .mx-kpi.mx-guthaben small, #markt.mx .mx-kpi.mx-guthaben b, #markt.mx .mx-kpi.mx-guthaben span { grid-column: 1; }
+#markt.mx .mx-kpi.mx-guthaben .mx-knopf { grid-column: 2; grid-row: 1 / 4; }
+@media (max-width: 600px) { #markt.mx .mx-kpi.mx-guthaben { grid-template-columns: 1fr; } #markt.mx .mx-kpi.mx-guthaben .mx-knopf { grid-column: 1; grid-row: auto; margin-top: 6px; } }

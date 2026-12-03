@@ -202,7 +202,8 @@
       <div class="mx-kpi"><small>KONTOSTAND</small><b>${kontoWert}</b><span>${kontoKlein}</span></div>
       <div class="mx-kpi"><small>IN POSITIONEN</small><b>${euro(wertSumme)} €</b><span>${positions.length} offen · Einsatz ${euro(einsatzSumme)} €</span></div>
       <div class="mx-kpi"><small>ERGEBNIS OFFEN</small><b class="${positions.length ? cls(pnlSumme) : ""}">${positions.length ? `${pnlSumme >= 0 ? "+" : "−"}${euro(Math.abs(pnlSumme))} €` : "–"}</b><span>${positions.length && einsatzSumme ? pct(pnlSumme / einsatzSumme * 100) : "keine offene Position"}</span></div>
-      <div class="mx-kpi"><small>HANDEL</small><b class="${active ? "pos" : pending ? "neg" : ""}">${active ? "Läuft" : pending ? "Prüfen!" : "Pausiert"}</b><span>Limit ${euro(b.budget)} € · Stopp ${euro(b.verlustLimit)} €</span></div>`;
+      <div class="mx-kpi"><small>HANDEL</small><b class="${active ? "pos" : pending ? "neg" : ""}">${active ? "Läuft" : pending ? "Prüfen!" : "Pausiert"}</b><span>Limit ${euro(b.budget)} € · Stopp ${euro(b.verlustLimit)} €</span></div>
+      <div class="mx-kpi mx-guthaben"><small>GUTHABEN · GEWINNE ZUR SEITE GELEGT</small><b class="${Number(b.guthaben) > 0 ? "pos" : ""}">${euro(Number(b.guthaben || 0))} €</b><span>Wird nicht wieder eingesetzt${Number(b.ausgezahlt) > 0 ? ` · bisher ausgezahlt ${euro(Number(b.ausgezahlt))} €` : ""}</span>${Number(b.guthaben) > 0 ? `<button type="button" id="mx-auszahlen" class="mx-knopf">Ausgezahlt eintragen</button>` : ""}</div>`;
 
     // Warnung / Meldung
     const warn = $("mx-warnung");
@@ -313,9 +314,19 @@
   // Unklaren Auftrag als geprüft markieren (nur nach Kevins Bestätigung)
   $("mx-warnung")?.addEventListener("click", async (e) => {
     const b = e.target.closest("#mx-geprueft"); if (!b) return;
-    if (!window.confirm("Hast du in Revolut X nachgesehen, ob der Auftrag ausgeführt wurde? Friday hebt dann die Sperre auf. Der Handel bleibt aus, bis du ihn selbst neu startest.")) return;
+    if (!window.confirm("Hast du in Revolut X nachgesehen, ob der Auftrag ausgeführt wurde? Friday hebt dann die Sperre auf. Lief der Handel vorher, startet er danach wieder.")) return;
     b.disabled = true;
     try { await send("/api/revolut-x/bot/pending-geprueft"); } catch (err) { $("mx-meldung").textContent = `⚠ ${err.message}`; }
+    await refresh();
+  });
+  // v3.5.0: Guthaben als ausgezahlt eintragen (Kevin zahlt selbst in Revolut X aus; Friday bewegt kein Geld)
+  $("markt-live-stats")?.addEventListener("click", async (e) => {
+    const b = e.target.closest("#mx-auszahlen"); if (!b) return;
+    const eingabe = window.prompt("Wie viel Euro hast du dir in Revolut X ausgezahlt? (Friday trägt es nur ein, es bewegt kein Geld.)");
+    if (eingabe == null) return;
+    const betrag = Number(String(eingabe).replace(",", ".").replace(/[^0-9.]/g, ""));
+    b.disabled = true;
+    try { await send("/api/revolut-x/bot/guthaben-ausgezahlt", { betrag }); } catch (err) { $("mx-meldung").textContent = `⚠ ${err.message}`; }
     await refresh();
   });
   $("markt-open")?.addEventListener("click", open);
