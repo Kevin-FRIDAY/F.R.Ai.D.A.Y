@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <!-- v3.2.0: Eine gemeinsame Überwachungs-Ansicht. Vereint Lagezentrale (Überwachung 2), Kontrollzentrum und Geo-Karte.
+       Nur öffentliche Daten. Die drei Ansichten bleiben vollständig erhalten und laufen als Reiter in einem Fenster. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d12">
+  <title>FRIDAY · Überwachung</title>
+  <link rel="stylesheet" href="zentrale.css">
+</head>
+<body>
+  <header class="kopf">
+    <a class="zurueck" href="/" title="Zurück zu Friday" aria-label="Zurück zu Friday">←</a>
+    <div class="marke"><span class="punkt"></span><span>FRIDAY<small>ÜBERWACHUNG</small></span></div>
+    <nav class="reiter" role="tablist" aria-label="Ansichten">
+      <button role="tab" data-ansicht="lage" aria-selected="true">◎ Lagezentrale</button>
+      <button role="tab" data-ansicht="kontroll" aria-selected="false">◍ Kontrollzentrum</button>
+      <button role="tab" data-ansicht="geo" aria-selected="false">▧ Geo-Karte</button>
+    </nav>
+    <form class="suche" id="suche" autocomplete="off">
+      <input id="suchfeld" type="search" placeholder="Ort für alle Ansichten (z. B. Hamburg oder 52.52, 13.40)" aria-label="Ort für alle Ansichten">
+      <button type="submit">Suchen</button>
+    </form>
+  </header>
+  <div class="zeile" id="zeile" aria-live="polite">Ein Ort, den du hier suchst, gilt für alle drei Ansichten. Beim Wechsel des Reiters kommt dein zuletzt gewählter Ort mit.</div>
+  <main class="buehne" id="buehne"></main>
+  <script src="zentrale.js"></script>
+</body>
+</html>

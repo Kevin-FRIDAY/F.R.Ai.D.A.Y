@@ -130,7 +130,8 @@ app.use(express.json({ limit: "12mb" }));
 
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("X-Frame-Options", "DENY");
+  // v3.2.0: Die drei Überwachungs-Ansichten dürfen nur in Fridays eigener Überwachungs-Zentrale (gleiche Herkunft) eingebettet werden.
+  res.setHeader("X-Frame-Options", /^\/(geo|ueberwachung2?)(\/|$)/.test(req.path) ? "SAMEORIGIN" : "DENY");
   // Nur die Herkunft (z. B. https://…ts.net) an fremde Seiten, nie Pfad oder Parameter.
   // YouTube verlangt diese Angabe für eingebettete Videos (sonst "Video kann nicht eingebettet werden").
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
