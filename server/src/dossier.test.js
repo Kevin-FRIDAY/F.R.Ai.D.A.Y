@@ -97,6 +97,8 @@ test("erkenneTyp: Wikidata vor OSM, Militär wird eingeschränkt", () => {
   assert.equal(m.eingeschraenkt, true);
   assert.equal(T.erkenneTyp({ osmKlasse: "aeroway", osmTyp: "aerodrome", tags: { military: "airfield" } }).eingeschraenkt, true);
   assert.equal(T.erkenneTyp({ osmKlasse: "foo", osmTyp: "bar" }).id, "allgemein");
+  // Nominatim nennt Seen inzwischen „water/lake“ (Bodensee), Buchten „natural/bay“ – beides Landschaft
+  assert.equal(T.erkenneTyp({ osmKlasse: "water", osmTyp: "lake" }).id, "landschaft");
 });
 
 // ---------------------------------------------------------------- Rechnen

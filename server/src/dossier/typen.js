@@ -152,7 +152,7 @@ export const PROFILE = [
   {
     id: "landschaft", name: "Landschaft / Natur", icon: "⛰",
     woerter: /^(berg|gebirge|see|fluss|insel|wald|nationalpark|naturpark|naturschutzgebiet|tal|küste|kueste|wüste|wueste|gletscher|vulkan|bucht|meer)\b/,
-    osm: ["natural/*", "waterway/river", "waterway/canal", "boundary/national_park", "boundary/protected_area", "leisure/nature_reserve", "place/island", "place/archipelago", "landuse/forest"],
+    osm: ["natural/*", "water/*", "waterway/river", "waterway/canal", "boundary/national_park", "boundary/protected_area", "leisure/nature_reserve", "place/island", "place/archipelago", "landuse/forest"],
     wd: ["Q8502", "Q23397", "Q4022", "Q23442", "Q46169", "Q179049", "Q8514", "Q35666", "Q8072", "Q39594", "Q46831", "Q40080"],
     soll: ["hoehe", "flaeche", "laenge", "tiefe", "land", "schutzstatus", "gewaesser"],
     merkmale: [
