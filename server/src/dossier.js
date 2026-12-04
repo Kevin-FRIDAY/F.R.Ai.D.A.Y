@@ -408,10 +408,10 @@ export function bildvergleichMerken(id, { a, b, anteil, schwelle, art } = {}) {
 const jobs = new Map();
 export function starteJob(anfrage, { vorherId = null, sprechen = false } = {}) {
   const id = crypto.randomBytes(6).toString("hex");
-  const job = { id, anfrage: String(anfrage || "").slice(0, 200), status: "läuft", schritte: [], start: Date.now(), sprechen, gesprochen: false, dossierId: null, fehler: null };
+  const vorher = vorherId ? lade(vorherId) : null;
+  const job = { id, anfrage: String(vorher?.anfrage || anfrage || "").slice(0, 200), status: "läuft", schritte: [], start: Date.now(), sprechen, gesprochen: false, dossierId: null, fehler: null };
   jobs.set(id, job);
   for (const [k, j] of jobs) if (Date.now() - j.start > 3600e3) jobs.delete(k);
-  const vorher = vorherId ? lade(vorherId) : null;
   job.promise = erstelle(vorher ? vorher.anfrage : anfrage, { vorher, fortschritt: (s) => { job.schritte = s; } })
     .then((d) => { job.status = "fertig"; job.dossierId = d.id; job.sprechtext = d.sprechtext; job.name = d.name; return d; })
     .catch((e) => { job.status = "fehler"; job.fehler = e.message || String(e); job.code = e.status || 500; return null; });
