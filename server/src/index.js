@@ -76,6 +76,7 @@ import { satellitenRouten } from "./satelliten.js";
 import { flugzeugeRouten } from "./flugzeuge.js";
 import { welttourRouten } from "./welttour.js";
 import { gebietswacheRouten, starteGebietswache } from "./gebietswache.js";
+import { dossierRouten, starteDossierWache } from "./dossier.js";
 import { notifyAll as gwMelde } from "./notify.js";
 import { osirisStatus } from "./osiris.js";
 import { eveRouten } from "./eve.js";
@@ -139,7 +140,7 @@ app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   // v3.2.0: Die drei Überwachungs-Ansichten dürfen nur in Fridays eigener Überwachungs-Zentrale (gleiche Herkunft) eingebettet werden.
   // v3.3.0: Die Zentrale selbst darf in Friday (gleiche Herkunft) als Fenster laufen („Friday, starte die Überwachung“).
-  res.setHeader("X-Frame-Options", /^\/(geo|ueberwachung2?|ueberwachung-zentrale|gebietswache)(\/|$)/.test(req.path) ? "SAMEORIGIN" : "DENY");
+  res.setHeader("X-Frame-Options", /^\/(geo|ueberwachung2?|ueberwachung-zentrale|gebietswache|dossier)(\/|$)/.test(req.path) ? "SAMEORIGIN" : "DENY");
   // Nur die Herkunft (z. B. https://…ts.net) an fremde Seiten, nie Pfad oder Parameter.
   // YouTube verlangt diese Angabe für eingebettete Videos (sonst "Video kann nicht eingebettet werden").
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
@@ -559,6 +560,9 @@ welttourRouten(app, asyncRoute);
 // v3.8.0: Gebiets-Wache (Beitrag #13) – eigene Gebiete, öffentliche Ereignisse, Zeitleiste. Meldet nur mit Opt-in.
 gebietswacheRouten(app, asyncRoute, { melde: (t, x) => gwMelde(t, x) });
 if (!IST_EVE) starteGebietswache((t, x) => gwMelde(t, x));
+// v4.1.0: Orts-Dossier („Friday, zeig mir den Flughafen BER“) – Schnittstellen + automatische Aktualisierung
+dossierRouten(app, asyncRoute);
+if (!IST_EVE) starteDossierWache();
 app.get("/api/lage-alarm", asyncRoute(async (req, res) => res.json(await getAlarm())));
 // Fernseher (Samsung-TV im WLAN)
 app.get("/api/fernseher", asyncRoute(async (req, res) => res.json(await fernseher.status())));
