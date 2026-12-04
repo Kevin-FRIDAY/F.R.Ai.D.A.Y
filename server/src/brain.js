@@ -48,6 +48,7 @@ import { quickCommand as tradenQuick } from "./traden.js";
 import { quickCommand as routenQuick, finde as routenFinde } from "./routen.js";
 import { quickCommand as gebietswacheQuick } from "./gebietswache.js";
 import { quickCommand as dossierQuick } from "./dossier.js";
+import { quickCommand as zentralenQuick } from "./zentralen.js";
 import { quickCommand as helferQuick } from "./helfer.js";
 import { quickCommand as wunschQuick } from "./wunschliste.js";
 import { fruehBefehl as sternFrueh, gaeste, vorrang as sternVorrang } from "./sternideen.js";
@@ -459,7 +460,17 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
-  // Orts-Dossier (v3.10.0): "zeig mir den Flughafen BER", "Dossier über Köln", "analysiere die Köhlbrandbrücke" –
+  // Kamera-Zentrale & Werkstatt-Zentrale (v3.10.0): "öffne die Kamera-Zentrale", "öffne das Auto-Studio", "öffne Friday Vision".
+  if (mode !== "translate" && !image && text) {
+    try {
+      const z = zentralenQuick(text, channel);
+      if (z) { actions.push(...z.actions); return finish(z.answer); }
+    } catch (err) {
+      console.error("Zentralen:", err.message);
+    }
+  }
+
+  // Orts-Dossier (v4.1.0): "zeig mir den Flughafen BER", "Dossier über Köln", "analysiere die Köhlbrandbrücke" –
   // ohne Claude: Friday sammelt öffentliche Quellen, rechnet, vergleicht Bilder und zeigt alles im Reiter „Dossier“.
   if (mode !== "translate" && !image && text) {
     try {

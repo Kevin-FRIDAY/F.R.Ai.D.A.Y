@@ -1,4 +1,4 @@
-// Orts-Dossier (v3.10.0): Netz-Schicht. Alle Abrufe laufen über diese Datei:
+// Orts-Dossier (v4.1.0): Netz-Schicht. Alle Abrufe laufen über diese Datei:
 // - fester, ehrlicher User-Agent (Nominatim/Wikidata verlangen das), Zeitlimit, Größenbremse
 // - Zwischenspeicher auf dem Mac (data/dossiers/cache, Standard 24 Std.), damit öffentliche Dienste geschont werden
 // - Nominatim höchstens 1 Anfrage pro Sekunde (deren Nutzungsregel)
@@ -9,7 +9,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { DATA_DIR } from "../config.js";
 
-export const UA = "F.R.Ai.D.A.Y-Dossier/3.10 (privater Assistent; nur oeffentliche Daten)";
+export const UA = "F.R.Ai.D.A.Y-Dossier/4.1 (privater Assistent; nur oeffentliche Daten)";
 export const CACHE_DIR = path.join(DATA_DIR, "dossiers", "cache");
 const MAX_BYTES = 30 * 1024 * 1024;
 

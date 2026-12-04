@@ -1,4 +1,4 @@
-// Orts-Dossier (v3.10.0): Auswertung. Regelbasiert und nachvollziehbar – jeder Satz nennt seine Quellen.
+// Orts-Dossier (v4.1.0): Auswertung. Regelbasiert und nachvollziehbar – jeder Satz nennt seine Quellen.
 // Keine KI-Fantasie: Es wird nur verglichen, gerechnet und zusammengefasst, was die Quellen geliefert haben.
 import { SOLL_LABEL, WD_FELDER } from "./typen.js";
 import { QUELLEN_INFO } from "./quellen.js";

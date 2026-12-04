@@ -1,4 +1,4 @@
-// Orts-Dossier (v3.10.0): Satelliten- und Luftbilder – nur Quellen, deren Bedingungen das erlauben.
+// Orts-Dossier (v4.1.0): Satelliten- und Luftbilder – nur Quellen, deren Bedingungen das erlauben.
 // Jedes Bild hat: Quelle, Aufnahmezeit (bzw. Jahresmosaik), Auflösung in Metern, Lizenz und Namensnennung.
 // Bilder werden über den Friday-Server geholt (feste Liste, keine frei wählbaren Adressen) und auf dem Mac
 // zwischengespeichert. So kann das Dashboard sie pixelgenau vergleichen (Veränderungs-Karte).

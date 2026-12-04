@@ -118,6 +118,7 @@ import { tagesplanRouten, tagesplanStart } from "./tagesplan.js";
 import { funktionstestStart } from "./funktionstest.js";
 import { mark13Routen } from "./mark13.js";
 import { faceIntelligenceRouten } from "./face-intelligence.js";
+import { gesichtHaushaltRouten } from "./gesicht-haushalt.js";
 import { erweiterungsRouten } from "./erweiterungszentrum.js";
 
 const missing = checkConfig();
@@ -240,6 +241,8 @@ kontenRueckrufRoute(app, asyncRoute);
 
 app.use("/api", requireAuth);
 faceIntelligenceRouten(app);
+// v4.0.0: Haushalts-Erkennung (nur angelernte Haushaltsmitglieder mit Zustimmung, Merkmale verschlüsselt, keine Bilder).
+gesichtHaushaltRouten(app);
 // v3.3.3 Geräte-Diagnose: Das iPhone schickt seine Diagnose-Schritte (Mikrofon, Weckwort, Fehler) hierher.
 // Steht VOR dem Aktivitäts-Merker, damit es Auto-Updates nicht blockiert.
 app.post("/api/diag/geraet", (req, res) => { geraeteDiag.speichern(req.body || {}, req.get("user-agent") || ""); res.json({ ok: true }); });
@@ -557,7 +560,7 @@ welttourRouten(app, asyncRoute);
 // v3.8.0: Gebiets-Wache (Beitrag #13) – eigene Gebiete, öffentliche Ereignisse, Zeitleiste. Meldet nur mit Opt-in.
 gebietswacheRouten(app, asyncRoute, { melde: (t, x) => gwMelde(t, x) });
 if (!IST_EVE) starteGebietswache((t, x) => gwMelde(t, x));
-// v3.10.0: Orts-Dossier („Friday, zeig mir den Flughafen BER“) – Schnittstellen + automatische Aktualisierung
+// v4.1.0: Orts-Dossier („Friday, zeig mir den Flughafen BER“) – Schnittstellen + automatische Aktualisierung
 dossierRouten(app, asyncRoute);
 if (!IST_EVE) starteDossierWache();
 app.get("/api/lage-alarm", asyncRoute(async (req, res) => res.json(await getAlarm())));

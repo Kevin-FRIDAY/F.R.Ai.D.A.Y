@@ -1161,9 +1161,24 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" class="chip" data-face-mode="detection">Detection · Personen erkennen</button>
         <button type="button" class="chip" data-face-mode="security">Security · Ereigniswache</button>
-        <button type="button" class="chip" data-face-mode="recognition" disabled title="Bis zur Datenschutz- und Hardwareprüfung gesperrt">Recognition · gesperrt</button>
+        <button type="button" class="chip" data-face-mode="recognition" disabled title="Erst eine Person aus dem Haushalt anlernen">Haushalt · erkennen</button>
       </div>
-      <p class="muted small-text" style="margin:10px 0 0">Lokale Steuerung. Keine Gesichtsvorlagen oder Bilder in diesem Modul. Recognition bleibt gesperrt; Kamera-Live-Erkennung wird erst nach Eve-Hardwaretests freigegeben.</p>
+      <p class="muted small-text" style="margin:10px 0 0">Alles bleibt lokal auf dem Mac. Keine Bilder werden gespeichert.</p>
+      <details id="gesicht-haushalt" class="gh">
+        <summary class="gh-kopf"><b>HAUSHALTS-ERKENNUNG</b><span id="gh-frei" class="muted small-text"></span></summary>
+        <p class="muted small-text">Friday erkennt nur Personen, die sich hier selbst angelernt haben (höchstens 2), und begrüßt sie persönlich. Alle anderen heißen „unbekannte Person“ und werden nicht gespeichert.</p>
+        <div id="gh-liste" class="gh-liste"></div>
+        <div id="gh-neu" class="gh-neu">
+          <input id="gh-name" type="text" maxlength="30" placeholder="Dein Vorname" autocomplete="off">
+          <label class="gh-zustimmung"><input type="checkbox" id="gh-zustimmung"><span>Ich bin diese Person und bin einverstanden, dass Friday mein Gesicht als Zahlen-Merkmale verschlüsselt auf diesem Mac speichert. Ich kann es jederzeit löschen.</span></label>
+          <button type="button" id="gh-anlernen" class="chip primary">📷 Mich anlernen (5 Aufnahmen)</button>
+        </div>
+        <div class="gh-schalter">
+          <label class="switch"><input type="checkbox" id="gh-erkennen"><span>Erkennen, solange die Kamera läuft</span></label>
+          <label class="switch"><input type="checkbox" id="gh-gruss" checked><span>Persönlich begrüßen</span></label>
+        </div>
+        <p id="gh-info" class="gh-info small-text" aria-live="polite"></p>
+      </details>
     </section>
     <footer class="vision-bar">
       <label class="switch"><input type="checkbox" id="vision-focus"><span>Fokus-Modus</span></label>
@@ -1174,7 +1189,7 @@
       <button id="vision-scan" class="chip">🛒 Produkt scannen</button>
       <button id="vision-ask" class="chip primary">Friday, was siehst du?</button>
     </footer>
-    <p class="muted small-text vision-note">Läuft auf diesem Gerät, keine Gesichtserkennung. Sag überall „Friday, was siehst du?“ oder „Friday, scann das“. Produktdaten: Open Food Facts, Preise: von Käufern gemeldet (Open Prices) oder geschätzt, kein Ladenpreis. ✋ offene Hand stoppt Fridays Stimme.</p>
+    <p class="muted small-text vision-note">Läuft auf diesem Gerät. Gesichter erkennt Friday nur bei angelernten Haushaltsmitgliedern. Sag überall „Friday, was siehst du?“ oder „Friday, scann das“. Produktdaten: Open Food Facts, Preise: von Käufern gemeldet (Open Prices) oder geschätzt, kein Ladenpreis. ✋ offene Hand stoppt Fridays Stimme.</p>
   </section>
 
   <!-- Schnitt-Team: Videoschnitt mit 6 Agenten, live angezeigt -->
@@ -1708,6 +1723,7 @@
   <script src="webseiten.js"></script>
   <script src="vision.js"></script>
   <script src="face-intelligence-ui.js"></script>
+  <script src="gesicht-haushalt.js"></script>
   <script src="schnitt.js"></script>
   <script src="markt.js"></script>
   <script src="trading-suite-ui.js"></script>
@@ -1809,5 +1825,6 @@
   <script src="lage-ebenen.js"></script>
   <script src="ueberwachung-fenster.js"></script>
   <script src="weltzentrale.js"></script>
+  <script src="zentralen.js"></script>
 </body>
 </html>

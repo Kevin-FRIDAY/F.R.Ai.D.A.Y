@@ -1,4 +1,4 @@
-/* v3.10.0 Orts-Dossier – Oberfläche. Läuft als Reiter „Dossier“ in der Welt-Zentrale (Überwachungs-Zentrale).
+/* v4.1.0 Orts-Dossier – Oberfläche. Läuft als Reiter „Dossier“ in der Welt-Zentrale (Überwachungs-Zentrale).
    Holt alles vom Friday-Server (/api/dossier …): der Server sammelt die Quellen, rechnet und schreibt den Bericht;
    hier wird gezeigt, verglichen und gemessen. Bildvergleich und Messen laufen lokal im Browser.
    Nur öffentliche Daten. Jede Angabe zeigt Quelle und Abrufzeit. */

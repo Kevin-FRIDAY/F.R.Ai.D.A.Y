@@ -67,7 +67,7 @@
     }
     document.documentElement.classList.add("uew-offen");
     if (opts.tiefe) tiefenlage(opts.tiefe);
-    // v3.10.0: Orts-Dossier (dossier_job:<id> / dossier:<id>)
+    // v4.1.0: Orts-Dossier (dossier_job:<id> / dossier:<id>)
     if (opts.dossier) { warteschlange.push(["dossier", opts.dossier]); if (!neu) abarbeiten(); }
     melde(true, opts.ansicht);
   }

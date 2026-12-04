@@ -4727,3 +4727,30 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
   .side-nav > .side-panel:first-child .nav-item[data-nav="wissen"] { display: none; }
   .side-nav > .side-panel:first-child .nav-item[data-nav="system"] { grid-column: 4; }
 }
+
+/* v4.0.0 Haushalts-Erkennung (Friday Vision) */
+.gh { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,138,30,.22); display: flex; flex-direction: column; gap: 10px; }
+.gh-kopf { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.gh-kopf b { color: #ff8a1e; letter-spacing: .08em; font-size: 13px; }
+.gh p { margin: 0; }
+.gh-liste { display: flex; flex-direction: column; gap: 6px; }
+.gh-person { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid rgba(77,255,166,.3); border-radius: 10px; background: rgba(77,255,166,.05); }
+.gh-person b { color: #4dffa6; }
+.gh-person span { color: var(--muted, #9aa); font-size: 12px; flex: 1; }
+.gh-neu { display: flex; flex-direction: column; gap: 8px; }
+.gh-neu input[type=text] { min-height: 38px; padding: 6px 10px; border: 1px solid rgba(255,138,30,.35); border-radius: 9px; background: rgba(0,0,0,.35); color: #fff; font-size: 16px; max-width: 280px; }
+.gh-zustimmung { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.45; color: #ffd9b8; }
+.gh-zustimmung input { margin-top: 3px; accent-color: #ff8a1e; }
+.gh-neu .chip { align-self: flex-start; }
+.gh-schalter { display: flex; gap: 14px; flex-wrap: wrap; }
+.gh-info { min-height: 1.2em; color: #ffd9b8; margin: 0; }
+.gh-info.error { color: #ff9b9b; }
+.gh-kopf::-webkit-details-marker { display: none; }
+.gh-kopf b::before { content: "▸ "; }
+.gh[open] .gh-kopf b::before { content: "▾ "; }
+.gh[open] { gap: 10px; }
+.gh > *:not(summary) { margin-top: 10px; }
+/* Vision: Kamerabild bleibt sichtbar, auch wenn die Gesichts-Einstellungen aufgeklappt sind; Fenster scrollt. */
+.vision { overflow-y: auto; }
+.vision .vision-stage { min-height: min(45vh, 420px); flex-shrink: 0; }
+#face-intelligence-panel { flex-shrink: 0; }
