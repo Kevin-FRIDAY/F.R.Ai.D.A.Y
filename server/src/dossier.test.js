@@ -30,6 +30,7 @@ const WD_BER = { entities: { Q160556: { modified: "2026-10-19T10:00:00Z", labels
     P31: [{ rank: "normal", mainsnak: { snaktype: "value", datavalue: { value: { id: "Q1248784" } } } }],
     P2044: [{ rank: "normal", mainsnak: { snaktype: "value", datavalue: { value: { amount: "+156", unit: "http://www.wikidata.org/entity/Q3710" } } } }],
     P238: [{ rank: "normal", mainsnak: { snaktype: "value", datavalue: { value: "BER" } } }],
+    P17: [{ rank: "normal", mainsnak: { snaktype: "value", datavalue: { value: { id: "Q183" } } } }, { rank: "normal", mainsnak: { snaktype: "value", datavalue: { value: { id: "Q40" } } } }],
     P84: [{ rank: "normal", mainsnak: { snaktype: "value", datavalue: { value: { id: "Q999" } } } }],
     P3872: [
       { rank: "normal", mainsnak: { snaktype: "value", datavalue: { value: { amount: "+20000000", unit: "1" } } }, qualifiers: { P585: [{ datavalue: { value: { time: "+2022-00-00T00:00:00Z", precision: 9 } } }] } },
@@ -59,7 +60,7 @@ async function netz(url, opt = {}) {
   if (u.includes("nominatim.openstreetmap.org/lookup")) return antwort([{ ...NOM, geojson: POLY }]);
   if (u.includes("Special:EntityData/Q160556")) return antwort(WD_BER);
   if (u.includes("Special:EntityData/Q42")) return antwort({ entities: { Q42: { labels: { de: { value: "Eine Person" } }, claims: { P31: [{ rank: "normal", mainsnak: { snaktype: "value", datavalue: { value: { id: "Q5" } } } }] } } } });
-  if (u.includes("wbgetentities")) return antwort({ entities: { Q1248784: { labels: { de: { value: "Verkehrsflughafen" } } }, Q3710: { labels: { de: { value: "Fuß" } } } } });
+  if (u.includes("wbgetentities")) return antwort({ entities: { Q1248784: { labels: { de: { value: "Verkehrsflughafen" } } }, Q3710: { labels: { de: { value: "Fuß" } } }, Q183: { labels: { de: { value: "Deutschland" } } }, Q40: { labels: { de: { value: "Österreich" } } } } });
   if (u.includes("wbsearchentities")) return antwort({ search: [] });
   if (u.includes("wikipedia.org/api/rest_v1/page/summary")) return antwort({ title: "Flughafen Berlin Brandenburg", extract: "Der Flughafen Berlin Brandenburg ist ein Verkehrsflughafen.", timestamp: "2026-11-29T18:57:00Z" });
   if (u.includes("commons.wikimedia.org")) return antwort({ query: { pages: { 1: { imageinfo: [{ url: "https://upload.wikimedia.org/x.jpg", thumburl: "https://upload.wikimedia.org/x-1024.jpg", descriptionurl: "https://commons.wikimedia.org/wiki/File:X.jpg", width: 1024, height: 768, extmetadata: { LicenseShortName: { value: "CC BY-SA 4.0" }, Artist: { value: "<a>Jemand</a>" } } }] } } } });
@@ -142,6 +143,7 @@ test("Wikidata: Fuß → Meter, neueste Fahrgastzahl, keine Personen-Eigenschaft
   assert.equal(f.roh, 25465872); assert.match(f.stand, /2024/);
   assert.ok(!w.angaben.some((a) => /Q999/.test(a.wert)), "P84 (Architekt = Person) wird nie gelesen");
   assert.ok(w.angaben.every((a) => a.quelle === "wikidata" && a.zeit));
+  assert.equal(w.angaben.find((a) => a.feld === "land").wert, "Deutschland, Österreich", "mehrere Länder (z. B. Bodensee) alle nennen");
 });
 
 test("Wikidata: Personen-Einträge werden abgelehnt", async () => {

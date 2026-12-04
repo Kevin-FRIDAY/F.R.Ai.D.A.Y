@@ -9,8 +9,8 @@
 // Gemeinsame Felder (Wikidata-Eigenschaft → Feld). einheit: wie der Wert angezeigt wird.
 export const WD_FELDER = {
   P31: { feld: "art", label: "Art (Wikidata)", typ: "item", mehrere: true },
-  P17: { feld: "land", label: "Land", typ: "item" },
-  P131: { feld: "verwaltung", label: "Liegt in", typ: "item" },
+  P17: { feld: "land", label: "Land", typ: "item", mehrere: true },
+  P131: { feld: "verwaltung", label: "Liegt in", typ: "item", mehrere: true },
   P2044: { feld: "hoehe", label: "Höhe über Meer", typ: "menge" },
   P571: { feld: "gegruendet", label: "Gegründet / gebaut", typ: "zeit" },
   P1619: { feld: "eroeffnet", label: "Eröffnet", typ: "zeit" },
