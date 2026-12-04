@@ -43,7 +43,7 @@ function inCache(schluessel, inhalt, endung) {
 
 let nominatimZuletzt = 0;
 async function nominatimBremse(url) {
-  if (!/nominatim\.openstreetmap\.org/.test(url)) return;
+  if (testModus || !/nominatim\.openstreetmap\.org/.test(url)) return;
   const warte = nominatimZuletzt + 1100 - Date.now();
   nominatimZuletzt = Math.max(Date.now(), nominatimZuletzt + 1100);
   if (warte > 0) await new Promise((r) => setTimeout(r, warte));
