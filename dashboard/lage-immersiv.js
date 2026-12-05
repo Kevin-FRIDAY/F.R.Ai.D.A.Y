@@ -22,10 +22,11 @@
   const FLUG_MS = 1500;
   const CACHE_MS = 5 * 60 * 1000;
 
-  let an = false, lauf = 0, pause = false;
+  let an = false, lauf = 0, pause = false, hoverPause = false;
   let stationen = [], si = 0, szenen = [], sz = 0;
   let root = null, landEl = null, posEl = null, buehne = null, fort = null;
   const cache = new Map();
+  const touch = () => window.matchMedia?.("(pointer: coarse)").matches;
 
   const lageEl = $("lage");
   const buhneEl = () => lageEl?.querySelector(".lage-body");
@@ -58,12 +59,22 @@
       else if (b.dataset.li === "weiter") weiter();
       else if (b.dataset.li === "zurueck") zurueck();
     });
-    root.querySelector(".li-land").addEventListener("pointerenter", () => setzePause(true));
-    buehne.addEventListener("pointerenter", () => setzePause(true));
+    // Berührung: Karten anhalten, solange der Finger draufen ist (Handy). Maus: Pause bei Überfahren.
+    // Eine vorher manuell gesetzte Pause (⏸ / Leertaste) bleibt danach erhalten.
+    let pauseVorHover = false;
+    const zeigPause = () => { if (!hoverPause) { hoverPause = true; pauseVorHover = pause; setzePause(true); } };
+    const lassLos = () => { if (hoverPause) { hoverPause = false; if (!seiteOffen()) setzePause(pauseVorHover); } };
+    root.querySelector(".li-land").addEventListener("pointerenter", zeigPause);
+    root.querySelector(".li-land").addEventListener("pointerleave", lassLos);
+    root.querySelector(".li-land").addEventListener("pointercancel", lassLos);
+    buehne.addEventListener("pointerenter", zeigPause);
+    buehne.addEventListener("pointerleave", lassLos);
+    buehne.addEventListener("pointercancel", lassLos);
     lageEl?.querySelector(".lage-map-wrap")?.append(root);
   }
 
   function setzePause(v) {
+    if (!v) hoverPause = false;
     pause = v;
     if (fort) { fort.textContent = v ? "▶" : "⏸"; fort.title = v ? "Weiter (Leertaste)" : "Pause (Leertaste)"; }
     root?.classList.toggle("pausiert", v);
