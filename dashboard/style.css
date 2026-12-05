@@ -4774,14 +4774,6 @@ html.li-voll #wz { display: none !important; }
 
 #lage-immersiv { position: absolute; inset: 8px; z-index: 7; pointer-events: none;
   display: flex; flex-direction: column; justify-content: space-between; }
-#lage-immersiv .li-land { pointer-events: auto; align-self: center; display: flex; align-items: baseline; gap: 10px;
-  padding: 7px 16px; border-radius: 999px; border: 1px solid rgba(90, 210, 255, .35);
-  border-color: color-mix(in srgb, var(--cyan, #5ad2ff) 35%, transparent);
-  background: rgba(11, 22, 34, .78);
-  background: color-mix(in srgb, var(--panel, #0b1622) 78%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-  box-shadow: 0 0 18px rgba(90, 210, 255, .12); }
-#lage-immersiv .li-land-name { font: 700 15px var(--font-head, var(--font-ui, sans-serif)); color: var(--gold, #ffcc4d); letter-spacing: .04em; }
-#lage-immersiv .li-land-pos { font: 500 11px var(--font-ui, sans-serif); color: var(--muted, #8fa3b8); }
 #lage-immersiv .li-buehne { position: relative; flex: 1; min-height: 0; }
 /* v4.6.0: Karten und Medien auf eigene GPU-Layer – Übergänge laufen ruckelfrei über transform/opacity. */
 #lage-immersiv .li-karte { will-change: transform, opacity; backface-visibility: hidden; }
@@ -4794,6 +4786,8 @@ html.li-voll #wz { display: none !important; }
   box-shadow: 0 14px 34px rgba(0, 0, 0, .45), 0 0 22px rgba(90, 210, 255, .10); }
 #lage-immersiv .li-karte.links { left: 14px; bottom: 14px; }
 #lage-immersiv .li-karte.rechts { right: 14px; top: 10px; bottom: auto; }
+/* v4.7.0: Medien-Szenen (erste Szene je Land) richtig groß – über die halbe Bühne. */
+#lage-immersiv .li-karte.medien { width: min(680px, 62%); max-height: 90%; }
 #lage-immersiv .li-kopf { display: flex; align-items: center; gap: 8px; min-width: 0; }
 #lage-immersiv .li-tag { flex: 0 0 auto; font: 700 10px var(--font-ui, sans-serif); letter-spacing: .12em; text-transform: uppercase;
   color: #fff; background: linear-gradient(90deg, #ff5fa2, #ff8a1e); padding: 2px 8px; border-radius: 999px; }
@@ -4807,7 +4801,7 @@ html.li-voll #wz { display: none !important; }
 #lage-immersiv .li-meta { display: flex; gap: 10px; font: 500 11px var(--font-ui, sans-serif); color: var(--muted, #8fa3b8); }
 #lage-immersiv .li-medien { display: flex; gap: 8px; flex-wrap: wrap; }
 /* v4.3.0: Medien statt Text – groß und mit „Zwitscher"-Einflug, nacheinander (--li-zwitsch-Verzögerung). */
-#lage-immersiv .li-bild, #lage-immersiv .li-video { position: relative; flex: 1 1 160px; max-width: 49%; aspect-ratio: 16 / 10;
+#lage-immersiv .li-bild, #lage-immersiv .li-video { position: relative; flex: 1 1 240px; max-width: 49%; aspect-ratio: 16 / 10;
   border-radius: 12px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .08);
   will-change: transform, opacity; backface-visibility: hidden;
   animation: li-zwitschert .55s cubic-bezier(.2, .9, .3, 1.3) both; animation-delay: var(--li-zwitsch, 0ms); }
@@ -4843,7 +4837,7 @@ html.li-voll #wz { display: none !important; }
 @keyframes li-geht { from { opacity: 1; } to { opacity: 0; transform: translateY(-18px) scale(.95); } }
 @media (max-width: 900px) {
   #lage-immersiv .li-karte { width: min(320px, 62%); }
-  #lage-immersiv .li-land-pos { display: none; }
+  #lage-immersiv .li-karte.medien { width: min(560px, 72%); }
 }
 @media (max-width: 700px) {
   #lage-immersiv .li-karte { left: 10px !important; right: 10px !important; top: auto !important; bottom: 12px !important; width: auto; max-height: 58%; }
