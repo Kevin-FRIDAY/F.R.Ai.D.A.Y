@@ -4797,6 +4797,11 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
 #lage-immersiv .li-bild img, #lage-immersiv .li-video img { width: 100%; height: 100%; object-fit: cover; display: block; }
 #lage-immersiv .li-video .play { position: absolute; inset: 0; display: grid; place-items: center;
   font-size: 18px; color: #fff; background: rgba(0, 0, 0, .28); }
+#lage-immersiv .li-zeilen { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px;
+  font: 500 12px/1.45 var(--font-ui, sans-serif); color: rgba(255, 255, 255, .82); }
+#lage-immersiv .li-zeilen li { padding-left: 14px; position: relative; }
+#lage-immersiv .li-zeilen li::before { content: ""; position: absolute; left: 0; top: .55em; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--cyan, #5ad2ff); opacity: .8; }
 #lage-immersiv .li-fuss { display: flex; justify-content: flex-end; }
 #lage-immersiv .li-quelle { font: 600 11px var(--font-ui, sans-serif); color: var(--cyan, #5ad2ff); text-decoration: none; }
 #lage-immersiv .li-quelle:hover { text-decoration: underline; }
