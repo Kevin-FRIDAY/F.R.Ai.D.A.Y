@@ -4783,6 +4783,8 @@ html.li-voll #wz { display: none !important; }
 #lage-immersiv .li-land-name { font: 700 15px var(--font-head, var(--font-ui, sans-serif)); color: var(--gold, #ffcc4d); letter-spacing: .04em; }
 #lage-immersiv .li-land-pos { font: 500 11px var(--font-ui, sans-serif); color: var(--muted, #8fa3b8); }
 #lage-immersiv .li-buehne { position: relative; flex: 1; min-height: 0; }
+/* v4.6.0: Karten und Medien auf eigene GPU-Layer – Übergänge laufen ruckelfrei über transform/opacity. */
+#lage-immersiv .li-karte { will-change: transform, opacity; backface-visibility: hidden; }
 #lage-immersiv .li-karte { pointer-events: auto; position: absolute; bottom: 14px; width: min(360px, 44%);
   max-height: 78%; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px;
   border-radius: 18px; border: 1px solid rgba(90, 210, 255, .30);
@@ -4807,6 +4809,7 @@ html.li-voll #wz { display: none !important; }
 /* v4.3.0: Medien statt Text – groß und mit „Zwitscher"-Einflug, nacheinander (--li-zwitsch-Verzögerung). */
 #lage-immersiv .li-bild, #lage-immersiv .li-video { position: relative; flex: 1 1 160px; max-width: 49%; aspect-ratio: 16 / 10;
   border-radius: 12px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .08);
+  will-change: transform, opacity; backface-visibility: hidden;
   animation: li-zwitschert .55s cubic-bezier(.2, .9, .3, 1.3) both; animation-delay: var(--li-zwitsch, 0ms); }
 @keyframes li-zwitschert {
   from { opacity: 0; transform: translateY(10px) rotate(-2.5deg) scale(.9); }
