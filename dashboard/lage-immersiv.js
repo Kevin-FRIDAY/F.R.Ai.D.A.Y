@@ -26,7 +26,8 @@
   let an = false, lauf = 0, pause = false, hoverPause = false;
   let direktWunsch = false; // ISS/Wetter-Karte angefragt: die automatische Welt-Runde dafür pausieren.
   let stationen = [], si = 0, szenen = [], sz = 0;
-  let root = null, landEl = null, posEl = null, buehne = null, fort = null;
+  let sprachLand = null; // v4.7.0: den Ländernamen nur einmal pro Land ansagen, nicht in jeder Szene.
+  let root = null, buehne = null, fort = null;
   const cache = new Map();
   const touch = () => window.matchMedia?.("(pointer: coarse)").matches;
 
@@ -43,34 +44,24 @@
     root.id = "lage-immersiv";
     root.setAttribute("aria-label", "Schwebende Weltmeldungen");
     root.innerHTML = `
-      <div class="li-land"><span class="li-land-name">Welt</span><span class="li-land-pos"></span></div>
       <div class="li-buehne" aria-live="polite"></div>
       <div class="li-steg">
-        <button type="button" class="li-btn" data-li="zurueck" title="Zurück (Pfeil links)">‹</button>
         <button type="button" class="li-btn" data-li="pause" title="Pause (Leertaste)">⏸</button>
-        <button type="button" class="li-btn" data-li="weiter" title="Weiter (Pfeil rechts)">›</button>
         <button type="button" class="li-btn" data-li="aus" title="Runde beenden (Esc)">✕</button>
       </div>`;
     buehne = root.querySelector(".li-buehne");
-    landEl = root.querySelector(".li-land-name");
-    posEl = root.querySelector(".li-land-pos");
     fort = root.querySelector('[data-li="pause"]');
     root.querySelector(".li-steg").addEventListener("click", (e) => {
       const b = e.target.closest("[data-li]");
       if (!b) return;
       if (b.dataset.li === "aus") aus();
       else if (b.dataset.li === "pause") setzePause(!pause);
-      else if (b.dataset.li === "weiter") weiter();
-      else if (b.dataset.li === "zurueck") zurueck();
     });
     // Berührung: Karten anhalten, solange der Finger draufen ist (Handy). Maus: Pause bei Überfahren.
     // Eine vorher manuell gesetzte Pause (⏸ / Leertaste) bleibt danach erhalten.
     let pauseVorHover = false;
     const zeigPause = () => { if (!hoverPause) { hoverPause = true; pauseVorHover = pause; setzePause(true); } };
     const lassLos = () => { if (hoverPause) { hoverPause = false; if (!seiteOffen()) setzePause(pauseVorHover); } };
-    root.querySelector(".li-land").addEventListener("pointerenter", zeigPause);
-    root.querySelector(".li-land").addEventListener("pointerleave", lassLos);
-    root.querySelector(".li-land").addEventListener("pointercancel", lassLos);
     buehne.addEventListener("pointerenter", zeigPause);
     buehne.addEventListener("pointerleave", lassLos);
     buehne.addEventListener("pointercancel", lassLos);
@@ -103,7 +94,8 @@
 
   function karte(szene) {
     const k = document.createElement("article");
-    k.className = `li-karte ${sz % 2 ? "rechts" : "links"}`;
+    // v4.7.0: Szenen mit Medien bekommen die große Bühnen-Karte, reine Schlagzeilen die schlanke.
+    k.className = `li-karte ${sz % 2 ? "rechts" : "links"}${(szene.bilder?.length || szene.videos?.length) ? " medien" : ""}`;
     const m = szene.meldung || {};
     const quelle = m.link ? `<a class="li-quelle" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer" title="Originalmeldung öffnen">Originalmeldung ↗</a>` : "";
     const bew = m.bewertung?.name ? `<span class="li-vt s${Number(m.bewertung.stufe) || 3}" title="Quellen-Art: ${esc(m.bewertung.name)}">${esc(m.bewertung.name)}${m.quellen > 1 ? ` · ✓ ${m.quellen} Quellen` : ""}</span>` : "";
@@ -149,22 +141,25 @@
     const neu = karte(szene);
     neu.classList.add("kommt");
     buehne.append(neu);
-    if (szene.land) landEl.textContent = szene.land;
-    posEl.textContent = `Land ${si + 1}/${stationen.length} · Szene ${sz + 1}/${szenen.length}`;
+    // v4.7.0: Der Ländername kommt nur einmal, wenn Friday neu ankommt – danach nur noch die Schlagzeilen.
+    const neuLand = szene.land !== sprachLand;
     if ($("voice-toggle")?.checked && !F().unterbrochen?.()) {
       const m = szene.meldung || {};
       const text = m.title || szene.titel;
-      if (text) { try { F().say?.(`${szene.land}. ${text}`)?.catch?.(() => {}); } catch { /* Stimme optional */ } }
+      if (text) { try { F().say?.(`${neuLand && szene.land ? szene.land + ". " : ""}${text}`)?.catch?.(() => {}); } catch { /* Stimme optional */ } }
     }
+    if (neuLand) sprachLand = szene.land;
     ladeVor(szenen[sz + 1]); // v4.6.0: Medien der nächsten Szene stehen dann sofort bereit.
   }
 
   function szenenFuer(c, d) {
     const meldungen = (d.meldungen || []).slice(0, SZENEN_PRO_LAND);
     if (meldungen.length) {
+      // v4.7.0: Bilder/Videos nur in der ersten Szene eines Landes (richtig groß) –
+      // danach bleiben nur die Schlagzeilen, die Friday vorliest.
       return meldungen.map((m, idx) => ({
         meldung: m, land: c.name, pos: c.name,
-        bilder: (d.bilder || []).slice(idx * 2, idx * 2 + 2),
+        bilder: idx === 0 ? (d.bilder || []).slice(0, 2) : [],
         videos: idx === 0 ? (d.videos || []).slice(0, 2) : [],
       }));
     }
@@ -268,7 +263,7 @@
       if (!an) return;
       try {
         await ladeStationen();
-      } catch { landEl.textContent = "Welt"; posEl.textContent = "Lagedaten nicht erreichbar"; return; }
+      } catch { return; }
       if (!an) return;
       besuche(lauf, 0, 0, true);
     })();
@@ -281,8 +276,8 @@
     voll(false);
     setzePause(false);
     root?.remove();
-    root = null; buehne = null; fort = null; landEl = null; posEl = null;
-    stationen = []; szenen = []; si = 0; sz = 0;
+    root = null; buehne = null; fort = null;
+    stationen = []; szenen = []; si = 0; sz = 0; sprachLand = null;
   }
 
   document.addEventListener("keydown", (e) => {
@@ -327,8 +322,6 @@
       voll(true);
       setzePause(false);
       root.classList.remove("versteckt");
-      landEl.textContent = ort;
-      posEl.textContent = src;
       try { await window.FridayGlobus?.bereit?.(); } catch { /* Globus lädt weiter */ }
       if (lat != null && lon != null) window.FridayGlobus?.zu?.(Number(lon), Number(lat), zoom);
       kartenAusblenden();

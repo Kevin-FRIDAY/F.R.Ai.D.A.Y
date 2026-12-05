@@ -46,10 +46,20 @@ wie die Welt-Runde – eine Szene, die über den Globus gelegt wird.
   Ein- und Ausfliegen bleibt auch auf dem Handy ruckelfrei.
 - Der Kartenstart schließt nahtlos an das Ende des Globus-Flugs an.
 
+## Noch aufgeräumter (ab v4.7.0)
+
+- Friday nennt das Land **nur einmal am Anfang** („Deutschland. …“) – danach liest sie
+  nur noch die Schlagzeilen, solange sie im Land bleibt.
+- **Bilder und Videos gibt es nur in der ersten Szene eines Landes** – richtig groß über
+  die Bühne. Danach bleiben nur die Schlagzeilen, die Friday vorliest.
+- Die **Vor/Zurück-Knöpfe sind weg** und die **Land-Tafel oben ist weg** – nur noch
+  Globus und Karten. Pause (⏸) und Beenden (✕ bzw. **Esc**) bleiben; mit den
+  Pfeiltasten lässt sich unsichtbar weiterblättern.
+
 ## Steuerung
 
 - **Esc** oder **✕** beendet die Runde/die Karte.
-- **Pfeiltasten** blättern, **Leertaste** pausiert (bei der Welt-Runde).
+- **Leertaste** pausiert (bei der Welt-Runde).
 - Startet eine Welt-Runde, weicht das Überwachungs-Fenster zurück, damit die Karten
   frei über dem Globus schweben.
 
