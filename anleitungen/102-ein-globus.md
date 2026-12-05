@@ -1,5 +1,25 @@
 # 102 · Ein Globus für alles (ab v4.2.0)
 
+## Steuerung per Sprache (ab v4.5.0)
+
+Friday erkennt per Sprache, welche Funktion gemeint ist – die Oberfläche erscheint
+direkt am oder im zentralen Globus:
+
+| Sprachbefehl | Funktion |
+| --- | --- |
+| „Friday, überwache mein Grundstück.“ | Überwachungsfunktionen öffnen (Zentrale als Schwebefenster am Globus). |
+| „Zeig mir die Lage in Deutschland.“ | Lagezentrum öffnen (Globus fliegt zum Land, Lage-Karte). |
+| „Analysiere diesen Flughafen.“ | Geo- und Standortanalyse öffnen (Geo-Karte am Globus). |
+| „Aktiviere meine Sicherheitsregeln.“ | Kontrolle öffnen (Sicherheitsregeln im Kontrollzentrum). |
+| „Was passiert gerade in meiner Umgebung?“ | Wache und Lageinformationen öffnen (Gebietswache-Bericht am Globus). |
+
+Alle bisherigen Funktionen und Einstellungen bleiben erhalten – nichts wurde entfernt.
+Die Oberflächen erscheinen direkt am oder im Globus, und **nach Abschluss kehrt Friday
+zur zentralen Globusansicht zurück**: Schließt man ein Schwebefenster (z. B. die
+Überwachungs-Zentrale), landet man wieder beim Globus statt auf einer leeren Seite.
+Läuft gerade die schwebende Welt-Runde, weicht sie zurück, wenn die Überwachung
+geöffnet wird – die Bühne gehört dann der Überwachung.
+
 Seit **v4.2.0** gibt es nur noch **einen Globus** – das Weltgeschehen. Alles, was mit
 Welt, Karte, Überwachung, ISS und Wetter zu tun hat, läuft in diesem einen Globus.
 Es gibt keine getrennten Ansichten mehr, die einander wegdrücken.
