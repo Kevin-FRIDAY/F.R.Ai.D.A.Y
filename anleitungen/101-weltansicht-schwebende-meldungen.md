@@ -27,7 +27,11 @@ Links unten / rechts oben abwechselnd, damit der Globus frei bleibt.
 - Keine neuen externen Datenquellen, keine Orders, keine personalisierten Daten.
 - Videos öffnen als externer YouTube-Link (neuer Tab), es läuft kein Autoplay außerhalb.
 
+## Welt-Runde = schwebende Ansicht (seit v4.1.4)
+- Der alte „Welt-Runde"-Start (Sprachbefehl, Modi-Menü) öffnet jetzt **immer** diese
+  schwebende Welt-Ansicht – es gibt keinen zweiten Ablauf mehr.
+
 ## Wenn nichts erscheint
 1. Friday aktualisiert haben (System-Zentrale → Update) und neu gestartet.
-2. Browser einmal **hart neu laden** (`Strg+Umschalt+R`), damit der Service-Worker `friday-v276` lädt.
+2. Browser einmal **hart neu laden** (`Strg+Umschalt+R`), damit der Service-Worker `friday-v279` lädt.
 3. Meldungsliste prüfen: Landet ohne Meldungen der letzten 24 Stunden zeigt die Runde die Ruhig-Anzeige.
