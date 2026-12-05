@@ -1,0 +1,33 @@
+# Welt-Ansicht: Schwebende Meldungen (ab v4.1.0, ausgeliefert mit v4.1.1)
+
+Beim Öffnen des **Weltgeschehen** füllt der 3D-Globus automatisch die ganze Seite und fliegt
+nacheinander zu den Ländern mit aktuellen Meldungen (z. B. Madagaskar mittig). Die Nachrichten
+und Meldungen **schweben als Karten um und über dem Globus** — keine separaten Felder mehr.
+
+## Was die Karten zeigen
+- **Schlagzeile** mit Quelle, Zeit und Quellen-Einordnung (z. B. „✓ 3 Quellen").
+- **Echte Nachrichten-Bilder** (GDELT) und **Video-Vorschauen** (YouTube, öffnet extern) — soweit vorhanden.
+- Bis zu 3 Meldungen pro Land, dann fliegt der Globus zum nächsten Land weiter (bis zu 12 Länder).
+- Ohne Meldungen erscheint eine Ruhig-Anzeige mit Bildern. Es werden keine Werte erfunden.
+
+## Ablösung der Karten
+Die neue Karte **gleitet über die alte**, die alte blendet nach oben aus und verschwindet.
+Links unten / rechts oben abwechselnd, damit der Globus frei bleibt.
+
+## Steuerung
+- Knöpfe unten: **‹ zurück · Pause/Play · › weiter · ✕ Runde beenden**
+- Tastatur: **Pfeiltasten** = blättern, **Leertaste** = Pause, **Esc** = Runde beenden
+- Automatische Pause: bei **Mausberührung** auf Karten/Land-Tafel, bei **Tab-Wechsel** und
+  **solange ein Land gewählt ist** (dann zeigt Friday wie bisher die Detailansicht).
+  Zurück zur „Welt"-Ansicht läuft die Runde automatisch weiter.
+
+## Daten & Datenschutz
+- Nur die vorhandenen Lagezentrum-Endpunkte (`/api/lage`, Meldungen, Nachrichten-Bilder, Medien).
+- Ergebnisse werden **5 Minuten im Browser** zwischengespeichert.
+- Keine neuen externen Datenquellen, keine Orders, keine personalisierten Daten.
+- Videos öffnen als externer YouTube-Link (neuer Tab), es läuft kein Autoplay außerhalb.
+
+## Wenn nichts erscheint
+1. Friday aktualisiert haben (System-Zentrale → Update) und neu gestartet.
+2. Browser einmal **hart neu laden** (`Strg+Umschalt+R`), damit der Service-Worker `friday-v276` lädt.
+3. Meldungsliste prüfen: Landet ohne Meldungen der letzten 24 Stunden zeigt die Runde die Ruhig-Anzeige.
