@@ -4763,7 +4763,9 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
 #lage-immersiv { position: absolute; inset: 8px; z-index: 7; pointer-events: none;
   display: flex; flex-direction: column; justify-content: space-between; }
 #lage-immersiv .li-land { pointer-events: auto; align-self: center; display: flex; align-items: baseline; gap: 10px;
-  padding: 7px 16px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--cyan, #5ad2ff) 35%, transparent);
+  padding: 7px 16px; border-radius: 999px; border: 1px solid rgba(90, 210, 255, .35);
+  border-color: color-mix(in srgb, var(--cyan, #5ad2ff) 35%, transparent);
+  background: rgba(11, 22, 34, .78);
   background: color-mix(in srgb, var(--panel, #0b1622) 78%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 0 18px rgba(90, 210, 255, .12); }
 #lage-immersiv .li-land-name { font: 700 15px var(--font-head, var(--font-ui, sans-serif)); color: var(--gold, #ffcc4d); letter-spacing: .04em; }
@@ -4771,7 +4773,9 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
 #lage-immersiv .li-buehne { position: relative; flex: 1; min-height: 0; }
 #lage-immersiv .li-karte { pointer-events: auto; position: absolute; bottom: 14px; width: min(360px, 44%);
   max-height: 78%; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px;
-  border-radius: 18px; border: 1px solid color-mix(in srgb, var(--cyan, #5ad2ff) 30%, transparent);
+  border-radius: 18px; border: 1px solid rgba(90, 210, 255, .30);
+  border-color: color-mix(in srgb, var(--cyan, #5ad2ff) 30%, transparent);
+  background: rgba(11, 22, 34, .86);
   background: color-mix(in srgb, var(--panel, #0b1622) 86%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 14px 34px rgba(0, 0, 0, .45), 0 0 22px rgba(90, 210, 255, .10); }
 #lage-immersiv .li-karte.links { left: 14px; bottom: 14px; }
@@ -4781,7 +4785,8 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
   color: #fff; background: linear-gradient(90deg, #ff5fa2, #ff8a1e); padding: 2px 8px; border-radius: 999px; }
 #lage-immersiv .li-src { font: 600 11px var(--font-ui, sans-serif); color: var(--muted, #8fa3b8); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #lage-immersiv .li-vt { flex: 0 0 auto; font: 600 10px var(--font-ui, sans-serif); padding: 2px 7px; border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--cyan, #5ad2ff) 40%, transparent); color: var(--cyan, #5ad2ff); }
+  border: 1px solid rgba(90, 210, 255, .40);
+  border-color: color-mix(in srgb, var(--cyan, #5ad2ff) 40%, transparent); color: var(--cyan, #5ad2ff); }
 #lage-immersiv .li-vt.s1 { color: #62e2a0; border-color: rgba(98, 226, 160, .5); }
 #lage-immersiv .li-vt.s5 { color: #ff6b6b; border-color: rgba(255, 107, 107, .5); }
 #lage-immersiv .li-titel { margin: 0; font: 700 17px/1.32 var(--font-head, var(--font-ui, sans-serif)); color: #fff; }
@@ -4796,7 +4801,9 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
 #lage-immersiv .li-quelle { font: 600 11px var(--font-ui, sans-serif); color: var(--cyan, #5ad2ff); text-decoration: none; }
 #lage-immersiv .li-quelle:hover { text-decoration: underline; }
 #lage-immersiv .li-steg { pointer-events: auto; align-self: center; display: flex; gap: 8px; padding: 8px 10px;
-  margin-bottom: 6px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--cyan, #5ad2ff) 30%, transparent);
+  margin-bottom: 6px; border-radius: 999px; border: 1px solid rgba(90, 210, 255, .30);
+  border-color: color-mix(in srgb, var(--cyan, #5ad2ff) 30%, transparent);
+  background: rgba(11, 22, 34, .80);
   background: color-mix(in srgb, var(--panel, #0b1622) 80%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 #lage-immersiv .li-btn { min-width: 40px; min-height: 34px; border: 0; border-radius: 999px; cursor: pointer;
   font: 700 14px var(--font-ui, sans-serif); color: #fff; background: rgba(255, 255, 255, .08); }
@@ -4813,4 +4820,8 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
 @media (max-width: 700px) {
   #lage-immersiv .li-karte { left: 10px !important; right: 10px !important; top: auto !important; bottom: 12px !important; width: auto; max-height: 58%; }
   #lage-immersiv .li-medien .li-bild, #lage-immersiv .li-medien .li-video { max-width: 100%; flex-basis: 100%; }
+  #lage-immersiv .li-btn { min-width: 48px; min-height: 42px; font-size: 16px; }
+  #lage-immersiv .li-steg { margin-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  #lage-immersiv .li-karte { padding: 12px 13px; }
+  #lage-immersiv .li-titel { font-size: 15px; }
 }
