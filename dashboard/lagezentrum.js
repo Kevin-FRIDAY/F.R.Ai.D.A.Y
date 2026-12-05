@@ -360,6 +360,7 @@
     placePoints();
     placeSats();
     placeISS();
+    drawSat();
     for (const fn of redrawHooks) { try { fn(); } catch { /* Ebene optional */ } }
   }
 
@@ -425,6 +426,105 @@
       const p = projection([lon, lat]);
       t.setAttribute("x", p[0].toFixed(1)); t.setAttribute("y", p[1].toFixed(1));
     }
+  }
+
+  // ---------- Satelliten-Ansicht (v4.8.0) ----------
+  // Echte Satellitenkacheln (Esri World Imagery, frei) liegen als Canvas UNTER dem SVG-Globus.
+  // Jede sichtbare Kachel wird über die Projektion gespannt (affin aus ihren Ecken) – so bleibt
+  // das Zeichnen schnell (nur drawImage), und Vektor-Ebenen (Grenzen, Marker, ISS) liegen oben.
+  let satCanvas = null, satCtx = null;
+  const satKacheln = new Map();
+  const satAn = () => { try { return localStorage.getItem("friday_globesat") !== "0"; } catch { return true; } };
+
+  function satLayer() {
+    const karte = $("lage-map");
+    if (!karte?.parentNode) return;
+    if (!satCanvas) {
+      satCanvas = document.createElement("canvas");
+      satCanvas.className = "lage-sat";
+      satCanvas.setAttribute("aria-hidden", "true");
+      karte.parentNode.insertBefore(satCanvas, karte);
+      satCtx = satCanvas.getContext("2d");
+    }
+    // Canvas exakt aufs SVG legen (Offset/Größe können sich mit dem Layout ändern).
+    if (satCanvas.style.left !== `${karte.offsetLeft}px`) satCanvas.style.left = `${karte.offsetLeft}px`;
+    if (satCanvas.style.top !== `${karte.offsetTop}px`) satCanvas.style.top = `${karte.offsetTop}px`;
+    if (satCanvas.style.width !== `${karte.offsetWidth}px`) satCanvas.style.width = `${karte.offsetWidth}px`;
+    if (satCanvas.style.height !== `${karte.offsetHeight}px`) satCanvas.style.height = `${karte.offsetHeight}px`;
+  }
+
+  function satKachel(z, x, y) {
+    const url = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+    let k = satKacheln.get(url);
+    if (!k) {
+      if (satKacheln.size > 260) satKacheln.delete(satKacheln.keys().next().value);
+      const img = new Image();
+      k = { img, ok: false };
+      img.onload = () => { k.ok = true; satZeichnenBald(); };
+      img.onerror = () => { k.err = true; };
+      img.src = url;
+      satKacheln.set(url, k);
+    }
+    return k;
+  }
+
+  let satRaf = 0;
+  function satZeichnenBald() {
+    if (satRaf) return;
+    satRaf = requestAnimationFrame(() => { satRaf = 0; redrawGlobe(); });
+  }
+
+  function drawSat() {
+    const karte = $("lage-map");
+    if (!karte || !projection) return;
+    const an = satAn();
+    karte.classList.toggle("sat-an", an);
+    satLayer();
+    if (!an || !satCtx) return;
+    const r = karte.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    if (w < 2 || h < 2) return;
+    if (satCanvas.width !== w || satCanvas.height !== h) { satCanvas.width = w; satCanvas.height = h; }
+    const ctx = satCtx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const s = (r.width / W) * dpr; // viewBox → Canvas-Pixel
+    const R = projection.scale() * s;
+    const rot = projection.rotate();
+    const lon0 = -rot[0], lat0 = -rot[1];
+    const mitte = projection([lon0, lat0]);
+    if (!mitte) return;
+    const cx = mitte[0] * s, cy = mitte[1] * s;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R + 1, 0, Math.PI * 2);
+    ctx.clip();
+    // Kachel-Stufe: Bildpunkte je Grad am Kugelmittelpunkt treffen die Kachel-Auflösung.
+    const pxGrad = R * Math.PI / 180;
+    const z = Math.max(1, Math.min(16, Math.round(Math.log2((pxGrad * 360) / 256))));
+    const span = 360 / 2 ** z;
+    const mercY = (lat) => { const t = Math.max(-85, Math.min(85, lat)) * Math.PI / 180; return (1 - Math.log(Math.tan(Math.PI / 4 + t / 2)) / Math.PI) / 2 * 2 ** z; };
+    const latAusY = (y) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))) * 180 / Math.PI;
+    const sichtbar = (lon, lat) => d3geo && d3geo.geoDistance([lon, lat], [lon0, lat0]) < Math.PI / 2;
+    const punkte = (lat, lon) => { const p = projection([lon, lat]); return p ? [p[0] * s, p[1] * s] : null; };
+    const xMin = Math.floor((lon0 - 92) / span), xMax = Math.floor((lon0 + 92) / span);
+    const yMin = Math.max(0, Math.floor(mercY(lat0 + 88))), yMax = Math.min(2 ** z - 1, Math.floor(mercY(lat0 - 88)));
+    for (let x = xMin; x <= xMax; x++) {
+      for (let y = yMin; y <= yMax; y++) {
+        const lonA = x * span, lonB = lonA + span;
+        const latB = latAusY(y), latA = latAusY(y + 1);
+        if (!sichtbar((lonA + lonB) / 2, (latA + latB) / 2) && !sichtbar(lonA, latA) && !sichtbar(lonB, latB) && !sichtbar(lonA, latB) && !sichtbar(lonB, latA)) continue;
+        const tl = punkte(latB, lonA), tr = punkte(latB, lonB), bl = punkte(latA, lonA);
+        if (!tl || !tr || !bl) continue;
+        const k = satKachel(z, ((x % 2 ** z) + 2 ** z) % 2 ** z, y);
+        if (!k.ok) continue;
+        ctx.setTransform((tr[0] - tl[0]) / 256, (tr[1] - tl[1]) / 256, (bl[0] - tl[0]) / 256, (bl[1] - tl[1]) / 256, tl[0], tl[1]);
+        ctx.drawImage(k.img, 0, 0);
+      }
+    }
+    ctx.restore();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   // ---------- Drehen ----------
@@ -628,6 +728,8 @@
       return countries.find((c) => c.id === id)?.name || f.properties?.name || "";
     },
     zu: (lon, lat, faktor = 3) => { if (!projection) return; detailAus(); $("lage-world")?.classList.remove("hidden"); animateGlobe([-lon, -lat, 0], baseScale * faktor, 1200); },
+    // v4.8.0: Vollbild-Ansicht – der Globus soll die ganze Bühne füllen (statt sich einzupassen).
+    fuellen: (v) => $("lage-map")?.setAttribute("preserveAspectRatio", v ? "xMidYMid slice" : "xMidYMid meet"),
     landWaehlen: (id) => select(id),
     // Detailkarte (Leaflet) + Umriss des gewählten Landes – für das 3D-Gelände (gelaende.js)
     detailKarte: () => detailMap,

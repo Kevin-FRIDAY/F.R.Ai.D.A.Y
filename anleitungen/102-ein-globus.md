@@ -46,6 +46,19 @@ wie die Welt-Runde – eine Szene, die über den Globus gelegt wird.
   Ein- und Ausfliegen bleibt auch auf dem Handy ruckelfrei.
 - Der Kartenstart schließt nahtlos an das Ende des Globus-Flugs an.
 
+## Satelliten-Ansicht und volle Bühne (ab v4.8.0)
+
+- Der Globus zeigt jetzt **echte Satellitenbilder** (Esri World Imagery) unter den
+  Vektor-Ebenen – Grenzen, Marker, ISS und Co. liegen weiter oben. Wer die alte
+  Zeichnung zurückwill: In der Konsole `localStorage.setItem("friday_globesat", "0")`
+  setzen (und einmal neu laden).
+- Im Vollbild (Welt-Runde, ISS-, Wetter-Karte) füllt der Globus **wirklich die ganze
+  Bühne** – ohne Rand und ohne Brennpunkt-Reiter („Welt", „Rotes Meer" …).
+- **Nachrichten laufen nur noch auf Wunsch**: Das Öffnen des Globus (z. B. „Starte
+  Überwachung") startet **keine** Nachrichten-Runde mehr und liest nichts vor. Die
+  Runde mit Vorlesen beginnt nur bei „Zeig mir, was in der Welt passiert", „Zeig mir
+  die USA“ & Co. oder über den **Welt-Runde-Knopf**.
+
 ## Noch aufgeräumter (ab v4.7.0)
 
 - Friday nennt das Land **nur einmal am Anfang** („Deutschland. …“) – danach liest sie
