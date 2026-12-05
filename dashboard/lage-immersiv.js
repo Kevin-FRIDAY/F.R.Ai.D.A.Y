@@ -36,7 +36,11 @@
   const seiteOffen = () => Boolean(buhneEl()?.classList.contains("open"));
   const lageOffen = () => Boolean(lageEl && !lageEl.classList.contains("hidden"));
   // v4.4.0 Vollbild: solange die Runde/Direkt-Karte läuft, blendet CSS alles andere aus – nur Globus + Karten.
-  const voll = (v) => document.documentElement.classList.toggle("li-voll", Boolean(v));
+  // v4.8.0: Der Globus füllt dabei die ganze Bühne (preserveAspectRatio "slice").
+  const voll = (v) => {
+    document.documentElement.classList.toggle("li-voll", Boolean(v));
+    window.FridayGlobus?.fuellen?.(Boolean(v));
+  };
 
   function baue() {
     if (root) return;
@@ -289,12 +293,16 @@
   });
 
   if (lageEl) {
+    // v4.8.0: Die Welt-Runde startet NICHT mehr von selbst beim Öffnen des Globus –
+    // sonst las Friday bei „Starte Überwachung" auch gleich die Nachrichten vor.
+    // Sie läuft nur noch auf ausdrücklichen Wunsch („Zeig mir, was in der Welt passiert",
+    // „Zeig mir die USA“ …) oder über den Welt-Runde-Knopf. Beim Schließen räumt der
+    // Observer weiter auf, und bei offenem Detail-Panel ruht/pausiert sie wie bisher.
     new MutationObserver(() => {
       if (!lageOffen()) { if (an) aus(); return; }
       const offen = seiteOffen();
       root?.classList.toggle("versteckt", offen);
-      if (!an) anfangen();
-      else setzePause(offen || pause);
+      if (an) setzePause(offen || pause);
     }).observe(lageEl, { attributes: true, attributeFilter: ["class"] });
     const buehnenKnoten = buhneEl();
     if (buehnenKnoten) {
@@ -304,7 +312,6 @@
         if (an) setzePause(offen);
       }).observe(buehnenKnoten, { attributes: true, attributeFilter: ["class"] });
     }
-    if (lageOffen()) anfangen();
   }
 
   // ---------- Direkt-Ebene (v4.2.0): Ein Globus für alles ----------
