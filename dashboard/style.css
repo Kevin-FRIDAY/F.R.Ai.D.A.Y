@@ -4760,6 +4760,18 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
    die neue kommt. Solange ein Land gewählt ist (Detailansicht offen), ruht die Runde.
    Quelle: Beitrag im friday-beitraege-Repo (PR #20), Modul lage-immersiv.js. */
 #lage-immersiv.versteckt { display: none; }
+/* v4.4.0 Vollbild (html.li-voll, gesetzt von lage-immersiv.js): nur Globus + schwebende Karten.
+   Kopfzeile, Legende, Live-Ticker, Welt-Zentrale-Leiste und das Seitenpanel (solange kein
+   Land gewählt ist) blenden aus; die Karte bekommt die ganze Bühne. */
+html.li-voll #lage { padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); background: #04060a; }
+html.li-voll #lage .lage-top,
+html.li-voll #lage .lage-search,
+html.li-voll #lage .lage-legend,
+html.li-voll #lage .lage-ticker { display: none !important; }
+html.li-voll #lage .lage-body:not(.open) .lage-side { display: none !important; }
+html.li-voll #lage .lage-map-wrap.panel { border: 0; border-radius: 0; box-shadow: none; }
+html.li-voll #wz { display: none !important; }
+
 #lage-immersiv { position: absolute; inset: 8px; z-index: 7; pointer-events: none;
   display: flex; flex-direction: column; justify-content: space-between; }
 #lage-immersiv .li-land { pointer-events: auto; align-self: center; display: flex; align-items: baseline; gap: 10px;
