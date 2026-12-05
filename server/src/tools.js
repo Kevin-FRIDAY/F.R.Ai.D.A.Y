@@ -429,6 +429,7 @@ export async function getWeather(city = config.city) {
     if (!w?.current || !Array.isArray(w?.daily?.time)) throw new Error(w?.reason || "Wetterdienst lieferte keine Daten");
     const daten = {
       ort: place.name,
+      breitengrad: place.latitude, laengengrad: place.longitude, // v4.2.0: Ein Globus – Wetter-Karte fliegt hin.
       jetzt: {
         temperatur: w.current.temperature_2m,
         gefuehlt: w.current.apparent_temperature,

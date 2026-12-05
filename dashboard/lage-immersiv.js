@@ -23,6 +23,7 @@
   const CACHE_MS = 5 * 60 * 1000;
 
   let an = false, lauf = 0, pause = false, hoverPause = false;
+  let direktWunsch = false; // ISS/Wetter-Karte angefragt: die automatische Welt-Runde dafür pausieren.
   let stationen = [], si = 0, szenen = [], sz = 0;
   let root = null, landEl = null, posEl = null, buehne = null, fort = null;
   const cache = new Map();
@@ -225,9 +226,11 @@
 
   function anfangen() {
     if (an) return;
+    if (direktWunsch) return; // Direkt-Ebene (ISS/Wetter) übernimmt den Globus.
     // Auch per Sprache/Befehl startbar, wenn das Weltgeschehen noch zu ist.
     if (!lageOffen()) { window.FridayLage?.open?.({ stumm: true }); if (!lageOffen()) return; }
     if (window.FridayWelttour?.aktiv?.()) window.FridayWelttour.stopp();
+    if (window.FridayUeberwachungFenster?.offen) window.FridayUeberwachungFenster.zu(); // Ein Globus: die Runde braucht die ganze Bühne.
     baue();
     if (!root) return;
     an = true;
@@ -249,6 +252,7 @@
   function aus() {
     an = false;
     lauf += 1;
+    direktWunsch = false;
     setzePause(false);
     root?.remove();
     root = null; buehne = null; fort = null; landEl = null; posEl = null;
@@ -282,11 +286,96 @@
     if (lageOffen()) anfangen();
   }
 
+  // ---------- Direkt-Ebene (v4.2.0): Ein Globus für alles ----------
+  // ISS-Ortung und Wetter öffnen denselben Globus, fliegen hin und schweben eine Karte ein.
+  async function direktKarte({ ort = "Welt", tag = "Lage", src = "", titel = "", zeilen = [], lat, lon, zoom = 4, sag = "" }) {
+    if (an) aus();
+    direktWunsch = true;
+    try {
+      if (!lageOffen()) { window.FridayLage?.open?.({ stumm: true }); if (!lageOffen()) return; }
+      if (window.FridayUeberwachungFenster?.offen) window.FridayUeberwachungFenster.zu(); // Ein Globus: die Karte braucht die ganze Bühne.
+      baue();
+      if (!root) return;
+      an = true;
+      lauf += 1;
+      setzePause(false);
+      root.classList.remove("versteckt");
+      landEl.textContent = ort;
+      posEl.textContent = src;
+      try { await window.FridayGlobus?.bereit?.(); } catch { /* Globus lädt weiter */ }
+      if (lat != null && lon != null) window.FridayGlobus?.zu?.(Number(lon), Number(lat), zoom);
+      kartenAusblenden();
+      const k = document.createElement("article");
+      k.className = "li-karte links kommt";
+      k.innerHTML = `
+        <header class="li-kopf"><span class="li-tag">${esc(tag)}</span>${src ? `<span class="li-src">${esc(src)}</span>` : ""}</header>
+        <p class="li-titel">${esc(titel || ort)}</p>
+        ${zeilen.length ? `<ul class="li-zeilen">${zeilen.filter(Boolean).map((z) => `<li>${esc(z)}</li>`).join("")}</ul>` : ""}`;
+      buehne.append(k);
+      if (sag && $("voice-toggle")?.checked && !F().unterbrochen?.()) {
+        try { F().say?.(sag)?.catch?.(() => {}); } catch { /* Stimme optional */ }
+      }
+    } finally { direktWunsch = false; }
+  }
+
+  async function iss() {
+    let d = null;
+    try { d = await (await api("/api/lage-iss")).json(); } catch { /* Karte zeigt den Hinweis */ }
+    const lat = d?.lat, lon = d?.lon;
+    const ueber = d?.ueber || "der Erde";
+    await direktKarte({
+      ort: "ISS", tag: "🛰️ ISS live", src: "wheretheiss.at",
+      titel: d ? `ISS ist über ${ueber}` : "ISS-Position gerade nicht erreichbar",
+      zeilen: d ? [
+        `Höhe ${Number(d.hoehe_km).toLocaleString("de-DE")} km`,
+        `Tempo ${Number(d.tempo_kmh).toLocaleString("de-DE")} km/h`,
+        `Position ${Number(lat).toLocaleString("de-DE", { maximumFractionDigits: 2 })}° ${lat >= 0 ? "N" : "S"}, ${Number(lon).toLocaleString("de-DE", { maximumFractionDigits: 2 })}° ${lon >= 0 ? "O" : "W"}`,
+      ] : ["Ein paar Sekunden später nochmal sagen, dann klappt es."],
+      lat, lon, zoom: 2.6,
+      sag: d ? `Die ISS fliegt gerade in ${Number(d.hoehe_km).toLocaleString("de-DE")} Kilometern Höhe über ${ueber}.` : "Die ISS-Position kann ich gerade nicht abrufen, Boss.",
+    });
+  }
+
+  const WETTER_CODE = { 0: "klar", 1: "überwiegend klar", 2: "teilweise bewölkt", 3: "bedeckt", 45: "neblig", 48: "Reifnebel", 51: "leichter Niesel", 53: "Niesel", 55: "dichter Niesel", 61: "leichter Regen", 63: "Regen", 65: "starker Regen", 71: "leichter Schnee", 73: "Schnee", 75: "starker Schnee", 80: "Regenschauer", 81: "starke Schauer", 82: "heftige Schauer", 95: "Gewitter", 96: "Gewitter mit Hagel", 99: "schweres Gewitter" };
+
+  async function wetter(a = {}) {
+    const ort = String(a.ort || "").trim();
+    const lat = Number(a.lat), lon = Number(a.lon);
+    if (!ort || !Number.isFinite(lat) || !Number.isFinite(lon)) { if (!lageOffen()) window.FridayLage?.open?.({ stumm: true }); return; }
+    let w = null;
+    try {
+      const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+        `&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m` +
+        `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=3&timezone=auto`;
+      w = await (await fetch(u)).json();
+    } catch { /* Karte zeigt den Hinweis */ }
+    const grad = (x) => `${Math.round(Number(x))}°`;
+    const tagName = (iso) => { try { return new Date(iso).toLocaleDateString("de-DE", { weekday: "short" }); } catch { return ""; } };
+    const tage = (w?.daily?.time || []).map((iso, i) => {
+      const c = w.daily.weather_code?.[i];
+      const n = w.daily.precipitation_probability_max?.[i];
+      return `${tagName(iso)} ${grad(w.daily.temperature_2m_max?.[i])}/${grad(w.daily.temperature_2m_min?.[i])}${c != null && WETTER_CODE[c] ? `, ${WETTER_CODE[c]}` : ""}${n ? `, ${n}% Regen` : ""}`;
+    });
+    const jetzt = w?.current;
+    const bed = jetzt ? (WETTER_CODE[jetzt.weather_code] || "unbekannt") : "";
+    await direktKarte({
+      ort, tag: "🌤️ Wetter", src: "open-meteo.com",
+      titel: jetzt ? `${ort}: ${grad(jetzt.temperature_2m)}, ${bed}` : `${ort}: Wetter gerade nicht erreichbar`,
+      zeilen: jetzt ? [
+        `Gefühlt ${grad(jetzt.apparent_temperature)} · Wind ${Math.round(Number(jetzt.wind_speed_10m))} km/h`,
+        ...tage,
+      ] : ["Ein paar Sekunden später nochmal sagen, dann klappt es."],
+      lat, lon, zoom: 5.5,
+      sag: jetzt ? `In ${ort} sind es gerade ${grad(jetzt.temperature_2m)} und ${bed}.` : `Das Wetter für ${ort} bekomme ich gerade nicht, Boss.`,
+    });
+  }
+
   window.FridayLageImmersiv = {
     an: anfangen, aus,
     aktiv: () => an,
     pause: () => { if (an) setzePause(true); },
     weiter: () => { if (an) weiter(); },
     zurueck: () => { if (an) zurueck(); },
+    iss, wetter, // v4.2.0: Ein Globus für alles – ISS und Wetter im selben Globus.
   };
 })();

@@ -315,6 +315,9 @@ async function offlineAnswerIntern(text, { notfall = false } = {}) {
   if (notfall && /briefing|lagebericht/.test(t)) return { answer: await offlineBriefing(), actions: ["offline", "briefing"] };
   if (!t || t.length > 220) return notfall ? { answer: notfallText(), actions: ["offline"] } : null;
   const ok = (answer, ...actions) => ({ answer, actions: ["offline", ...actions] });
+  // v4.2.0 Ein Globus: Wetter-Karte im Globus braucht den Ort mit Koordinaten.
+  const wetterOrtAktion = (w) => (w?.ort && Number.isFinite(w?.breitengrad) && Number.isFinite(w?.laengengrad)
+    ? [`wetter_ort:${w.ort}|${w.breitengrad}|${w.laengengrad}`] : []);
   const has = (re) => U(re).test(t);
   // Zusammengesetzte Wünsche ("Wetter in Rom und was ist dort los") versteht Claude besser.
   if (!notfall && has(/\b(und|dann|danach|außerdem|ausserdem)\b.*\b(was|wie|wo|wann|warum|öffne|oeffne|erinnere|schreib|such|erklär|erklaer)\b/)) return null;
@@ -445,9 +448,9 @@ async function offlineAnswerIntern(text, { notfall = false } = {}) {
     const w = await getWeather(ort);
     if (!w.error && tag === 0 && has(/\b(schirm|regenschirm|regnet es|wird es regnen)\b/)) {
       const p = w.tage?.[0]?.regen_prozent ?? 0;
-      return ok(`${p >= 40 ? "Ja, nimm lieber einen Schirm mit." : p >= 20 ? "Eher nicht, aber ganz sicher ist es nicht." : "Nein, heute bleibt es wohl trocken."} Regenrisiko ${p} Prozent, gerade ${grad(w.jetzt.temperatur)} und ${w.jetzt.wetter}.`, "get_weather");
+      return ok(`${p >= 40 ? "Ja, nimm lieber einen Schirm mit." : p >= 20 ? "Eher nicht, aber ganz sicher ist es nicht." : "Nein, heute bleibt es wohl trocken."} Regenrisiko ${p} Prozent, gerade ${grad(w.jetzt.temperatur)} und ${w.jetzt.wetter}.`, "get_weather", ...wetterOrtAktion(w));
     }
-    return ok(wetterSatz(w, tag), "get_weather");
+    return ok(wetterSatz(w, tag), "get_weather", ...wetterOrtAktion(w));
   }
   if (has(U(/\bluftqualität\b|\bluftqualitaet\b|\bfeinstaub\b|\bwie ist die luft\b/))) {
     const ortM = t.match(U(/\b(?:in|für) ([a-zäöüß\- ]{2,30})$/));
