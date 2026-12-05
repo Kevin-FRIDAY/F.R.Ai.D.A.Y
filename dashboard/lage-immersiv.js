@@ -16,7 +16,8 @@
   const relTime = F().relTime || ((d) => d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }));
   const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  const STATIONEN_MAX = 12;
+  const STATIONEN_MAX = 9; // 4 Weltmächte + 5 Länder mit den meisten Meldungen (v4.3.0).
+  const WELTMAECHTE = ["276", "840", "643", "156"]; // zuerst: Deutschland, USA, Russland, China.
   const SZENEN_PRO_LAND = 3;
   const SZENE_MS = 7500;
   const FLUG_MS = 1500;
@@ -104,17 +105,20 @@
     const m = szene.meldung || {};
     const quelle = m.link ? `<a class="li-quelle" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer" title="Originalmeldung öffnen">Originalmeldung ↗</a>` : "";
     const bew = m.bewertung?.name ? `<span class="li-vt s${Number(m.bewertung.stufe) || 3}" title="Quellen-Art: ${esc(m.bewertung.name)}">${esc(m.bewertung.name)}${m.quellen > 1 ? ` · ✓ ${m.quellen} Quellen` : ""}</span>` : "";
-    const bilder = (szene.bilder || []).map((f) =>
-      `<a class="li-bild" href="${esc(f.seite || f.bild)}" target="_blank" rel="noopener noreferrer" title="${esc(f.titel || "")}${f.quelle ? " · " + esc(f.quelle) : ""}">
-         <img loading="lazy" src="${esc(f.bild)}" alt="${esc(f.titel || "Bild")}"></a>`).join("");
-    const vids = (szene.videos || []).map((v) =>
-      `<a class="li-video" href="https://www.youtube.com/watch?v=${encodeURIComponent(v)}" target="_blank" rel="noopener noreferrer" title="Video ansehen (extern)">
+    // Seit v4.3.0: kein Nachrichtentext auf der Karte – Friday liest die Schlagzeile vor.
+    // Stattdessen sprechen die Bilder und Videos: groß, und sie „zwitschern" nacheinander rein.
+    const bilder = (szene.bilder || []).map((f, i) =>
+      `<a class="li-bild" style="--li-zwitsch:${i * 140}ms" href="${esc(f.seite || f.bild)}" target="_blank" rel="noopener noreferrer" title="${esc(f.titel || "")}${f.quelle ? " · " + esc(f.quelle) : ""}">
+         <img loading="lazy" src="${esc(f.bild)}" alt="${esc(f.quelle || f.titel || "Bild")}"></a>`).join("");
+    const vids = (szene.videos || []).map((v, i) =>
+      `<a class="li-video" style="--li-zwitsch:${i * 140}ms" href="https://www.youtube.com/watch?v=${encodeURIComponent(v)}" target="_blank" rel="noopener noreferrer" title="Video ansehen (extern)">
          <img loading="lazy" src="https://img.youtube.com/vi/${encodeURIComponent(v)}/mqdefault.jpg" alt="Video"><span class="play">▶</span></a>`).join("");
+    const ohneMedien = !bilder && !vids && (m.title || szene.titel);
     k.innerHTML = `
       <header class="li-kopf"><span class="li-tag">Live</span><span class="li-src">${esc(m.source || "Lagezentrum")}</span>${bew}</header>
-      <p class="li-titel">${esc(m.title || szene.titel || "Aktuelle Lage")}</p>
-      <div class="li-meta">${m.date ? `<time>${esc(zeit(m.date))}</time>` : ""}${szene.pos ? `<span>${esc(szene.pos)}</span>` : ""}</div>
       ${bilder || vids ? `<div class="li-medien">${bilder}${vids}</div>` : ""}
+      <div class="li-meta">${m.date ? `<time>${esc(zeit(m.date))}</time>` : ""}${szene.pos ? `<span>${esc(szene.pos)}</span>` : ""}</div>
+      ${ohneMedien ? `<p class="li-titel">${esc(m.title || szene.titel)}</p>` : ""}
       ${quelle ? `<div class="li-fuss">${quelle}</div>` : ""}`;
     return k;
   }
@@ -204,24 +208,30 @@
   async function ladeStationen() {
     const d = await (await api("/api/lage")).json();
     const alle = (d.laender || []).filter((c) => c && c.lon != null && c.lat != null);
-    stationen = alle.filter((c) => (Number(c.meldungen) || 0) > 0)
+    // v4.3.0: Erst die Weltmächte (Deutschland, USA, Russland, China), dann die fünf Länder,
+    // in denen gerade am meisten passiert. Ohne Meldungsdaten läuft die Weltmacht-Reise allein.
+    const machte = WELTMAECHTE.map((id) => alle.find((c) => String(c.id) === id)).filter(Boolean);
+    const rest = alle.filter((c) => !machte.includes(c) && (Number(c.meldungen) || 0) > 0)
       .sort((a, b) => (Number(b.meldungen) || 0) - (Number(a.meldungen) || 0))
-      .slice(0, STATIONEN_MAX);
+      .slice(0, STATIONEN_MAX - machte.length);
+    stationen = [...machte, ...rest];
     if (!stationen.length) stationen = alle.slice(0, STATIONEN_MAX);
   }
 
   function weiter() {
     if (!an) return;
     setzePause(seiteOffen());
-    if (sz + 1 < szenen.length) besuche(lauf + 1, si, sz + 1, false);
-    else besuche(lauf + 1, si + 1, 0, true);
+    lauf += 1; // v4.3.0: Fix – der Blättern-Aufruf musste die laufende Runden-Nummer tragen, sonst passierte nichts.
+    if (sz + 1 < szenen.length) besuche(lauf, si, sz + 1, false);
+    else besuche(lauf, si + 1, 0, true);
   }
 
   function zurueck() {
     if (!an) return;
     setzePause(seiteOffen());
-    if (sz > 0) besuche(lauf + 1, si, sz - 1, false);
-    else besuche(lauf + 1, si - 1, 0, true);
+    lauf += 1; // v4.3.0: Fix – wie weiter().
+    if (sz > 0) besuche(lauf, si, sz - 1, false);
+    else besuche(lauf, si - 1, 0, true);
   }
 
   function anfangen() {

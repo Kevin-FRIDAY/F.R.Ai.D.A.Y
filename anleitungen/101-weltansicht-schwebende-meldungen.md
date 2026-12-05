@@ -27,6 +27,12 @@ Links unten / rechts oben abwechselnd, damit der Globus frei bleibt.
 - Keine neuen externen Datenquellen, keine Orders, keine personalisierten Daten.
 - Videos öffnen als externer YouTube-Link (neuer Tab), es läuft kein Autoplay außerhalb.
 
+## Reiseplan & Medien (seit v4.3.0)
+- Die Runde startet bei den **Weltmächten**: Deutschland → USA → Russland → China.
+- Danach kommen die **fünf Länder, in denen gerade am meisten passiert** (nach Zahl der Meldungen).
+- Die Karten zeigen **keinen Nachrichtentext** mehr – Friday liest jede Schlagzeile vor.
+  Stattdessen sprechen die **Bilder und Videos**: groß, und sie „zwitschern" nacheinander in die Karte.
+
 ## Welt-Runde = schwebende Ansicht (seit v4.1.4)
 - Der alte „Welt-Runde"-Start (Sprachbefehl, Modi-Menü) öffnet jetzt **immer** diese
   schwebende Welt-Ansicht – es gibt keinen zweiten Ablauf mehr.
@@ -35,5 +41,5 @@ Links unten / rechts oben abwechselnd, damit der Globus frei bleibt.
 
 ## Wenn nichts erscheint
 1. Friday aktualisiert haben (System-Zentrale → Update) und neu gestartet.
-2. Browser einmal **hart neu laden** (`Strg+Umschalt+R`), damit der Service-Worker `friday-v280` lädt.
+2. Browser einmal **hart neu laden** (`Strg+Umschalt+R`), damit der Service-Worker `friday-v281` lädt.
 3. Meldungsliste prüfen: Landet ohne Meldungen der letzten 24 Stunden zeigt die Runde die Ruhig-Anzeige.
