@@ -34,6 +34,8 @@
   const buhneEl = () => lageEl?.querySelector(".lage-body");
   const seiteOffen = () => Boolean(buhneEl()?.classList.contains("open"));
   const lageOffen = () => Boolean(lageEl && !lageEl.classList.contains("hidden"));
+  // v4.4.0 Vollbild: solange die Runde/Direkt-Karte läuft, blendet CSS alles andere aus – nur Globus + Karten.
+  const voll = (v) => document.documentElement.classList.toggle("li-voll", Boolean(v));
 
   function baue() {
     if (root) return;
@@ -245,6 +247,7 @@
     if (!root) return;
     an = true;
     lauf += 1;
+    voll(true);
     const offen = seiteOffen();
     setzePause(offen);
     root.classList.toggle("versteckt", offen);
@@ -263,6 +266,7 @@
     an = false;
     lauf += 1;
     direktWunsch = false;
+    voll(false);
     setzePause(false);
     root?.remove();
     root = null; buehne = null; fort = null; landEl = null; posEl = null;
@@ -308,6 +312,7 @@
       if (!root) return;
       an = true;
       lauf += 1;
+      voll(true);
       setzePause(false);
       root.classList.remove("versteckt");
       landEl.textContent = ort;

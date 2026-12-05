@@ -27,6 +27,13 @@ Links unten / rechts oben abwechselnd, damit der Globus frei bleibt.
 - Keine neuen externen Datenquellen, keine Orders, keine personalisierten Daten.
 - Videos öffnen als externer YouTube-Link (neuer Tab), es läuft kein Autoplay außerhalb.
 
+## Vollbild (seit v4.4.0)
+- Solange die Runde (oder eine ISS-/Wetter-Karte) läuft, läuft der Globus im **Vollbild**:
+  Kopfzeile, Legende, Live-Ticker, Welt-Zentrale-Leiste und das Seitenpanel blenden aus.
+  Übrig bleiben nur **Globus + schwebende Karten**.
+- Wählst du ein Land an (Detailansicht), kommt das Land-Panel zurück; mit **Esc/✕** endet
+  die Vollbild-Runde und die ganze Oberfläche ist wieder da.
+
 ## Reiseplan & Medien (seit v4.3.0)
 - Die Runde startet bei den **Weltmächten**: Deutschland → USA → Russland → China.
 - Danach kommen die **fünf Länder, in denen gerade am meisten passiert** (nach Zahl der Meldungen).
@@ -41,5 +48,5 @@ Links unten / rechts oben abwechselnd, damit der Globus frei bleibt.
 
 ## Wenn nichts erscheint
 1. Friday aktualisiert haben (System-Zentrale → Update) und neu gestartet.
-2. Browser einmal **hart neu laden** (`Strg+Umschalt+R`), damit der Service-Worker `friday-v281` lädt.
+2. Browser einmal **hart neu laden** (`Strg+Umschalt+R`), damit der Service-Worker `friday-v282` lädt.
 3. Meldungsliste prüfen: Landet ohne Meldungen der letzten 24 Stunden zeigt die Runde die Ruhig-Anzeige.
