@@ -79,7 +79,8 @@
         if (U()?.offen) U().zu();
         if (!L()?.offen?.()) L()?.open?.({ stumm: true });
       } else {
-        if (L()?.offen?.()) L().close?.();
+        // v4.2.0 Ein Globus: der Globus bleibt offen, die Überwachung liegt als Schwebefenster darüber.
+        if (!L()?.offen?.()) L()?.open?.({ stumm: true });
         U()?.auf({ ansicht: id });
       }
     } finally { wechselt = false; }
@@ -99,8 +100,8 @@
   addEventListener("friday-lage", (e) => {
     if (wechselt) return;
     if (e.detail?.offen) {
-      if (U()?.offen) { wechselt = true; try { U().zu(); } finally { wechselt = false; } }
-      zeigeLeiste("welt");
+      // v4.2.0 Ein Globus: die Überwachung bleibt als Schwebefenster bestehen.
+      zeigeLeiste(UEW.has(aktiv) ? aktiv : "welt");
     } else if (!U()?.offen) versteckeLeiste();
   });
 
@@ -108,8 +109,7 @@
   addEventListener("friday-uew", (e) => {
     if (wechselt) return;
     if (e.detail?.offen) {
-      if (L()?.offen?.()) { wechselt = true; try { L().close?.(); } finally { wechselt = false; } }
-      const a = e.detail.ansicht;
+      // v4.2.0 Ein Globus: die Überwachung legt sich über den offenen Globus, statt ihn zu schließen.
       zeigeLeiste(UEW.has(a) ? a : (UEW.has(aktiv) ? aktiv : "lage"));
     } else if (!L()?.offen?.()) versteckeLeiste();
   });
