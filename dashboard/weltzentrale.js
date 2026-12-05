@@ -112,6 +112,8 @@
       // v4.2.0 Ein Globus: die Überwachung legt sich über den offenen Globus, statt ihn zu schließen.
       zeigeLeiste(UEW.has(a) ? a : (UEW.has(aktiv) ? aktiv : "lage"));
     } else if (!L()?.offen?.()) versteckeLeiste();
+    // v4.5.0: Nach Abschluss kehrt Friday zur zentralen Globusansicht zurück (Globus bleibt offen).
+    else markieren("welt");
   });
 
   // Die Zentrale meldet ihren Reiter (z. B. nach dem Laden mit dem gemerkten Reiter).

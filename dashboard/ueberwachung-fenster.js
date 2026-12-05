@@ -68,6 +68,8 @@
     document.documentElement.classList.add("uew-offen");
     // v4.2.0 Ein Globus: die Überwachung läuft IM Globus-Fenster – also den Globus mit öffnen.
     if (!window.FridayLage?.offen?.()) window.FridayLage?.open?.({ stumm: true });
+    // v4.5.0: Läuft gerade die schwebende Welt-Runde, weicht sie – die Bühne gehört der Überwachung.
+    if (window.FridayLageImmersiv?.aktiv) window.FridayLageImmersiv.aus();
     if (opts.tiefe) tiefenlage(opts.tiefe);
     melde(true, opts.ansicht);
   }
