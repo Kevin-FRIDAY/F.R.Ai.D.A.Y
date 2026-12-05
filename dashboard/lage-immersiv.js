@@ -137,6 +137,11 @@
     buehne.append(neu);
     if (szene.land) landEl.textContent = szene.land;
     posEl.textContent = `Land ${si + 1}/${stationen.length} · Szene ${sz + 1}/${szenen.length}`;
+    if ($("voice-toggle")?.checked && !F().unterbrochen?.()) {
+      const m = szene.meldung || {};
+      const text = m.title || szene.titel;
+      if (text) { try { F().say?.(`${szene.land}. ${text}`)?.catch?.(() => {}); } catch { /* Stimme optional */ } }
+    }
   }
 
   function szenenFuer(c, d) {
@@ -219,7 +224,9 @@
   }
 
   function anfangen() {
-    if (an || !lageOffen()) return;
+    if (an) return;
+    // Auch per Sprache/Befehl startbar, wenn das Weltgeschehen noch zu ist.
+    if (!lageOffen()) { window.FridayLage?.open?.({ stumm: true }); if (!lageOffen()) return; }
     if (window.FridayWelttour?.aktiv?.()) window.FridayWelttour.stopp();
     baue();
     if (!root) return;

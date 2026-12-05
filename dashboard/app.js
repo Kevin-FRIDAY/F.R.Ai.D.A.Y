@@ -756,8 +756,8 @@
         // Klimazonen (v1.119.0)
         if (hat("klimazonen")) window.FridayKlima?.an();
         if (hat("klimazonen_aus")) window.FridayKlima?.aus();
-        // Welt-Runde (v1.116.0): "Zeig mir, was in der Welt passiert"
-        if (hat("welttour")) window.FridayWelttour?.start();
+        // Welt-Runde (v1.116.0): "Zeig mir, was in der Welt passiert" – seit v4.1.2 als schwebende Welt-Ansicht.
+        if (hat("welttour")) { if (window.FridayLageImmersiv?.aktiv) window.FridayLageImmersiv.an(); else window.FridayWelttour?.start(); }
         if (hat("welttour_weiter")) window.FridayWelttour?.weiter();
         if (hat("welttour_zurueck")) window.FridayWelttour?.zurueck();
         if (hat("welttour_stopp")) window.FridayWelttour?.stopp(true);

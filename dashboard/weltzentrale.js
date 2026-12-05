@@ -141,7 +141,7 @@
   leiste.querySelectorAll("[data-reiter]").forEach((b) => b.addEventListener("click", () => zeige(b.dataset.reiter)));
   leiste.querySelector(".wz-zu").addEventListener("click", zu);
   leiste.querySelector(".wz-tiefe").addEventListener("click", () => U()?.tiefenSchalter?.());
-  leiste.querySelector(".wz-runde").addEventListener("click", () => window.FridayWelttour?.start?.());
+  leiste.querySelector(".wz-runde").addEventListener("click", () => { if (window.FridayLageImmersiv?.aktiv) window.FridayLageImmersiv.an(); else window.FridayWelttour?.start?.(); });
 
   window.FridayWelt = Object.freeze({ zeige, zu, get aktiv() { return leiste.hidden ? null : aktiv; }, reiter: REITER.map((r) => r.id) });
 
