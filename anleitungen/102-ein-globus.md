@@ -36,6 +36,16 @@ Es gibt keine getrennten Ansichten mehr, die einander wegdrücken.
 Die Überwachung, ISS- und Wetter-Karten nutzen alle dieselbe schwebende Karten-Optik
 wie die Welt-Runde – eine Szene, die über den Globus gelegt wird.
 
+## Flüssiger Ablauf (ab v4.6.0)
+
+- Friday lädt die Lagedaten **schon während des Flugs** zum nächsten Land – die Karte
+  erscheint direkt nach der Landung, ohne Wartezeit.
+- Die **Medien der nächsten Szene werden vorgeladen**: Bilder und Videos sind sofort da,
+  statt leer aufzuploppen.
+- Karten und Medien laufen auf **eigenen Grafik-Layern** (transform/opacity) – das
+  Ein- und Ausfliegen bleibt auch auf dem Handy ruckelfrei.
+- Der Kartenstart schließt nahtlos an das Ende des Globus-Flugs an.
+
 ## Steuerung
 
 - **Esc** oder **✕** beendet die Runde/die Karte.

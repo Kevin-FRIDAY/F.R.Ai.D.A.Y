@@ -20,7 +20,7 @@
   const WELTMAECHTE = ["276", "840", "643", "156"]; // zuerst: Deutschland, USA, Russland, China.
   const SZENEN_PRO_LAND = 3;
   const SZENE_MS = 7500;
-  const FLUG_MS = 1500;
+  const FLUG_MS = 1250; // v4.6.0: Flug endet bei ~1200 ms – der Kartenstart schließt nahtlos an.
   const CACHE_MS = 5 * 60 * 1000;
 
   let an = false, lauf = 0, pause = false, hoverPause = false;
@@ -111,10 +111,10 @@
     // Stattdessen sprechen die Bilder und Videos: groß, und sie „zwitschern" nacheinander rein.
     const bilder = (szene.bilder || []).map((f, i) =>
       `<a class="li-bild" style="--li-zwitsch:${i * 140}ms" href="${esc(f.seite || f.bild)}" target="_blank" rel="noopener noreferrer" title="${esc(f.titel || "")}${f.quelle ? " · " + esc(f.quelle) : ""}">
-         <img loading="lazy" src="${esc(f.bild)}" alt="${esc(f.quelle || f.titel || "Bild")}"></a>`).join("");
+         <img loading="eager" decoding="async"${i === 0 ? " fetchpriority=\"high\"" : ""} src="${esc(f.bild)}" alt="${esc(f.quelle || f.titel || "Bild")}"></a>`).join("");
     const vids = (szene.videos || []).map((v, i) =>
       `<a class="li-video" style="--li-zwitsch:${i * 140}ms" href="https://www.youtube.com/watch?v=${encodeURIComponent(v)}" target="_blank" rel="noopener noreferrer" title="Video ansehen (extern)">
-         <img loading="lazy" src="https://img.youtube.com/vi/${encodeURIComponent(v)}/mqdefault.jpg" alt="Video"><span class="play">▶</span></a>`).join("");
+         <img loading="eager" decoding="async" src="https://img.youtube.com/vi/${encodeURIComponent(v)}/mqdefault.jpg" alt="Video"><span class="play">▶</span></a>`).join("");
     const ohneMedien = !bilder && !vids && (m.title || szene.titel);
     k.innerHTML = `
       <header class="li-kopf"><span class="li-tag">Live</span><span class="li-src">${esc(m.source || "Lagezentrum")}</span>${bew}</header>
@@ -123,6 +123,13 @@
       ${ohneMedien ? `<p class="li-titel">${esc(m.title || szene.titel)}</p>` : ""}
       ${quelle ? `<div class="li-fuss">${quelle}</div>` : ""}`;
     return k;
+  }
+
+  // v4.6.0: Bilder der nächsten Szene schon vorladen, damit die Karten nicht leer aufploppen.
+  function ladeVor(szene) {
+    if (!szene) return;
+    for (const f of szene.bilder || []) if (f.bild) { const im = new Image(); im.decoding = "async"; im.src = f.bild; }
+    for (const v of szene.videos || []) new Image().src = `https://img.youtube.com/vi/${encodeURIComponent(v)}/mqdefault.jpg`;
   }
 
   function kartenAusblenden() {
@@ -149,6 +156,7 @@
       const text = m.title || szene.titel;
       if (text) { try { F().say?.(`${szene.land}. ${text}`)?.catch?.(() => {}); } catch { /* Stimme optional */ } }
     }
+    ladeVor(szenen[sz + 1]); // v4.6.0: Medien der nächsten Szene stehen dann sofort bereit.
   }
 
   function szenenFuer(c, d) {
@@ -189,15 +197,19 @@
     si = ((i % stationen.length) + stationen.length) % stationen.length;
     sz = Math.max(0, Number(startSz) || 0);
     const c = stationen[si];
+    // v4.6.0: Ladedaten schon während des Flugs (parallel), nicht erst danach – die Karte
+    // erscheint direkt nach der Landung, ohne Netz-Wartezeit.
+    const daten = fliege ? detailsFuer(c) : null;
     if (fliege) {
       kartenAusblenden();
       window.FridayGlobus?.zu?.(c.lon, c.lat, 3.1);
       if (!(await wartePausierbar(FLUG_MS, nr))) return;
     }
     if (!an || nr !== lauf || !lageOffen()) return;
-    const d = await detailsFuer(c);
+    const d = await (daten ?? detailsFuer(c));
     if (!an || nr !== lauf || !lageOffen()) return;
     szenen = szenenFuer(c, d);
+    detailsFuer(stationen[(si + 1) % stationen.length]); // v4.6.0: nächste Station vorladen (landet im Cache).
     if (sz >= szenen.length) sz = 0;
     for (; sz < szenen.length; sz++) {
       if (!an || nr !== lauf || !lageOffen()) return;
