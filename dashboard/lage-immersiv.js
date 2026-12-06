@@ -277,7 +277,9 @@
     an = false;
     lauf += 1;
     direktWunsch = false;
-    voll(false);
+    // v4.9.0: Das Vollbild gehört zum offenen Globus – die Runde endet, das Vollbild bleibt,
+    // solange das Weltgeschehen offen ist (der Observer räumt beim Schließen ab).
+    voll(lageOffen());
     setzePause(false);
     root?.remove();
     root = null; buehne = null; fort = null;
@@ -298,9 +300,13 @@
     // Sie läuft nur noch auf ausdrücklichen Wunsch („Zeig mir, was in der Welt passiert",
     // „Zeig mir die USA“ …) oder über den Welt-Runde-Knopf. Beim Schließen räumt der
     // Observer weiter auf, und bei offenem Detail-Panel ruht/pausiert sie wie bisher.
+    // v4.9.0: Das Vollbild gilt, SOLANGE der Globus offen ist – auch ohne Runde. Nur bei
+    // gewähltem Land (Detailansicht) kehrt das Kartenfeld ins normale Layout zurück.
     new MutationObserver(() => {
-      if (!lageOffen()) { if (an) aus(); return; }
+      if (!lageOffen()) { if (an) aus(); voll(false); return; }
       const offen = seiteOffen();
+      document.documentElement.classList.add("li-voll");
+      window.FridayGlobus?.fuellen?.(!offen);
       root?.classList.toggle("versteckt", offen);
       if (an) setzePause(offen || pause);
     }).observe(lageEl, { attributes: true, attributeFilter: ["class"] });
@@ -308,9 +314,15 @@
     if (buehnenKnoten) {
       new MutationObserver(() => {
         const offen = seiteOffen();
+        // v4.9.0: Detailansicht offen → Globus kehrt ins Kartenlayout zurück; zu → ganze Bühne.
+        window.FridayGlobus?.fuellen?.(lageOffen() && !offen);
         root?.classList.toggle("versteckt", offen);
         if (an) setzePause(offen);
       }).observe(buehnenKnoten, { attributes: true, attributeFilter: ["class"] });
+    }
+    if (lageOffen()) {
+      document.documentElement.classList.add("li-voll");
+      window.FridayGlobus?.fuellen?.(!seiteOffen());
     }
   }
 
