@@ -110,7 +110,8 @@
     if (wechselt) return;
     if (e.detail?.offen) {
       // v4.2.0 Ein Globus: die Überwachung legt sich über den offenen Globus, statt ihn zu schließen.
-      zeigeLeiste(UEW.has(a) ? a : (UEW.has(aktiv) ? aktiv : "lage"));
+      const ansicht = e.detail?.ansicht;
+      zeigeLeiste(UEW.has(ansicht) ? ansicht : (UEW.has(aktiv) ? aktiv : "lage"));
     } else if (!L()?.offen?.()) versteckeLeiste();
     // v4.5.0: Nach Abschluss kehrt Friday zur zentralen Globusansicht zurück (Globus bleibt offen).
     else markieren("welt");
@@ -145,16 +146,8 @@
   leiste.querySelector(".wz-tiefe").addEventListener("click", () => U()?.tiefenSchalter?.());
   leiste.querySelector(".wz-runde").addEventListener("click", () => { if (window.FridayLageImmersiv?.aktiv) window.FridayLageImmersiv.an(); else window.FridayWelttour?.start?.(); });
 
-  // v4.9.0: Im Vollbild liegt nichts über dem Globus – die Leiste ist ausgeblendet.
-  // Maus oder Finger an den oberen Rand holt sie kurz zurück (Peek), damit alle
-  // Funktionen (Reiter, Welt-Runde, Schließen) erreichbar bleiben.
-  const peek = (e) => {
-    if (leiste.hidden || !html.classList.contains("li-voll")) { leiste.classList.remove("peek"); return; }
-    if (e.clientY <= 16) leiste.classList.add("peek");
-    else if (!leiste.contains(e.target)) leiste.classList.remove("peek");
-  };
-  addEventListener("pointermove", peek, { passive: true });
-  addEventListener("pointerdown", peek, { passive: true });
+  // Im Vollbild bleibt die Globus-Bühne frei. Welt-Runde, Lage und Überwachung
+  // lassen sich über die Sprachbefehle aufrufen; außerhalb des Vollbilds bleibt die Leiste sichtbar.
 
   window.FridayWelt = Object.freeze({ zeige, zu, get aktiv() { return leiste.hidden ? null : aktiv; }, reiter: REITER.map((r) => r.id) });
 
