@@ -46,6 +46,17 @@ wie die Welt-Runde – eine Szene, die über den Globus gelegt wird.
   Ein- und Ausfliegen bleibt auch auf dem Handy ruckelfrei.
 - Der Kartenstart schließt nahtlos an das Ende des Globus-Flugs an.
 
+## Nichts über dem Globus (ab v4.9.0)
+
+- Solange der Globus offen ist, gilt **immer das Vollbild**: Kopfzeile, Suche,
+  Legende, Ticker, Brennpunkt-Reiter und Zoom-Knöpfe sind weg – nur Globus (und
+  schwebende Karten, wenn eine Runde läuft).
+- Die **WELT-ZENTRALE-Leiste verschwindet** mit. Maus oder Finger an den **oberen
+  Rand** holt sie kurz zurück (Reiter, Welt-Runde, Schließen) – danach legt sie sich
+  wieder weg. **Esc** beendet weiterhin.
+- Wählt man ein Land (z. B. „Zeig mir die USA“), erscheint wie gewohnt die
+  Detailansicht mit Nachrichten am Globus; zurück zur Welt → wieder volle Bühne.
+
 ## Satelliten-Ansicht und volle Bühne (ab v4.8.0)
 
 - Der Globus zeigt jetzt **echte Satellitenbilder** (Esri World Imagery) unter den

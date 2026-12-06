@@ -145,6 +145,17 @@
   leiste.querySelector(".wz-tiefe").addEventListener("click", () => U()?.tiefenSchalter?.());
   leiste.querySelector(".wz-runde").addEventListener("click", () => { if (window.FridayLageImmersiv?.aktiv) window.FridayLageImmersiv.an(); else window.FridayWelttour?.start?.(); });
 
+  // v4.9.0: Im Vollbild liegt nichts über dem Globus – die Leiste ist ausgeblendet.
+  // Maus oder Finger an den oberen Rand holt sie kurz zurück (Peek), damit alle
+  // Funktionen (Reiter, Welt-Runde, Schließen) erreichbar bleiben.
+  const peek = (e) => {
+    if (leiste.hidden || !html.classList.contains("li-voll")) { leiste.classList.remove("peek"); return; }
+    if (e.clientY <= 16) leiste.classList.add("peek");
+    else if (!leiste.contains(e.target)) leiste.classList.remove("peek");
+  };
+  addEventListener("pointermove", peek, { passive: true });
+  addEventListener("pointerdown", peek, { passive: true });
+
   window.FridayWelt = Object.freeze({ zeige, zu, get aktiv() { return leiste.hidden ? null : aktiv; }, reiter: REITER.map((r) => r.id) });
 
   const st = document.createElement("style");

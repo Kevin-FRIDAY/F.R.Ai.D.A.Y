@@ -4772,10 +4772,23 @@ html.li-voll #lage .lage-ticker { display: none !important; }
 html.li-voll #lage #lage-regions { display: none !important; }
 html.li-voll #lage .lage-body:not(.open) .lage-side { display: none !important; }
 html.li-voll #lage .lage-map-wrap.panel { border: 0; border-radius: 0; box-shadow: none; }
-/* v4.8.0: Der Globus füllt im Vollbild wirklich die ganze Bühne (preserveAspectRatio "slice" setzt lage-immersiv). */
+/* v4.8.0: Der Globus füllt im Vollbild wirklich die ganze Bühne (preserveAspectRatio "slice" setzt lage-immersiv).
+   v4.9.0: Das Vollbild gilt, SOLANGE der Globus offen ist – nicht nur während der Runde.
+   Ist ein Land gewählt (Detailansicht), kehrt das Kartenfeld ins normale Layout zurück. */
+html.li-voll #lage { --wz-h: 0px; }
 html.li-voll #lage .lage-map-wrap { position: fixed; inset: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); padding: 0; }
 html.li-voll #lage .lage-map { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; }
-html.li-voll #wz { display: none !important; }
+html.li-voll #lage .lage-body.open .lage-map-wrap { position: static; }
+html.li-voll #lage .lage-body.open .lage-map { position: static; width: 100%; height: auto; min-height: 56vh; }
+/* Zoom-Knöpfe im Vollbild ausgeblendet, aber trotzdem bedienbar (Maus drüber oder blind tippen). */
+html.li-voll #lage .lage-zoom { opacity: 0; transition: opacity .3s ease; }
+html.li-voll #lage .lage-map-wrap:hover .lage-zoom,
+html.li-voll #lage .lage-zoom:hover,
+html.li-voll #lage .lage-zoom:focus-within { opacity: .9; }
+/* v4.9.0: Die WELT-ZENTRALE-Leiste verschwindet im Vollbild – Daumen/Maus an den oberen Rand
+   holt sie kurz zurück (Funktionen bleiben so alle erreichbar, ohne dass etwas über dem Globus liegt). */
+html.li-voll #wz { transform: translateY(-110%); opacity: 0; pointer-events: none; transition: transform .25s ease, opacity .25s ease; }
+html.li-voll #wz.peek, html.li-voll #wz:focus-within { transform: none; opacity: 1; pointer-events: auto; }
 
 /* v4.8.0: Satelliten-Kacheln als Bild unter dem Globus (Canvas liegt exakt unter dem SVG,
    Position/Größe setzt lagezentrum.js passend zum SVG). Im Satelliten-Modus wird die
