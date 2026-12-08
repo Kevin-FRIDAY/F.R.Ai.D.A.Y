@@ -11,6 +11,9 @@
   let countries = [];
   let quakes = [];
   let selected = null;
+  // v4.0.0 Lage-Bühne (lage-buehne.js): Land groß in der Mitte, Infos schweben drumherum.
+  const buehneAn = () => Boolean(window.FridayLageBuehne?.an?.());
+  const buehne = (art, daten, id = selected) => document.dispatchEvent(new CustomEvent("friday-lage-buehne", { detail: { art, id, daten } }));
   let mapReady = null;
   let project = null;
   let pollTimer = null;
@@ -44,7 +47,7 @@
   $("lage-btn").addEventListener("click", open);
   $("lage-close").addEventListener("click", close);
   $("lage-refresh")?.addEventListener("click", () => load(true));
-  $("lage-world").addEventListener("click", () => { selected = null; showSide(false); render(); flyToWorld(); $("lage-world").classList.add("hidden"); $("lage-land").textContent = "Land wählen"; $("lage-detail").innerHTML = 'Tippe auf der Karte oder in der Liste auf ein Land.'; });
+  $("lage-world").addEventListener("click", () => { selected = null; buehne("aus", null, null); showSide(false); render(); flyToWorld(); $("lage-world").classList.add("hidden"); $("lage-land").textContent = "Land wählen"; $("lage-detail").innerHTML = 'Tippe auf der Karte oder in der Liste auf ein Land.'; });
   const findRegion = (key) => { const k = String(key || "").trim().toLowerCase(); return regions.find((r) => r.id !== "welt" && (r.name.toLowerCase() === k || (k.length >= 4 && r.name.toLowerCase().includes(k)))); };
   $("lage-q").addEventListener("change", () => {
     const v = $("lage-q").value;
@@ -130,6 +133,7 @@
 
   function close() {
     legendeZu();
+    buehne("aus", null, null);
     detailAus();
     showSide(false);
     $("lage").classList.add("hidden");
@@ -562,7 +566,7 @@
   window.FridayDatumsgrenze = ohneDatumsgrenze;
   let leicht = false; // v1.121.3: Welt-Runde auf dem Handy: ohne Detailkarte, Schiffe und Flugzeuge (spart Speicher)
   async function detailAn(id, teil, mitte) {
-    if (!detailErlaubt() || leicht) return;
+    if ((!detailErlaubt() && !buehneAn()) || leicht) return;
     const box = $("lage-detailmap");
     if (!box) return;
     try {
@@ -589,7 +593,9 @@
         const [[w, s], [e, n]] = d3geo.geoBounds(teil);
         grenzen = L.latLngBounds([s, w], [n, e < w ? e + 360 : e]);
       }
-      if (grenzen && grenzen.isValid()) detailMap.fitBounds(grenzen, { padding: [24, 24], maxZoom: 9 });
+      // Lage-Bühne: Rand für die schwebenden Karten freilassen, damit das Land in der Mitte steht.
+      const pol = buehneAn() ? window.FridayLageBuehne.polster?.(box) : null;
+      if (grenzen && grenzen.isValid()) detailMap.fitBounds(grenzen, pol ? { paddingTopLeft: pol.tl, paddingBottomRight: pol.br, maxZoom: 9 } : { padding: [24, 24], maxZoom: 9 });
       else detailMap.setView([mitte[1], mitte[0]], 6);
       requestAnimationFrame(() => box.classList.add("show"));
     } catch {
@@ -973,6 +979,7 @@
     if (!r) return;
     document.querySelectorAll(".lage-region-tab").forEach((b) => b.classList.toggle("active", b.dataset.id === id));
     selected = null;
+    buehne("aus", null, null);
     document.querySelectorAll("#lage-map .land.selected, #lage-markers .selected").forEach((n) => n.classList.remove("selected"));
     if (id === "welt") { showSide(false); $("lage-land").textContent = "Land wählen"; $("lage-detail").innerHTML = "Tippe auf der Karte, in der Liste oder oben auf einen Brennpunkt."; $("lage-world").classList.add("hidden"); flyToWorld(); return; }
     $("lage-world").classList.remove("hidden");
@@ -1394,6 +1401,7 @@
     const box = $("lage-assess");
     const label = { gut: "GUT", schlecht: "SCHLECHT", gemischt: "GEMISCHT" }[wert];
     if (!box || !label || selected !== String(id)) return;
+    buehne("bewertung", wert, String(id));
     box.innerHTML = `<span class="rating ${wert}">${label}</span><span class="speaking-note">🔊 Friday spricht</span>`;
     const c = countries.find((x) => x.id === String(id));
     if (c) { c.bewertung = wert; render(); }
@@ -1402,6 +1410,9 @@
     open,
     close, // v3.7.0: die Welt-Zentrale schaltet zwischen Lagezentrum und Überwachung um
     offen: () => !$("lage").classList.contains("hidden"),
+    // v4.0.0: Großansicht für Bilder aus der Lage-Bühne
+    bildGross: (list, k = 0) => { if (!Array.isArray(list) || !list.length) return; lbList = list; showLightbox(k); },
+    einschaetzen: () => { if (selected) assess(selected); },
     showCountry: async (id, opts = {}) => {
       leicht = Boolean(opts.leicht);
       if (leicht) detailAus();
@@ -1518,6 +1529,10 @@
   async function select(id, { ohneAutoplay = false } = {}) {
     selected = id;
     showSide(true);
+    // Lage-Bühne zuerst einschalten, damit die Detailkarte schon die große Fläche ausmisst.
+    { const c0 = countries.find((x) => x.id === id); buehne("land", { name: c0?.name || "Land", lon: c0?.lon, lat: c0?.lat, leicht }); }
+    // In der Bühne spielen die Videos in den schwebenden Karten – die (versteckte) Liste startet nichts von selbst.
+    if (buehneAn()) ohneAutoplay = true;
     document.querySelectorAll(".lage-region-tab.active").forEach((b) => b.classList.remove("active"));
     render();
     const c = countries.find((x) => x.id === id);
@@ -1532,6 +1547,7 @@
       if (data.error) throw new Error(data.error);
       if (selected !== id) return;
       const news = data.meldungen.slice(0, 14);
+      buehne("meldungen", news, id);
       box.innerHTML = `
         <div id="lage-info" class="lz-stats"><span class="lz-stat skel"></span><span class="lz-stat skel"></span><span class="lz-stat skel"></span></div>
         <div id="lage-assess" class="lage-assess">
@@ -1578,6 +1594,7 @@
     try {
       const i = await (await api(`/api/lage/${id}/info`)).json();
       if (selected !== id || !wrap.isConnected || i.error) return;
+      buehne("info", i, id);
       // Flagge neben den Ländernamen in die Überschrift.
       const h = $("lage-land");
       if (h && i.flagge && !h.querySelector(".lage-flag")) h.insertAdjacentHTML("afterbegin", `<span class="lage-flag">${escapeHtml(i.flagge)}</span> `);
@@ -1604,6 +1621,7 @@
     try {
       const m = await (await api(`/api/lage/${id}/medien`)).json();
       if (selected !== id || !wrap.isConnected) return;
+      buehne("medien", m, id);
       // Mehrere aktuelle Videos als anklickbare Vorschau (öffnen das echte Video).
       const vids = (m.videos && m.videos.length ? m.videos : (m.video ? [m.video] : []));
       const vbox = $("lage-video");
@@ -1681,6 +1699,7 @@
     if (selected !== id || !wrap.isConnected) return;
     wrap.classList.remove("lage-skeleton");
     const list = (Array.isArray(news) && news.length ? news : fallback).filter((f) => f && f.bild).slice(0, 9);
+    buehne("bilder", list, id);
     if (!list.length) { wrap.closest(".lz-sec")?.remove(); return; }
     wrap.innerHTML = imgHtml(list);
     wrap.querySelectorAll(".lz-ph").forEach((b) => b.addEventListener("click", () => { lbList = list; showLightbox(Number(b.dataset.k)); }));
@@ -1701,6 +1720,7 @@
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Fehler");
       if (selected !== id) return;
+      buehne("bewertung", data.bewertung, id);
       const label = { gut: "GUT", schlecht: "SCHLECHT", gemischt: "GEMISCHT" }[data.bewertung];
       // Nur vorlesen: Text nur zeigen, wenn Vorlesen aus ist.
       const voiceOn = $("voice-toggle")?.checked;

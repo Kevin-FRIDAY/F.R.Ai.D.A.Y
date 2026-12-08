@@ -4727,3 +4727,119 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
   .side-nav > .side-panel:first-child .nav-item[data-nav="wissen"] { display: none; }
   .side-nav > .side-panel:first-child .nav-item[data-nav="system"] { grid-column: 4; }
 }
+
+/* ---------- v4.0.0 Lage-Bühne: Land groß in der Mitte, Infos schweben drumherum (lage-buehne.js) ---------- */
+html.lage-buehne .lage-body.open { grid-template-columns: minmax(0, 1fr); }
+html.lage-buehne .lage-map-wrap { height: var(--lbu-h, 70vh); min-height: 380px; overflow: hidden; }
+html.lage-buehne .lage-body.open .lage-side { display: none; }
+html.lage-buehne.lage-buehne-liste .lage-body.open .lage-side { display: flex; position: absolute; top: 96px; right: 8px; bottom: 8px; width: min(420px, 92%); z-index: 700; overflow: auto; border-radius: 18px; box-shadow: 0 18px 60px rgba(0,0,0,.7); }
+html.lage-buehne.lage-buehne-liste .lage-side > .panel { max-height: none; }
+html.lage-buehne .lage-detailmap { inset: 0; border-radius: 22px; }
+html.lage-buehne .lage-detailmap .leaflet-control-zoom { display: none; }
+html.lage-buehne .lage-detailmap::after { content: ""; position: absolute; inset: 0; z-index: 401; pointer-events: none;
+  background: radial-gradient(ellipse 46% 48% at 50% 52%, transparent 55%, rgba(4,3,2,.55) 100%); }
+.lbu { position: absolute; inset: 0; z-index: 480; pointer-events: none; }
+.lbu.hidden { display: none; }
+/* Liste offen: Kopf mit Knöpfen bleibt bedienbar, die schwebenden Karten machen Platz */
+html.lage-buehne-liste .lbu { z-index: 710; }
+html.lage-buehne-liste .lbu-feld, html.lage-buehne-liste .lbu-linien { display: none; }
+.lbu-linien { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.lbu-linien line { stroke: rgba(var(--akzent-rgb), .55); stroke-width: 1; stroke-dasharray: 4 5; animation: lbu-strom 1.6s linear infinite; filter: drop-shadow(0 0 3px rgba(var(--akzent-rgb), .8)); }
+.lbu-linien .lbu-punkt { fill: var(--cyan, #ff8a1e); filter: drop-shadow(0 0 4px var(--cyan, #ff8a1e)); }
+.lbu-linien .lbu-ziel { fill: var(--cyan, #ff8a1e); filter: drop-shadow(0 0 6px var(--cyan, #ff8a1e)); }
+.lbu-linien .lbu-ziel-ring { fill: none; stroke: rgba(var(--akzent-rgb), .7); stroke-width: 1.2; transform-box: fill-box; transform-origin: center; animation: lbu-ring 2.4s ease-out infinite; }
+@keyframes lbu-strom { to { stroke-dashoffset: -18; } }
+@keyframes lbu-ring { from { transform: scale(.4); opacity: 1; } to { transform: scale(2.2); opacity: 0; } }
+.lbu-kopf { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; max-width: calc(100% - 20px); }
+.lbu-titel { display: flex; align-items: center; gap: 10px; padding: 6px 18px; border-radius: 999px; background: rgba(10,6,3,.72); border: 1px solid rgba(var(--akzent-rgb), .55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 0 24px rgba(var(--akzent-rgb), .35); }
+.lbu-flagge { font-size: 22px; line-height: 1; }
+.lbu-name { font-size: 20px; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan, #ff8a1e); text-shadow: 0 0 14px rgba(var(--akzent-rgb), .9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lbu-wert { font-size: 11px; font-weight: 700; letter-spacing: .1em; padding: 3px 9px; border-radius: 999px; }
+.lbu-wert.hidden { display: none; }
+.lbu-wert.gut { color: #4dffa6; background: rgba(77,255,166,.14); }
+.lbu-wert.schlecht { color: var(--bad, #ff5d6c); background: rgba(255,93,108,.14); }
+.lbu-wert.gemischt { color: var(--gold, #ffb020); background: rgba(255,176,32,.14); }
+.lbu-knoepfe { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(10,6,3,.66); border: 1px solid rgba(var(--akzent-rgb), .3); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); pointer-events: auto; }
+.lbu-k { font: inherit; font-size: 12px; color: var(--cyan, #ff8a1e); background: transparent; border: 0; border-radius: 999px; padding: 5px 11px; min-height: 0; height: auto; line-height: 1.3; cursor: pointer; white-space: nowrap; }
+.lbu-k:hover, .lbu-k.on { background: rgba(var(--akzent-rgb), .2); }
+.lbu-laden { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); font-size: 13px; color: var(--muted); background: rgba(10,6,3,.7); padding: 6px 14px; border-radius: 999px; pointer-events: none; }
+.lbu-laden.hidden { display: none; }
+.lbu-feld { position: absolute; inset: 0; }
+.lbu-karte { --w: min(340px, 27%); position: absolute; width: var(--w); max-height: 44%; overflow: hidden; pointer-events: auto;
+  padding: 12px 14px; border-radius: 16px; color: var(--text, #f4e6d8);
+  background: linear-gradient(160deg, rgba(28,16,8,.86), rgba(8,5,3,.8)); border: 1px solid rgba(var(--akzent-rgb), .5);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 14px 40px rgba(0,0,0,.55), inset 0 0 24px rgba(var(--akzent-rgb), .08), 0 0 22px rgba(var(--akzent-rgb), .22);
+  backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  opacity: 0; transform: translate(var(--jx, 0), var(--jy, 0)) scale(.9); filter: blur(4px);
+  transition: opacity .7s ease, transform .8s cubic-bezier(.2,.9,.25,1.15), filter .7s ease; }
+.lbu-karte.da { opacity: 1; transform: translate(var(--jx, 0), var(--jy, 0)) scale(1); filter: none; }
+.lbu-karte.weg { opacity: 0; transform: translate(var(--jx, 0), var(--jy, 0)) scale(.86); filter: blur(6px); z-index: 0; pointer-events: none; }
+.lbu-karte:not(.weg) { z-index: 2; }
+.lbu-karte::before { content: ""; position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-left: 2px solid var(--cyan, #ff8a1e); border-top: 2px solid var(--cyan, #ff8a1e); border-top-left-radius: 16px; opacity: .9; pointer-events: none; }
+.lbu-karte.spielt { max-height: 60%; z-index: 4; }
+.lbu-s0 { left: 14px; top: 74px; }
+.lbu-s1 { right: 14px; top: 74px; }
+.lbu-s2 { right: 14px; bottom: 34px; }
+.lbu-s3 { left: 14px; bottom: 34px; }
+.lbu-s0, .lbu-s3 { transform-origin: left center; }
+.lbu-s1, .lbu-s2 { transform-origin: right center; }
+.lbu-typ { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--cyan, #ff8a1e); opacity: .9; }
+.lbu-schlag { margin: 6px 0 8px; font-size: 16px; line-height: 1.32; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.lbu-schlag a { color: inherit; text-decoration: none; }
+.lbu-schlag a:hover { color: var(--cyan, #ff8a1e); }
+.lbu-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 11px; color: var(--muted); }
+.lbu-chip { padding: 2px 7px; border-radius: 999px; background: rgba(var(--akzent-rgb), .14); color: var(--cyan, #ff8a1e); }
+.lbu-chip.s1, .lbu-chip.s2 { background: rgba(77,255,166,.12); color: #7dffc0; }
+.lbu-chip.s4, .lbu-chip.s5 { background: rgba(255,176,32,.14); color: var(--gold, #ffb020); }
+.lbu-bild, .lbu-video { display: block; position: relative; width: 100%; aspect-ratio: 16 / 9; padding: 0; margin: 0 0 8px; border: 0; border-radius: 10px; overflow: hidden; background: #000; cursor: pointer; min-height: 0; height: auto; }
+.lbu-bild img, .lbu-video img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 6s ease; }
+.lbu-karte.da .lbu-bild img { transform: scale(1.08); }
+.lbu-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; color: #120700; background: var(--cyan, #ff8a1e); box-shadow: 0 0 24px rgba(var(--akzent-rgb), .9); }
+.lbu-cam { display: flex; align-items: center; gap: 12px; padding: 0 14px; background: radial-gradient(circle at 30% 40%, rgba(var(--akzent-rgb), .25), #050302); color: var(--text, #f4e6d8); text-align: left; font: inherit; }
+.lbu-cam .lbu-play { position: static; transform: none; flex: none; }
+.lbu-camtext { display: flex; flex-direction: column; font-size: 14px; gap: 2px; }
+.lbu-camtext small { color: var(--muted); font-size: 11px; }
+.lbu-unter { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 12px; }
+.lbu-unter a { color: var(--cyan, #ff8a1e); font-size: 11px; text-decoration: none; margin-left: auto; }
+.lbu-bildtitel { flex-basis: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lbu-unter small { color: var(--muted); font-size: 10px; }
+.lbu-player { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #000; margin-bottom: 8px; }
+.lbu-player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.lbu-zu { position: absolute; top: 6px; right: 6px; z-index: 2; width: 28px; height: 28px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid rgba(var(--akzent-rgb), .6); background: rgba(10,6,3,.8); color: var(--cyan, #ff8a1e); cursor: pointer; }
+.lbu-fakten { margin: 8px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lbu-fakten div { padding: 7px 9px; border-radius: 10px; background: rgba(var(--akzent-rgb), .08); border: 1px solid rgba(var(--akzent-rgb), .18); min-width: 0; }
+.lbu-fakten dt { font-size: 10px; color: var(--muted); letter-spacing: .06em; }
+.lbu-fakten dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Lage-Bühne ohne Satellitenbild (Welt-Runde auf dem Handy): die Karten schweben über dem Globus */
+.lbu.leicht .lbu-linien { display: none; }
+/* Handy: zwei Plätze, oben und unten, über die ganze Breite */
+@media (max-width: 900px) {
+  /* Am Handy gehört der Platz dem Land: Suche, Brennpunkte und Knopfleiste kommen über „🌍 Welt“ zurück */
+  html.lage-buehne .lage-top, html.lage-buehne .lage-search, html.lage-buehne #lage-regions { display: none; }
+  html.lage-buehne .lage-detailmap .lage-dm-bar { display: none; }
+  .lbu-kopf { top: 8px; flex-direction: row; gap: 6px; }
+  .lbu-titel { padding: 4px 10px; gap: 6px; min-width: 0; }
+  .lbu-flagge { font-size: 16px; }
+  .lbu-name { font-size: 14px; letter-spacing: .08em; max-width: 34vw; }
+  .lbu-k { padding: 4px 7px; font-size: 13px; }
+  .lbu-wort { display: none; }
+  .lbu-karte { --w: auto; left: 10px; right: 10px; width: auto; padding: 9px 12px; }
+  .lbu-karte.lbu-s0 { top: 54px; bottom: auto; max-height: 24%; }
+  .lbu-karte.lbu-s1 { top: auto; bottom: 24px; max-height: 26%; }
+  .lbu-schlag { font-size: 14px; margin: 4px 0 6px; -webkit-line-clamp: 2; }
+  .lbu-bild, .lbu-video { aspect-ratio: auto; height: 72px; margin-bottom: 6px; }
+  .lbu-fakten { gap: 6px; margin-top: 6px; }
+  .lbu-fakten div { padding: 5px 8px; }
+  .lbu-fakten div:nth-child(n+5) { display: none; }
+  .lbu-fakten dd { font-size: 13px; }
+  .lbu-karte.spielt { max-height: 46%; }
+  .lbu-karte.spielt .lbu-player { height: auto; }
+  .lbu-karte.spielt .lbu-player { aspect-ratio: 16 / 9; }
+  html.lage-buehne.lage-buehne-liste .lage-body.open .lage-side { left: 6px; right: 6px; width: auto; top: 52px; bottom: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lbu-karte { transition: opacity .4s ease; transform: none; filter: none; }
+  .lbu-karte.da, .lbu-karte.weg { transform: none; filter: none; }
+  .lbu-linien line, .lbu-linien .lbu-ziel-ring { animation: none; }
+}
+html.perf-fluessig .lbu-karte { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(14,8,4,.94); }
