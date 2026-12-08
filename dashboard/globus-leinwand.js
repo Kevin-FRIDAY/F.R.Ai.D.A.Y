@@ -19,22 +19,34 @@
     const passe = () => {
       const fl = document.documentElement.classList.contains("perf-fluessig");
       l.dpr = Math.min(window.devicePixelRatio || 1, fl ? 1.5 : 2);
-      canvas.style.left = svg.offsetLeft + "px"; canvas.style.top = svg.offsetTop + "px";
-      canvas.style.width = svg.clientWidth + "px"; canvas.style.height = svg.clientHeight + "px";
-      canvas.width = Math.max(1, Math.round(svg.clientWidth * l.dpr));
-      canvas.height = Math.max(1, Math.round(svg.clientHeight * l.dpr));
+      // offsetLeft/offsetTop gibt es bei <svg> nicht (undefined) → Lage aus den Rechtecken.
+      const r = svg.getBoundingClientRect();
+      const bezug = canvas.offsetParent || svg.parentNode;
+      const e = bezug.getBoundingClientRect();
+      canvas.style.left = (r.left - e.left + bezug.scrollLeft - bezug.clientLeft) + "px";
+      canvas.style.top = (r.top - e.top + bezug.scrollTop - bezug.clientTop) + "px";
+      canvas.style.width = r.width + "px"; canvas.style.height = r.height + "px";
+      canvas.width = Math.max(1, Math.round(r.width * l.dpr));
+      canvas.height = Math.max(1, Math.round(r.height * l.dpr));
       l.onResize?.();
     };
     if (window.ResizeObserver) new ResizeObserver(passe).observe(svg);
     window.addEventListener("resize", passe);
     passe();
     // Projektor für den aktuellen Globus-Zustand: (lat, lon, rf=1) -> sichtbar? setzt out[0], out[1]
+    let letzteLage = "";
     l.projektor = () => {
+      // Lage/Größe des Globus kann sich ohne Größenänderung verschieben (Vollbild an/aus) → nachziehen.
+      const r = svg.getBoundingClientRect();
+      const lage = `${r.left}|${r.top}|${r.width}|${r.height}`;
+      if (lage !== letzteLage) { letzteLage = lage; if (canvas.style.width !== r.width + "px" || canvas.getBoundingClientRect().left !== r.left || canvas.getBoundingClientRect().top !== r.top) passe(); }
       const proj = window.FridayGlobus?.projektion?.();
       if (!proj) return null;
       const [l0, p0] = proj.rotate();
       const k = proj.scale(), [tx, ty] = proj.translate();
-      const s = Math.min(canvas.width / W, canvas.height / H), ox = (canvas.width - W * s) / 2, oy = (canvas.height - H * s) / 2;
+      // passend zu preserveAspectRatio "meet" (Fenster) oder "slice" (Vollbild)
+      const slice = /slice/.test(svg.getAttribute("preserveAspectRatio") || "");
+      const s = (slice ? Math.max : Math.min)(canvas.width / W, canvas.height / H), ox = (canvas.width - W * s) / 2, oy = (canvas.height - H * s) / 2;
       const cL = Math.cos(l0 * RAD), sL = Math.sin(l0 * RAD), cP = Math.cos(p0 * RAD), sP = Math.sin(p0 * RAD);
       const f = (lat, lon, out, rf = 1) => {
         const la = lat * RAD, lo = lon * RAD, cla = Math.cos(la);
