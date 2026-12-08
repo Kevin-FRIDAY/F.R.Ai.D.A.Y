@@ -104,3 +104,21 @@ wie die Welt-Runde – eine Szene, die über den Globus gelegt wird.
    Service-Worker `friday-v280` lädt.
 3. Auf dem iPhone nötigenfalls: PWA entfernen und neu hinzufügen oder Safari-
    Website-Daten löschen.
+
+## v5.0.0 – Globus repariert, Bilder statt Text, Stimme ohne Stottern
+
+- **Satelliten-Ansicht neu:** Die schwarzen Keile kamen von drei Fehlern: Die Kachel-Spalten waren
+  um 180° verschoben (über Europa lag Ostasien), jede Kachel wurde als ein einziges Parallelogramm
+  gespannt (auf der Kugel sind es Trapeze → Lücken), und im Vollbild stimmte der Maßstab nicht.
+  Jetzt wird jede Kachel in kleine Zellen geteilt, nur der sichtbare Ausschnitt wird geladen, und
+  solange eine feine Kachel fehlt, springt die gröbere ein.
+- **Länder-Namen:** Der Punkt eines Landes verdeckt den Namen nicht mehr (Name rückt darunter,
+  sonst darüber/daneben). Namen überlappen sich nicht mehr – wichtige zuerst, der Rest bleibt weg,
+  bis man näher heranzoomt.
+- **Welt-Runde:** Keine Schlagzeilen-Texte mehr auf den Karten, Friday liest sie ja vor. Jede
+  Meldung bekommt Bilder/Videos (Nachrichtenbilder, sonst Länder-Fotos). Am Mac läuft das Video
+  stumm mit, am iPhone erscheint ein Vorschaubild (Tippen spielt es mit Ton ab und hält die Runde an).
+- **Stimme:** Die nächste Schlagzeile kommt erst, wenn Friday ausgeredet hat. Vorher wurde alle
+  7,5 Sekunden weitergeblättert und die laufende Ansage abgewürgt. Am iPhone geht das Mikrofon
+  zwischen den Schlagzeilen nicht mehr an und aus.
+- Service-Worker-Cache: `friday-v290`.
