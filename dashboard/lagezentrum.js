@@ -531,6 +531,7 @@
   // Web-Mercator: Kachel-Zeile (auch Bruchteile) → Breitengrad
   const satLat = (y, n) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) / RAD;
 
+  let satZustand = "", satFeinTimer = 0;
   function drawSat() {
     const karte = $("lage-map");
     if (!karte || !projection) return;
@@ -555,11 +556,31 @@
     const ox = (w - W * k) / 2, oy = (h - H * k) / 2;
 
     const rot = projection.rotate();
+    // Bewegung erkennen: hat sich Drehung/Zoom seit dem letzten Bild geändert → grob zeichnen und
+    // kurz nach dem Stillstand einmal fein nachzeichnen.
+    const zustand = `${rot[0].toFixed(3)}|${rot[1].toFixed(3)}|${projection.scale().toFixed(2)}|${w}|${h}`;
+    const grob = zustand !== satZustand && satZustand !== "";
+    satZustand = zustand;
+    clearTimeout(satFeinTimer);
+    if (grob) satFeinTimer = setTimeout(() => { satZustand = ""; satZeichnenBald(); }, 260);
     const lon0 = -rot[0], lat0 = -rot[1];
     const sp0 = Math.sin(lat0 * RAD), cp0 = Math.cos(lat0 * RAD);
     // Kosinus des Winkels zum Kugelmittelpunkt: > 0 = Vorderseite
     const vorne = (lon, lat) => sp0 * Math.sin(lat * RAD) + cp0 * Math.cos(lat * RAD) * Math.cos((lon - lon0) * RAD);
-    const proj = (lon, lat) => { const p = projection([lon, lat]); return p ? [p[0] * k + ox, p[1] * k + oy] : null; };
+    // v5.3.2: eigene, schnelle Orthografie-Rechnung (wie d3.geoOrthographic, ohne dessen Umwege) –
+    // wird pro Bild tausende Male gebraucht. Rückseite → null.
+    const sk = projection.scale() * k, [tx0, ty0] = projection.translate();
+    const txk = tx0 * k + ox, tyk = ty0 * k + oy;
+    const cL = Math.cos(rot[0] * RAD), sL = Math.sin(rot[0] * RAD);
+    const schnell = !rot[2];
+    const proj = (lon, lat) => {
+      if (!schnell) { const p = projection([lon, lat]); return p ? [p[0] * k + ox, p[1] * k + oy] : null; }
+      const la = lat * RAD, lo = lon * RAD, cla = Math.cos(la);
+      const x0 = cla * Math.cos(lo), y0 = cla * Math.sin(lo), z0 = Math.sin(la);
+      const x = x0 * cL - y0 * sL, y = x0 * sL + y0 * cL;
+      if (x * cp0 + z0 * sp0 < 0) return null;
+      return [txk + sk * y, tyk - sk * (z0 * cp0 - x * sp0)];
+    };
 
     const R = projection.scale() * k;
     // Kein Kreis-Ausschnitt (clip) mehr: der kostete beim Drehen am meisten Zeit. Es werden ohnehin
@@ -613,14 +634,15 @@
       const teil = 2 ** (z - kz);
       const sw = 256 / teil;
       const sx = (x - kx * teil) * sw, sy = (y - ky * teil) * sw;
-      satMesh(ctx, kachel.img, sx, sy, sw, z, x, y, vorne, proj, RAND);
+      satMesh(ctx, kachel.img, sx, sy, sw, z, x, y, vorne, proj, grob);
     }
     ctx.restore();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   // Eine Kachel in Zellen teilen und jede Zelle per affiner Abbildung zeichnen (Mesh).
-  function satMesh(ctx, img, sx, sy, sw, z, x, y, vorne, proj, rand) {
+  function satMesh(ctx, img, sx, sy, sw, z, x, y, vorne, proj, grob) {
+    const rand = 0.03;
     const n = 2 ** z;
     const lonA = x / n * 360 - 180, lonB = (x + 1) / n * 360 - 180;
     // Zellen-Zahl nach Größe auf dem Bildschirm (v5.3.1): vorher immer 4×4 bzw. 8×8 Zellen je Kachel
@@ -633,7 +655,9 @@
     for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
       if (ep[i] && ep[j]) groesse = Math.max(groesse, Math.hypot(ep[i][0] - ep[j][0], ep[i][1] - ep[j][1]));
     }
-    let N = Math.ceil(groesse / 140);
+    // In Bewegung (Drehen/Zoomen) gröber – man sieht es nicht, spart aber viel Arbeit; im Stand fein.
+    const G = grob ? 2.5 : 1;
+    let N = Math.ceil(groesse / (140 * G));
     // Verzerrung: Zellen werden als Parallelogramm gemalt. Weicht die echte Form ab (Trapez nach Norden,
     // Krümmung), entstehen schwarze Keile. Die Abweichung schrumpft mit N² → so fein teilen, dass sie je Zelle
     // unter ~1 px bleibt (die 1,4-px-Überlappung deckt den Rest).
@@ -641,9 +665,9 @@
       const [a, b, c, d, m] = ep;
       const eck = Math.hypot(b[0] + c[0] - a[0] - d[0], b[1] + c[1] - a[1] - d[1]);
       const mit = Math.hypot((a[0] + b[0] + c[0] + d[0]) / 4 - m[0], (a[1] + b[1] + c[1] + d[1]) / 4 - m[1]);
-      N = Math.max(N, Math.ceil(Math.sqrt(eck / 2.4)), Math.ceil(Math.sqrt(mit / 1)));
+      N = Math.max(N, Math.ceil(Math.sqrt(eck / (grob ? 4 : 2.4))), Math.ceil(Math.sqrt(mit / (grob ? 1.6 : 1))));
     } else N = Math.max(N, 4);
-    if (minVorne < 0.2) N = Math.max(N, 2, Math.ceil(groesse / 50)); // Rand: feiner, sonst Lücken
+    if (minVorne < 0.2) N = Math.max(N, 2, Math.ceil(groesse / (50 * G))); // Rand: feiner, sonst Lücken
     N = Math.max(1, Math.min(12, N));
     const pts = [], vis = [];
     for (let i = 0; i <= N; i++) {
@@ -665,7 +689,8 @@
         const ux = (tr[0] - tl[0]) / zs, uy = (tr[1] - tl[1]) / zs;
         const vx = (bl[0] - tl[0]) / zs, vy = (bl[1] - tl[1]) / zs;
         const su = Math.hypot(ux, uy) || 1, sv = Math.hypot(vx, vy) || 1;
-        const eu = 1.4 / su, ev = 1.4 / sv;
+        const ue = grob ? 2.4 : 1.4; // Überlappung gegen Nähte
+        const eu = ue / su, ev = ue / sv;
         ctx.setTransform(ux, uy, vx, vy, tl[0], tl[1]);
         ctx.drawImage(img, sx + j * zs, sy + i * zs, zs, zs, -eu, -ev, zs + 2 * eu, zs + 2 * ev);
       }

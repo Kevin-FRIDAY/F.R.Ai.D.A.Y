@@ -69,12 +69,16 @@ const RUNDE_AUS = /^(?:beende|beenden|stopp?|stoppe|stopp die|halt die|hör mit 
 const ZOOM_REIN = /^(?:(?:zoom|zoome)(?: mal)? (?:rein|hinein|ran|näher)|reinzoomen|ranzoomen|hineinzoomen|näher(?: ran| heran)?|naeher(?: ran| heran)?|geh näher ran|geh naeher ran|vergrößern|vergroessern|größer|groesser)(?: bitte| friday| boss)*$/;
 const ZOOM_RAUS = /^(?:(?:zoom|zoome)(?: mal)? (?:raus|heraus|weg)|rauszoomen|herauszoomen|weiter weg|geh weiter weg|verkleinern|kleiner)(?: bitte| friday| boss)*$/;
 const ZOOM_WELT = /^(?:(?:zeig|zeige)(?: mir)? (?:die )?ganze (?:welt|erde|weltkugel)|ganze (?:welt|erde)|zurück zur (?:welt|ganzen welt|weltansicht)|zurueck zur (?:welt|ganzen welt|weltansicht)|weltansicht)(?: bitte| friday| boss)*$/;
+// v5.3.2: mehr Varianten („schließt den Globus“, „mach das Lagezentrum aus“, „kannst du den Globus schließen“).
+const ZIEL = "(?:(?:das|den|die|dem|mal|jetzt|wieder|bitte) )*(?:lagezentrum|weltgeschehen|globus|weltkugel|erdkugel|welt ?zentrale|welt ?karte|karte|vollbild|fenster|überwachung|ueberwachung|welt)";
 const SCHLIESSEN = new RegExp("^(?:"
-  + "(?:schließ|schließe|schliess|schliesse|mach|beende|verlass|verlasse)(?: (?:das|den|die|mal))?(?: (?:lagezentrum|weltgeschehen|globus|welt ?zentrale|welt ?karte|weltkarte|karte|vollbild|fenster|überwachung|ueberwachung))?(?: zu| bitte)*"
-  + "|(?:lagezentrum|weltgeschehen|globus|welt ?zentrale|vollbild) (?:zu|aus|schließen|schliessen|beenden)"
+  + "(?:schließ|schließe|schließt|schliess|schliesse|schliesst|mach|mache|macht|beende|beendet|verlass|verlasse)(?: (?:das|den|die|mal|jetzt|wieder|bitte))*(?: " + ZIEL + ")?(?: (?:zu|aus|weg|wieder|jetzt|bitte))*"
+  + "|(?:mach|mache|macht) " + ZIEL + "(?: (?:wieder|jetzt|bitte))* (?:zu|aus|weg)"
+  + "|" + ZIEL + "(?: (?:wieder|jetzt|bitte))* (?:zu|aus|weg|schließen|schliessen|beenden|zumachen|zu machen|ausmachen|wegmachen)"
+  + "|(?:kannst|könntest|koenntest) du " + ZIEL + "(?: (?:wieder|jetzt|bitte|mal))* (?:schließen|schliessen|zumachen|zu machen|ausmachen|beenden|wegmachen)"
   + "|schließen|schliessen|zumachen|zu machen"
   + "|zurück zum start(?:bildschirm)?|zurueck zum start(?:bildschirm)?|zurück zur startseite|zurueck zur startseite|zum startbildschirm"
-  + ")(?: bitte| friday| boss)*$");
+  + ")(?: bitte| friday| boss| wieder| jetzt)*$");
 const STOPP = /^(?:stopp?|halt|genug|aufhören|aufhoeren|ende|beenden|abbrechen|schluss|danke|das reicht|das war's|das wars)(?: bitte| danke| friday| boss)*$/;
 
 function vorbereiten(text) {

@@ -22,6 +22,13 @@ test("Schließen ohne Knopf", () => {
   for (const t of ["Friday, schließen", "schließ das Lagezentrum", "Globus zu", "zurück zum Start", "mach zu"]) {
     assert.deepEqual(a(t), ["welttour_stopp", "schliessen"], t);
   }
+  // v5.3.2: weitere Varianten
+  for (const t of ["Friday, schließ den Globus", "Friday, schließt den Globus", "schließ bitte den Globus", "mach den Globus zu",
+    "mach das Lagezentrum aus", "kannst du den Globus schließen", "Globus aus", "mach den Globus weg", "schließ die Weltkarte"]) {
+    assert.deepEqual(a(t), ["welttour_stopp", "schliessen"], t);
+  }
+  assert.equal(a("mach die Musik aus"), null);
+  assert.equal(a("beende den Timer"), null);
   assert.equal(a("schließ die Tür"), null);
   assert.equal(a("mach das Licht aus"), null);
   assert.deepEqual(a("beende die Weltrunde"), ["welttour_stopp"]);

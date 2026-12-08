@@ -157,3 +157,13 @@ Finger zoomen. Service-Worker-Cache: `friday-v292`.
   sich die Stückzahl nach der Größe auf dem Bildschirm (etwa ein Drittel), höchstens 1,5-fache
   Schärfe, und Maus/Trackpad zeichnen nur noch einmal pro Bild neu.
 - Service-Worker-Cache: `friday-v294`.
+
+## v5.3.2 – Globus noch flüssiger, „Friday, schließ den Globus“
+
+- Beim Drehen und Zoomen malt Friday das Satellitenbild gröber (halb so viele Bildstücke) und zeichnet
+  es eine Viertelsekunde nach dem Stillstand scharf nach. Die Rechnung für die Kugel ist schneller.
+- Die schwebenden Bild-Karten der Welt-Runde haben keinen Weichzeichner mehr dahinter (der musste
+  über dem drehenden Globus in jedem Bild neu gerechnet werden).
+- Schließen per Sprache versteht jetzt mehr: „Friday, schließ den Globus“, „schließt den Globus“,
+  „mach das Lagezentrum aus“, „mach den Globus zu/weg“, „kannst du den Globus schließen“, „Globus aus“.
+- Service-Worker-Cache: `friday-v295`.

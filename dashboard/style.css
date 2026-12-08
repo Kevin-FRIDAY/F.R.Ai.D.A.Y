@@ -4809,7 +4809,9 @@ html.li-voll #wz:focus-within { display: none !important; }
   border-radius: 18px; border: 1px solid rgba(90, 210, 255, .30);
   border-color: color-mix(in srgb, var(--cyan, #5ad2ff) 30%, transparent);
   background: rgba(11, 22, 34, .86);
-  background: color-mix(in srgb, var(--panel, #0b1622) 86%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--panel, #0b1622) 92%, transparent);
+  /* v5.3.2: kein backdrop-filter mehr – der Weichzeichner über dem sich drehenden Globus musste jedes Bild neu
+     gerechnet werden und ließ den Mac ruckeln. Die Karte ist ohnehin fast deckend. */
   box-shadow: 0 14px 34px rgba(0, 0, 0, .45), 0 0 22px rgba(90, 210, 255, .10); }
 #lage-immersiv .li-karte.links { left: 14px; bottom: 14px; }
 #lage-immersiv .li-karte.rechts { right: 14px; top: 10px; bottom: auto; }
