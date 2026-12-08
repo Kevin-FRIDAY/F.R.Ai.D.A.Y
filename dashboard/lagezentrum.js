@@ -827,6 +827,9 @@
   // Schnittstelle für Zusatz-Ebenen (lagebild.js): eigene Gruppen im Globus, Neuzeichnen, Hinfliegen.
   window.FridayGlobus = {
     bereit: () => mapReady || Promise.resolve(),
+    // v5.2.0: Zoomen per Sprache („näher ran“, „weiter weg“, „ganze Welt“).
+    zoom: (f) => { spinning = false; zoomBy(Number(f) || 1); },
+    welt: () => flyToWorld(),
     el, visible,
     projektion: () => projection,
     pfad: () => geoPath,
@@ -879,8 +882,22 @@
   function enableDrag(svg) {
     let drag = null;
     const toUser = (e) => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
-    svg.addEventListener("pointerdown", (e) => { drag = { ...toUser(e), r: projection.rotate(), moved: false }; spinning = false; });
+    // v5.2.0: Zwei Finger = zoomen (die Zoom-Knöpfe sind im Vollbild weg).
+    const finger = new Map();
+    let pinch = 0;
+    const abstand = () => { const [a, b] = [...finger.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    svg.addEventListener("pointerdown", (e) => {
+      finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (finger.size === 2) { pinch = abstand(); drag = null; spinning = false; return; }
+      drag = { ...toUser(e), r: projection.rotate(), moved: false }; spinning = false;
+    });
     svg.addEventListener("pointermove", (e) => {
+      if (finger.has(e.pointerId)) finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (finger.size === 2 && pinch) {
+        const d = abstand();
+        if (d > 0 && Math.abs(d / pinch - 1) > 0.02) { zoomBy(d / pinch); pinch = d; }
+        return;
+      }
       if (!drag) return;
       const p = toUser(e);
       if (Math.hypot(p.x - drag.x, p.y - drag.y) > 4) drag.moved = true; // erst ab echter Bewegung drehen
@@ -895,8 +912,10 @@
       if (drag && !selected && !document.querySelector(".lage-region-tab.active")) spinning = true;
       drag = null;
     };
-    svg.addEventListener("pointerup", end);
-    svg.addEventListener("pointerleave", end);
+    const los = (e) => { finger.delete(e.pointerId); if (finger.size < 2) pinch = 0; end(); };
+    svg.addEventListener("pointerup", los);
+    svg.addEventListener("pointercancel", los);
+    svg.addEventListener("pointerleave", los);
   }
 
   // ---------- Daten laden ----------
