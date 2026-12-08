@@ -48,7 +48,7 @@
     const z = zentrale();
     if (!z) { if (versuch < 40) setTimeout(() => abarbeiten(versuch + 1), 150); return; }
     const liste = warteschlange; warteschlange = [];
-    for (const [art, wert] of liste) { try { art === "ort" ? z.zeigeOrt(wert) : art === "ansicht" ? z.zeige(wert) : z.suche(wert); } catch {} }
+    for (const [art, wert] of liste) { try { art === "ort" ? z.zeigeOrt(wert) : art === "ansicht" ? z.zeige(wert) : art === "dossier" ? z.dossier(wert) : z.suche(wert); } catch {} }
   }
 
   function auf(opts = {}) {
@@ -71,6 +71,8 @@
     // v4.5.0: Läuft gerade die schwebende Welt-Runde, weicht sie – die Bühne gehört der Überwachung.
     if (window.FridayLageImmersiv?.aktiv) window.FridayLageImmersiv.aus();
     if (opts.tiefe) tiefenlage(opts.tiefe);
+    // v4.10.0: Orts-Dossier (dossier_job:<id> / dossier:<id>)
+    if (opts.dossier) { warteschlange.push(["dossier", opts.dossier]); if (!neu) abarbeiten(); }
     melde(true, opts.ansicht);
   }
 
@@ -131,9 +133,11 @@
     const acts = (e.detail?.actions || []).filter((x) => typeof x === "string");
     const hat = (p) => acts.find((a) => a === p || a.startsWith(p + ":"));
     if (hat("modus:aus")) { zu(); return; }
-    const o = hat("ueberwachung_ort"), s = hat("ueberwachung_suche"), t = hat("tiefenlage");
-    if (!hat("ueberwachung_zentrale") && !o && !s && !t) return;
+    const o = hat("ueberwachung_ort"), s = hat("ueberwachung_suche"), t = hat("tiefenlage"), dj = hat("dossier_job"), di = hat("dossier");
+    if (!hat("ueberwachung_zentrale") && !o && !s && !t && !dj && !di) return;
     const opts = {};
+    if (dj) { opts.dossier = "job:" + dj.slice("dossier_job:".length); opts.ansicht = "dossier"; }
+    else if (di && di.startsWith("dossier:")) { opts.dossier = "id:" + di.slice("dossier:".length); opts.ansicht = "dossier"; }
     if (o) {
       const [lat, lng, zoom, ...name] = o.slice("ueberwachung_ort:".length).split("|");
       opts.ort = { lat: Number(lat), lng: Number(lng), zoom: Number(zoom) || 6, label: name.join(" ") || "Ort von Friday" };
