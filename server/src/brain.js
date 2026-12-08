@@ -47,6 +47,7 @@ import { quickCommand as marktplusQuick } from "./marktplus.js";
 import { quickCommand as tradenQuick } from "./traden.js";
 import { quickCommand as routenQuick, finde as routenFinde } from "./routen.js";
 import { quickCommand as gebietswacheQuick } from "./gebietswache.js";
+import { quickCommand as dossierQuick } from "./dossier.js";
 import { quickCommand as zentralenQuick } from "./zentralen.js";
 import { quickCommand as helferQuick } from "./helfer.js";
 import { quickCommand as wunschQuick } from "./wunschliste.js";
@@ -466,6 +467,17 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (z) { actions.push(...z.actions); return finish(z.answer); }
     } catch (err) {
       console.error("Zentralen:", err.message);
+    }
+  }
+
+  // Orts-Dossier (v4.10.0): "zeig mir den Flughafen BER", "Dossier über Köln", "analysiere die Köhlbrandbrücke" –
+  // ohne Claude: Friday sammelt öffentliche Quellen, rechnet, vergleicht Bilder und zeigt alles im Reiter „Dossier“.
+  if (mode !== "translate" && !image && text) {
+    try {
+      const ds = await dossierQuick(text);
+      if (ds) { actions.push(...ds.actions); return finish(ds.answer); }
+    } catch (err) {
+      console.error("Orts-Dossier:", err.message);
     }
   }
 
