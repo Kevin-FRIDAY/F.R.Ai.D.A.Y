@@ -105,7 +105,7 @@ wie die Welt-Runde – eine Szene, die über den Globus gelegt wird.
 3. Auf dem iPhone nötigenfalls: PWA entfernen und neu hinzufügen oder Safari-
    Website-Daten löschen.
 
-## v5.1.0 – Globus repariert, Bilder statt Text, Stimme ohne Stottern
+## v5.0.0 – Globus repariert, Bilder statt Text, Stimme ohne Stottern
 
 - **Satelliten-Ansicht neu:** Die schwarzen Keile kamen von drei Fehlern: Die Kachel-Spalten waren
   um 180° verschoben (über Europa lag Ostasien), jede Kachel wurde als ein einziges Parallelogramm

@@ -4866,7 +4866,7 @@ html.li-voll #wz.peek, html.li-voll #wz:focus-within { transform: none; opacity:
   #lage-immersiv .li-karte { width: min(320px, 62%); }
   #lage-immersiv .li-karte.medien { width: min(560px, 72%); }
 }
-/* v5.1.0 (Kevin): Keine Schlagzeilen-Texte mehr auf den Karten – nur Bilder und Videos, die Quelle
+/* v5.0.0 (Kevin): Keine Schlagzeilen-Texte mehr auf den Karten – nur Bilder und Videos, die Quelle
    als kleines Schild darunter. Bilder bewegen sich langsam (Kamerafahrt), Videos laufen stumm mit. */
 #lage-immersiv .li-karte.medien { gap: 6px; padding: 10px; }
 #lage-immersiv .li-karte .li-fuss { justify-content: flex-start; align-items: center; gap: 8px; min-width: 0; }

@@ -413,7 +413,7 @@
     }));
     labelsBuilt = true;
   }
-  // v5.1.0: Namen liegen nicht mehr unter den Länder-Punkten (Punkt bekommt den Platz, der Name
+  // v5.0.0: Namen liegen nicht mehr unter den Länder-Punkten (Punkt bekommt den Platz, der Name
   // rückt darunter) und überlappen sich nicht mehr (wichtige Namen zuerst, Überlapper bleiben weg).
   const labelPrio = (t) => (t.dataset.big ? 1e6 : 0) + (Number(t.dataset.meldungen) || 0);
   function placeLabels() {
@@ -462,9 +462,9 @@
     }
   }
 
-  // ---------- Satelliten-Ansicht (v4.8.0, neu gebaut in v5.1.0) ----------
+  // ---------- Satelliten-Ansicht (v4.8.0, neu gebaut in v5.0.0) ----------
   // Echte Satellitenkacheln (Esri World Imagery, frei) liegen als Canvas UNTER dem SVG-Globus.
-  // v5.1.0: Die alte Version spannte jede Kachel als EIN Parallelogramm – auf der Kugel sind
+  // v5.0.0: Die alte Version spannte jede Kachel als EIN Parallelogramm – auf der Kugel sind
   // Kacheln aber Trapeze, dazu war die Kachel-Spalte um 180° verschoben (Ostasien lag über
   // Europa) und im Vollbild („slice“) stimmte der Maßstab nicht. Ergebnis: schwarze Keile.
   // Jetzt: richtige Kachel-Nummern, jede Kachel wird in kleine Zellen geteilt (Mesh),

@@ -20,9 +20,9 @@
   const WELTMAECHTE = ["276", "840", "643", "156"]; // zuerst: Deutschland, USA, Russland, China.
   const SZENEN_PRO_LAND = 3;
   const SZENE_MS = 7500; // ohne Stimme: so lange bleibt eine Szene stehen
-  const SZENE_MIN_MS = 4200; // v5.1.0: mit Stimme mindestens so lange (Bilder wirken lassen)
-  const NACH_SATZ_MS = 700; // v5.1.0: kurze Atempause nach jeder vorgelesenen Schlagzeile
-  // v5.1.0: Auf dem iPhone nimmt ein laufendes Video der Stimme den Ton → dort nur Vorschaubilder.
+  const SZENE_MIN_MS = 4200; // v5.0.0: mit Stimme mindestens so lange (Bilder wirken lassen)
+  const NACH_SATZ_MS = 700; // v5.0.0: kurze Atempause nach jeder vorgelesenen Schlagzeile
+  // v5.0.0: Auf dem iPhone nimmt ein laufendes Video der Stimme den Ton → dort nur Vorschaubilder.
   const AUF_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const ytEmbed = (v, stumm) => `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v)}?autoplay=1&mute=${stumm ? 1 : 0}&playsinline=1&controls=0&rel=0&modestbranding=1&loop=1&playlist=${encodeURIComponent(v)}`;
   const FLUG_MS = 1250; // v4.6.0: Flug endet bei ~1200 ms – der Kartenstart schließt nahtlos an.
@@ -104,7 +104,7 @@
   function karte(szene) {
     const k = document.createElement("article");
     const hatMedien = Boolean(szene.bilder?.length || szene.videos?.length);
-    // v5.1.0 (Kevin): Kein Schlagzeilen-Text mehr – Friday liest ihn ja vor. Die Karte zeigt nur
+    // v5.0.0 (Kevin): Kein Schlagzeilen-Text mehr – Friday liest ihn ja vor. Die Karte zeigt nur
     // Bilder und Videos. Ohne Medien bleibt nur ein kleines Quellen-Schild am Rand.
     k.className = `li-karte ${sz % 2 ? "rechts" : "links"}${hatMedien ? " medien" : " nur-quelle"}`;
     const m = szene.meldung || {};
@@ -178,7 +178,7 @@
   const stimmeAn = () => Boolean($("voice-toggle")?.checked) && !F().unterbrochen?.();
   const sprichtGerade = () => Boolean(F().sprichtGerade?.());
 
-  // v5.1.0: Vorlesen und Weiterblättern hängen jetzt zusammen. Früher kam alle 7,5 s die nächste
+  // v5.0.0: Vorlesen und Weiterblättern hängen jetzt zusammen. Früher kam alle 7,5 s die nächste
   // Schlagzeile – egal ob Friday fertig war. Die neue Ansage hat die alte abgewürgt (Stottern),
   // und am iPhone ging dazwischen jedes Mal das Mikrofon an und aus (Hänger, Stille).
   async function szeneAbspielen(text, nr) {
@@ -196,7 +196,7 @@
 
   function szenenFuer(c, d) {
     const meldungen = (d.meldungen || []).slice(0, SZENEN_PRO_LAND);
-    // v5.1.0: Jede Szene bekommt eigene Bilder/Videos (Nachrichtenbilder zuerst, dann Länder-Fotos),
+    // v5.0.0: Jede Szene bekommt eigene Bilder/Videos (Nachrichtenbilder zuerst, dann Länder-Fotos),
     // damit nie nur Text dasteht. Videos verteilt: eins pro Szene.
     const pool = [...(d.bilder || []), ...(d.fotos || [])];
     const vids = d.videos || [];

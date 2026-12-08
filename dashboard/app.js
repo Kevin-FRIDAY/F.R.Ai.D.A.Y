@@ -520,7 +520,7 @@
     if (cur.trim()) out.push(cur.trim());
     return out.length ? out : [text];
   }
-  let aktiveAnsage = 0; // Nummer der zuletzt GESTARTETEN Ansage (v5.1.0)
+  let aktiveAnsage = 0; // Nummer der zuletzt GESTARTETEN Ansage (v5.0.0)
   let sprechNr = 0; // jede neue Ansage / jedes Stoppen bricht die alte ab
   // v1.123.0: ElevenLabs ist entfernt. Friday spricht nur noch mit der Apple-Stimme des Geräts.
   window.Friday = window.Friday || {};
@@ -559,7 +559,7 @@
         // Darum vor dem Sprechen aufräumen, wenn gerade keine eigene Ansage läuft.
         try {
           if (speechSynthesis.paused) speechSynthesis.resume();
-          // v5.1.0: Auch eine eigene, noch laufende Ansage wird ersetzt – sonst stellte Safari die neue
+          // v5.0.0: Auch eine eigene, noch laufende Ansage wird ersetzt – sonst stellte Safari die neue
           // stumm hinten an, der 4-s-Wächter hielt sie für „hängt“ und brach alles ab (Stottern/Stille).
           if (speechSynthesis.speaking || speechSynthesis.pending) {
             speechSynthesis.cancel();
@@ -638,7 +638,7 @@
         }
       }
     } catch { /* still */ } finally {
-      // v5.1.0: Wurde diese Ansage von einer neueren abgelöst, gehört der Zustand der neuen.
+      // v5.0.0: Wurde diese Ansage von einer neueren abgelöst, gehört der Zustand der neuen.
       // („Stopp“ zählt nicht als neue Ansage – dann wird hier normal aufgeräumt.)
       if (aktiveAnsage === nr) {
         speaking = false;
