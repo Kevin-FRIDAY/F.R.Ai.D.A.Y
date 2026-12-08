@@ -1,4 +1,4 @@
-// Orts-Dossier (v4.1.0): Quellen-Adapter. Jeder Adapter holt NUR öffentliche Daten und gibt jede Angabe mit
+// Orts-Dossier (v4.10.0): Quellen-Adapter. Jeder Adapter holt NUR öffentliche Daten und gibt jede Angabe mit
 // Quelle + Abrufzeit (+ Datenstand, wenn die Quelle einen nennt) zurück. Nichts wird geschätzt oder ergänzt.
 import { hole, overpass } from "./netz.js";
 import { WD_FELDER, PERSONEN_EIGENSCHAFTEN, VERBOTEN_WD, TABU_TAGS } from "./typen.js";

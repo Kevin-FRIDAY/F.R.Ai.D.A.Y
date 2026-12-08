@@ -470,7 +470,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
-  // Orts-Dossier (v4.1.0): "zeig mir den Flughafen BER", "Dossier über Köln", "analysiere die Köhlbrandbrücke" –
+  // Orts-Dossier (v4.10.0): "zeig mir den Flughafen BER", "Dossier über Köln", "analysiere die Köhlbrandbrücke" –
   // ohne Claude: Friday sammelt öffentliche Quellen, rechnet, vergleicht Bilder und zeigt alles im Reiter „Dossier“.
   if (mode !== "translate" && !image && text) {
     try {
@@ -963,6 +963,11 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
         try {
           const result = await runTool(tool.name, tool.input, { quelle: "claude", kanal: channel, auftrag: auftragId });
           protokoll.eintragen(tool.name, result);
+          // v4.2.0 Ein Globus: Wetter-Antwort bekommt eine Aktion mit Ort + Koordinaten für die Globus-Karte.
+          if (tool.name === "get_weather" && result && typeof result === "object" && !Array.isArray(result.content)
+            && result.ort && Number.isFinite(result.breitengrad) && Number.isFinite(result.laengengrad)) {
+            actions.push(`wetter_ort:${result.ort}|${result.breitengrad}|${result.laengengrad}`);
+          }
           if (result && Array.isArray(result.content)) return { type: "tool_result", tool_use_id: tool.id, content: result.content };
           const isError = Boolean(result && result.error);
           return { type: "tool_result", tool_use_id: tool.id, content: JSON.stringify(result ?? {}), is_error: isError };

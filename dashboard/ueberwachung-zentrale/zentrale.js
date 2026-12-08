@@ -7,7 +7,7 @@
     kontroll: { pfad: "/ueberwachung/", titel: "Kontrollzentrum" },
     geo: { pfad: "/geo/", titel: "Geo-Karte" },
     wache: { pfad: "/gebietswache/", titel: "Gebiets-Wache" }, // v3.8.0 (Beitrag #13)
-    dossier: { pfad: "/dossier/", titel: "Orts-Dossier" }, // v4.1.0
+    dossier: { pfad: "/dossier/", titel: "Orts-Dossier" }, // v4.10.0
   };
   const MERKER = "friday_ueberwachung_reiter";
   const $ = (id) => document.getElementById(id);
@@ -118,7 +118,7 @@
   async function suche(text) {
     const q = String(text || "").trim().slice(0, 200);
     if (!q) return;
-    // v4.1.0: Im Reiter „Dossier“ startet die Suche ein Dossier zu diesem Ort/Objekt.
+    // v4.10.0: Im Reiter „Dossier“ startet die Suche ein Dossier zu diesem Ort/Objekt.
     if (aktiv === "dossier") { dossier("q:" + q); return; }
     let ort = parseKoordinaten(q);
     if (!ort) {
@@ -151,7 +151,7 @@
   if (par.get("ort")) suche(par.get("ort"));
   else if (gemeinsamerOrt) zeile("Ort für alle Ansichten: " + gemeinsamerOrt.label + " · von Friday per Sprache gewählt");
 
-  /** v4.1.0: Dossier-Reiter zeigen und dort einen Auftrag verfolgen (job:<id>), ein Dossier öffnen (id:<id>) oder suchen (q:<text>). */
+  /** v4.10.0: Dossier-Reiter zeigen und dort einen Auftrag verfolgen (job:<id>), ein Dossier öffnen (id:<id>) oder suchen (q:<text>). */
   function dossier(wert) {
     zeige("dossier");
     const [art, ...rest] = String(wert || "").split(":");

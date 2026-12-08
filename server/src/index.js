@@ -560,7 +560,7 @@ welttourRouten(app, asyncRoute);
 // v3.8.0: Gebiets-Wache (Beitrag #13) – eigene Gebiete, öffentliche Ereignisse, Zeitleiste. Meldet nur mit Opt-in.
 gebietswacheRouten(app, asyncRoute, { melde: (t, x) => gwMelde(t, x) });
 if (!IST_EVE) starteGebietswache((t, x) => gwMelde(t, x));
-// v4.1.0: Orts-Dossier („Friday, zeig mir den Flughafen BER“) – Schnittstellen + automatische Aktualisierung
+// v4.10.0: Orts-Dossier („Friday, zeig mir den Flughafen BER“) – Schnittstellen + automatische Aktualisierung
 dossierRouten(app, asyncRoute);
 if (!IST_EVE) starteDossierWache();
 app.get("/api/lage-alarm", asyncRoute(async (req, res) => res.json(await getAlarm())));

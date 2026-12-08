@@ -1,4 +1,4 @@
-// Orts-Dossier (v4.1.0): Netz-Schicht. Alle Abrufe laufen über diese Datei:
+// Orts-Dossier (v4.10.0): Netz-Schicht. Alle Abrufe laufen über diese Datei:
 // - fester, ehrlicher User-Agent (Nominatim/Wikidata verlangen das), Zeitlimit, Größenbremse
 // - Zwischenspeicher auf dem Mac (data/dossiers/cache, Standard 24 Std.), damit öffentliche Dienste geschont werden
 // - Nominatim höchstens 1 Anfrage pro Sekunde (deren Nutzungsregel)

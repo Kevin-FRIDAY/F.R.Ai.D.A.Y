@@ -1,4 +1,4 @@
-// Orts-Dossier (v4.1.0): Erkennung, Rechnen, Quellen-Adapter, Bericht, Export und ein ganzes Dossier –
+// Orts-Dossier (v4.10.0): Erkennung, Rechnen, Quellen-Adapter, Bericht, Export und ein ganzes Dossier –
 // alles mit nachgebautem Netz (kein Internet nötig). Eigener Daten-Ordner.
 import { test } from "node:test";
 import assert from "node:assert/strict";

@@ -1,4 +1,4 @@
-# Orts-Dossier (ab v4.1.0)
+# Orts-Dossier (ab v4.10.0)
 
 Sag **„Friday, zeig mir den Flughafen BER“** (oder „Dossier über den Hamburger Hafen“, „analysiere die Köhlbrandbrücke“). Friday erkennt, was das ist, sammelt öffentliche Daten, rechnet nach, vergleicht Satellitenbilder und liest dir eine Kurzfassung vor. Das Dossier öffnet sich in der **Welt-Zentrale → Reiter „◈ Dossier“**. Du kannst dort auch oben einen Namen eintippen und auf **Dossier erstellen** drücken.
 

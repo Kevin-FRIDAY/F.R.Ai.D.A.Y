@@ -100,10 +100,17 @@ const wartet = new Map(); // Kanal -> { modus, folge, bis, erste }
 const UEBERWACHUNG_DIREKT = /^(bitte )?((starte?|aktiviere?|öffne|oeffne|zeig( mir)?|mach|schalt(e)?)( mal)? (die |mir die )?)?(überwachung|ueberwachung)( an| ein| starten| aktivieren| öffnen| oeffnen)?( bitte)?$/;
 
 // v3.7.0: Weitere Reiter der Welt-Zentrale direkt ansteuern („öffne das Kontrollzentrum“, „zeig mir die Geo-Karte“).
+// v4.5.0: Sprachsteuerung – „Analysiere diesen Flughafen“ → Geo-/Standortanalyse, „Aktiviere meine
+// Sicherheitsregeln“ → Kontrolle. Beides erscheint als Ebene am zentralen Globus.
 const REITER_DIREKT = [
   { id: "kontroll", re: /^(bitte )?((öffne|oeffne|zeig( mir)?|starte?|geh (in|ins|zum)|wechsel(e)? (in|ins|zum)) (mal )?(das |mir das |den )?)?kontroll[- ]?zentrum( öffnen| oeffnen| zeigen| starten| bitte)?$/, satz: ["Kontrollzentrum ist offen, Boss.", "Kontrollzentrum, bitte sehr."] },
   { id: "geo", re: /^(bitte )?((öffne|oeffne|zeig( mir)?|starte?|wechsel(e)? (in|zur|auf)) (mal )?(die |mir die )?)?geo[- ]?karte( öffnen| oeffnen| zeigen| starten| bitte)?$/, satz: ["Hier ist die Geo-Karte, Boss.", "Geo-Karte steht."] },
+  { id: "geo", re: /^(bitte )?analysier(?:e)?(?: mal| bitte)? (?:den |die |das |diesen |diese |hier )?(flughafen|airport|hafen|bahnhof|standort|gelände|gelaende|gebiet|ort|viertel|straße|strasse)(?: (?:mal|bitte))?$/, satz: ["Geo- und Standortanalyse steht am Globus, Boss.", "Analyse läuft – die Geo-Karte ist offen."] },
+  { id: "kontroll", re: /^(bitte )?(aktiviere?|starte?|öffne|oeffne|zeig( mir)?|schalt(?:e)?) (mal )?(meine |die |das )?sicherheits(?:regeln|regelwerk)( (aktivieren|öffnen|oeffnen|zeigen|an|ein))?( bitte)?$/, satz: ["Deine Sicherheitsregeln sind im Kontrollzentrum offen, Boss.", "Kontrolle steht – Sicherheitsregeln sind sichtbar."] },
 ];
+
+// v4.5.0: „Überwache mein Grundstück“ → Überwachungsfunktionen öffnen (Ebene am zentralen Globus).
+const UEBERWACHE_DIREKT = /^(bitte )?(?:überwache|ueberwache)(?: mal| bitte)? (?:mein |meine |das |die )?(grundstück|grundstueck|grundstücke|haus|wohnung|hof|garten|terrasse|einfahrt|garage|objekt|gegend|areal)(?: bitte)?$/;
 
 /** Erkennt nur echte Modus-Befehle – „Notfallmodus“, „Gäste-Modus“, „Sparmodus“ & Co. bleiben bei ihren Modulen. */
 export function erkenne(text) {
@@ -212,6 +219,10 @@ async function folgeBefehl(t, channel) {
  */
 export async function quickCommand(text, channel = "web") {
   const t = norm(text).replace(ANREDE, "");
+  if (UEBERWACHE_DIREKT.test(t)) {
+    wartet.set(channel, { modus: "ueberwachung", folge: "ort", bis: Date.now() + WARTE_MS, erste: false });
+    return { answer: pick(["Ich überwache, Boss. Die Überwachung liegt auf dem Globus.", "Überwachung läuft, Boss – alles im Blick, direkt am Globus."]), actions: ["ueberwachung_zentrale", "welt_reiter:lage"] };
+  }
   for (const r of REITER_DIREKT) {
     if (r.re.test(t)) { wartet.set(channel, { modus: "ueberwachung", folge: "ort", bis: Date.now() + WARTE_MS, erste: false }); return { answer: pick(r.satz), actions: ["ueberwachung_zentrale", `welt_reiter:${r.id}`] }; }
   }

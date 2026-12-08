@@ -4754,3 +4754,123 @@ html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow:
 .vision { overflow-y: auto; }
 .vision .vision-stage { min-height: min(45vh, 420px); flex-shrink: 0; }
 #face-intelligence-panel { flex-shrink: 0; }
+
+/* Weltgeschehen: Schwebende Meldungen – der Globus füllt die Seite, die Meldungen
+   schweben als Karten um und über ihm. Karten überlappen sich, die alte blendet aus,
+   die neue kommt. Solange ein Land gewählt ist (Detailansicht offen), ruht die Runde.
+   Quelle: Beitrag im friday-beitraege-Repo (PR #20), Modul lage-immersiv.js. */
+#lage-immersiv.versteckt { display: none; }
+/* v4.4.0 Vollbild (html.li-voll, gesetzt von lage-immersiv.js): nur Globus + schwebende Karten.
+   Kopfzeile, Legende, Live-Ticker, Welt-Zentrale-Leiste und das Seitenpanel (solange kein
+   Land gewählt ist) blenden aus; die Karte bekommt die ganze Bühne. */
+html.li-voll #lage { padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); background: #04060a; }
+html.li-voll #lage .lage-top,
+html.li-voll #lage .lage-search,
+html.li-voll #lage .lage-legend,
+html.li-voll #lage .lage-ticker { display: none !important; }
+/* v4.8.0: Auch die Brennpunkt-Reiter („Welt", „Rotes Meer" …) gehören nicht ins Vollbild. */
+html.li-voll #lage #lage-regions { display: none !important; }
+html.li-voll #lage .lage-body:not(.open) .lage-side { display: none !important; }
+html.li-voll #lage .lage-map-wrap.panel { border: 0; border-radius: 0; box-shadow: none; }
+/* v4.8.0: Der Globus füllt im Vollbild wirklich die ganze Bühne (preserveAspectRatio "slice" setzt lage-immersiv).
+   v4.9.0: Das Vollbild gilt, SOLANGE der Globus offen ist – nicht nur während der Runde.
+   Ist ein Land gewählt (Detailansicht), kehrt das Kartenfeld ins normale Layout zurück. */
+html.li-voll #lage { --wz-h: 0px; }
+html.li-voll #lage .lage-map-wrap { position: fixed; inset: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); padding: 0; }
+html.li-voll #lage .lage-map { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; }
+html.li-voll #lage .lage-body.open .lage-map-wrap { position: static; }
+html.li-voll #lage .lage-body.open .lage-map { position: static; width: 100%; height: auto; min-height: 56vh; }
+/* Zoom-Knöpfe im Vollbild ausgeblendet, aber trotzdem bedienbar (Maus drüber oder blind tippen). */
+html.li-voll #lage .lage-zoom { opacity: 0; transition: opacity .3s ease; }
+html.li-voll #lage .lage-map-wrap:hover .lage-zoom,
+html.li-voll #lage .lage-zoom:hover,
+html.li-voll #lage .lage-zoom:focus-within { opacity: .9; }
+/* v4.9.0: Die WELT-ZENTRALE-Leiste verschwindet im Vollbild – Daumen/Maus an den oberen Rand
+   holt sie kurz zurück (Funktionen bleiben so alle erreichbar, ohne dass etwas über dem Globus liegt). */
+html.li-voll #wz { transform: translateY(-110%); opacity: 0; pointer-events: none; transition: transform .25s ease, opacity .25s ease; }
+html.li-voll #wz.peek, html.li-voll #wz:focus-within { transform: none; opacity: 1; pointer-events: auto; }
+
+/* v4.8.0: Satelliten-Kacheln als Bild unter dem Globus (Canvas liegt exakt unter dem SVG,
+   Position/Größe setzt lagezentrum.js passend zum SVG). Im Satelliten-Modus wird die
+   Ozean-/Landfüllung transparent, damit die echten Bilder sichtbar sind. */
+.lage-sat { position: absolute; pointer-events: none; z-index: 0; }
+#lage-map { position: relative; z-index: 1; }
+#lage-map.sat-an .lage-ocean { fill: transparent; }
+#lage-map.sat-an .land { fill: rgba(8, 18, 28, .16); }
+#lage-map.sat-an .lage-grat { stroke: rgba(255, 255, 255, .06); }
+
+#lage-immersiv { position: absolute; inset: 8px; z-index: 7; pointer-events: none;
+  display: flex; flex-direction: column; justify-content: space-between; }
+#lage-immersiv .li-buehne { position: relative; flex: 1; min-height: 0; }
+/* v4.6.0: Karten und Medien auf eigene GPU-Layer – Übergänge laufen ruckelfrei über transform/opacity. */
+#lage-immersiv .li-karte { will-change: transform, opacity; backface-visibility: hidden; }
+#lage-immersiv .li-karte { pointer-events: auto; position: absolute; bottom: 14px; width: min(360px, 44%);
+  max-height: 78%; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px;
+  border-radius: 18px; border: 1px solid rgba(90, 210, 255, .30);
+  border-color: color-mix(in srgb, var(--cyan, #5ad2ff) 30%, transparent);
+  background: rgba(11, 22, 34, .86);
+  background: color-mix(in srgb, var(--panel, #0b1622) 86%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .45), 0 0 22px rgba(90, 210, 255, .10); }
+#lage-immersiv .li-karte.links { left: 14px; bottom: 14px; }
+#lage-immersiv .li-karte.rechts { right: 14px; top: 10px; bottom: auto; }
+/* v4.7.0: Medien-Szenen (erste Szene je Land) richtig groß – über die halbe Bühne. */
+#lage-immersiv .li-karte.medien { width: min(680px, 62%); max-height: 90%; }
+#lage-immersiv .li-kopf { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#lage-immersiv .li-tag { flex: 0 0 auto; font: 700 10px var(--font-ui, sans-serif); letter-spacing: .12em; text-transform: uppercase;
+  color: #fff; background: linear-gradient(90deg, #ff5fa2, #ff8a1e); padding: 2px 8px; border-radius: 999px; }
+#lage-immersiv .li-src { font: 600 11px var(--font-ui, sans-serif); color: var(--muted, #8fa3b8); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lage-immersiv .li-vt { flex: 0 0 auto; font: 600 10px var(--font-ui, sans-serif); padding: 2px 7px; border-radius: 999px;
+  border: 1px solid rgba(90, 210, 255, .40);
+  border-color: color-mix(in srgb, var(--cyan, #5ad2ff) 40%, transparent); color: var(--cyan, #5ad2ff); }
+#lage-immersiv .li-vt.s1 { color: #62e2a0; border-color: rgba(98, 226, 160, .5); }
+#lage-immersiv .li-vt.s5 { color: #ff6b6b; border-color: rgba(255, 107, 107, .5); }
+#lage-immersiv .li-titel { margin: 0; font: 700 17px/1.32 var(--font-head, var(--font-ui, sans-serif)); color: #fff; }
+#lage-immersiv .li-meta { display: flex; gap: 10px; font: 500 11px var(--font-ui, sans-serif); color: var(--muted, #8fa3b8); }
+#lage-immersiv .li-medien { display: flex; gap: 8px; flex-wrap: wrap; }
+/* v4.3.0: Medien statt Text – groß und mit „Zwitscher"-Einflug, nacheinander (--li-zwitsch-Verzögerung). */
+#lage-immersiv .li-bild, #lage-immersiv .li-video { position: relative; flex: 1 1 240px; max-width: 49%; aspect-ratio: 16 / 10;
+  border-radius: 12px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .08);
+  will-change: transform, opacity; backface-visibility: hidden;
+  animation: li-zwitschert .55s cubic-bezier(.2, .9, .3, 1.3) both; animation-delay: var(--li-zwitsch, 0ms); }
+@keyframes li-zwitschert {
+  from { opacity: 0; transform: translateY(10px) rotate(-2.5deg) scale(.9); }
+  55% { opacity: 1; transform: translateY(-2px) rotate(1.5deg) scale(1.04); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { #lage-immersiv .li-bild, #lage-immersiv .li-video { animation: none; } }
+#lage-immersiv .li-bild img, #lage-immersiv .li-video img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#lage-immersiv .li-video .play { position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: 18px; color: #fff; background: rgba(0, 0, 0, .28); }
+#lage-immersiv .li-zeilen { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px;
+  font: 500 12px/1.45 var(--font-ui, sans-serif); color: rgba(255, 255, 255, .82); }
+#lage-immersiv .li-zeilen li { padding-left: 14px; position: relative; }
+#lage-immersiv .li-zeilen li::before { content: ""; position: absolute; left: 0; top: .55em; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--cyan, #5ad2ff); opacity: .8; }
+#lage-immersiv .li-fuss { display: flex; justify-content: flex-end; }
+#lage-immersiv .li-quelle { font: 600 11px var(--font-ui, sans-serif); color: var(--cyan, #5ad2ff); text-decoration: none; }
+#lage-immersiv .li-quelle:hover { text-decoration: underline; }
+#lage-immersiv .li-steg { pointer-events: auto; align-self: center; display: flex; gap: 8px; padding: 8px 10px;
+  margin-bottom: 6px; border-radius: 999px; border: 1px solid rgba(90, 210, 255, .30);
+  border-color: color-mix(in srgb, var(--cyan, #5ad2ff) 30%, transparent);
+  background: rgba(11, 22, 34, .80);
+  background: color-mix(in srgb, var(--panel, #0b1622) 80%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+#lage-immersiv .li-btn { min-width: 40px; min-height: 34px; border: 0; border-radius: 999px; cursor: pointer;
+  font: 700 14px var(--font-ui, sans-serif); color: #fff; background: rgba(255, 255, 255, .08); }
+#lage-immersiv .li-btn:hover { background: rgba(255, 255, 255, .16); }
+#lage-immersiv.pausiert .li-buehne { opacity: .96; }
+#lage-immersiv .li-karte.kommt { animation: li-kommt .55s cubic-bezier(.2, .8, .25, 1) both; }
+#lage-immersiv .li-karte.geht { animation: li-geht .6s ease both; animation-delay: var(--li-delay, 0ms); pointer-events: none; }
+@keyframes li-kommt { from { opacity: 0; transform: translateY(26px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes li-geht { from { opacity: 1; } to { opacity: 0; transform: translateY(-18px) scale(.95); } }
+@media (max-width: 900px) {
+  #lage-immersiv .li-karte { width: min(320px, 62%); }
+  #lage-immersiv .li-karte.medien { width: min(560px, 72%); }
+}
+@media (max-width: 700px) {
+  #lage-immersiv .li-karte { left: 10px !important; right: 10px !important; top: auto !important; bottom: 12px !important; width: auto; max-height: 58%; }
+  #lage-immersiv .li-medien .li-bild, #lage-immersiv .li-medien .li-video { max-width: 100%; flex-basis: 100%; }
+  #lage-immersiv .li-btn { min-width: 48px; min-height: 42px; font-size: 16px; }
+  #lage-immersiv .li-steg { margin-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  #lage-immersiv .li-karte { padding: 12px 13px; }
+  #lage-immersiv .li-titel { font-size: 15px; }
+}

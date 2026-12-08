@@ -1,4 +1,4 @@
-// Orts-Dossier (v4.1.0): Objekttypen als DATEN statt eigener Module.
+// Orts-Dossier (v4.10.0): Objekttypen als DATEN statt eigener Module.
 // Ein neuer Typ = ein Eintrag in PROFILE: woran man ihn erkennt (OSM-Klassen, Wikidata-Klassen, Wörter),
 // welche Angaben man erwartet (soll) und welche öffentlichen Kartenmerkmale gezählt werden (merkmale).
 // Die Quellen-Adapter (quellen.js) lesen diese Beschreibung – für einen neuen Objekttyp muss kein Code geschrieben werden.

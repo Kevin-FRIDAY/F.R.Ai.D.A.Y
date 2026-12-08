@@ -1,4 +1,4 @@
-// Orts-Dossier (v4.1.0) – Kevins Wunsch: „Friday, zeig mir den Flughafen BER“ → Friday erkennt Objekt und Typ,
+// Orts-Dossier (v4.10.0) – Kevins Wunsch: „Friday, zeig mir den Flughafen BER“ → Friday erkennt Objekt und Typ,
 // fragt selbstständig die passenden öffentlichen Quellen ab, rechnet, vergleicht und zeigt ein Dossier
 // (Karte, Angaben, Technik, Bilder, Bildvergleich, Bericht, Quellen, Datenqualität) im Reiter „Dossier“ der Welt-Zentrale.
 //

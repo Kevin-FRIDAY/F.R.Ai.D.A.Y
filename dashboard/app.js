@@ -756,11 +756,18 @@
         // Klimazonen (v1.119.0)
         if (hat("klimazonen")) window.FridayKlima?.an();
         if (hat("klimazonen_aus")) window.FridayKlima?.aus();
-        // Welt-Runde (v1.116.0): "Zeig mir, was in der Welt passiert"
-        if (hat("welttour")) window.FridayWelttour?.start();
+        // Welt-Runde (v1.116.0): "Zeig mir, was in der Welt passiert" – seit v4.1.2 als schwebende Welt-Ansicht.
+        if (hat("welttour")) { if (window.FridayLageImmersiv?.aktiv) window.FridayLageImmersiv.an(); else window.FridayWelttour?.start(); }
         if (hat("welttour_weiter")) window.FridayWelttour?.weiter();
         if (hat("welttour_zurueck")) window.FridayWelttour?.zurueck();
         if (hat("welttour_stopp")) window.FridayWelttour?.stopp(true);
+        // Ein Globus (v4.2.0): ISS und Wetter laufen im selben Globus wie das Weltgeschehen.
+        if (hat("iss")) { if (window.FridayLageImmersiv?.iss) window.FridayLageImmersiv.iss(); else if (!window.FridayLage?.offen()) window.FridayLage?.open({ stumm: true }); }
+        const wetterA = aktion("wetter_ort:");
+        if (wetterA && window.FridayLageImmersiv?.wetter) {
+          const [wOrt, wLat, wLon] = wetterA.slice("wetter_ort:".length).split("|");
+          window.FridayLageImmersiv.wetter({ ort: wOrt, lat: Number(wLat), lon: Number(wLon) });
+        } else if (hat("get_weather") && !window.FridayLage?.offen()) window.FridayLage?.open({ stumm: true });
         if (data.actions?.includes("webseite_bauen")) window.FridayWebseiten?.open();
         if (data.actions?.some((a) => a === "dateien" || a === "mac:find_file")) window.FridayDateien?.zeigeLetzte();
         // Schnitt-Team / Video-Studio (v1.132.0): "erstell mir ein 20-Sekunden-Video über …"

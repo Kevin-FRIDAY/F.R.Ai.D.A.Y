@@ -1,0 +1,106 @@
+# 102 · Ein Globus für alles (ab v4.2.0)
+
+## Steuerung per Sprache (ab v4.5.0)
+
+Friday erkennt per Sprache, welche Funktion gemeint ist – die Oberfläche erscheint
+direkt am oder im zentralen Globus:
+
+| Sprachbefehl | Funktion |
+| --- | --- |
+| „Friday, überwache mein Grundstück.“ | Überwachungsfunktionen öffnen (Zentrale als Schwebefenster am Globus). |
+| „Zeig mir die Lage in Deutschland.“ | Lagezentrum öffnen (Globus fliegt zum Land, Lage-Karte). |
+| „Analysiere diesen Flughafen.“ | Geo- und Standortanalyse öffnen (Geo-Karte am Globus). |
+| „Aktiviere meine Sicherheitsregeln.“ | Kontrolle öffnen (Sicherheitsregeln im Kontrollzentrum). |
+| „Was passiert gerade in meiner Umgebung?“ | Wache und Lageinformationen öffnen (Gebietswache-Bericht am Globus). |
+
+Alle bisherigen Funktionen und Einstellungen bleiben erhalten – nichts wurde entfernt.
+Die Oberflächen erscheinen direkt am oder im Globus, und **nach Abschluss kehrt Friday
+zur zentralen Globusansicht zurück**: Schließt man ein Schwebefenster (z. B. die
+Überwachungs-Zentrale), landet man wieder beim Globus statt auf einer leeren Seite.
+Läuft gerade die schwebende Welt-Runde, weicht sie zurück, wenn die Überwachung
+geöffnet wird – die Bühne gehört dann der Überwachung.
+
+Seit **v4.2.0** gibt es nur noch **einen Globus** – das Weltgeschehen. Alles, was mit
+Welt, Karte, Überwachung, ISS und Wetter zu tun hat, läuft in diesem einen Globus.
+Es gibt keine getrennten Ansichten mehr, die einander wegdrücken.
+
+## Was welcher Befehl macht
+
+| Befehl | Was passiert |
+| --- | --- |
+| „Zeig mir, was in der Welt passiert" | Globus öffnet sich, die schwebende Welt-Runde fliegt von Brennpunkt zu Brennpunkt (Schlagzeilen, Bilder, Videos). |
+| „Starte die Überwachung" | Derselbe Globus öffnet sich, die Überwachungs-Zentrale liegt als **Schwebefenster über dem Globus**. Der Globus bleibt sichtbar. |
+| „Zeig mir die ISS" | Derselbe Globus fliegt zur aktuellen ISS-Position und blendet eine **ISS-Karte** ein: Höhe, Tempo, Position (Quelle: wheretheiss.at). Die ISS-Markierung auf der Karte leuchtet auf. |
+| „Wie ist das Wetter in Dubai?" | Derselbe Globus fliegt nach Dubai und blendet eine **Wetter-Karte** ein: aktuelle Temperatur, Wind und 3-Tage-Vorausschau (Quelle: open-meteo.com). Friday sagt das Ergebnis zusätzlich. |
+
+Die Überwachung, ISS- und Wetter-Karten nutzen alle dieselbe schwebende Karten-Optik
+wie die Welt-Runde – eine Szene, die über den Globus gelegt wird.
+
+## Flüssiger Ablauf (ab v4.6.0)
+
+- Friday lädt die Lagedaten **schon während des Flugs** zum nächsten Land – die Karte
+  erscheint direkt nach der Landung, ohne Wartezeit.
+- Die **Medien der nächsten Szene werden vorgeladen**: Bilder und Videos sind sofort da,
+  statt leer aufzuploppen.
+- Karten und Medien laufen auf **eigenen Grafik-Layern** (transform/opacity) – das
+  Ein- und Ausfliegen bleibt auch auf dem Handy ruckelfrei.
+- Der Kartenstart schließt nahtlos an das Ende des Globus-Flugs an.
+
+## Nichts über dem Globus (ab v4.9.0)
+
+- Solange der Globus offen ist, gilt **immer das Vollbild**: Kopfzeile, Suche,
+  Legende, Ticker, Brennpunkt-Reiter und Zoom-Knöpfe sind weg – nur Globus (und
+  schwebende Karten, wenn eine Runde läuft).
+- Die **WELT-ZENTRALE-Leiste verschwindet** mit. Maus oder Finger an den **oberen
+  Rand** holt sie kurz zurück (Reiter, Welt-Runde, Schließen) – danach legt sie sich
+  wieder weg. **Esc** beendet weiterhin.
+- Wählt man ein Land (z. B. „Zeig mir die USA“), erscheint wie gewohnt die
+  Detailansicht mit Nachrichten am Globus; zurück zur Welt → wieder volle Bühne.
+
+## Satelliten-Ansicht und volle Bühne (ab v4.8.0)
+
+- Der Globus zeigt jetzt **echte Satellitenbilder** (Esri World Imagery) unter den
+  Vektor-Ebenen – Grenzen, Marker, ISS und Co. liegen weiter oben. Wer die alte
+  Zeichnung zurückwill: In der Konsole `localStorage.setItem("friday_globesat", "0")`
+  setzen (und einmal neu laden).
+- Im Vollbild (Welt-Runde, ISS-, Wetter-Karte) füllt der Globus **wirklich die ganze
+  Bühne** – ohne Rand und ohne Brennpunkt-Reiter („Welt", „Rotes Meer" …).
+- **Nachrichten laufen nur noch auf Wunsch**: Das Öffnen des Globus (z. B. „Starte
+  Überwachung") startet **keine** Nachrichten-Runde mehr und liest nichts vor. Die
+  Runde mit Vorlesen beginnt nur bei „Zeig mir, was in der Welt passiert", „Zeig mir
+  die USA“ & Co. oder über den **Welt-Runde-Knopf**.
+
+## Noch aufgeräumter (ab v4.7.0)
+
+- Friday nennt das Land **nur einmal am Anfang** („Deutschland. …“) – danach liest sie
+  nur noch die Schlagzeilen, solange sie im Land bleibt.
+- **Bilder und Videos gibt es nur in der ersten Szene eines Landes** – richtig groß über
+  die Bühne. Danach bleiben nur die Schlagzeilen, die Friday vorliest.
+- Die **Vor/Zurück-Knöpfe sind weg** und die **Land-Tafel oben ist weg** – nur noch
+  Globus und Karten. Pause (⏸) und Beenden (✕ bzw. **Esc**) bleiben; mit den
+  Pfeiltasten lässt sich unsichtbar weiterblättern.
+
+## Steuerung
+
+- **Esc** oder **✕** beendet die Runde/die Karte.
+- **Leertaste** pausiert (bei der Welt-Runde).
+- Startet eine Welt-Runde, weicht das Überwachungs-Fenster zurück, damit die Karten
+  frei über dem Globus schweben.
+
+## Technische Hinweise
+
+- Neu: Aktion `wetter_ort:<Ort>|<Breite>|<Länge>` vom Server (Offline-Schnellbefehl
+  und Claude-Werkzeugschleife), damit der Globus zum Ort fliegen kann.
+- Der Globus bleibt beim Öffnen der Überwachung offen (`weltzentrale.js` schaltet
+  ihn nicht mehr ab; `ueberwachung-fenster.js` öffnet ihn mit).
+- Service-Worker-Cache: `friday-v280` (vorher `friday-v279`). Zusätzlich wird
+  `lage-immersiv.js` jetzt im Vorcache gehalten – war vorher versehentlich nicht
+  in der Cache-Liste, weshalb Handys teils eine alte Fassung zeigten.
+
+## Wenn etwas alt aussieht
+
+1. Friday-Update ausführen (System-Zentrale → Update, muss **4.2.0** zeigen).
+2. Browser/App einmal komplett schließen und neu öffnen, damit der neue
+   Service-Worker `friday-v280` lädt.
+3. Auf dem iPhone nötigenfalls: PWA entfernen und neu hinzufügen oder Safari-
+   Website-Daten löschen.

@@ -127,6 +127,8 @@
   async function start() {
     // Derselbe Befehl kommt doppelt an (z. B. Echo vom Mikrofon): laufende Runde nicht neu starten.
     if (Date.now() - startZeit < 10000 && (tour || $("welttour"))) return;
+    // Seit v4.1.4: die Welt-Runde IST die schwebende Welt-Ansicht – jeder alte Einstieg landet dort.
+    if (window.FridayLageImmersiv?.an) { window.FridayLageImmersiv.an(); return; }
     startZeit = Date.now();
     window.FridayDiag?.schritt("Welt-Runde startet");
     const nr = ++lauf;

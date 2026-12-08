@@ -235,14 +235,15 @@ const ANLEGEN = /^(?:bitte )?(?:(?:starte|richte|leg|lege|mach|erstelle)(?: mir)
 // „Behalte Japan im Auge“ → nur bei Ländern (sonst gehört „behalte Bitcoin im Auge“ dem Dauer-Wächter).
 const ANLEGEN_LAND = /^(?:bitte )?(?:behalte|beobachte|bewache) (?:den |die |das |der )?(.{2,40}?)(?: im auge| für mich| fuer mich)?$/;
 const OEFFNEN = /^(?:bitte )?(?:(?:öffne|oeffne|zeig(?:e)?(?: mir)?|starte?) (?:die |mir die )?)?(?:gebietswache|alarmzentrale)(?: öffnen| oeffnen| an| zeigen)?$/;
-const BERICHT = /^(?:was (?:gibt(?:'s| es)|ist) (?:neues |los )?in meinen gebieten|was meldet die gebietswache|gebietswache (?:bericht|status|lage)|(?:gibt es|gibt's) (?:was )?neues in meinen gebieten)$/;
+// v4.5.0: „Was passiert gerade in meiner Umgebung?“ → Wache und Lageinformationen am Globus.
+const BERICHT = /^(?:was (?:gibt(?:'s| es)|ist) (?:neues |los )?in meinen gebieten|was meldet die gebietswache|gebietswache (?:bericht|status|lage)|(?:gibt es|gibt's) (?:was )?neues in meinen gebieten|was passiert(?:e|t)?(?: gerade| aktuell)? in (?:meiner )?umgebung)$/;
 
 const PERSON = /^(mich|ihn|sie|mein(?:e|en)? (?:frau|mann|kind|kinder|freundin|freund|nachbar\w*|ex\w*|chef\w*|kolleg\w*)|personen?|leute|menschen)\b/;
 
 /** finde(text) → { lat, lon, label } (Ortssuche aus routen.js, für Tests austauschbar). */
 export async function quickCommand(text, { finde } = {}) {
   const t = norm(text);
-  if (!t || t.length > 90 || !/gebietswache|alarmzentrale|meinen gebieten|behalte|beobachte|bewache/.test(t)) return null;
+  if (!t || t.length > 90 || !/gebietswache|alarmzentrale|meinen gebieten|behalte|beobachte|bewache|umgebung/.test(t)) return null;
   if (OEFFNEN.test(t)) return { answer: "Hier ist die Gebiets-Wache, Boss.", actions: ["ueberwachung_zentrale", "welt_reiter:wache"] };
   if (BERICHT.test(t)) {
     const d = lade();

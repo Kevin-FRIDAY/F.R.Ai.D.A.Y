@@ -1,4 +1,4 @@
-// Orts-Dossier (v4.1.0): Export als Markdown, HTML (druckbar → PDF über „Drucken“), GeoJSON und JSON.
+// Orts-Dossier (v4.10.0): Export als Markdown, HTML (druckbar → PDF über „Drucken“), GeoJSON und JSON.
 import { QUELLEN_INFO } from "./quellen.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

@@ -7,7 +7,7 @@
 //   ◍ Kontrollzentrum = Kontrollzentrum (/ueberwachung/)       ├ laufen in der Überwachungs-Zentrale (ueberwachung-fenster.js)
 //   ▧ Geo-Karte       = Geo-Karte (/geo/)                      │
 //   ⚠ Gebiets-Wache   = eigene Gebiete + Zeitleiste (/gebietswache/, v3.8.0) │
-//   ◈ Dossier         = Orts-Dossier (/dossier/, v4.1.0)                    ┘
+//   ◈ Dossier         = Orts-Dossier (/dossier/, v4.10.0)                    ┘
 // Die Leiste oben gehört zu beiden Teilen; wer umschaltet, bleibt im selben Fenster. Nur öffentliche Quellen.
 // Aktionen vom Server: welt_reiter:<welt|lage|kontroll|geo>, weltzentrale (letzter Reiter).
 (() => {
@@ -18,7 +18,7 @@
     { id: "kontroll", icon: "◍", name: "Kontrollzentrum", kurz: "Kontrolle", hinweis: "Kontrollzentrum mit Karte und Kennzahlen" },
     { id: "geo", icon: "▧", name: "Geo-Karte", kurz: "Geo", hinweis: "Detail-Karte mit Satellit und Orten" },
     { id: "wache", icon: "⚠", name: "Gebiets-Wache", kurz: "Wache", hinweis: "Eigene Gebiete, öffentliche Ereignisse, Zeitleiste (v3.8.0)" },
-    { id: "dossier", icon: "◈", name: "Dossier", kurz: "Dossier", hinweis: "Orts-Dossier: Friday recherchiert einen Ort oder ein Objekt komplett (v4.1.0)" },
+    { id: "dossier", icon: "◈", name: "Dossier", kurz: "Dossier", hinweis: "Orts-Dossier: Friday recherchiert einen Ort oder ein Objekt komplett (v4.10.0)" },
   ];
   const UEW = new Set(["lage", "kontroll", "geo", "wache", "dossier"]);
   const MERKER = "friday_weltzentrale_reiter";
@@ -81,7 +81,8 @@
         if (U()?.offen) U().zu();
         if (!L()?.offen?.()) L()?.open?.({ stumm: true });
       } else {
-        if (L()?.offen?.()) L().close?.();
+        // v4.2.0 Ein Globus: der Globus bleibt offen, die Überwachung liegt als Schwebefenster darüber.
+        if (!L()?.offen?.()) L()?.open?.({ stumm: true });
         U()?.auf({ ansicht: id });
       }
     } finally { wechselt = false; }
@@ -101,8 +102,8 @@
   addEventListener("friday-lage", (e) => {
     if (wechselt) return;
     if (e.detail?.offen) {
-      if (U()?.offen) { wechselt = true; try { U().zu(); } finally { wechselt = false; } }
-      zeigeLeiste("welt");
+      // v4.2.0 Ein Globus: die Überwachung bleibt als Schwebefenster bestehen.
+      zeigeLeiste(UEW.has(aktiv) ? aktiv : "welt");
     } else if (!U()?.offen) versteckeLeiste();
   });
 
@@ -110,10 +111,11 @@
   addEventListener("friday-uew", (e) => {
     if (wechselt) return;
     if (e.detail?.offen) {
-      if (L()?.offen?.()) { wechselt = true; try { L().close?.(); } finally { wechselt = false; } }
-      const a = e.detail.ansicht;
+      // v4.2.0 Ein Globus: die Überwachung legt sich über den offenen Globus, statt ihn zu schließen.
       zeigeLeiste(UEW.has(a) ? a : (UEW.has(aktiv) ? aktiv : "lage"));
     } else if (!L()?.offen?.()) versteckeLeiste();
+    // v4.5.0: Nach Abschluss kehrt Friday zur zentralen Globusansicht zurück (Globus bleibt offen).
+    else markieren("welt");
   });
 
   // Die Zentrale meldet ihren Reiter (z. B. nach dem Laden mit dem gemerkten Reiter).
@@ -143,7 +145,18 @@
   leiste.querySelectorAll("[data-reiter]").forEach((b) => b.addEventListener("click", () => zeige(b.dataset.reiter)));
   leiste.querySelector(".wz-zu").addEventListener("click", zu);
   leiste.querySelector(".wz-tiefe").addEventListener("click", () => U()?.tiefenSchalter?.());
-  leiste.querySelector(".wz-runde").addEventListener("click", () => window.FridayWelttour?.start?.());
+  leiste.querySelector(".wz-runde").addEventListener("click", () => { if (window.FridayLageImmersiv?.aktiv) window.FridayLageImmersiv.an(); else window.FridayWelttour?.start?.(); });
+
+  // v4.9.0: Im Vollbild liegt nichts über dem Globus – die Leiste ist ausgeblendet.
+  // Maus oder Finger an den oberen Rand holt sie kurz zurück (Peek), damit alle
+  // Funktionen (Reiter, Welt-Runde, Schließen) erreichbar bleiben.
+  const peek = (e) => {
+    if (leiste.hidden || !html.classList.contains("li-voll")) { leiste.classList.remove("peek"); return; }
+    if (e.clientY <= 16) leiste.classList.add("peek");
+    else if (!leiste.contains(e.target)) leiste.classList.remove("peek");
+  };
+  addEventListener("pointermove", peek, { passive: true });
+  addEventListener("pointerdown", peek, { passive: true });
 
   window.FridayWelt = Object.freeze({ zeige, zu, get aktiv() { return leiste.hidden ? null : aktiv; }, reiter: REITER.map((r) => r.id) });
 

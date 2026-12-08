@@ -66,8 +66,12 @@
       else if (opts.suche) { warteschlange.push(["suche", opts.suche]); abarbeiten(); }
     }
     document.documentElement.classList.add("uew-offen");
+    // v4.2.0 Ein Globus: die Überwachung läuft IM Globus-Fenster – also den Globus mit öffnen.
+    if (!window.FridayLage?.offen?.()) window.FridayLage?.open?.({ stumm: true });
+    // v4.5.0: Läuft gerade die schwebende Welt-Runde, weicht sie – die Bühne gehört der Überwachung.
+    if (window.FridayLageImmersiv?.aktiv) window.FridayLageImmersiv.aus();
     if (opts.tiefe) tiefenlage(opts.tiefe);
-    // v4.1.0: Orts-Dossier (dossier_job:<id> / dossier:<id>)
+    // v4.10.0: Orts-Dossier (dossier_job:<id> / dossier:<id>)
     if (opts.dossier) { warteschlange.push(["dossier", opts.dossier]); if (!neu) abarbeiten(); }
     melde(true, opts.ansicht);
   }
@@ -146,7 +150,11 @@
 
   const st = document.createElement("style");
   st.textContent = `
-#uew { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; background: #05080c; }
+/* v4.2.0 Ein Globus: Schwebefenster ÜBER dem Globus, der dahinter sichtbar bleibt. */
+#uew { position: fixed; inset: calc(var(--wz-h, 52px) + 12px) 14px 14px 14px; z-index: 9000; display: flex; flex-direction: column;
+  background: rgba(5, 8, 12, .82); border: 1px solid rgba(255, 255, 255, .09); border-radius: 18px;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); overflow: hidden; }
+@media (max-width: 700px) { #uew { inset: calc(var(--wz-h, 52px) + 8px) 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px; border-radius: 14px; } }
 #uew[hidden] { display: none; }
 #uew .uew-kopf { display: flex; align-items: center; gap: 10px; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top));
   border-bottom: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 45%, transparent); color: #fff; font-size: 14px; }
