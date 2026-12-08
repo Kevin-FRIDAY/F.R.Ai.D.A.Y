@@ -19,7 +19,12 @@
   const STATIONEN_MAX = 9; // 4 Weltmächte + 5 Länder mit den meisten Meldungen (v4.3.0).
   const WELTMAECHTE = ["276", "840", "643", "156"]; // zuerst: Deutschland, USA, Russland, China.
   const SZENEN_PRO_LAND = 3;
-  const SZENE_MS = 7500;
+  const SZENE_MS = 7500; // ohne Stimme: so lange bleibt eine Szene stehen
+  const SZENE_MIN_MS = 4200; // v5.1.0: mit Stimme mindestens so lange (Bilder wirken lassen)
+  const NACH_SATZ_MS = 700; // v5.1.0: kurze Atempause nach jeder vorgelesenen Schlagzeile
+  // v5.1.0: Auf dem iPhone nimmt ein laufendes Video der Stimme den Ton → dort nur Vorschaubilder.
+  const AUF_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const ytEmbed = (v, stumm) => `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v)}?autoplay=1&mute=${stumm ? 1 : 0}&playsinline=1&controls=0&rel=0&modestbranding=1&loop=1&playlist=${encodeURIComponent(v)}`;
   const FLUG_MS = 1250; // v4.6.0: Flug endet bei ~1200 ms – der Kartenstart schließt nahtlos an.
   const CACHE_MS = 5 * 60 * 1000;
 
@@ -98,26 +103,33 @@
 
   function karte(szene) {
     const k = document.createElement("article");
-    // v4.7.0: Szenen mit Medien bekommen die große Bühnen-Karte, reine Schlagzeilen die schlanke.
-    k.className = `li-karte ${sz % 2 ? "rechts" : "links"}${(szene.bilder?.length || szene.videos?.length) ? " medien" : ""}`;
+    const hatMedien = Boolean(szene.bilder?.length || szene.videos?.length);
+    // v5.1.0 (Kevin): Kein Schlagzeilen-Text mehr – Friday liest ihn ja vor. Die Karte zeigt nur
+    // Bilder und Videos. Ohne Medien bleibt nur ein kleines Quellen-Schild am Rand.
+    k.className = `li-karte ${sz % 2 ? "rechts" : "links"}${hatMedien ? " medien" : " nur-quelle"}`;
     const m = szene.meldung || {};
-    const quelle = m.link ? `<a class="li-quelle" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer" title="Originalmeldung öffnen">Originalmeldung ↗</a>` : "";
-    const bew = m.bewertung?.name ? `<span class="li-vt s${Number(m.bewertung.stufe) || 3}" title="Quellen-Art: ${esc(m.bewertung.name)}">${esc(m.bewertung.name)}${m.quellen > 1 ? ` · ✓ ${m.quellen} Quellen` : ""}</span>` : "";
-    // Seit v4.3.0: kein Nachrichtentext auf der Karte – Friday liest die Schlagzeile vor.
-    // Stattdessen sprechen die Bilder und Videos: groß, und sie „zwitschern" nacheinander rein.
+    const quelle = m.link ? `<a class="li-quelle" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer" title="Originalmeldung öffnen">Original ↗</a>` : "";
     const bilder = (szene.bilder || []).map((f, i) =>
       `<a class="li-bild" style="--li-zwitsch:${i * 140}ms" href="${esc(f.seite || f.bild)}" target="_blank" rel="noopener noreferrer" title="${esc(f.titel || "")}${f.quelle ? " · " + esc(f.quelle) : ""}">
-         <img loading="eager" decoding="async"${i === 0 ? " fetchpriority=\"high\"" : ""} src="${esc(f.bild)}" alt="${esc(f.quelle || f.titel || "Bild")}"></a>`).join("");
-    const vids = (szene.videos || []).map((v, i) =>
-      `<a class="li-video" style="--li-zwitsch:${i * 140}ms" href="https://www.youtube.com/watch?v=${encodeURIComponent(v)}" target="_blank" rel="noopener noreferrer" title="Video ansehen (extern)">
-         <img loading="eager" decoding="async" src="https://img.youtube.com/vi/${encodeURIComponent(v)}/mqdefault.jpg" alt="Video"><span class="play">▶</span></a>`).join("");
-    const ohneMedien = !bilder && !vids && (m.title || szene.titel);
+         <img loading="eager" decoding="async"${i === 0 ? " fetchpriority=\"high\"" : ""} src="${esc(f.bild)}" alt="${esc(f.quelle || f.titel || "Bild")}" onerror="this.closest('.li-bild')?.remove()"></a>`).join("");
+    // Mac: das Video läuft gleich stumm mit (Friday spricht darüber). iPhone: Vorschaubild, Tippen spielt ab.
+    const vids = (szene.videos || []).map((v, i) => (!AUF_IOS && i === 0)
+      ? `<div class="li-video live" style="--li-zwitsch:${i * 140}ms"><iframe src="${esc(ytEmbed(v, true))}" title="Video" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" loading="eager"></iframe></div>`
+      : `<button type="button" class="li-video" data-vid="${esc(v)}" style="--li-zwitsch:${i * 140}ms" title="Video abspielen">
+         <img loading="eager" decoding="async" src="https://img.youtube.com/vi/${encodeURIComponent(v)}/hqdefault.jpg" alt="Video"><span class="play">▶</span></button>`).join("");
     k.innerHTML = `
-      <header class="li-kopf"><span class="li-tag">Live</span><span class="li-src">${esc(m.source || "Lagezentrum")}</span>${bew}</header>
-      ${bilder || vids ? `<div class="li-medien">${bilder}${vids}</div>` : ""}
-      <div class="li-meta">${m.date ? `<time>${esc(zeit(m.date))}</time>` : ""}${szene.pos ? `<span>${esc(szene.pos)}</span>` : ""}</div>
-      ${ohneMedien ? `<p class="li-titel">${esc(m.title || szene.titel)}</p>` : ""}
-      ${quelle ? `<div class="li-fuss">${quelle}</div>` : ""}`;
+      ${hatMedien ? `<div class="li-medien">${vids}${bilder}</div>` : ""}
+      <footer class="li-fuss"><span class="li-tag">Live</span><span class="li-src">${esc(m.source || szene.pos || "Lagezentrum")}</span>${quelle}</footer>`;
+    k.addEventListener("click", (e) => {
+      const b = e.target.closest("button.li-video[data-vid]");
+      if (!b) return;
+      // Tippen = Video mit Ton abspielen; die Runde hält so lange an.
+      setzePause(true);
+      const box = document.createElement("div");
+      box.className = "li-video live";
+      box.innerHTML = `<iframe src="${esc(ytEmbed(b.dataset.vid, false))}" title="Video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+      b.replaceWith(box);
+    });
     return k;
   }
 
@@ -125,7 +137,7 @@
   function ladeVor(szene) {
     if (!szene) return;
     for (const f of szene.bilder || []) if (f.bild) { const im = new Image(); im.decoding = "async"; im.src = f.bild; }
-    for (const v of szene.videos || []) new Image().src = `https://img.youtube.com/vi/${encodeURIComponent(v)}/mqdefault.jpg`;
+    for (const v of szene.videos || []) new Image().src = `https://img.youtube.com/vi/${encodeURIComponent(v)}/hqdefault.jpg`;
   }
 
   function kartenAusblenden() {
@@ -137,43 +149,75 @@
     });
   }
 
+  // Zeigt die Szene und gibt den Text zurück, den Friday dazu vorlesen soll.
   function zeigeSzene() {
-    if (!buehne) return;
+    if (!buehne) return "";
     const szene = szenen[sz];
-    if (!szene) return;
+    if (!szene) return "";
     kartenAusblenden();
     const neu = karte(szene);
     neu.classList.add("kommt");
     buehne.append(neu);
     // v4.7.0: Der Ländername kommt nur einmal, wenn Friday neu ankommt – danach nur noch die Schlagzeilen.
     const neuLand = szene.land !== sprachLand;
-    if ($("voice-toggle")?.checked && !F().unterbrochen?.()) {
-      const m = szene.meldung || {};
-      const text = m.title || szene.titel;
-      if (text) { try { F().say?.(`${neuLand && szene.land ? szene.land + ". " : ""}${text}`)?.catch?.(() => {}); } catch { /* Stimme optional */ } }
-    }
     if (neuLand) sprachLand = szene.land;
     ladeVor(szenen[sz + 1]); // v4.6.0: Medien der nächsten Szene stehen dann sofort bereit.
+    const m = szene.meldung || {};
+    const text = sprechText(m.title || szene.titel, m.source);
+    return text ? `${neuLand && szene.land ? szene.land + ". " : ""}${text}` : "";
+  }
+
+  // Schlagzeilen kommen oft als „Titel - Quelle“ – die Quelle nicht mitvorlesen.
+  function sprechText(t, quelle) {
+    let s = String(t || "").trim();
+    if (quelle) s = s.replace(new RegExp(`\\s+[-–|]\\s+${String(quelle).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i"), "");
+    s = s.replace(/\s+[-–|]\s+[\w.-]+\.(de|com|net|org|at|ch|eu|tv|info)\s*$/i, "");
+    return s.trim();
+  }
+
+  const stimmeAn = () => Boolean($("voice-toggle")?.checked) && !F().unterbrochen?.();
+  const sprichtGerade = () => Boolean(F().sprichtGerade?.());
+
+  // v5.1.0: Vorlesen und Weiterblättern hängen jetzt zusammen. Früher kam alle 7,5 s die nächste
+  // Schlagzeile – egal ob Friday fertig war. Die neue Ansage hat die alte abgewürgt (Stottern),
+  // und am iPhone ging dazwischen jedes Mal das Mikrofon an und aus (Hänger, Stille).
+  async function szeneAbspielen(text, nr) {
+    const t0 = Date.now();
+    if (text && stimmeAn() && F().say) {
+      // Läuft noch eine andere Ansage (z. B. „Okay Boss …“), erst ausreden lassen (höchstens 12 s).
+      for (let i = 0; i < 60 && sprichtGerade() && an && nr === lauf; i++) await warte(200);
+      if (!an || nr !== lauf) return false;
+      try { await F().say(text, { kette: true }); } catch { /* Stimme optional */ }
+      if (!an || nr !== lauf) return false;
+      return wartePausierbar(Math.max(NACH_SATZ_MS, SZENE_MIN_MS - (Date.now() - t0)), nr);
+    }
+    return wartePausierbar(SZENE_MS, nr);
   }
 
   function szenenFuer(c, d) {
     const meldungen = (d.meldungen || []).slice(0, SZENEN_PRO_LAND);
-    if (meldungen.length) {
-      // v4.7.0: Bilder/Videos nur in der ersten Szene eines Landes (richtig groß) –
-      // danach bleiben nur die Schlagzeilen, die Friday vorliest.
-      return meldungen.map((m, idx) => ({
-        meldung: m, land: c.name, pos: c.name,
-        bilder: idx === 0 ? (d.bilder || []).slice(0, 2) : [],
-        videos: idx === 0 ? (d.videos || []).slice(0, 2) : [],
-      }));
-    }
-    return [{ titel: "Keine Meldungen in den letzten 24 Stunden", land: c.name, pos: c.name, bilder: (d.bilder || []).slice(0, 2), videos: (d.videos || []).slice(0, 2) }];
+    // v5.1.0: Jede Szene bekommt eigene Bilder/Videos (Nachrichtenbilder zuerst, dann Länder-Fotos),
+    // damit nie nur Text dasteht. Videos verteilt: eins pro Szene.
+    const pool = [...(d.bilder || []), ...(d.fotos || [])];
+    const vids = d.videos || [];
+    const nimm = (idx) => {
+      if (!pool.length) return [];
+      const n = Math.min(2, pool.length);
+      return Array.from({ length: n }, (_, j) => pool[(idx * 2 + j) % pool.length]);
+    };
+    const szene = (m, idx) => {
+      // Ein Video pro Szene, solange welche da sind (gibt es keine Bilder, wiederholen sich die Videos).
+      const v = vids.length && (idx < vids.length || !pool.length) ? [vids[idx % vids.length]] : [];
+      return { meldung: m, land: c.name, pos: c.name, bilder: nimm(idx).slice(0, v.length ? 1 : 2), videos: v };
+    };
+    if (meldungen.length) return meldungen.map((m, idx) => szene(m, idx));
+    return [{ ...szene(null, 0), meldung: undefined, titel: "Keine Meldungen in den letzten 24 Stunden" }];
   }
 
   async function detailsFuer(c) {
     const bekannt = cache.get(c.id);
     if (bekannt && Date.now() - bekannt.t < CACHE_MS) return bekannt.d;
-    const leer = { meldungen: [], bilder: [], videos: [] };
+    const leer = { meldungen: [], bilder: [], videos: [], fotos: [] };
     try {
       const id = encodeURIComponent(c.id);
       const [news, bilder, medien] = await Promise.all([
@@ -185,6 +229,7 @@
         meldungen: Array.isArray(news?.meldungen) ? news.meldungen : [],
         bilder: Array.isArray(bilder) ? bilder : [],
         videos: Array.isArray(medien?.videos) ? medien.videos : (medien?.video ? [medien.video] : []),
+        fotos: Array.isArray(medien?.fotos) ? medien.fotos : [],
       };
       cache.set(c.id, { t: Date.now(), d });
       return d;
@@ -212,8 +257,8 @@
     if (sz >= szenen.length) sz = 0;
     for (; sz < szenen.length; sz++) {
       if (!an || nr !== lauf || !lageOffen()) return;
-      zeigeSzene();
-      if (!(await wartePausierbar(SZENE_MS, nr))) return;
+      const text = zeigeSzene();
+      if (!(await szeneAbspielen(text, nr))) return;
     }
     besuche(nr, si + 1, 0, true);
   }

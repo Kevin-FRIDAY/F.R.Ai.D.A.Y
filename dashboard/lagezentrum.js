@@ -407,33 +407,73 @@
     g.replaceChildren(...countries.map((c) => {
       const big = MAJORS.has(String(c.id).padStart(3, "0"));
       const t = el("text", { class: "lage-label" + (big ? " big" : "") });
-      t.dataset.lon = c.lon; t.dataset.lat = c.lat; t.dataset.big = big ? "1" : "";
+      t.dataset.lon = c.lon; t.dataset.lat = c.lat; t.dataset.big = big ? "1" : ""; t.dataset.id = c.id;
       t.textContent = c.name;
       return t;
     }));
     labelsBuilt = true;
   }
+  // v5.1.0: Namen liegen nicht mehr unter den Länder-Punkten (Punkt bekommt den Platz, der Name
+  // rückt darunter) und überlappen sich nicht mehr (wichtige Namen zuerst, Überlapper bleiben weg).
+  const labelPrio = (t) => (t.dataset.big ? 1e6 : 0) + (Number(t.dataset.meldungen) || 0);
   function placeLabels() {
     const g = $("lage-labels");
     if (!g || !projection) return;
     if (!labelsOn()) { g.style.display = "none"; return; }
     g.style.display = "";
     const zoomed = projection.scale() > baseScale * 1.35; // erst beim Heranzoomen alle Namen
+    // Länder-Punkte (Marker) – deren Platz ist belegt, ihr Name rückt darunter.
+    const punkte = new Map(), belegt = [];
+    for (const m of document.querySelectorAll("#lage-markers .marker")) {
+      const lon = +m.dataset.lon, lat = +m.dataset.lat;
+      if (!visible(lon, lat)) continue;
+      const p = projection([lon, lat]);
+      const r = Number(m.dataset.r) || 4;
+      punkte.set(m.dataset.id, r);
+      belegt.push([p[0] - r, p[1] - r, p[0] + r, p[1] + r]);
+    }
+    const kandidaten = [];
     for (const t of g.children) {
       const lon = +t.dataset.lon, lat = +t.dataset.lat;
       if (!visible(lon, lat) || (!zoomed && !t.dataset.big)) { t.style.display = "none"; continue; }
-      t.style.display = "";
       const p = projection([lon, lat]);
-      t.setAttribute("x", p[0].toFixed(1)); t.setAttribute("y", p[1].toFixed(1));
+      if (!p || p[0] < -60 || p[1] < -20 || p[0] > W + 60 || p[1] > H + 20) { t.style.display = "none"; continue; }
+      kandidaten.push([t, p]);
+    }
+    kandidaten.sort((a, b) => labelPrio(b[0]) - labelPrio(a[0]));
+    for (const [t, p] of kandidaten) {
+      const gross = t.dataset.big ? 10 : 8;
+      const breite = (t.textContent.length * gross * 0.58) / 2 + 1.5;
+      const r = punkte.get(t.dataset.id);
+      // Mit Punkt: Name darunter, sonst darüber, rechts oder links daneben. Ohne Punkt: mittig.
+      const plaetze = r
+        ? [[0, r + gross * 0.75], [0, -(r + gross * 0.75)], [r + breite + 2, 0], [-(r + breite + 2), 0]]
+        : [[0, 0], [0, gross * 1.1], [0, -gross * 1.1]];
+      let frei = null;
+      for (const [dx, dy] of plaetze) {
+        const x = p[0] + dx, y = p[1] + dy;
+        const box = [x - breite, y - gross * 0.55, x + breite, y + gross * 0.55];
+        if (!belegt.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) { frei = [x, y, box]; break; }
+      }
+      if (!frei) { t.style.display = "none"; continue; }
+      belegt.push(frei[2]);
+      t.style.display = "";
+      t.setAttribute("x", frei[0].toFixed(1)); t.setAttribute("y", frei[1].toFixed(1));
     }
   }
 
-  // ---------- Satelliten-Ansicht (v4.8.0) ----------
+  // ---------- Satelliten-Ansicht (v4.8.0, neu gebaut in v5.1.0) ----------
   // Echte Satellitenkacheln (Esri World Imagery, frei) liegen als Canvas UNTER dem SVG-Globus.
-  // Jede sichtbare Kachel wird über die Projektion gespannt (affin aus ihren Ecken) – so bleibt
-  // das Zeichnen schnell (nur drawImage), und Vektor-Ebenen (Grenzen, Marker, ISS) liegen oben.
+  // v5.1.0: Die alte Version spannte jede Kachel als EIN Parallelogramm – auf der Kugel sind
+  // Kacheln aber Trapeze, dazu war die Kachel-Spalte um 180° verschoben (Ostasien lag über
+  // Europa) und im Vollbild („slice“) stimmte der Maßstab nicht. Ergebnis: schwarze Keile.
+  // Jetzt: richtige Kachel-Nummern, jede Kachel wird in kleine Zellen geteilt (Mesh),
+  // nur Kacheln im sichtbaren Ausschnitt werden geladen, und solange eine Kachel fehlt,
+  // springt die gröbere Kachel darunter ein (keine schwarzen Löcher mehr).
   let satCanvas = null, satCtx = null;
   const satKacheln = new Map();
+  let satLaedt = 0;
+  const SAT_PARALLEL = 12, SAT_CACHE = 420, SAT_BASIS = 3;
   const satAn = () => { try { return localStorage.getItem("friday_globesat") !== "0"; } catch { return true; } };
 
   function satLayer() {
@@ -453,18 +493,22 @@
     if (satCanvas.style.height !== `${karte.offsetHeight}px`) satCanvas.style.height = `${karte.offsetHeight}px`;
   }
 
-  function satKachel(z, x, y) {
-    const url = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
-    let k = satKacheln.get(url);
-    if (!k) {
-      if (satKacheln.size > 260) satKacheln.delete(satKacheln.keys().next().value);
-      const img = new Image();
-      k = { img, ok: false };
-      img.onload = () => { k.ok = true; satZeichnenBald(); };
-      img.onerror = () => { k.err = true; };
-      img.src = url;
-      satKacheln.set(url, k);
+  // Kachel aus dem Speicher holen – `laden` = darf neu angefragt werden.
+  function satKachel(z, x, y, laden = true) {
+    const key = `${z}/${y}/${x}`;
+    let k = satKacheln.get(key);
+    if (k) { satKacheln.delete(key); satKacheln.set(key, k); return k; } // zuletzt benutzt nach hinten
+    if (!laden || satLaedt >= SAT_PARALLEL) return null;
+    if (satKacheln.size > SAT_CACHE) {
+      for (const [alt, v] of satKacheln) { if (v.z > SAT_BASIS) { satKacheln.delete(alt); break; } }
     }
+    const img = new Image();
+    k = { img, ok: false, z };
+    satLaedt++;
+    img.onload = () => { satLaedt--; k.ok = true; satZeichnenBald(); };
+    img.onerror = () => { satLaedt--; k.err = true; setTimeout(() => satKacheln.delete(key), 30000); };
+    img.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+    satKacheln.set(key, k);
     return k;
   }
 
@@ -474,6 +518,10 @@
     satRaf = requestAnimationFrame(() => { satRaf = 0; redrawGlobe(); });
   }
 
+  const RAD = Math.PI / 180;
+  // Web-Mercator: Kachel-Zeile (auch Bruchteile) → Breitengrad
+  const satLat = (y, n) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) / RAD;
+
   function drawSat() {
     const karte = $("lage-map");
     if (!karte || !projection) return;
@@ -481,50 +529,117 @@
     karte.classList.toggle("sat-an", an);
     satLayer();
     if (!an || !satCtx) return;
-    const r = karte.getBoundingClientRect();
+    const cw = karte.clientWidth, ch = karte.clientHeight;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    const w = Math.round(cw * dpr), h = Math.round(ch * dpr);
     if (w < 2 || h < 2) return;
     if (satCanvas.width !== w || satCanvas.height !== h) { satCanvas.width = w; satCanvas.height = h; }
     const ctx = satCtx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    const s = (r.width / W) * dpr; // viewBox → Canvas-Pixel
-    const R = projection.scale() * s;
+
+    // viewBox (960×500) → Canvas-Pixel, passend zu preserveAspectRatio "meet" ODER "slice".
+    const slice = /slice/.test(karte.getAttribute("preserveAspectRatio") || "");
+    const k = (slice ? Math.max(cw / W, ch / H) : Math.min(cw / W, ch / H)) * dpr;
+    const ox = (w - W * k) / 2, oy = (h - H * k) / 2;
+
     const rot = projection.rotate();
     const lon0 = -rot[0], lat0 = -rot[1];
-    const mitte = projection([lon0, lat0]);
-    if (!mitte) return;
-    const cx = mitte[0] * s, cy = mitte[1] * s;
+    const sp0 = Math.sin(lat0 * RAD), cp0 = Math.cos(lat0 * RAD);
+    // Kosinus des Winkels zum Kugelmittelpunkt: > 0 = Vorderseite
+    const vorne = (lon, lat) => sp0 * Math.sin(lat * RAD) + cp0 * Math.cos(lat * RAD) * Math.cos((lon - lon0) * RAD);
+    const proj = (lon, lat) => { const p = projection([lon, lat]); return p ? [p[0] * k + ox, p[1] * k + oy] : null; };
+
+    const R = projection.scale() * k;
+    const [mx, my] = projection([lon0, lat0]).map((v, i) => v * k + (i ? oy : ox));
     ctx.save();
     ctx.beginPath();
-    ctx.arc(cx, cy, R + 1, 0, Math.PI * 2);
+    ctx.arc(mx, my, R, 0, Math.PI * 2);
     ctx.clip();
-    // Kachel-Stufe: Bildpunkte je Grad am Kugelmittelpunkt treffen die Kachel-Auflösung.
-    const pxGrad = R * Math.PI / 180;
-    const z = Math.max(1, Math.min(16, Math.round(Math.log2((pxGrad * 360) / 256))));
-    const span = 360 / 2 ** z;
-    const mercY = (lat) => { const t = Math.max(-85, Math.min(85, lat)) * Math.PI / 180; return (1 - Math.log(Math.tan(Math.PI / 4 + t / 2)) / Math.PI) / 2 * 2 ** z; };
-    const latAusY = (y) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))) * 180 / Math.PI;
-    const sichtbar = (lon, lat) => d3geo && d3geo.geoDistance([lon, lat], [lon0, lat0]) < Math.PI / 2;
-    const punkte = (lat, lon) => { const p = projection([lon, lat]); return p ? [p[0] * s, p[1] * s] : null; };
-    const xMin = Math.floor((lon0 - 92) / span), xMax = Math.floor((lon0 + 92) / span);
-    const yMin = Math.max(0, Math.floor(mercY(lat0 + 88))), yMax = Math.min(2 ** z - 1, Math.floor(mercY(lat0 - 88)));
-    for (let x = xMin; x <= xMax; x++) {
-      for (let y = yMin; y <= yMax; y++) {
-        const lonA = x * span, lonB = lonA + span;
-        const latB = latAusY(y), latA = latAusY(y + 1);
-        if (!sichtbar((lonA + lonB) / 2, (latA + latB) / 2) && !sichtbar(lonA, latA) && !sichtbar(lonB, latB) && !sichtbar(lonA, latB) && !sichtbar(lonB, latA)) continue;
-        const tl = punkte(latB, lonA), tr = punkte(latB, lonB), bl = punkte(latA, lonA);
-        if (!tl || !tr || !bl) continue;
-        const k = satKachel(z, ((x % 2 ** z) + 2 ** z) % 2 ** z, y);
-        if (!k.ok) continue;
-        ctx.setTransform((tr[0] - tl[0]) / 256, (tr[1] - tl[1]) / 256, (bl[0] - tl[0]) / 256, (bl[1] - tl[1]) / 256, tl[0], tl[1]);
-        ctx.drawImage(k.img, 0, 0);
+
+    // Kachel-Stufe passend zur Bildschirm-Auflösung in der Mitte (Mercator wird nach Norden größer).
+    const pxGrad = R * RAD / dpr * Math.min(dpr, 1.5);
+    const zZiel = Math.max(SAT_BASIS - 1, Math.min(17, Math.round(Math.log2((pxGrad * 360 * Math.max(0.25, Math.cos(lat0 * RAD))) / 256))));
+
+    const RAND = 0.03;
+    const zeichnen = [];
+    // Ist (ein Teil) der Kachel sichtbar? 5×5 Stichproben, Rahmen der sichtbaren Punkte gegen den Bildschirm.
+    const imBild = (z, x, y) => {
+      const n = 2 ** z;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, treffer = 0;
+      for (let i = 0; i <= 4; i++) {
+        const lat = satLat(y + i / 4, n);
+        for (let j = 0; j <= 4; j++) {
+          const lon = (x + j / 4) / n * 360 - 180;
+          if (vorne(lon, lat) < RAND) continue;
+          const p = proj(lon, lat);
+          if (!p) continue;
+          treffer++;
+          if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0];
+          if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1];
+        }
       }
+      if (!treffer) return z < 3; // grobe Kacheln: weiter prüfen (Stichproben können danebenliegen)
+      return x1 >= -8 && y1 >= -8 && x0 <= w + 8 && y0 <= h + 8;
+    };
+    const suche = (z, x, y) => {
+      if (!imBild(z, x, y)) return;
+      if (z <= SAT_BASIS) satKachel(z, x, y); // grobe Grundkacheln immer laden (Ersatz, solange feine fehlen)
+      if (z >= zZiel) { zeichnen.push([z, x, y]); return; }
+      for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) suche(z + 1, x * 2 + dx, y * 2 + dy);
+    };
+    suche(0, 0, 0);
+    // Mitte zuerst laden – dort schaut man hin.
+    const n0 = 2 ** zZiel, mxT = (lon0 + 180) / 360 * n0;
+    zeichnen.sort((a, b) => Math.abs(a[1] - mxT) - Math.abs(b[1] - mxT));
+
+    for (const [z, x, y] of zeichnen) {
+      let kz = z, kx = x, ky = y, kachel = satKachel(z, x, y);
+      // Fehlt die Kachel noch: die nächstgröbere geladene nehmen (Ausschnitt daraus).
+      while ((!kachel || !kachel.ok) && kz > 0) {
+        kz--; kx >>= 1; ky >>= 1;
+        kachel = satKachel(kz, kx, ky, false);
+      }
+      if (!kachel?.ok) continue;
+      const teil = 2 ** (z - kz);
+      const sw = 256 / teil;
+      const sx = (x - kx * teil) * sw, sy = (y - ky * teil) * sw;
+      satMesh(ctx, kachel.img, sx, sy, sw, z, x, y, vorne, proj, RAND);
     }
     ctx.restore();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  // Eine Kachel in Zellen teilen und jede Zelle per affiner Abbildung zeichnen (Mesh).
+  function satMesh(ctx, img, sx, sy, sw, z, x, y, vorne, proj, rand) {
+    const n = 2 ** z;
+    const lonA = x / n * 360 - 180, lonB = (x + 1) / n * 360 - 180;
+    const N = (lonB - lonA) > 20 ? 8 : 4;
+    const pts = [], vis = [];
+    for (let i = 0; i <= N; i++) {
+      const lat = satLat(y + i / N, n);
+      for (let j = 0; j <= N; j++) {
+        const lon = lonA + (lonB - lonA) * j / N;
+        vis.push(vorne(lon, lat) > rand * 0.3);
+        pts.push(proj(lon, lat));
+      }
+    }
+    const zs = sw / N;
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        const a = i * (N + 1) + j, b = a + 1, c = a + N + 1, d = c + 1;
+        if (!vis[a] || !vis[b] || !vis[c] || !vis[d]) continue;
+        const tl = pts[a], tr = pts[b], bl = pts[c];
+        if (!tl || !tr || !bl) continue;
+        // Kleine Überlappung gegen feine Nähte zwischen den Zellen.
+        const ux = (tr[0] - tl[0]) / zs, uy = (tr[1] - tl[1]) / zs;
+        const vx = (bl[0] - tl[0]) / zs, vy = (bl[1] - tl[1]) / zs;
+        const su = Math.hypot(ux, uy) || 1, sv = Math.hypot(vx, vy) || 1;
+        const eu = 1.4 / su, ev = 1.4 / sv;
+        ctx.setTransform(ux, uy, vx, vy, tl[0], tl[1]);
+        ctx.drawImage(img, sx + j * zs, sy + i * zs, zs, zs, -eu, -ev, zs + 2 * eu, zs + 2 * ev);
+      }
+    }
   }
 
   // ---------- Drehen ----------
@@ -867,7 +982,7 @@
       if (!pos) continue;
       const r = 3 + (c.meldungen / maxCount) * 8;
       const g = el("g", { class: `marker ${ratingClass(c)}${selected === c.id ? " selected" : ""}`, transform: `translate(${pos[0].toFixed(1)},${pos[1].toFixed(1)})`, tabindex: "0", role: "button", "aria-label": `${c.name}, ${countLabel(c)} Meldungen` });
-      g.dataset.lon = c.lon; g.dataset.lat = c.lat;
+      g.dataset.lon = c.lon; g.dataset.lat = c.lat; g.dataset.id = c.id; g.dataset.r = r.toFixed(1);
       if (!visible(c.lon, c.lat)) g.style.display = "none";
       g.append(el("circle", { r: (r * 2.2).toFixed(1), class: "pulse" }), el("circle", { r: r.toFixed(1), class: "core" }));
       const title = el("title");
@@ -879,6 +994,8 @@
     }
 
     buildLabels();
+    const meldungen = new Map(countries.map((c) => [String(c.id), c.meldungen || 0]));
+    for (const t of $("lage-labels")?.children || []) t.dataset.meldungen = meldungen.get(String(t.dataset.id)) || 0;
     renderList();
     renderTicker(hot);
   }

@@ -520,6 +520,7 @@
     if (cur.trim()) out.push(cur.trim());
     return out.length ? out : [text];
   }
+  let aktiveAnsage = 0; // Nummer der zuletzt GESTARTETEN Ansage (v5.1.0)
   let sprechNr = 0; // jede neue Ansage / jedes Stoppen bricht die alte ab
   // v1.123.0: ElevenLabs ist entfernt. Friday spricht nur noch mit der Apple-Stimme des Geräts.
   window.Friday = window.Friday || {};
@@ -536,10 +537,12 @@
     try { window.FridayRing?.melde?.(quelle, stufe, text, dauer); } catch { /* egal */ }
   };
 
-  async function say(text, { hinweis = true } = {}) {
+  // kette: true = gleich kommt die nächste Ansage (Welt-Runde). Dann bleibt das iPhone-Mikrofon
+  // zwischen den Sätzen aus, statt jedes Mal an- und auszugehen (das ließ die Stimme hängen/stottern).
+  async function say(text, { hinweis = true, kette = false } = {}) {
     if (!$("voice-toggle").checked || !text) return;
     const nr = ++sprechNr;
-    const warSchonAmSprechen = speaking;
+    aktiveAnsage = nr;
     speaking = true;
     hueSprechen(true);
     gesagtText = String(text);
@@ -556,7 +559,9 @@
         // Darum vor dem Sprechen aufräumen, wenn gerade keine eigene Ansage läuft.
         try {
           if (speechSynthesis.paused) speechSynthesis.resume();
-          if (!warSchonAmSprechen && (speechSynthesis.speaking || speechSynthesis.pending)) {
+          // v5.1.0: Auch eine eigene, noch laufende Ansage wird ersetzt – sonst stellte Safari die neue
+          // stumm hinten an, der 4-s-Wächter hielt sie für „hängt“ und brach alles ab (Stottern/Stille).
+          if (speechSynthesis.speaking || speechSynthesis.pending) {
             speechSynthesis.cancel();
             await new Promise((r) => setTimeout(r, 120));
           }
@@ -633,12 +638,17 @@
         }
       }
     } catch { /* still */ } finally {
-      speaking = false;
-      hueSprechen(false);
-      window.FridayFace?.stop();
+      // v5.1.0: Wurde diese Ansage von einer neueren abgelöst, gehört der Zustand der neuen.
+      // („Stopp“ zählt nicht als neue Ansage – dann wird hier normal aufgeräumt.)
+      if (aktiveAnsage === nr) {
+        speaking = false;
+        hueSprechen(false);
+        window.FridayFace?.stop();
+      }
       if (nr === sprechNr) gesagtEnde = Date.now();
       if (nr === sprechNr) audioFreigeben();
-      ohrNachStimme(nr);
+      if (kette && nr === sprechNr) setTimeout(() => ohrNachStimme(nr), 3500); // kommt keine weitere Ansage: Mikro wieder an
+      else ohrNachStimme(nr);
       if (ohr.modus === "befehl") setState("Ich höre", "listening");
       else zeigeRuhe();
     }
@@ -932,7 +942,7 @@
   });
 
   // Für das Lagezentrum (lagezentrum.js).
-  window.Friday = Object.assign(window.Friday || {}, { api, say, send, escapeHtml, relTime, refreshStatus: () => refreshStatus(), neueAnmeldung: (t) => { if (typeof t === "string" && t.split(".").length === 3) { token = t; storage.set("friday_token", t); } } });
+  window.Friday = Object.assign(window.Friday || {}, { api, say, send, escapeHtml, sprichtGerade: () => speaking, relTime, refreshStatus: () => refreshStatus(), neueAnmeldung: (t) => { if (typeof t === "string" && t.split(".").length === 3) { token = t; storage.set("friday_token", t); } } });
 
   // ---------- Seitenleiste: Einstellungen & Gehirn ----------
   const openSheet = (id) => $(id)?.classList.remove("hidden");
