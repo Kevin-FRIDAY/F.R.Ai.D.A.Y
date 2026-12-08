@@ -365,7 +365,8 @@
 
   // ---------- Direkt-Ebene (v4.2.0): Ein Globus für alles ----------
   // ISS-Ortung und Wetter öffnen denselben Globus, fliegen hin und schweben eine Karte ein.
-  async function direktKarte({ ort = "Welt", tag = "Lage", src = "", titel = "", zeilen = [], lat, lon, zoom = 4, sag = "" }) {
+  // v5.3.0: medien = fertiges Element (Live-Kamera-Video), klasse = Zusatz-Klasse für die Karte. Gibt die Karte zurück.
+  async function direktKarte({ ort = "Welt", tag = "Lage", src = "", titel = "", zeilen = [], lat, lon, zoom = 4, sag = "", medien = null, klasse = "" }) {
     if (an) aus();
     direktWunsch = true;
     try {
@@ -382,15 +383,17 @@
       if (lat != null && lon != null) window.FridayGlobus?.zu?.(Number(lon), Number(lat), zoom);
       kartenAusblenden();
       const k = document.createElement("article");
-      k.className = "li-karte links kommt";
+      k.className = `li-karte links kommt${klasse ? " " + klasse : ""}`;
       k.innerHTML = `
         <header class="li-kopf"><span class="li-tag">${esc(tag)}</span>${src ? `<span class="li-src">${esc(src)}</span>` : ""}</header>
         <p class="li-titel">${esc(titel || ort)}</p>
         ${zeilen.length ? `<ul class="li-zeilen">${zeilen.filter(Boolean).map((z) => `<li>${esc(z)}</li>`).join("")}</ul>` : ""}`;
+      if (medien) k.querySelector(".li-kopf").after(medien);
       buehne.append(k);
       if (sag && $("voice-toggle")?.checked && !F().unterbrochen?.()) {
         try { F().say?.(sag)?.catch?.(() => {}); } catch { /* Stimme optional */ }
       }
+      return k;
     } finally { direktWunsch = false; }
   }
 
@@ -454,5 +457,6 @@
     weiter: () => { if (an) weiter(); },
     zurueck: () => { if (an) zurueck(); },
     iss, wetter, // v4.2.0: Ein Globus für alles – ISS und Wetter im selben Globus.
+    karte: direktKarte, // v5.3.0: für die Live-Kameras (livecams.js)
   };
 })();

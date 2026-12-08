@@ -75,6 +75,7 @@ import { lageplusRouten, reisewarnungFuer, stabilitaetFuer } from "./lageplus.js
 import { satellitenRouten } from "./satelliten.js";
 import { flugzeugeRouten } from "./flugzeuge.js";
 import { welttourRouten } from "./welttour.js";
+import { livecamsRouten } from "./livecams.js";
 import { gebietswacheRouten, starteGebietswache } from "./gebietswache.js";
 import { dossierRouten, starteDossierWache } from "./dossier.js";
 import { notifyAll as gwMelde } from "./notify.js";
@@ -557,6 +558,8 @@ satellitenRouten(app, asyncRoute);
 schiffeRouten(app, asyncRoute);
 flugzeugeRouten(app, asyncRoute);
 welttourRouten(app, asyncRoute);
+// v5.3.0: Live-Kameras auf dem Globus (öffentliche Verkehrskameras, signierter Stream-Durchreicher unter /livecam/stream)
+livecamsRouten(app, asyncRoute);
 // v3.8.0: Gebiets-Wache (Beitrag #13) – eigene Gebiete, öffentliche Ereignisse, Zeitleiste. Meldet nur mit Opt-in.
 gebietswacheRouten(app, asyncRoute, { melde: (t, x) => gwMelde(t, x) });
 if (!IST_EVE) starteGebietswache((t, x) => gwMelde(t, x));

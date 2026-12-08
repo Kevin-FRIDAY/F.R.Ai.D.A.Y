@@ -31,6 +31,7 @@ import { quickCommand as schiffQuick } from "./ships.js";
 import { quickCommand as flugQuick } from "./flugzeuge.js";
 import { quickCommand as klimaQuick } from "./klima.js";
 import { quickCommand as tourQuick } from "./welttour.js";
+import { quickCommand as livecamQuick } from "./livecams.js";
 import { brainModel, SPAR_MODELL, recordUsage, isCreditError, markEmpty } from "./energie.js";
 import { getSettings } from "./einstellungen.js";
 import { setzeAuftrag, auftragFertig, werkzeugName } from "./auftrag.js";
@@ -457,6 +458,17 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (mp) { actions.push(...mp.actions); return finish(mp.answer); }
     } catch (err) {
       console.error("Markt-Radar Plus:", err.message);
+    }
+  }
+
+  // Live-Kameras auf dem Globus (v5.3.0, aus Mira übernommen): "zeig mir die Live-Kameras", "Live-Kamera in Seattle",
+  // "nächste Kamera", "Live-Kamera-Runde", "Live-Kameras aus". Vor der Kamera-Zentrale, die "Live-Kamera" (eigene) meint.
+  if (mode !== "translate" && !image && text) {
+    try {
+      const lc = await livecamQuick(text, channel);
+      if (lc) { actions.push(...lc.actions); return finish(lc.answer); }
+    } catch (err) {
+      console.error("Live-Kameras:", err.message);
     }
   }
 
