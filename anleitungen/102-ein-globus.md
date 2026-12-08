@@ -146,3 +146,14 @@ Zoom-Knöpfe, keine Lagebild-Kacheln, keine LIVE-/Quellen-Schilder). Alles geht 
 
 Still als Rückfall: Esc schließt, Leertaste = Pause, Pfeiltasten = blättern, Mausrad bzw. zwei
 Finger zoomen. Service-Worker-Cache: `friday-v292`.
+
+## v5.3.1 – Satellitenbild sitzt wieder genau, Globus hängt nicht mehr
+
+- Am Retina-Mac lag das Satellitenbild doppelt so groß und verschoben neben dem Globus. Ursache:
+  Die Bild-Ebenen (Satellitenbild, Live-Kameras, Schiffe, Flugzeuge, Satelliten) haben ihre Lage
+  über Werte bestimmt, die es beim Globus gar nicht gibt. Jetzt messen sie die echte Lage des
+  Globus und passen auch im Vollbild genau darauf.
+- Hänger beim Drehen: Das Satellitenbild wurde in über 4000 Stücken pro Bild gemalt. Jetzt richtet
+  sich die Stückzahl nach der Größe auf dem Bildschirm (etwa ein Drittel), höchstens 1,5-fache
+  Schärfe, und Maus/Trackpad zeichnen nur noch einmal pro Bild neu.
+- Service-Worker-Cache: `friday-v294`.

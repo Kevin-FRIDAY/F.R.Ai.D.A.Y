@@ -486,11 +486,20 @@
       karte.parentNode.insertBefore(satCanvas, karte);
       satCtx = satCanvas.getContext("2d");
     }
-    // Canvas exakt aufs SVG legen (Offset/Größe können sich mit dem Layout ändern).
-    if (satCanvas.style.left !== `${karte.offsetLeft}px`) satCanvas.style.left = `${karte.offsetLeft}px`;
-    if (satCanvas.style.top !== `${karte.offsetTop}px`) satCanvas.style.top = `${karte.offsetTop}px`;
-    if (satCanvas.style.width !== `${karte.offsetWidth}px`) satCanvas.style.width = `${karte.offsetWidth}px`;
-    if (satCanvas.style.height !== `${karte.offsetHeight}px`) satCanvas.style.height = `${karte.offsetHeight}px`;
+    // Canvas exakt aufs SVG legen. Achtung: offsetLeft/offsetWidth gibt es bei <svg> NICHT
+    // (undefined) – dann bekam das Canvas nie eine CSS-Größe und erschien am Retina-Mac
+    // doppelt so groß und verschoben. Darum Lage aus getBoundingClientRect relativ zum Elternteil.
+    const r = karte.getBoundingClientRect();
+    const bezug = satCanvas.offsetParent || karte.parentNode; // Bezugsrahmen für position:absolute
+    const e = bezug.getBoundingClientRect();
+    const st = satCanvas.style;
+    const lage = [r.left - e.left + bezug.scrollLeft - bezug.clientLeft,
+      r.top - e.top + bezug.scrollTop - bezug.clientTop, r.width, r.height].map((v) => `${Math.round(v * 100) / 100}px`);
+    if (st.left !== lage[0]) st.left = lage[0];
+    if (st.top !== lage[1]) st.top = lage[1];
+    if (st.width !== lage[2]) st.width = lage[2];
+    if (st.height !== lage[3]) st.height = lage[3];
+    return r;
   }
 
   // Kachel aus dem Speicher holen – `laden` = darf neu angefragt werden.
@@ -527,10 +536,12 @@
     if (!karte || !projection) return;
     const an = satAn();
     karte.classList.toggle("sat-an", an);
-    satLayer();
-    if (!an || !satCtx) return;
-    const cw = karte.clientWidth, ch = karte.clientHeight;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const rect = satLayer();
+    if (!an || !satCtx || !rect) return;
+    const cw = rect.width, ch = rect.height;
+    // Satellitenbild braucht keine volle Retina-Schärfe: höchstens 1,5-fach spart am Mac fast die
+    // Hälfte der Bildpunkte, die bei jeder Drehung neu gemalt werden.
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     const w = Math.round(cw * dpr), h = Math.round(ch * dpr);
     if (w < 2 || h < 2) return;
     if (satCanvas.width !== w || satCanvas.height !== h) { satCanvas.width = w; satCanvas.height = h; }
@@ -551,11 +562,9 @@
     const proj = (lon, lat) => { const p = projection([lon, lat]); return p ? [p[0] * k + ox, p[1] * k + oy] : null; };
 
     const R = projection.scale() * k;
-    const [mx, my] = projection([lon0, lat0]).map((v, i) => v * k + (i ? oy : ox));
+    // Kein Kreis-Ausschnitt (clip) mehr: der kostete beim Drehen am meisten Zeit. Es werden ohnehin
+    // nur Zellen gezeichnet, deren vier Ecken auf der Vorderseite liegen.
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(mx, my, R, 0, Math.PI * 2);
-    ctx.clip();
 
     // Kachel-Stufe passend zur Bildschirm-Auflösung in der Mitte (Mercator wird nach Norden größer).
     const pxGrad = R * RAD / dpr * Math.min(dpr, 1.5);
@@ -614,7 +623,28 @@
   function satMesh(ctx, img, sx, sy, sw, z, x, y, vorne, proj, rand) {
     const n = 2 ** z;
     const lonA = x / n * 360 - 180, lonB = (x + 1) / n * 360 - 180;
-    const N = (lonB - lonA) > 20 ? 8 : 4;
+    // Zellen-Zahl nach Größe auf dem Bildschirm (v5.3.1): vorher immer 4×4 bzw. 8×8 Zellen je Kachel
+    // → in der Weltansicht über 4000 drawImage pro Bild, das ließ den Mac hängen. Jetzt ~1 Zelle je
+    // 140 Bildpunkte, am Kugelrand (stark gekrümmt) feiner.
+    const latO = satLat(y, n), latU = satLat(y + 1, n);
+    const ecken = [[lonA, latO], [lonB, latO], [lonA, latU], [lonB, latU], [(lonA + lonB) / 2, satLat(y + 0.5, n)]];
+    let groesse = 0, minVorne = 1;
+    const ep = ecken.map(([lo, la]) => { minVorne = Math.min(minVorne, vorne(lo, la)); return proj(lo, la); });
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
+      if (ep[i] && ep[j]) groesse = Math.max(groesse, Math.hypot(ep[i][0] - ep[j][0], ep[i][1] - ep[j][1]));
+    }
+    let N = Math.ceil(groesse / 140);
+    // Verzerrung: Zellen werden als Parallelogramm gemalt. Weicht die echte Form ab (Trapez nach Norden,
+    // Krümmung), entstehen schwarze Keile. Die Abweichung schrumpft mit N² → so fein teilen, dass sie je Zelle
+    // unter ~1 px bleibt (die 1,4-px-Überlappung deckt den Rest).
+    if (ep.every(Boolean)) {
+      const [a, b, c, d, m] = ep;
+      const eck = Math.hypot(b[0] + c[0] - a[0] - d[0], b[1] + c[1] - a[1] - d[1]);
+      const mit = Math.hypot((a[0] + b[0] + c[0] + d[0]) / 4 - m[0], (a[1] + b[1] + c[1] + d[1]) / 4 - m[1]);
+      N = Math.max(N, Math.ceil(Math.sqrt(eck / 2.4)), Math.ceil(Math.sqrt(mit / 1)));
+    } else N = Math.max(N, 4);
+    if (minVorne < 0.2) N = Math.max(N, 2, Math.ceil(groesse / 50)); // Rand: feiner, sonst Lücken
+    N = Math.max(1, Math.min(12, N));
     const pts = [], vis = [];
     for (let i = 0; i <= N; i++) {
       const lat = satLat(y + i / N, n);
@@ -870,8 +900,10 @@
     if (!projection) return;
     const min = baseScale * 0.85, max = baseScale * ZOOM_MAX;
     projection.scale(Math.max(min, Math.min(max, projection.scale() * factor)));
-    redrawGlobe();
+    // Trackpad/Mausrad feuern viele Ereignisse pro Bild → nur einmal pro Bild zeichnen.
+    if (!zoomRaf) zoomRaf = requestAnimationFrame(() => { zoomRaf = 0; redrawGlobe(); });
   }
+  let zoomRaf = 0;
   function enableZoom(svg) {
     svg.addEventListener("wheel", (e) => { e.preventDefault(); spinning = false; zoomBy(e.deltaY < 0 ? 1.12 : 0.89); }, { passive: false });
     $("lage-zoom-in")?.addEventListener("click", () => { spinning = false; zoomBy(1.3); });
@@ -880,7 +912,7 @@
   }
 
   function enableDrag(svg) {
-    let drag = null;
+    let drag = null, ziehRaf = 0;
     const toUser = (e) => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
     // v5.2.0: Zwei Finger = zoomen (die Zoom-Knöpfe sind im Vollbild weg).
     const finger = new Map();
@@ -904,7 +936,8 @@
       if (!drag.moved) return;
       const k = 0.3 * (baseScale / projection.scale());
       projection.rotate([drag.r[0] + (p.x - drag.x) * k, Math.max(-85, Math.min(85, drag.r[1] - (p.y - drag.y) * k)), 0]);
-      redrawGlobe();
+      // Höchstens einmal pro Bild neu zeichnen (Maus/Trackpad melden oft 120+ Bewegungen pro Sekunde).
+      if (!ziehRaf) ziehRaf = requestAnimationFrame(() => { ziehRaf = 0; redrawGlobe(); });
     });
     const end = () => {
       dragMoved = Boolean(drag && drag.moved);

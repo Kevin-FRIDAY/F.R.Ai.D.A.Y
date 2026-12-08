@@ -79,12 +79,16 @@
     ctx = canvas.getContext("2d");
     const passe = () => {
       dpr = Math.min(window.devicePixelRatio || 1, fluessig() ? 1.5 : 2);
-      canvas.style.left = svg.offsetLeft + "px";
-      canvas.style.top = svg.offsetTop + "px";
-      canvas.style.width = svg.clientWidth + "px";
-      canvas.style.height = svg.clientHeight + "px";
-      canvas.width = Math.max(1, Math.round(svg.clientWidth * dpr));
-      canvas.height = Math.max(1, Math.round(svg.clientHeight * dpr));
+      // offsetLeft/offsetTop gibt es bei <svg> nicht → Lage aus den Rechtecken.
+      const r = svg.getBoundingClientRect();
+      const bezug = canvas.offsetParent || svg.parentNode;
+      const e = bezug.getBoundingClientRect();
+      canvas.style.left = (r.left - e.left + bezug.scrollLeft - bezug.clientLeft) + "px";
+      canvas.style.top = (r.top - e.top + bezug.scrollTop - bezug.clientTop) + "px";
+      canvas.style.width = r.width + "px";
+      canvas.style.height = r.height + "px";
+      canvas.width = Math.max(1, Math.round(r.width * dpr));
+      canvas.height = Math.max(1, Math.round(r.height * dpr));
       zeichneBald();
     };
     if (window.ResizeObserver) new ResizeObserver(passe).observe(svg);
@@ -93,10 +97,11 @@
     return canvas;
   }
 
-  // viewBox (960×500, "meet") -> Leinwand-Pixel
+  // viewBox (960×500, "meet" im Fenster, "slice" im Vollbild) -> Leinwand-Pixel
   function abbildung() {
     const w = canvas.width, h = canvas.height;
-    const s = Math.min(w / W, h / H);
+    const slice = /slice/.test($("lage-map")?.getAttribute("preserveAspectRatio") || "");
+    const s = (slice ? Math.max : Math.min)(w / W, h / H);
     return { s, ox: (w - W * s) / 2, oy: (h - H * s) / 2 };
   }
 
