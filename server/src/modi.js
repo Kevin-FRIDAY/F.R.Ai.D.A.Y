@@ -1,8 +1,8 @@
 // Modi (v2.8.0): „Friday, Architekt-Modus“, „wechsel in den Überwachungsmodus“, „zeig mir die Modi“, „Modus aus“.
 // Ohne Claude. Das Dashboard öffnet den Modus (Aktion modus:<id>) – die Einteilung selbst steht in dashboard/modi-daten.js.
 // v3.3.0: „Friday, starte Architektur-Modus“ → „Okay Boss, was soll ich bauen?“, „starte die Überwachung“ →
-// „Okay Boss, ich sehe alles …“ und danach „USA“ → Überwachung zeigt das Land mit Infos, die nicht jeder liest
-// (server/src/tiefenlage.js). Jeder Modus hat eigene Ansagen, ab und zu frech oder lustig.
+// öffentliche Lagequellen auf dem Globus; danach kann ein Land oder Ort ausgewählt werden.
+// Jeder Modus hat eigene Ansagen, ab und zu frech oder lustig.
 import { findeLand } from "./laenderinfo.js";
 import { getTiefenlage, sprechText } from "./tiefenlage.js";
 import { sprechName, lageBriefing } from "./weltgespraech.js";
@@ -18,11 +18,11 @@ export const MODI = [
       "Bleistift gespitzt, Lineal liegt bereit. Was soll ich bauen, Boss?",
       "Okay, was soll ich bauen? Und bitte nicht wieder ein Schloss mit 40 Badezimmern. Haha, kleiner Scherz.",
     ] },
-  { id: "ueberwachung", name: "Überwachungs", worte: "überwachung(s)?|ueberwachung(s)?|wach|wache|sicherheit(s)?", satz: "Deine eigenen Kameras, Warnungen und der System-Check auf einen Blick.",
+  { id: "ueberwachung", name: "Überwachungs", worte: "überwachung(s)?|ueberwachung(s)?|wach|wache|sicherheit(s)?", satz: "Öffentliche Lage- und Ereignisdaten auf dem Globus.",
     frage: true, folge: "ort", gruss: [
-      "Okay Boss, ich sehe alles. Vor mir versteckt sich niemand. Welches Land soll ich mir ansehen?",
-      "Okay Boss, ich sehe alles. Vor mir versteckt sich niemand. Haha, na ja, zumindest nichts Öffentliches. Wohin schauen wir?",
-      "Überwachung läuft, Boss. Ich sehe alles, vor mir versteckt sich niemand. Welches Land?",
+      "Überwachungsmodus aktiv, Boss. Ich zeige verfügbare öffentliche Lage- und Ereignisdaten. Welches Land oder welchen Ort soll ich ansehen?",
+      "Der Globus ist bereit, Boss. Ich nutze öffentliche Quellen und aktuelle Meldungen. Wohin schauen wir?",
+      "Öffentliche Lagequellen sind aktiv, Boss. Welches Land oder welchen Ort soll ich auf dem Globus zeigen?",
     ] },
   { id: "planung", name: "Planungs", worte: "planung(s)?|plan", satz: "Dein Tag, Termine, Aufgaben und Projekte.",
     frage: true, gruss: [
@@ -192,7 +192,7 @@ async function folgeBefehl(t, channel) {
   if (Date.now() > w.bis) { wartet.delete(channel); return null; }
   if (NEIN.test(t)) {
     wartet.delete(channel);
-    return { answer: w.folge === "ort" ? pick(["Alles klar, Boss. Ich behalte trotzdem alles im Auge.", "Okay. Ich schaue weiter, nur leiser."]) : pick(["Alles klar, Boss.", "Okay, ich bin da, wenn du mich brauchst."]), actions: [] };
+    return { answer: w.folge === "ort" ? pick(["Alles klar, Boss. Die öffentlichen Lagequellen bleiben verfügbar.", "Okay, Boss. Sag einfach einen Ort, wenn du den Globus nutzen möchtest."]) : pick(["Alles klar, Boss.", "Okay, ich bin da, wenn du mich brauchst."]), actions: [] };
   }
   if (w.folge === "ort") {
     const o = ortAusAntwort(t, w.erste);
@@ -221,7 +221,7 @@ export async function quickCommand(text, channel = "web") {
   const t = norm(text).replace(ANREDE, "");
   if (UEBERWACHE_DIREKT.test(t)) {
     wartet.set(channel, { modus: "ueberwachung", folge: "ort", bis: Date.now() + WARTE_MS, erste: false });
-    return { answer: pick(["Ich überwache, Boss. Die Überwachung liegt auf dem Globus.", "Überwachung läuft, Boss – alles im Blick, direkt am Globus."]), actions: ["ueberwachung_zentrale", "welt_reiter:lage"] };
+    return { answer: pick(["Der öffentliche Überwachungsmodus ist geöffnet, Boss. Ich zeige verfügbare Meldungen und Ereignisse auf dem Globus.", "Überwachungsmodus aktiv, Boss. Auf dem Globus siehst du die verfügbaren öffentlichen Lage- und Ereignisdaten."]), actions: ["ueberwachung_zentrale", "welt_reiter:lage"] };
   }
   for (const r of REITER_DIREKT) {
     if (r.re.test(t)) { wartet.set(channel, { modus: "ueberwachung", folge: "ort", bis: Date.now() + WARTE_MS, erste: false }); return { answer: pick(r.satz), actions: ["ueberwachung_zentrale", `welt_reiter:${r.id}`] }; }

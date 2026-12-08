@@ -27,7 +27,7 @@ test("Ansagen: Architektur fragt, Überwachung öffnet die Überwachung", async 
   assert.match(a.answer, /bauen/);
   assert.deepEqual(a.actions, ["modus:architekt", "zuhoeren"]);
   const u = await quickCommand("Friday, starte die Überwachung", "t2");
-  assert.match(u.answer, /ich sehe alles.*versteckt sich niemand/i);
+  assert.match(u.answer, /öffentlich/i);
   assert.deepEqual(u.actions, ["modus:ueberwachung", "ueberwachung_zentrale", "welt_reiter:lage", "zuhoeren"]);
 });
 

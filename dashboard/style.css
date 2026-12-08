@@ -4785,10 +4785,10 @@ html.li-voll #lage .lage-zoom { opacity: 0; transition: opacity .3s ease; }
 html.li-voll #lage .lage-map-wrap:hover .lage-zoom,
 html.li-voll #lage .lage-zoom:hover,
 html.li-voll #lage .lage-zoom:focus-within { opacity: .9; }
-/* v4.9.0: Die WELT-ZENTRALE-Leiste verschwindet im Vollbild – Daumen/Maus an den oberen Rand
-   holt sie kurz zurück (Funktionen bleiben so alle erreichbar, ohne dass etwas über dem Globus liegt). */
-html.li-voll #wz { transform: translateY(-110%); opacity: 0; pointer-events: none; transition: transform .25s ease, opacity .25s ease; }
-html.li-voll #wz.peek, html.li-voll #wz:focus-within { transform: none; opacity: 1; pointer-events: auto; }
+/* v5.0.0: Im immersiven Globus bleibt die Bühne frei. Die Modi sind weiterhin per Sprache erreichbar. */
+html.li-voll #wz,
+html.li-voll #wz.peek,
+html.li-voll #wz:focus-within { display: none !important; }
 
 /* v4.8.0: Satelliten-Kacheln als Bild unter dem Globus (Canvas liegt exakt unter dem SVG,
    Position/Größe setzt lagezentrum.js passend zum SVG). Im Satelliten-Modus wird die

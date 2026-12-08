@@ -122,3 +122,10 @@ wie die Welt-Runde – eine Szene, die über den Globus gelegt wird.
   7,5 Sekunden weitergeblättert und die laufende Ansage abgewürgt. Am iPhone geht das Mikrofon
   zwischen den Schlagzeilen nicht mehr an und aus.
 - Service-Worker-Cache: `friday-v290`.
+
+## v5.1.0 – Keine Leiste mehr im Vollbild (PR #226)
+
+- Die WELT-ZENTRALE-Leiste ist im Vollbild ganz weg (kein Hereinschieben am oberen Rand mehr).
+  Weltgeschehen, Lage und Überwachung laufen per Sprache.
+- Überwachungs-Ansagen sagen ehrlich, dass es öffentliche Lage- und Ereignisdaten sind.
+- Service-Worker-Cache: `friday-v291`.
