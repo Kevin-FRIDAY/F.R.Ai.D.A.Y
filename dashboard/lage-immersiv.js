@@ -52,20 +52,11 @@
     root = document.createElement("div");
     root.id = "lage-immersiv";
     root.setAttribute("aria-label", "Schwebende Weltmeldungen");
-    root.innerHTML = `
-      <div class="li-buehne" aria-live="polite"></div>
-      <div class="li-steg">
-        <button type="button" class="li-btn" data-li="pause" title="Pause (Leertaste)">⏸</button>
-        <button type="button" class="li-btn" data-li="aus" title="Runde beenden (Esc)">✕</button>
-      </div>`;
+    // v5.2.0 (Kevin): keine Knöpfe mehr – Pause/Weiter/Schließen gehen per Sprache
+    // („Pause“, „mach weiter“, „weiter“, „Friday, schließen“) oder still per Leertaste/Pfeilen/Esc.
+    root.innerHTML = `<div class="li-buehne" aria-live="polite"></div>`;
     buehne = root.querySelector(".li-buehne");
-    fort = root.querySelector('[data-li="pause"]');
-    root.querySelector(".li-steg").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-li]");
-      if (!b) return;
-      if (b.dataset.li === "aus") aus();
-      else if (b.dataset.li === "pause") setzePause(!pause);
-    });
+    fort = null;
     // Berührung: Karten anhalten, solange der Finger draufen ist (Handy). Maus: Pause bei Überfahren.
     // Eine vorher manuell gesetzte Pause (⏸ / Leertaste) bleibt danach erhalten.
     let pauseVorHover = false;
@@ -108,7 +99,6 @@
     // Bilder und Videos. Ohne Medien bleibt nur ein kleines Quellen-Schild am Rand.
     k.className = `li-karte ${sz % 2 ? "rechts" : "links"}${hatMedien ? " medien" : " nur-quelle"}`;
     const m = szene.meldung || {};
-    const quelle = m.link ? `<a class="li-quelle" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer" title="Originalmeldung öffnen">Original ↗</a>` : "";
     const bilder = (szene.bilder || []).map((f, i) =>
       `<a class="li-bild" style="--li-zwitsch:${i * 140}ms" href="${esc(f.seite || f.bild)}" target="_blank" rel="noopener noreferrer" title="${esc(f.titel || "")}${f.quelle ? " · " + esc(f.quelle) : ""}">
          <img loading="eager" decoding="async"${i === 0 ? " fetchpriority=\"high\"" : ""} src="${esc(f.bild)}" alt="${esc(f.quelle || f.titel || "Bild")}" onerror="this.closest('.li-bild')?.remove()"></a>`).join("");
@@ -116,10 +106,10 @@
     const vids = (szene.videos || []).map((v, i) => (!AUF_IOS && i === 0)
       ? `<div class="li-video live" style="--li-zwitsch:${i * 140}ms"><iframe src="${esc(ytEmbed(v, true))}" title="Video" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" loading="eager"></iframe></div>`
       : `<button type="button" class="li-video" data-vid="${esc(v)}" style="--li-zwitsch:${i * 140}ms" title="Video abspielen">
-         <img loading="eager" decoding="async" src="https://img.youtube.com/vi/${encodeURIComponent(v)}/hqdefault.jpg" alt="Video"><span class="play">▶</span></button>`).join("");
-    k.innerHTML = `
-      ${hatMedien ? `<div class="li-medien">${vids}${bilder}</div>` : ""}
-      <footer class="li-fuss"><span class="li-tag">Live</span><span class="li-src">${esc(m.source || szene.pos || "Lagezentrum")}</span>${quelle}</footer>`;
+         <img loading="eager" decoding="async" src="https://img.youtube.com/vi/${encodeURIComponent(v)}/hqdefault.jpg" alt="Video"></button>`).join("");
+    // v5.2.0 (Kevin): keine Knöpfe, keine Symbole – nur die Bilder/Videos. Quelle steht im Tooltip.
+    k.innerHTML = hatMedien ? `<div class="li-medien">${vids}${bilder}</div>` : "";
+    if (m.source) k.title = m.source;
     k.addEventListener("click", (e) => {
       const b = e.target.closest("button.li-video[data-vid]");
       if (!b) return;
@@ -155,9 +145,11 @@
     const szene = szenen[sz];
     if (!szene) return "";
     kartenAusblenden();
-    const neu = karte(szene);
-    neu.classList.add("kommt");
-    buehne.append(neu);
+    if (szene.bilder?.length || szene.videos?.length) { // ohne Medien: nur Globus + Stimme
+      const neu = karte(szene);
+      neu.classList.add("kommt");
+      buehne.append(neu);
+    }
     // v4.7.0: Der Ländername kommt nur einmal, wenn Friday neu ankommt – danach nur noch die Schlagzeilen.
     const neuLand = szene.land !== sprachLand;
     if (neuLand) sprachLand = szene.land;
@@ -458,6 +450,7 @@
     an: anfangen, aus,
     aktiv: () => an,
     pause: () => { if (an) setzePause(true); },
+    fortsetzen: () => { if (an && !seiteOffen()) setzePause(false); }, // v5.2.0 „mach weiter“
     weiter: () => { if (an) weiter(); },
     zurueck: () => { if (an) zurueck(); },
     iss, wetter, // v4.2.0: Ein Globus für alles – ISS und Wetter im selben Globus.

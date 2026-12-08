@@ -62,6 +62,19 @@ const START2 = /^(?:(?:zeig|zeige|starte|mach|lies|lese)(?: mir| uns)?(?: mal)?(
 const START3 = /^(?:(?:zeig|zeige|sag|erzähl|erzaehl|erzähle|erzaehle|gib|lies|lese|was ist|wie ist)(?: mir| uns)?(?: mal)?(?: bitte)? )?(?:das |die |den )?(?:(?:aktuelle|aktuellen|heutige|heutigen|neueste|neuesten|momentane|jetzige)s? (?:welt ?ge(?:sch|s)ehen|welt ?lage|lage (?:in |auf |der )(?:der )?welt|welt ?nachrichten|nachrichten (?:aus |der |in )(?:der )?welt)|welt ?lage|(?:welt ?ge(?:sch|s)ehen|weltlage) (?:von |für |fuer )?(?:heute|gerade|aktuell|jetzt|im moment))(?: vor| an| bitte)?$/;
 const WEITER = /^(?:weiter|nächstes?|naechstes?|nächstes land|naechstes land|das nächste|überspring(?:en)?|ueberspring(?:en)?|skip)(?: bitte| land)?$/;
 const ZURUECK = /^(?:zurück|zurueck|vorheriges?(?: land)?|nochmal|noch ?mal)(?: bitte)?$/;
+// v5.2.0: Alles per Sprache, keine Knöpfe mehr im Lagezentrum.
+const PAUSE = /^(?:pause|pausier(?:e|en)?|anhalten|warte|warte mal|kurz warten|moment|einen moment)(?: bitte| mal| friday| boss)*$/;
+const FORTSETZEN = /^(?:mach weiter|weitermachen|weiter machen|fortsetzen|fortfahren|weiter gehts|weiter geht s|weiter bitte|play|los|und weiter)(?: bitte| friday| boss)*$/;
+const RUNDE_AUS = /^(?:beende|beenden|stopp?|stoppe|stopp die|halt die|hör mit der|hoer mit der)(?: die| der)? welt ?(?:runde|tour)(?: auf)?(?: bitte)?$/;
+const ZOOM_REIN = /^(?:(?:zoom|zoome)(?: mal)? (?:rein|hinein|ran|näher)|reinzoomen|ranzoomen|hineinzoomen|näher(?: ran| heran)?|naeher(?: ran| heran)?|geh näher ran|geh naeher ran|vergrößern|vergroessern|größer|groesser)(?: bitte| friday| boss)*$/;
+const ZOOM_RAUS = /^(?:(?:zoom|zoome)(?: mal)? (?:raus|heraus|weg)|rauszoomen|herauszoomen|weiter weg|geh weiter weg|verkleinern|kleiner)(?: bitte| friday| boss)*$/;
+const ZOOM_WELT = /^(?:(?:zeig|zeige)(?: mir)? (?:die )?ganze (?:welt|erde|weltkugel)|ganze (?:welt|erde)|zurück zur (?:welt|ganzen welt|weltansicht)|zurueck zur (?:welt|ganzen welt|weltansicht)|weltansicht)(?: bitte| friday| boss)*$/;
+const SCHLIESSEN = new RegExp("^(?:"
+  + "(?:schließ|schließe|schliess|schliesse|mach|beende|verlass|verlasse)(?: (?:das|den|die|mal))?(?: (?:lagezentrum|weltgeschehen|globus|welt ?zentrale|welt ?karte|weltkarte|karte|vollbild|fenster|überwachung|ueberwachung))?(?: zu| bitte)*"
+  + "|(?:lagezentrum|weltgeschehen|globus|welt ?zentrale|vollbild) (?:zu|aus|schließen|schliessen|beenden)"
+  + "|schließen|schliessen|zumachen|zu machen"
+  + "|zurück zum start(?:bildschirm)?|zurueck zum start(?:bildschirm)?|zurück zur startseite|zurueck zur startseite|zum startbildschirm"
+  + ")(?: bitte| friday| boss)*$");
 const STOPP = /^(?:stopp?|halt|genug|aufhören|aufhoeren|ende|beenden|abbrechen|schluss|danke|das reicht|das war's|das wars)(?: bitte| danke| friday| boss)*$/;
 
 function vorbereiten(text) {
@@ -76,8 +89,17 @@ export function welttourEnde(channel = "web") { aktiv.delete(channel); }
 export function quickCommand(text, channel = "web") {
   const t = vorbereiten(text);
   if (!t || t.length > 90) return null;
+  // v5.2.0: Zoomen per Sprache (keine Zoom-Knöpfe mehr im Vollbild).
+  if (ZOOM_REIN.test(t)) return { answer: "", actions: ["globus_zoom:rein"] };
+  if (ZOOM_RAUS.test(t)) return { answer: "", actions: ["globus_zoom:raus"] };
+  if (ZOOM_WELT.test(t)) return { answer: "", actions: ["globus_zoom:welt"] };
+  // v5.2.0: „Friday, schließen“ – Lagezentrum (oder das oberste Fenster) zu, ohne Knopf.
+  if (SCHLIESSEN.test(t)) { aktiv.delete(channel); return { answer: "", actions: ["welttour_stopp", "schliessen"] }; }
+  if (RUNDE_AUS.test(t)) { aktiv.delete(channel); return { answer: "Alles klar, Boss. Die Welt-Runde ist beendet.", actions: ["welttour_stopp"] }; }
   const bis = aktiv.get(channel);
   if (bis && Date.now() < bis) {
+    if (PAUSE.test(t)) return { answer: "", actions: ["welttour_pause"] };
+    if (FORTSETZEN.test(t)) return { answer: "", actions: ["welttour_fortsetzen"] };
     if (WEITER.test(t)) return { answer: "", actions: ["welttour_weiter"] };
     if (ZURUECK.test(t)) return { answer: "", actions: ["welttour_zurueck"] };
     if (STOPP.test(t)) { aktiv.delete(channel); return { answer: "Alles klar, Boss. Die Welt-Runde ist beendet.", actions: ["welttour_stopp"] }; }

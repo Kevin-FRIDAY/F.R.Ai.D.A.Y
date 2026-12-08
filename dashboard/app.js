@@ -768,9 +768,25 @@
         if (hat("klimazonen_aus")) window.FridayKlima?.aus();
         // Welt-Runde (v1.116.0): "Zeig mir, was in der Welt passiert" – seit v4.1.2 als schwebende Welt-Ansicht.
         if (hat("welttour")) { if (window.FridayLageImmersiv?.aktiv) window.FridayLageImmersiv.an(); else window.FridayWelttour?.start(); }
-        if (hat("welttour_weiter")) window.FridayWelttour?.weiter();
-        if (hat("welttour_zurueck")) window.FridayWelttour?.zurueck();
-        if (hat("welttour_stopp")) window.FridayWelttour?.stopp(true);
+        // v5.2.0: Die schwebende Welt-Runde (lage-immersiv) hört auf dieselben Sprachbefehle – ohne Knöpfe.
+        const runde = window.FridayLageImmersiv?.aktiv?.() ? window.FridayLageImmersiv : null;
+        if (hat("welttour_weiter")) { if (runde) runde.weiter(); else window.FridayWelttour?.weiter(); }
+        if (hat("welttour_zurueck")) { if (runde) runde.zurueck(); else window.FridayWelttour?.zurueck(); }
+        if (hat("welttour_pause")) { if (runde) runde.pause(); else window.FridayWelttour?.pause?.(); }
+        if (hat("welttour_fortsetzen")) { if (runde) runde.fortsetzen?.(); else window.FridayWelttour?.weiter?.(); }
+        if (hat("welttour_stopp")) { if (runde) runde.aus(); window.FridayWelttour?.stopp(true); }
+        const zoomA = aktion("globus_zoom:");
+        if (zoomA) {
+          const art = zoomA.split(":")[1];
+          if (!window.FridayLage?.offen?.()) window.FridayLage?.open?.({ stumm: true });
+          if (art === "welt") window.FridayGlobus?.welt?.();
+          else window.FridayGlobus?.zoom?.(art === "rein" ? 1.6 : 0.62);
+        }
+        // „Friday, schließen“: Lagezentrum zu – sonst das oberste offene Fenster (wie die Esc-Taste).
+        if (hat("schliessen")) {
+          if (window.FridayLage?.offen?.()) window.FridayLage.close?.();
+          else document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        }
         // Ein Globus (v4.2.0): ISS und Wetter laufen im selben Globus wie das Weltgeschehen.
         if (hat("iss")) { if (window.FridayLageImmersiv?.iss) window.FridayLageImmersiv.iss(); else if (!window.FridayLage?.offen()) window.FridayLage?.open({ stumm: true }); }
         const wetterA = aktion("wetter_ort:");

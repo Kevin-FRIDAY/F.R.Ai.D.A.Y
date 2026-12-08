@@ -129,3 +129,20 @@ wie die Welt-Runde – eine Szene, die über den Globus gelegt wird.
   Weltgeschehen, Lage und Überwachung laufen per Sprache.
 - Überwachungs-Ansagen sagen ehrlich, dass es öffentliche Lage- und Ereignisdaten sind.
 - Service-Worker-Cache: `friday-v291`.
+
+## v5.2.0 – Lagezentrum nur per Sprache
+
+Im Vollbild gibt es keine Knöpfe, Symbole oder Leisten mehr (auch keine Pause/✕-Leiste, keine
+Zoom-Knöpfe, keine Lagebild-Kacheln, keine LIVE-/Quellen-Schilder). Alles geht per Sprache:
+
+| Sagen | Was passiert |
+|---|---|
+| „Friday, starte Weltrunde“ / „Zeig mir, was in der Welt passiert“ | Globus im Vollbild, Runde mit schwebenden Bildern/Videos, Schlagzeilen werden vorgelesen |
+| „Pause“ / „Mach weiter“ | Runde anhalten / fortsetzen |
+| „Weiter“ / „Zurück“ | nächste / vorige Meldung |
+| „Zoom rein“, „näher ran“ / „Zoom raus“, „weiter weg“ / „Zeig mir die ganze Welt“ | Globus zoomen |
+| „Beende die Weltrunde“ | Runde aus, Globus bleibt |
+| „Friday, schließen“ / „Schließ das Lagezentrum“ / „Zurück zum Start“ | Lagezentrum zu |
+
+Still als Rückfall: Esc schließt, Leertaste = Pause, Pfeiltasten = blättern, Mausrad bzw. zwei
+Finger zoomen. Service-Worker-Cache: `friday-v292`.

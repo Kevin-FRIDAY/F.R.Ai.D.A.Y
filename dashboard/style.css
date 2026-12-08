@@ -4896,3 +4896,12 @@ html.li-voll #wz:focus-within { display: none !important; }
   #lage-immersiv .li-karte { padding: 12px 13px; }
   #lage-immersiv .li-titel { font-size: 15px; }
 }
+
+/* v5.2.0 (Kevin): Lagezentrum nur per Sprache – im Vollbild keine Knöpfe, Symbole oder Leisten.
+   Zoomen geht weiter mit Mausrad/zwei Fingern, Schließen mit „Friday, schließen“ oder Esc. */
+html.li-voll #lage .lage-zoom,
+html.li-voll #lage .lage-top,
+html.li-voll #lage #lage-close,
+html.li-voll #lage #lage-lb,
+html.li-voll #lage-immersiv .li-steg,
+html.li-voll #lage-immersiv .li-fuss { display: none !important; }
