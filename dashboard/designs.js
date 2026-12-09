@@ -15,8 +15,8 @@
     { id: "standard", nr: "01", name: "Neon-Orange", info: "Schwarz + Neon-Orange, Glas-Optik", theme: "orange", farben: ["#050403", "#ff8a1e", "#ffe9d6"] },
     { id: "royal", nr: "02", name: "Royal Purple", info: "Tiefes Violett, Neon-Rahmen, Nebel", theme: "royal", farben: ["#0a0318", "#a855ff", "#f3eaff"], neuBis: "2027-01-15" },
     { id: "platinum", nr: "04", name: "Platinum", info: "Silber + Blau, Kontrollraum", theme: "platin", farben: ["#05070b", "#d4dde9", "#4da3ff"], neuBis: "2027-01-15" },
-    // v5.5.0 nach Kevins Vorlagebild: Globus mit Orbit-Ringen über Skyline, kräftige Rahmen (kommando.js/.css)
-    { id: "kommando", nr: "05", name: "Kommandozentrale", info: "Globus, Skyline, kräftige Neon-Rahmen", theme: "orange", farben: ["#030201", "#ff8a1e", "#ffffff"], neuBis: "2027-02-01" },
+    // v5.5.0/v5.6.0 nach Kevins Vorlagebild: Kopf vor Skyline, kräftige Rahmen, Ampel-Ringe (kommando.js/.css)
+    { id: "kommando", nr: "05", name: "Kommandozentrale", info: "Stadt-Skyline, kräftige Neon-Rahmen, Ampel-Ringe", theme: "orange", farben: ["#030201", "#ff8a1e", "#ffffff"], neuBis: "2027-02-01" },
   ];
   const META = { standard: "#050403", royal: "#07020f", platinum: "#05070b", kommando: "#030201" };
   const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
