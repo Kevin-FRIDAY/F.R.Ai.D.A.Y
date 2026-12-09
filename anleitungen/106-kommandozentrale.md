@@ -1,15 +1,15 @@
-# Design „Kommandozentrale“ (v5.5.0)
+# Design „Kommandozentrale“ (v5.5.0, überarbeitet in v5.6.0)
 
-Nach Kevins Vorlagebild. Friday stellt einmalig von selbst auf dieses Design um.
+Nach Kevins Vorlagebild und seiner Rückmeldung.
 
-- **Mitte:** großer leuchtender Erd-Globus mit Orbit-Ringen über einer Nacht-Skyline. Er ersetzt in diesem Design den Kopf.
-  Der Globus reagiert: Friday hört zu → Ringe pulsieren, Friday spricht → Ringe leuchten im Takt, Friday denkt → er dreht schneller.
-- **Mac System:** farbige Ringe (CPU blau, RAM hellblau, SSD orange) und Netzwerk-Tempo ↑ hoch / ↓ runter.
-- **Links – Diagnose:** grüne Haken für System, Netzwerk, Speicher, CPU und GPU (Grafikchip). Rotes Ausrufezeichen, wenn etwas nicht passt (z. B. Mac-Agent getrennt).
-- **Links unten – FRIDAY Bereit:** zeigt, was Friday gerade tut (Bereit, Hört zu, Denkt nach, Spricht).
+- **Mitte:** Fridays Kopf wie gewohnt, dahinter eine kräftig leuchtende Nacht-Skyline.
+- **Mac System:** Die Ringe für CPU, RAM und SSD zeigen per Farbe, wie voll es ist:
+  bis 30 % **grün**, 30–70 % **orange**, ab 70 % **rot**. Daneben das Netzwerk-Tempo ↑ hoch / ↓ runter.
+- **Links – Diagnose:** wie vorher (live, was Friday gerade tut).
+- **Oben:** „Welt live“, „Gesichert“ und der Sicherungs-Chip sind weg, der Kopf hat die ganze obere Reihe. Sicherungen gibt es weiter im Menü.
 - **Rahmen:** alle Karten mit kräftiger Neon-Orange-Umrandung.
 
-Zurück zum alten Look: Einstellungen → Aussehen → Design → „01 Neon-Orange“ (dann ist auch der Kopf wieder da).
+Anderer Look: Einstellungen → Aussehen → Design.
 
-Technik: `dashboard/kommando.js`, `dashboard/kommando.css`, Landkarte `dashboard/designs/kommando-land.js` (Natural Earth, gemeinfrei),
-Skyline `dashboard/designs/kommando-skyline.svg`. GPU und Netzwerk misst `server/src/systemlive.js` am Mac (ioreg/netstat), nur solange das Dashboard offen ist.
+Technik: `dashboard/kommando.js`, `dashboard/kommando.css`, Skyline `dashboard/designs/kommando-skyline.svg`.
+GPU und Netzwerk misst `server/src/systemlive.js` am Mac (ioreg/netstat), nur solange das Dashboard offen ist.
