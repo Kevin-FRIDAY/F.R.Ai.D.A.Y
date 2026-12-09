@@ -73,6 +73,8 @@ html[data-design="kommando"] .hero-input .mic {
 
 /* „Welt live“ (oben links) und „Gesichert“ (oben rechts) raus – der Kopf bekommt die ganze obere Reihe */
 html[data-design="kommando"] #app #ka-top, html[data-design="kommando"] #app #ka-privat { display: none !important; }
+/* Sicherungs-Chip oben in der Leiste auch raus (Kevin 2026-12-09); Sicherungen bleiben unter System → Sicherung */
+html[data-design="kommando"] #hb-backup { display: none !important; }
 @media (min-width: 901px) {
   html[data-design="kommando"][data-aufbau="bild"] #app .center {
     grid-template-areas:

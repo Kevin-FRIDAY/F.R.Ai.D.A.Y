@@ -6,7 +6,7 @@ Nach Kevins Vorlagebild und seiner Rückmeldung.
 - **Mac System:** Die Ringe für CPU, RAM und SSD zeigen per Farbe, wie voll es ist:
   bis 30 % **grün**, 30–70 % **orange**, ab 70 % **rot**. Daneben das Netzwerk-Tempo ↑ hoch / ↓ runter.
 - **Links – Diagnose:** wie vorher (live, was Friday gerade tut).
-- **Oben:** „Welt live“ und „Gesichert“ sind weg, der Kopf hat die ganze obere Reihe.
+- **Oben:** „Welt live“, „Gesichert“ und der Sicherungs-Chip sind weg, der Kopf hat die ganze obere Reihe. Sicherungen gibt es weiter im Menü.
 - **Rahmen:** alle Karten mit kräftiger Neon-Orange-Umrandung.
 
 Anderer Look: Einstellungen → Aussehen → Design.
