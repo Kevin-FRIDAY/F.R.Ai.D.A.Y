@@ -167,3 +167,12 @@ Finger zoomen. Service-Worker-Cache: `friday-v292`.
 - Schließen per Sprache versteht jetzt mehr: „Friday, schließ den Globus“, „schließt den Globus“,
   „mach das Lagezentrum aus“, „mach den Globus zu/weg“, „kannst du den Globus schließen“, „Globus aus“.
 - Service-Worker-Cache: `friday-v295`.
+
+## v5.3.3 – keine dunklen Rechtecke mehr im Satellitenbild
+
+- Kevins Video vom Mac: über Kanada/Alaska hingen dunkle Rechtecke im Globus. Dort fehlte das
+  Satellitenbild (eine Kachel kam leer an oder eine Zelle am Rand wurde ausgelassen).
+- Jetzt malt Friday zuerst eine grobe Grundschicht für die ganze sichtbare Kugel und die feinen Kacheln
+  darüber. Fehlt eine feine Kachel, sieht man dort ein etwas unschärferes Bild statt eines Lochs.
+- Zellen am Kugelrand werden nicht mehr weggelassen, sondern bis an den Rand gemalt.
+- Service-Worker-Cache: `friday-v296`.
