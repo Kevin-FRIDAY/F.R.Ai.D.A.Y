@@ -5,6 +5,10 @@
 
 /* ---------- Design-Auswahl in den Einstellungen ---------- */
 #settings .set-pane .dz-gruppe { column-span: all; }
+/* v5.6.1: Aussehen einspaltig, nur die Gruppen unter der Design-Karte in Spalten (Safari-Fehler mit column-span) */
+#settings .set-pane:has(> .set-spalten) { columns: auto; column-width: auto; }
+#settings .set-spalten { column-width: 360px; column-gap: 14px; }
+@media (max-width: 900px) { #settings .set-spalten { columns: 1; column-width: auto; } }
 .dz-gruppe .set-g-body { display: block; }
 .dz-tipp { display: block; margin-top: 10px; }
 .dz-raster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }

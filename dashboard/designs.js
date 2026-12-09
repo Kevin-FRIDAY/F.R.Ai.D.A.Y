@@ -171,6 +171,16 @@ html[data-design="atelier"] body::before { background: radial-gradient(ellipse a
       </div>`;
     const kopf = pane.querySelector(".set-pane-kopf");
     kopf ? kopf.after(g) : pane.prepend(g);
+    // v5.6.1: Safari zeichnet „column-span: all“ in Spalten-Layouts falsch – die Design-Karte rutschte über
+    // „Farbe & Glas“ und verdeckte die Akzentfarben. Darum stehen die übrigen Gruppen in einem eigenen
+    // Spalten-Kasten unter der Design-Karte; der Bereich selbst ist einspaltig.
+    const rest = [...pane.children].filter((el) => el !== g && el !== kopf);
+    if (rest.length && !pane.querySelector(":scope > .set-spalten")) {
+      const sp = document.createElement("div");
+      sp.className = "set-spalten";
+      rest.forEach((el) => sp.appendChild(el));
+      g.after(sp);
+    }
     const auf = g.querySelector("#set-aufbau");
     if (auf) {
       auf.value = get("friday_aufbau") || "auto";
