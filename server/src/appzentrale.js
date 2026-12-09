@@ -1,15 +1,12 @@
-// App-Zentrale (v1.139.0, zuerst nur in Eve): 21 Apps und Dienste an einem Ort.
+// App-Zentrale (v1.139.0): 21 Apps und Dienste an einem Ort.
 // Ehrlich nach drei Stufen:
 //   "echt"  – Friday liest echte Daten (Kalender, Erinnerungen, Fotos, Musik, Kurzbefehle, Drive, OneDrive, GitHub, Spotify, Alexa, YouTube)
 //   "mac"   – Friday öffnet die App am Mac oder startet sie am Fernseher (Netflix, Prime Video, Disney+, Apple TV)
 //   "link"  – es gibt keine offene Schnittstelle, Friday öffnet nur die Seite/App (Ring, Arlo, PayPal, Amazon, eBay, Google Pay)
 // Feste Grenzen: Friday bezahlt, kauft, bietet oder überweist NIE selbst. Ring/Arlo: nur Kevins eigene Kameras.
-// In Eve wird alles, was am Mac/TV etwas auslöst (öffnen, Kurzbefehl starten), nur simuliert und ins Logbuch geschrieben.
-import { config, IST_EVE } from "./config.js";
+import { config} from "./config.js";
 import { isAgentOnline, sendToAgent } from "./agent-hub.js";
 import { githubToken } from "./updater.js";
-import { simuliereWerkzeug } from "./eve-schutz.js";
-import { istFrei } from "./eve.js";
 import { eintragen } from "./logbuch.js";
 import * as kalender from "./kalender.js";
 import * as apple from "./apple.js";
@@ -19,8 +16,7 @@ import { openApp as tvOpenApp, tvConfigured } from "./fernseher.js";
 
 export const FUNKTION_ID = "app-zentrale";
 const boss = () => config.userName || "Boss";
-/** In Friday erst nach Freigabe in Eve benutzbar. */
-export const frei = () => IST_EVE || istFrei(FUNKTION_ID);
+export const frei = () => true;
 
 export const GRUPPEN = [
   { id: "apple", name: "Apple" },
@@ -40,7 +36,7 @@ export const APPS = [
   { id: "appletv", name: "Apple TV", gruppe: "film", art: "mac", farbe: "#a2aaad", zeichen: "tv", web: "https://tv.apple.com", ios: "videos://", mac: "TV", tv: "appletv", worte: ["apple tv", "apple tv plus", "apple tv+", "tv app"], kann: "Öffnet Apple TV am Mac, auf dem iPhone oder startet die App am Samsung-Fernseher." },
   { id: "gdrive", name: "Google Drive", gruppe: "cloud", art: "echt", farbe: "#1fa463", zeichen: "▲", web: "https://drive.google.com", ios: "googledrive://", worte: ["google drive", "drive", "gdrive"], kann: "Zeigt deine zuletzt geänderten Dateien, wenn „Google Drive für den Mac“ installiert ist. Sonst öffnet Friday drive.google.com." },
   { id: "onedrive", name: "OneDrive", gruppe: "cloud", art: "echt", farbe: "#0078d4", zeichen: "☁", web: "https://onedrive.live.com", ios: "ms-onedrive://", worte: ["onedrive", "one drive"], kann: "Zeigt deine zuletzt geänderten Dateien, wenn die OneDrive-App am Mac läuft. Sonst öffnet Friday onedrive.live.com." },
-  { id: "github", name: "GitHub", gruppe: "cloud", art: "echt", farbe: "#8b949e", zeichen: "⌥", web: "https://github.com", worte: ["github", "git hub"], kann: "Zeigt Fridays Repo: neueste Änderungen, offene Aufträge und Eve-Wünsche (nur lesen)." },
+  { id: "github", name: "GitHub", gruppe: "cloud", art: "echt", farbe: "#8b949e", zeichen: "⌥", web: "https://github.com", worte: ["github", "git hub"], kann: "Zeigt Fridays Repo: neueste Änderungen und offene Aufträge (nur lesen)." },
   { id: "youtube", name: "YouTube", gruppe: "film", art: "echt", farbe: "#ff0000", zeichen: "▶", web: "https://www.youtube.com", ios: "youtube://", tv: "youtube", worte: ["youtube", "you tube"], kann: "Sucht Videos direkt hier im Fenster. Öffnen am Mac, iPhone oder Fernseher." },
   { id: "netflix", name: "Netflix", gruppe: "film", art: "mac", farbe: "#e50914", zeichen: "N", web: "https://www.netflix.com", ios: "nflx://", tv: "netflix", worte: ["netflix"], kann: "Netflix hat keine offene Schnittstelle. Friday öffnet es am Mac/iPhone oder startet es am Fernseher." },
   { id: "spotify", name: "Spotify", gruppe: "film", art: "echt", farbe: "#1db954", zeichen: "◉", web: "https://open.spotify.com", ios: "spotify://", tv: "spotify", worte: ["spotify"], kann: "Was läuft, Pause, Weiter, Playlists per Sprache (Verbindung im Fenster Verbindungen)." },
@@ -83,7 +79,6 @@ function kurzStatus(a) {
 
 export function liste() {
   return {
-    eve: IST_EVE,
     frei: frei(),
     mac: isAgentOnline(),
     tv: tvConfigured(),
@@ -96,7 +91,7 @@ export function liste() {
   };
 }
 
-// ---------- Details (echte Daten, nur lesen – darum auch in Eve echt) ----------
+// ---------- Details (echte Daten, nur lesen) ----------
 async function github() {
   const repo = config.updateRepo;
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return { error: "UPDATE_REPO in der .env ist ungültig." };
@@ -108,7 +103,7 @@ async function github() {
     return {
       repo, url: info.html_url, privat: Boolean(info.private), sterne: info.stargazers_count || 0,
       commits: (commits || []).map((c) => ({ text: String(c.commit?.message || "").split("\n")[0].slice(0, 120), zeit: c.commit?.author?.date || null, url: c.html_url })),
-      auftraege: (issues || []).filter((i) => !i.pull_request).map((i) => ({ nr: i.number, titel: i.title, url: i.html_url, eve: (i.labels || []).some((l) => l.name === "eve-wunsch") })),
+      auftraege: (issues || []).filter((i) => !i.pull_request).map((i) => ({ nr: i.number, titel: i.title, url: i.html_url })),
       pullRequests: (issues || []).filter((i) => i.pull_request).map((i) => ({ nr: i.number, titel: i.title, url: i.html_url })),
     };
   } catch (err) {
@@ -203,18 +198,12 @@ export async function details(id) {
   }
 }
 
-// ---------- Aktionen (lösen am Mac/TV etwas aus → in Eve nur simuliert) ----------
-function simuliert(was, input) {
-  const s = simuliereWerkzeug(`apps:${was}`, input);
-  return { ok: true, eve_simuliert: true, text: `Eve-Test: ${input.app || input.name || ""} – „${was}“ wurde nur simuliert. In Friday passiert es echt.` , info: s.info };
-}
-
+// ---------- Aktionen (lösen am Mac/TV etwas aus) ----------
 export async function aktion(id, { aktion: was, name } = {}) {
   const a = nachId.get(id);
   if (!a) return { ok: false, error: "Diese App kenne ich nicht." };
   if (was === "mac_oeffnen") {
     if (!a.mac && !a.web) return { ok: false, error: "Das geht am Mac nicht." };
-    if (IST_EVE) return simuliert("am Mac öffnen", { app: a.name });
     if (!isAgentOnline()) return { ok: false, error: macAus() };
     const r = a.mac ? await sendToAgent("open_app", { value: a.mac }) : await sendToAgent("open_url", { value: a.web });
     if (!r.ok && a.mac && a.web) { const r2 = await sendToAgent("open_url", { value: a.web }); if (r2.ok) return { ok: true, text: `${a.name} ist am Mac offen.` }; }
@@ -224,7 +213,6 @@ export async function aktion(id, { aktion: was, name } = {}) {
   }
   if (was === "tv_starten") {
     if (!a.tv) return { ok: false, error: `${a.name} gibt es nicht als Fernseher-App.` };
-    if (IST_EVE) return simuliert("am Fernseher starten", { app: a.name });
     const r = await tvOpenApp(a.tv);
     if (r.ok) eintragen({ bereich: "tv", quelle: "apps", titel: `${a.name} am Fernseher gestartet` });
     return r.ok ? { ok: true, text: r.text || `${a.name} startet.` } : r;
@@ -232,7 +220,6 @@ export async function aktion(id, { aktion: was, name } = {}) {
   if (was === "kurzbefehl" && id === "kurzbefehle") {
     const n = String(name || "").trim().slice(0, 120);
     if (!n) return { ok: false, error: "Welcher Kurzbefehl?" };
-    if (IST_EVE) return simuliert("Kurzbefehl starten", { name: n });
     if (!isAgentOnline()) return { ok: false, error: macAus() };
     const r = await sendToAgent("kurzbefehl_ausfuehren", { value: JSON.stringify({ name: n }) }, 125000);
     if (!r.ok) return { ok: false, error: fehlerText(r, "Kurzbefehle") };
@@ -240,7 +227,6 @@ export async function aktion(id, { aktion: was, name } = {}) {
     return { ok: true, text: `Kurzbefehl „${n}“ ist gelaufen.${r.ausgabe ? ` Ergebnis: ${r.ausgabe.slice(0, 200)}` : ""}` };
   }
   if (was === "ordner" && (id === "gdrive" || id === "onedrive")) {
-    if (IST_EVE) return simuliert("Ordner im Finder öffnen", { app: a.name });
     if (!isAgentOnline()) return { ok: false, error: macAus() };
     const r = await sendToAgent("cloud_oeffnen", { value: JSON.stringify({ dienst: id }) });
     return r.ok ? { ok: true, text: `${a.name}-Ordner ist im Finder offen.` } : { ok: false, error: fehlerText(r, a.name) };
@@ -250,7 +236,7 @@ export async function aktion(id, { aktion: was, name } = {}) {
 
 // ---------- Sprache (ohne Claude) ----------
 const norm = (text) => String(text || "").toLowerCase().replace(/[„“”"'!?.,:;]/g, " ").replace(/\s+/g, " ").trim()
-  .replace(/^(?:hey |hallo |hi |ok |okay )?(?:friday|freitag|fraiday|eve)(?: |$)/, "").trim()
+  .replace(/^(?:hey |hallo |hi |ok |okay )?(?:friday|freitag|fraiday)(?: |$)/, "").trim()
   .replace(/^(?:bitte |kannst du (?:mir )?(?:bitte )?|könntest du (?:mir )?(?:bitte )?)/, "").trim()
   .replace(/ bitte$/, "").trim();
 
@@ -263,7 +249,6 @@ function findeApp(stueck) {
 
 /** @returns {Promise<{answer:string, actions:string[]} | null>} */
 export async function quickCommand(text) {
-  if (!frei()) return null;
   const t = norm(text);
   if (!t || t.length > 160) return null;
 
@@ -283,7 +268,7 @@ export async function quickCommand(text) {
   const kb = t.match(/^(?:starte|start|führe|fuehre|mach)(?: den| mal den)? (?:kurzbefehl|shortcut) (.{2,80}?)(?: aus| an)?$/);
   if (kb) {
     const roh = String(text || "").replace(/[„“”"!?.]/g, " ").match(/(?:kurzbefehl|shortcut)\s+(.{2,80}?)(?:\s+(?:aus|an|bitte))*\s*$/i)?.[1]?.trim() || kb[1];
-    if (!IST_EVE && isAgentOnline()) {
+    if (isAgentOnline()) {
       const liste = await sendToAgent("kurzbefehle_liste", { value: "{}" }, 20000);
       const treffer = (liste.kurzbefehle || []).find((n) => n.toLowerCase() === roh.toLowerCase()) || (liste.kurzbefehle || []).find((n) => n.toLowerCase().includes(roh.toLowerCase()));
       if (!treffer) return { answer: liste.ok ? `Einen Kurzbefehl „${roh}“ finde ich am Mac nicht.` : fehlerText(liste, "Kurzbefehle"), actions: ["apps:kurzbefehle"] };
@@ -291,16 +276,15 @@ export async function quickCommand(text) {
       return { answer: r.ok ? r.text : r.error, actions: ["apps:kurzbefehle"] };
     }
     const r = await aktion("kurzbefehle", { aktion: "kurzbefehl", name: roh });
-    return { answer: r.ok ? (r.eve_simuliert ? `Test: Ich hätte jetzt den Kurzbefehl „${roh}“ gestartet. In Eve passiert das nur zum Schein.` : r.text) : r.error, actions: ["apps:kurzbefehle"] };
+    return { answer: r.ok ? r.text : r.error, actions: ["apps:kurzbefehle"] };
   }
 
   // GitHub: "was gibt's neues auf GitHub?"
   if (/^(?:was gibt(?: ?s| es)? neues|was ist neu|neuigkeiten) (?:auf|bei|in) (?:github|git hub)$|^(?:github|git hub) (?:status|neuigkeiten)$/.test(t)) {
     const g = await github();
     if (g.error) return { answer: g.error, actions: ["apps:github"] };
-    const eve = g.auftraege.filter((x) => x.eve).length;
     const letzte = g.commits[0]?.text;
-    return { answer: `Auf GitHub: ${g.auftraege.length === 1 ? "ein offener Auftrag" : `${g.auftraege.length} offene Aufträge`}${eve ? `, davon ${eve} Eve-Wünsche` : ""}${g.pullRequests.length ? `, ${g.pullRequests.length} ${g.pullRequests.length === 1 ? "Änderung wartet" : "Änderungen warten"} auf dein OK` : ""}.${letzte ? ` Zuletzt geändert: ${letzte}.` : ""}`, actions: ["apps:github"] };
+    return { answer: `Auf GitHub: ${g.auftraege.length === 1 ? "ein offener Auftrag" : `${g.auftraege.length} offene Aufträge`}${g.pullRequests.length ? `, ${g.pullRequests.length} ${g.pullRequests.length === 1 ? "Änderung wartet" : "Änderungen warten"} auf dein OK` : ""}.${letzte ? ` Zuletzt geändert: ${letzte}.` : ""}`, actions: ["apps:github"] };
   }
 
   // Fotos zählen: "wie viele Fotos habe ich?"
@@ -320,13 +304,13 @@ export async function quickCommand(text) {
     if (!a || (zg && !(a.geld || a.art === "link"))) return null;
     if (a.geld || a.art === "link") return { answer: `${a.name} liegt in der App-Zentrale bereit. Tipp auf „Öffnen“.${a.geld ? " Bezahlen und kaufen machst du selbst." : ""}`, actions: [`apps:${a.id}`, `apps_oeffnen:${a.id}`] };
     const r = await aktion(a.id, { aktion: "mac_oeffnen" });
-    return { answer: r.ok ? (r.eve_simuliert ? `Test: Ich hätte ${a.name} jetzt am Mac geöffnet.` : r.text) : r.error, actions: [`apps:${a.id}`] };
+    return { answer: r.ok ? r.text : r.error, actions: [`apps:${a.id}`] };
   }
   return null;
 }
 
 export function appsRouten(app, asyncRoute) {
-  const gesperrt = (res) => { if (frei()) return false; res.status(423).json({ error: "Die App-Zentrale ist noch im Test. Probier sie in Eve aus und gib sie dort frei." }); return true; };
+  const gesperrt = (res) => { if (frei()) return false; res.status(423).json({ error: "Diese Funktion ist gerade nicht verfügbar." }); return true; };
   app.get("/api/apps", (req, res) => { if (!gesperrt(res)) res.json(liste()); });
   app.get("/api/apps/youtube/suche", asyncRoute(async (req, res) => { if (!gesperrt(res)) res.json(await youtubeSuche(req.query.q)); }));
   app.get("/api/apps/:id", asyncRoute(async (req, res) => { if (!gesperrt(res)) res.json(await details(String(req.params.id))); }));

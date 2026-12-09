@@ -1,10 +1,8 @@
 // Klangwelt (v1.131.0): Sprachbefehle für den Stimmungs-Sound, echte Fotos zu jedem Klang
-// (v1.140.0: dazu frei lizenzierte Videos von Wikimedia Commons, zuerst nur in Eve)
+// (v1.140.0: dazu frei lizenzierte Videos von Wikimedia Commons)
 // (nur frei lizenzierte Bilder über Openverse) und "Wo regnet es gerade?" (Open-Meteo, ohne Schlüssel).
 // Der Klang selbst und die bewegten Szenen entstehen im Browser (dashboard/klangraum.js + klangbild.js).
 import { U } from "./datum.js";
-import { IST_EVE } from "./config.js";
-import { istFrei } from "./eve.js";
 
 // ---------- Sprachbefehle (ohne Claude) ----------
 const KLANG = [
@@ -46,11 +44,11 @@ export function klangQuick(text) {
     const art = /schneit/.test(t) ? "schnee" : /gewitter|stürmt/.test(t) ? "gewitter" : "regen";
     return { answer: { regen: "Ich zeige dir, wo es gerade regnet.", schnee: "Ich zeige dir, wo es gerade schneit.", gewitter: "Ich zeige dir, wo es gerade gewittert." }[art], actions: [`klang:wo:${art}`] };
   }
-  // v1.140.0 (Test in Eve): "Kaminfeuer mit Video", "zeig mir ein Video zum Regen", "Stimmungs-Sound als Video"
+  // v1.140.0: "Kaminfeuer mit Video", "zeig mir ein Video zum Regen", "Stimmungs-Sound als Video"
   const mitVideo = /\b(mit|als) (einem |dem )?videos?\b|\bvideos? (zum|zur|zu|vom|von|mit|über|ueber)\b|^(zeig|zeige)( mir)?( ein| das| ein paar)? videos?\b/.test(t)
     && !/^(erstell|mach|bau|dreh|schneid|produzier|render|schreib)/.test(t);
   if (mitVideo) {
-    const zusatz = IST_EVE || istFrei("klang-video") ? "Mit Video." : "Die Videos dazu sind noch im Test – probier sie in Eve aus.";
+    const zusatz = "Mit Video.";
     for (const [id, re] of KLANG) if (U(re).test(t)) return { answer: `${ANTWORT[id]} ${zusatz}`, actions: [`klang:${id}`, "klangvideo"] };
     if (/\b(stimmungs-?sound|klangraum|sound|klang|geräusch|geraeusch)/.test(t)) return { answer: "Ich zeige dir zum Klang ein passendes Video.", actions: ["klang", "klangvideo"] };
   }
@@ -98,7 +96,7 @@ export async function fotos(art, ort = "") {
   } catch { return ort ? fotos(art, "") : []; }
 }
 
-// ---------- Videos zu jedem Klang (v1.140.0, zuerst nur in Eve) ----------
+// ---------- Videos zu jedem Klang (v1.140.0) ----------
 // Nur Wikimedia Commons: dort ist jedes Video frei lizenziert (CC0, CC BY, CC BY-SA, gemeinfrei).
 // Handverlesene Clips je Klang; wenn die nicht erreichbar sind, sucht Friday selbst auf Commons.
 // Die Videos laufen stumm – der Klang kommt weiter live aus dem Browser.

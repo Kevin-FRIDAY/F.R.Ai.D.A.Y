@@ -1,16 +1,14 @@
-// Mein Profil (v1.147.0, im Test: in Friday erst nach Freigabe in Eve).
+// Mein Profil (v1.147.0).
 // Boss tippt unten links auf sein Profil und trägt dort alles Persönliche ein:
 // Foto, Name, Geburtstag (daraus das Alter), Adresse, Telefon, Beruf, Familie, Hobbys …
-// Gespeichert nur lokal auf dem Mac in data/profil.json (in Eve: in den Eve-Daten).
+// Gespeichert nur lokal auf dem Mac in data/profil.json.
 // Friday kennt davon nur die Grunddaten (Name, Alter, Wohnort, Beruf, Hobbys, Essen),
 // und das nur, wenn Boss es erlaubt. Adresse, Telefon, Mail und Gesundheit bleiben im Profil.
-import { IST_EVE } from "./config.js";
-import { istFrei } from "./eve.js";
 import * as store from "./store.js";
 import { eintragen } from "./logbuch.js";
 
 export const FUNKTION_ID = "mein-profil";
-export const frei = () => IST_EVE || istFrei(FUNKTION_ID);
+export const frei = () => true;
 
 const MAX_FOTO = 600 * 1024; // als data:-URL, das Dashboard verkleinert das Bild vorher
 
@@ -73,7 +71,6 @@ export function profil() {
 }
 
 export function speichern(roh = {}) {
-  if (!frei()) return { ok: false, error: "Das Profil ist noch im Test. Probier es in Eve aus und gib es dort frei." };
   const alt = laden();
   const neu = { ...alt };
   for (const [k, [, max]] of Object.entries(FELDER)) if (k in roh) neu[k] = kurz(roh[k], max);
@@ -99,7 +96,6 @@ export function speichern(roh = {}) {
 
 /** Grunddaten für Fridays Gehirn (eine Zeile, leer wenn nichts da oder nicht erlaubt). */
 export function kurzinfo() {
-  if (!frei()) return "";
   const p = laden();
   if (p.friday_darf === false) return "";
   const a = alterAus(p.geburtstag);
@@ -121,7 +117,6 @@ export function kurzinfo() {
 
 // ---------- Sprachbefehle ohne Claude ----------
 export function quickCommand(text) {
-  if (!frei()) return null;
   const t = String(text || "").toLowerCase().replace(/[„“”"'!?.,:;]/g, " ").replace(/\s+/g, " ").trim()
     .replace(/^(?:hey |hallo |hi |ok |okay )?(?:friday|freitag)(?: |$)/, "").trim()
     .replace(/^(?:bitte |kannst du (?:mir )?(?:bitte )?)/, "").trim();

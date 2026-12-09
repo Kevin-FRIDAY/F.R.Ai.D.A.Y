@@ -1,10 +1,10 @@
 // Unwetter-Warnungen vom DWD (v1.160.0, Wunsch aus der Ideen-Schmiede).
 // Amtliche Warnungen des Deutschen Wetterdienstes für deinen Ort über Bright Sky (api.brightsky.dev,
 // kostenlos, ohne Schlüssel, Daten vom DWD). Friday prüft alle 15 Minuten und meldet neue Warnungen
-// per Telegram/Push (nur Friday, nicht Eve). Ort = Einstellung "Ort" in Friday, sonst CITY aus der .env.
+// per Telegram/Push. Ort = Einstellung "Ort" in Friday, sonst CITY aus der .env.
 import * as store from "./store.js";
 import * as logbuch from "./logbuch.js";
-import { config, IST_EVE } from "./config.js";
+import { config} from "./config.js";
 import { U } from "./datum.js";
 import { holen, ortZuKoordinaten, datumLang, uhrzeit, sauber } from "./wunsch-hilfe.js";
 
@@ -57,7 +57,7 @@ export function satz(d) {
 /** Hintergrund-Prüfung: neue Warnungen melden (einmal je Warnung). */
 export async function pruefen(melde) {
   const e = einstellungen();
-  if (!e.an || IST_EVE) return;
+  if (!e.an) return;
   let d;
   try { d = await warnungen({ frisch: true }); } catch { return; }
   const st = store.load(DATEI, {});

@@ -694,9 +694,6 @@
 .kr-video { object-fit: cover; opacity: 0; transition: opacity 1.2s; background: transparent; pointer-events: none; }
 .kr-video.an { opacity: 1; }
 .kr-rund[hidden] { display: none; }
-.kr-umschalter .kr-video-knopf > .eve-marke { position: static; display: inline-block; margin-left: 5px; vertical-align: middle; font-size: 8px; padding: 2px 4px; }
-.kr-umschalter .kr-video-knopf.eve-schloss { opacity: .55; }
-.kr-umschalter .kr-video-knopf.eve-schloss > .eve-marke { font-size: 11px; padding: 0; }
 .kr-foto { object-fit: cover; opacity: 0; transition: opacity .9s; animation: kr-zoom 40s ease-in-out infinite alternate; }
 .kr-foto.an { opacity: 1; }
 @keyframes kr-zoom { from { transform: scale(1.02); } to { transform: scale(1.12) translate(-1.5%, -1%); } }

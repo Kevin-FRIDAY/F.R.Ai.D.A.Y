@@ -243,19 +243,52 @@ function schreibe(n, d) { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeF
 function lies(n) { try { return JSON.parse(fs.readFileSync(INFRA(n), "utf8")); } catch { return null; } }
 function alt(n, tage) { try { return Date.now() - fs.statSync(INFRA(n)).mtimeMs > tage * 86400000; } catch { return true; } }
 // Einfacher CSV-Leser (Felder mit Anführungszeichen und Kommas).
-function csv(text) {
-  const rows = []; let row = [], f = "", q = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
-    else if (ch === '"') q = true;
-    else if (ch === ",") { row.push(f); f = ""; }
-    else if (ch === "\n") { row.push(f); rows.push(row); row = []; f = ""; }
-    else if (ch !== "\r") f += ch;
+// v5.4.0: schneidet Felder am Stück aus (statt Zeichen für Zeichen anzuhängen) und behält nur die
+// Spalten in `nur`. Vorher erzeugte die Kraftwerks-Liste beim Start über 400 MB Zwischenspeicher.
+export function csv(text, nur = null) {
+  const n = text.length;
+  let i = 0;
+  function zeile() {
+    const row = [];
+    while (i < n) {
+      let f;
+      if (text[i] === '"') {
+        let j = i + 1, teile = "";
+        for (;;) {
+          const q = text.indexOf('"', j);
+          if (q < 0) { teile += text.slice(j); i = n; break; }
+          teile += text.slice(j, q);
+          if (text[q + 1] === '"') { teile += '"'; j = q + 2; continue; }
+          i = q + 1; break;
+        }
+        f = teile;
+        while (i < n && text[i] !== "," && text[i] !== "\n") i++; // Rest bis zum Trenner (eigentlich leer)
+      } else {
+        let j = i;
+        while (j < n && text[j] !== "," && text[j] !== "\n") j++;
+        f = text.slice(i, j);
+        if (f.endsWith("\r")) f = f.slice(0, -1);
+        i = j;
+      }
+      row.push(f);
+      if (i >= n) break;
+      if (text[i] === ",") { i++; if (i >= n) row.push(""); continue; }
+      i++; // Zeilenende
+      break;
+    }
+    return row;
   }
-  if (f || row.length) { row.push(f); rows.push(row); }
-  const kopf = rows.shift() || [];
-  return rows.map((r) => Object.fromEntries(kopf.map((k, i) => [k, r[i]])));
+  const kopf = zeile().map((k) => k.replace(/\r$/, ""));
+  const spalten = kopf.map((k, idx) => [k, idx]).filter(([k]) => !nur || nur.includes(k));
+  const rows = [];
+  while (i < n) {
+    const r = zeile();
+    if (r.length === 1 && r[0] === "") continue; // Leerzeile
+    const o = {};
+    for (const [k, idx] of spalten) o[k] = r[idx];
+    rows.push(o);
+  }
+  return rows;
 }
 const BRENNSTOFF = { Nuclear: "Atom", Coal: "Kohle", Gas: "Gas", Hydro: "Wasser", Oil: "Öl", Wind: "Wind", Solar: "Solar", Biomass: "Biomasse", Geothermal: "Geothermie", Waste: "Müll", Storage: "Speicher", Other: "Sonstige" };
 let infraLaeuft = null;
@@ -265,7 +298,7 @@ export function bereiteInfraVor() {
   infraLaeuft = (async () => {
     if (alt("infra-atom.json", 30) || !lies("powerplants.json")) {
       try {
-        const rows = csv(await hol("https://raw.githubusercontent.com/wri/global-power-plant-database/master/output_database/global_power_plant_database.csv", 60000, "text"));
+        const rows = csv(await hol("https://raw.githubusercontent.com/wri/global-power-plant-database/master/output_database/global_power_plant_database.csv", 60000, "text"), ["name", "latitude", "longitude", "capacity_mw", "primary_fuel", "country_long", "commissioning_year"]);
         const atom = rows.filter((r) => r.primary_fuel === "Nuclear").map((r) => ({ n: r.name, lat: +(+r.latitude).toFixed(3), lon: +(+r.longitude).toFixed(3), mw: Math.round(+r.capacity_mw), land: r.country_long, seit: r.commissioning_year ? Math.round(+r.commissioning_year) : null })).filter((r) => Number.isFinite(r.lat));
         schreibe("infra-atom.json", atom);
         if (!lies("powerplants.json")) {
@@ -276,7 +309,7 @@ export function bereiteInfraVor() {
     }
     if (!lies("airports.json")) {
       try {
-        const rows = csv(await hol("https://davidmegginson.github.io/ourairports-data/airports.csv", 60000, "text"));
+        const rows = csv(await hol("https://davidmegginson.github.io/ourairports-data/airports.csv", 60000, "text"), ["name", "type", "scheduled_service", "latitude_deg", "longitude_deg", "iata_code"]);
         schreibe("airports.json", rows.filter((r) => r.type === "large_airport" && r.scheduled_service === "yes").map((r) => ({ n: r.name, lat: +(+r.latitude_deg).toFixed(3), lon: +(+r.longitude_deg).toFixed(3), iata: r.iata_code || "" })));
       } catch (err) { console.error("Lage-Plus Flughäfen:", err.message); }
     }

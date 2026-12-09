@@ -15,7 +15,6 @@ import * as trainer from "./sprachtrainer.js";
 import * as fahrzeug from "./fahrzeug.js";
 import * as gaeste from "./gaeste.js";
 import * as briefingAudio from "./briefing-audio.js";
-import { IST_EVE } from "./config.js";
 
 export const STERN_WUENSCHE = [
   { id: "himmel", reiter: "himmel", icon: "🔭", titel: "Was ist heute am Himmel?", sprache: "Friday, was ist heute am Himmel?" },
@@ -61,7 +60,6 @@ export { gaeste };
 export const vorrang = () => trainer.laeuft();
 
 export function sternStart(sicher, notifyAll) {
-  if (IST_EVE) return;
   setInterval(sicher(() => fahrzeug.pruefen(notifyAll)), 60 * 60 * 1000);
   setTimeout(sicher(() => fahrzeug.pruefen(notifyAll)), 4 * 60 * 1000);
   setInterval(sicher(() => podcasts.pruefen(notifyAll)), 3 * 60 * 60 * 1000);

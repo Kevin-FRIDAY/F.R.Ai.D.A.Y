@@ -3,7 +3,6 @@
 // feiert Rekorde und erinnert abends, wenn eine Serie zu reißen droht. Ohne Claude.
 import * as store from "./store.js";
 import * as logbuch from "./logbuch.js";
-import { IST_EVE } from "./config.js";
 import { sauber, tagStr, uhrJetzt, neueId } from "./wunsch-hilfe.js";
 
 const DATEI = "gewohnheiten";
@@ -76,7 +75,6 @@ export function abhaken(id, { tag = tagStr(), an = true } = {}) {
 
 /** Abends erinnern, wenn eine laufende Serie heute noch fehlt. */
 export async function pruefen(melde) {
-  if (IST_EVE) return;
   const d = laden();
   if (!d.erinnerung || d.gemeldet === tagStr()) return;
   const { h, m } = uhrJetzt();

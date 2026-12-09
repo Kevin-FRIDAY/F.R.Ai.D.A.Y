@@ -105,6 +105,22 @@
   const SCHWERE_EBENEN = ["lage-sats-on", "lage-ships-on", "lage-planes-on"];
   const schwereEbenen = () => SCHWERE_EBENEN.some((id) => document.getElementById(id)?.checked);
 
+  // ---- Leerlauf (v5.4.0) ----
+  // Steht Friday nur da (keine Maus, keine Taste, kein Tippen, sie spricht/hört/denkt nicht), reichen
+  // dem langsam atmenden Kopf 20 statt 30 Bilder pro Sekunde und den Deko-Animationen 15 statt 30.
+  // Sobald du dich rührst oder „Friday“ sagst, ist sofort wieder alles flüssig.
+  const LEERLAUF_MS = 90 * 1000;
+  let letzteRegung = performance.now();
+  const regung = () => { letzteRegung = performance.now(); };
+  for (const ev of ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"]) {
+    window.addEventListener(ev, regung, { passive: true, capture: true });
+  }
+  const fridayAktiv = () => /\b(speaking|listening|thinking)\b/.test(document.getElementById("reactor")?.className || "");
+  const leerlauf = () => {
+    if (fridayAktiv()) { letzteRegung = performance.now(); return false; }
+    return performance.now() - letzteRegung > LEERLAUF_MS;
+  };
+
   // ---- Animations-Takt (v1.118.0) ----
   // Jede Dauer-Animation (pulsierende Punkte, drehende Ringe, Laufschrift, blinkende Lämpchen) zwingt den
   // Browser zu 60 Bildern pro Sekunde – und jedes Bild setzt den ganzen Bildschirm samt Glas-Unschärfe,
@@ -127,7 +143,7 @@
   function animTakt() {
     if (document.hidden || !document.getAnimations) return;
     const now = performance.now();
-    const fps = verdeckt ? 20 : 30;
+    const fps = verdeckt ? 20 : leerlauf() ? 15 : 30;
     if (now - taktLetzt < 1000 / fps - 8) return;
     taktLetzt = now;
     let liste;
@@ -198,9 +214,11 @@
       const voll = stufe === "fluessig" ? 30 : 60;
       if (aktiv) return voll;
       if (!fokus) return 12;
+      if (leerlauf()) return 20;
       return Math.min(voll, 30);
     },
     get ruhe() { return !fokus; },
+    get leerlauf() { return leerlauf(); },
     get verdeckt() { return verdeckt; },
     istHandy,
     setzen(m) {

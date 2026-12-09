@@ -90,6 +90,25 @@ export function pruefeOrdner(ordner, { node = process.execPath } = {}) {
 }
 
 // Aufruf von der Kommandozeile (update.sh)
+/**
+ * v5.4.0: Gleiche Prüfung, aber im eigenen Thread. ~280× „node --check“ blockierte Friday sonst
+ * 15–30 Sekunden lang (keine Antworten, Dashboard hängt). Fällt bei Fehlern auf die direkte Prüfung zurück.
+ */
+export async function pruefeOrdnerImHintergrund(ordner, maxMs = 180000) {
+  try {
+    const { Worker } = await import("node:worker_threads");
+    return await new Promise((ok, nein) => {
+      const w = new Worker(new URL("./testlabor-worker.js", import.meta.url), { workerData: { ordner } });
+      const t = setTimeout(() => { w.terminate(); nein(new Error(`Prüfung dauerte länger als ${Math.round(maxMs / 1000)} Sekunden`)); }, maxMs);
+      w.once("message", (r) => { clearTimeout(t); ok(r); w.terminate(); });
+      w.once("error", (err) => { clearTimeout(t); nein(err); });
+    });
+  } catch (err) {
+    if (/dauerte länger/.test(err.message)) throw err;
+    return pruefeOrdner(ordner);
+  }
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const ordner = path.resolve(process.argv[2] || ".");
   const r = pruefeOrdner(ordner);

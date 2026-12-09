@@ -1,22 +1,19 @@
-// Carlas Lernecke: Friday recherchiert und denkt mit (v1.141.0, zuerst nur in Eve).
+// Carlas Lernecke: Friday recherchiert und denkt mit (v1.141.0).
 // 1) Fragt Carla „Was sind Verben?“, schaut Friday auf ihren Karten, in ihrer Themen-Vorbereitung und
 //    bei Wikipedia nach und erklärt es einfach, mit Beispielen. Mit Guthaben formuliert Claude die Erklärung
 //    aus diesem Stoff, ohne Guthaben liest Friday die wichtigsten Sätze von Wikipedia vor.
 // 2) Themen-Vorbereitung: Zu jedem Lernthema (z. B. „Farben“) sammelt Friday vorab, was es dazu gibt
 //    (Hauptartikel, Abschnitte, verwandte Themen, wichtige Begriffe), damit sie vorbereitet ist und helfen kann.
 //    Kostenlos (Wikipedia). Läuft automatisch, sobald ein neuer Stapel gespeichert wird.
-// In Friday ist beides gesperrt, bis Kevin es in Eve freigibt (server/eve-funktionen.json).
 import * as store from "./store.js";
 import * as logbuch from "./logbuch.js";
-import { IST_EVE } from "./config.js";
-import { istFrei } from "./eve.js";
 import { denke } from "./denker.js";
 import { alleStapel, stichworte, norm } from "./lernen.js";
 import * as wissen from "./lernwissen.js";
 
 export const FUNKTION_RECHERCHE = "lernecke-recherche";
 export const FUNKTION_KARTEN = "lernecke-eigene-karten";
-export const rechercheFrei = () => IST_EVE || istFrei(FUNKTION_RECHERCHE);
+export const rechercheFrei = () => true;
 
 const DATEI = "lernen-vorbereitung";
 const MAX_THEMEN = 40;
@@ -219,7 +216,7 @@ export async function frage({ text, stapel, karte } = {}) {
 
 // ---------- Routen ----------
 export function rechercheRouten(app, asyncRoute) {
-  const gesperrt = (res) => { if (rechercheFrei()) return false; res.status(423).json({ error: "„Friday recherchiert“ ist noch im Test. Probier es in Eve aus und gib es dort frei." }); return true; };
+  const gesperrt = (res) => { if (rechercheFrei()) return false; res.status(423).json({ error: "Diese Funktion ist gerade nicht verfügbar." }); return true; };
   const fehler = (res, err, code = 502) => res.status(err.status || code).json({ error: err.message || String(err) });
   app.post("/api/lernen/frage", asyncRoute(async (req, res) => {
     if (gesperrt(res)) return;

@@ -39,7 +39,6 @@ export function istAusfall(err) {
 }
 
 function claudeUeberspringen() {
-  if (OR.testImmer()) return "Testmodus in Eve";
   if (!claudeClient()) return "kein Claude-Schlüssel";
   if (leerSeit && Date.now() - leerSeit < PAUSE_MS && getEnergie().zustand === "tot") return "Claude-Guthaben leer";
   if (limitSeit && Date.now() - limitSeit < LIMIT_PAUSE_MS) return "Claude-Nutzungslimit (kurze Pause)";

@@ -5,11 +5,9 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(here, "..");
-// Friday: server/data. Eve (Testversion, v1.138.0) läuft als zweiter Prozess mit eigenem Ordner (FRIDAY_DATA_DIR).
+// Friday: server/data (für Tests änderbar mit FRIDAY_DATA_DIR).
 export const FRIDAY_DATA_DIR = path.join(ROOT, "data");
 export const DATA_DIR = process.env.FRIDAY_DATA_DIR ? path.resolve(process.env.FRIDAY_DATA_DIR) : FRIDAY_DATA_DIR;
-/** Läuft dieser Prozess als Eve? Dann wirkt nichts nach außen (Alexa, TV, Nachrichten, Updates …). */
-export const IST_EVE = process.env.FRIDAY_EVE === "1";
 export const DASHBOARD_DIR = path.resolve(ROOT, "..", "dashboard");
 
 // Werte aus der .env haben Vorrang vor Umgebungsvariablen des Systems.
@@ -21,9 +19,9 @@ const env = (name, fallback = "") => (fileEnv[name] ?? process.env[name] ?? "").
 export const envWert = (name, fallback = "") => env(name, fallback);
 
 export const config = {
-  port: IST_EVE ? Number(process.env.FRIDAY_EVE_PORT || 0) : Number(env("PORT", "3000")),
+  port: Number(env("PORT", "3000")),
   // 127.0.0.1 = nur dieser Computer. Von außen kommt man über Tailscale rein.
-  host: IST_EVE ? "127.0.0.1" : env("HOST", "127.0.0.1"),
+  host: env("HOST", "127.0.0.1"),
   anthropicKey: env("ANTHROPIC_API_KEY"),
   passwordHash: env("PASSWORD_HASH"),
   sessionSecret: env("SESSION_SECRET"),
@@ -35,10 +33,10 @@ export const config = {
   timezone: env("TIMEZONE", "Europe/Berlin"),
   model: env("CLAUDE_MODEL", "claude-opus-5-5"),
   effort: env("CLAUDE_EFFORT", "low"),
-  ntfyTopic: IST_EVE ? "" : env("NTFY_TOPIC"), // Eve schickt keine Push-Nachrichten
+  ntfyTopic: env("NTFY_TOPIC"),
   ntfyServer: env("NTFY_SERVER", "https://ntfy.sh"),
   briefingTime: env("BRIEFING_TIME"),
-  telegramToken: IST_EVE ? "" : env("TELEGRAM_BOT_TOKEN"), // Eve nutzt den Telegram-Bot nicht (der gehört Friday)
+  telegramToken: env("TELEGRAM_BOT_TOKEN"),
   telegramChatId: env("TELEGRAM_CHAT_ID"),
   haUrl: env("HOME_ASSISTANT_URL").replace(/\/$/, ""),
   haToken: env("HOME_ASSISTANT_TOKEN"),

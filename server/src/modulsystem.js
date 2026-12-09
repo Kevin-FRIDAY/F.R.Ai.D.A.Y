@@ -15,7 +15,7 @@ import { spawn } from "node:child_process";
 import { DATA_DIR, ROOT, config } from "./config.js";
 import { eintragen } from "./logbuch.js";
 import { localVersion, githubToken } from "./updater.js";
-import { pruefeOrdner } from "./testlabor.js";
+import { pruefeOrdner, pruefeOrdnerImHintergrund } from "./testlabor.js";
 import { notifyAll } from "./notify.js";
 
 const DIR = path.join(DATA_DIR, "module");
@@ -240,7 +240,7 @@ export async function updateTesten() {
     fs.writeFileSync(datei, Buffer.from(await r.arrayBuffer()));
     fs.mkdirSync(path.join(tmp, "neu"));
     await new Promise((res, rej) => spawn("tar", ["-xzf", datei, "-C", path.join(tmp, "neu"), "--strip-components", "1"]).on("close", (c) => (c === 0 ? res() : rej(new Error("Download ist beschädigt")))).on("error", rej));
-    const ergebnis = pruefeOrdner(path.join(tmp, "neu"));
+    const ergebnis = await pruefeOrdnerImHintergrund(path.join(tmp, "neu"));
     const inst = localVersion();
     const neuer = vergleiche(ergebnis.version, inst) > 0;
     // Passen die eigenen Module auch zur neuen Version?

@@ -1,7 +1,7 @@
-// F.R.Ai.D.A.Y App-Zentrale (v1.139.0, zuerst nur in Eve):
+// F.R.Ai.D.A.Y App-Zentrale (v1.139.0):
 // 21 Apps und Dienste an einem Ort – Apple, Cloud, Filme & Musik, Zuhause, Einkaufen.
 // Jede Kachel sagt ehrlich, was geht: "Echte Daten", "Öffnen & Starten" oder "Nur öffnen".
-// Friday bezahlt, kauft und überweist nie selbst. In Eve werden Mac/TV/Kurzbefehle nur simuliert.
+// Friday bezahlt, kauft und überweist nie selbst.
 (() => {
   "use strict";
   const H = window.FridayHelfer;
@@ -20,7 +20,6 @@
         <div class="hf-tabs" id="az-tabs" role="tablist"></div>
         <span class="az-legende"><i class="az-l echt"></i>Echte Daten <i class="az-l mac"></i>Öffnen &amp; Starten <i class="az-l link"></i>Nur öffnen</span>
       </div>
-      <div id="az-eve" class="az-eve hidden">🧪 Eve-Test: Am Mac öffnen, am Fernseher starten und Kurzbefehle werden nur simuliert (steht im Logbuch). Lesen und „Öffnen“ hier auf dem Gerät sind echt.</div>
       <div id="az-status" class="hf-status"></div>
       <div id="az-raster" class="az-raster"></div>
       <div id="az-detail" class="hf-karte az-detail hidden" aria-live="polite"></div>`,
@@ -44,7 +43,6 @@
     try {
       stand = await json("/api/apps");
       status(stand.mac ? "" : "Der Mac ist gerade nicht verbunden. Apple-Apps, Drive und OneDrive brauchen den Mac.");
-      $("#az-eve").classList.toggle("hidden", !stand.eve);
       tabs(); kacheln();
     } catch (err) {
       status(err.status === 423 ? `🔒 ${err.message}` : err.message, true);
@@ -144,7 +142,7 @@
         return `<div class="az-zahl">${link(d.url, d.repo)} ${d.privat ? "· 🔒 privat" : "· öffentlich"}</div>
           <div class="hf-zwei">
             <div><h3>Neueste Änderungen</h3>${zeilen(d.commits, (c) => zeile("●", link(c.url, c.text), zeit(c.zeit)), "Keine Änderungen.")}</div>
-            <div><h3>Offene Aufträge (${d.auftraege.length})</h3>${zeilen(d.auftraege, (i) => zeile(i.eve ? "🧪" : "○", link(i.url, `#${i.nr} ${i.titel}`), i.eve ? "Eve-Wunsch" : ""), "Keine offenen Aufträge.")}
+            <div><h3>Offene Aufträge (${d.auftraege.length})</h3>${zeilen(d.auftraege, (i) => zeile("○", link(i.url, `#${i.nr} ${i.titel}`), ""), "Keine offenen Aufträge.")}
               ${d.pullRequests.length ? `<h3 style="margin-top:12px">Warten auf dein OK (${d.pullRequests.length})</h3>${zeilen(d.pullRequests, (p) => zeile("⇄", link(p.url, `#${p.nr} ${p.titel}`)), "")}` : ""}</div>
           </div>`;
       case "youtube":
@@ -190,7 +188,7 @@
     msg.textContent = "Moment …";
     try {
       const r = await json(`/api/apps/${encodeURIComponent(auswahl)}`, { body });
-      msg.textContent = r.eve_simuliert ? `🧪 ${r.text}` : `✓ ${r.text || "Erledigt."}`;
+      msg.textContent = `✓ ${r.text || "Erledigt."}`;
     } catch (err) {
       msg.textContent = err.message; msg.classList.add("fehler");
     } finally { tu.disabled = false; }
@@ -224,7 +222,6 @@
 .az-l { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-left: 6px; }
 .az-l.echt, .az-art.echt { --az-art: #45e38b; } .az-l.mac, .az-art.mac { --az-art: var(--cyan); } .az-l.link, .az-art.link { --az-art: #9aa4b2; }
 .az-l { background: var(--az-art); box-shadow: 0 0 8px var(--az-art); }
-.az-eve { font-size: 13px; padding: 8px 12px; border-radius: 10px; border: 1px dashed #38e1ff; color: #bff4ff; background: rgba(56,225,255,.08); }
 .az-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
 .az-kachel { display: grid; grid-template-columns: 44px 1fr; grid-template-rows: auto auto; gap: 4px 12px; align-items: center; text-align: left; padding: 12px; border-radius: 14px; cursor: pointer; font: inherit; color: var(--text);
   border: 1px solid var(--u-rand-soft, var(--line)); background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(0,0,0,.25)); transition: transform .15s, border-color .15s, box-shadow .15s; }

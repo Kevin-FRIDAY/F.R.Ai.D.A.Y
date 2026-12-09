@@ -42,7 +42,7 @@ export function helferRouten(app, asyncRoute) {
   klangRouten(app, asyncRoute);
   // --- Carlas Lernecke (v1.108.0) ---
   lernen.lernenRouten(app, asyncRoute);
-  // Friday recherchiert und bereitet Themen vor (v1.140.0, zuerst nur in Eve)
+  // Friday recherchiert und bereitet Themen vor (v1.140.0)
   rechercheRouten(app, asyncRoute);
 
   // --- Kühlschrank ---

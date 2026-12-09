@@ -73,8 +73,6 @@ import { hatOffeneFreigaben, missionFortschritt, waehleMissionsAgent } from "./m
 import { revxAuftragVorbereiten, revxAuftragBestaetigen } from "./revolut-x.js";
 import { revxBotStart } from "./revolut-x-bot.js";
 import { kameraDarfDatenSenden } from "./wache.js";
-import { istFrei, katalog } from "./eve.js";
-import { IST_EVE } from "./config.js";
 
 test("Mission Control cannot bypass unresolved approvals", () => {
   assert.equal(hatOffeneFreigaben({ schritte: [{ status: "wartet_freigabe", freigaben: ["abc"] }] }), true);
@@ -130,28 +128,8 @@ test("camera streams require explicit local consent and can be revoked", () => {
 
 
 
-test("Friday status lists every registered Eve feature and its Friday release state", () => {
+test("Friday-Status: ohne Eve gibt es keine gesperrten Testfunktionen mehr (v5.4.0)", () => {
   const status = mark13Status();
-  const funktionen = katalog();
-  assert.equal(status.modus, IST_EVE ? "eve" : "friday");
-  assert.deepEqual(status.funktionsFreigaben.map((f) => f.id), funktionen.map((f) => f.id));
-  for (const f of status.funktionsFreigaben) {
-    assert.equal(f.inEve, true);
-    assert.equal(f.inFriday, IST_EVE ? false : istFrei(f.id));
-    assert.equal(f.status, IST_EVE ? "test-offen" : istFrei(f.id) ? "freigegeben" : "gesperrt");
-  }
-  assert.equal(status.funktionsFreigaben.some((f) => f.id === "unknown-new-feature"), false);
-});
-
-test("new features are locked in Friday until explicitly released", () => {
-  assert.equal(istFrei("mark13-mission-agent-routing"), false);
-  assert.equal(istFrei("mark13-agent-office"), false);
-  assert.equal(istFrei("unknown-new-feature"), true); // bestehende Friday-Funktionen ohne Katalog-Eintrag bleiben frei
-});
-
-test("bestehende Friday-Funktionen bleiben nach MARK XIII frei", () => {
-  for (const id of ["app-zentrale", "live-sport", "lernecke-recherche", "markt-plus", "webseiten-live"]) {
-    if (katalog().some((f) => f.id === id)) continue; // steht sie im Katalog, entscheidet Kevins Freigabe
-    assert.equal(istFrei(id), true, `${id} wäre in Friday gesperrt`);
-  }
+  assert.equal(status.modus, "friday");
+  assert.deepEqual(status.funktionsFreigaben, []);
 });
