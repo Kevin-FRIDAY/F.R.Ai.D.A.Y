@@ -581,6 +581,17 @@
       if (x * cp0 + z0 * sp0 < 0) return null;
       return [txk + sk * y, tyk - sk * (z0 * cp0 - x * sp0)];
     };
+    // v5.3.3: Punkt hinter dem Rand → auf den Kugelrand in seiner Richtung legen. So können Zellen am Rand
+    // gezeichnet werden, statt sie wegzulassen (vorher blieben dort dunkle Rechtecke, z. B. über Alaska).
+    proj.rand = schnell ? (lon, lat) => {
+      const la = lat * RAD, lo = lon * RAD, cla = Math.cos(la);
+      const x0 = cla * Math.cos(lo), y0 = cla * Math.sin(lo), z0 = Math.sin(la);
+      const x = x0 * cL - y0 * sL, y = x0 * sL + y0 * cL;
+      let sy = y, sz = z0 * cp0 - x * sp0;
+      if (x * cp0 + z0 * sp0 < 0) { const l = Math.hypot(sy, sz) || 1; sy /= l; sz /= l; }
+      return [txk + sk * sy, tyk - sk * sz];
+    } : null;
+    const randZellen = [];
 
     const R = projection.scale() * k;
     // Kein Kreis-Ausschnitt (clip) mehr: der kostete beim Drehen am meisten Zeit. Es werden ohnehin
@@ -623,6 +634,16 @@
     const n0 = 2 ** zZiel, mxT = (lon0 + 180) / 360 * n0;
     zeichnen.sort((a, b) => Math.abs(a[1] - mxT) - Math.abs(b[1] - mxT));
 
+    // v5.3.3: Grundschicht aus groben Kacheln zuerst – fehlt irgendwo eine feine Kachel (noch nicht geladen,
+    // leer geliefert, Zelle ausgelassen), sieht man dort ein etwas unschärferes Bild statt eines dunklen Rechtecks.
+    if (zZiel > SAT_BASIS) {
+      const nB = 2 ** SAT_BASIS;
+      for (let yB = 0; yB < nB; yB++) for (let xB = 0; xB < nB; xB++) {
+        if (!imBild(SAT_BASIS, xB, yB)) continue;
+        const kachel = satKachel(SAT_BASIS, xB, yB, false);
+        if (kachel?.ok) satMesh(ctx, kachel.img, 0, 0, 256, SAT_BASIS, xB, yB, vorne, proj, true, randZellen, 8);
+      }
+    }
     for (const [z, x, y] of zeichnen) {
       let kz = z, kx = x, ky = y, kachel = satKachel(z, x, y);
       // Fehlt die Kachel noch: die nächstgröbere geladene nehmen (Ausschnitt daraus).
@@ -634,14 +655,27 @@
       const teil = 2 ** (z - kz);
       const sw = 256 / teil;
       const sx = (x - kx * teil) * sw, sy = (y - ky * teil) * sw;
-      satMesh(ctx, kachel.img, sx, sy, sw, z, x, y, vorne, proj, grob);
+      satMesh(ctx, kachel.img, sx, sy, sw, z, x, y, vorne, proj, grob, randZellen);
     }
     ctx.restore();
+    // Randzellen in einem eigenen Durchgang mit Kreis-Ausschnitt (nur für diese wenigen Zellen – billig).
+    if (randZellen.length) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(txk, tyk, sk, 0, Math.PI * 2);
+      ctx.clip();
+      for (const [img, qx, qy, qs, ux, uy, vx, vy, ex, ey, eu, ev] of randZellen) {
+        ctx.setTransform(ux, uy, vx, vy, ex, ey);
+        try { ctx.drawImage(img, qx, qy, qs, qs, -eu, -ev, qs + 2 * eu, qs + 2 * ev); } catch { /* s. o. */ }
+      }
+      ctx.restore();
+    }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   // Eine Kachel in Zellen teilen und jede Zelle per affiner Abbildung zeichnen (Mesh).
-  function satMesh(ctx, img, sx, sy, sw, z, x, y, vorne, proj, grob) {
+  function satMesh(ctx, img, sx, sy, sw, z, x, y, vorne, proj, grob, randZellen, nMax = 12) {
     const rand = 0.03;
     const n = 2 ** z;
     const lonA = x / n * 360 - 180, lonB = (x + 1) / n * 360 - 180;
@@ -668,21 +702,23 @@
       N = Math.max(N, Math.ceil(Math.sqrt(eck / (grob ? 4 : 2.4))), Math.ceil(Math.sqrt(mit / (grob ? 1.6 : 1))));
     } else N = Math.max(N, 4);
     if (minVorne < 0.2) N = Math.max(N, 2, Math.ceil(groesse / (50 * G))); // Rand: feiner, sonst Lücken
-    N = Math.max(1, Math.min(12, N));
+    N = Math.max(1, Math.min(nMax, N));
     const pts = [], vis = [];
     for (let i = 0; i <= N; i++) {
       const lat = satLat(y + i / N, n);
       for (let j = 0; j <= N; j++) {
         const lon = lonA + (lonB - lonA) * j / N;
-        vis.push(vorne(lon, lat) > rand * 0.3);
-        pts.push(proj(lon, lat));
+        const v = vorne(lon, lat);
+        vis.push(v > rand * 0.3);
+        pts.push(proj.rand && v <= rand * 0.3 ? proj.rand(lon, lat) : proj(lon, lat));
       }
     }
     const zs = sw / N;
     for (let i = 0; i < N; i++) {
       for (let j = 0; j < N; j++) {
         const a = i * (N + 1) + j, b = a + 1, c = a + N + 1, d = c + 1;
-        if (!vis[a] || !vis[b] || !vis[c] || !vis[d]) continue;
+        const ganz = vis[a] && vis[b] && vis[c] && vis[d];
+        if (!ganz && !(proj.rand && (vis[a] || vis[b] || vis[c] || vis[d]))) continue;
         const tl = pts[a], tr = pts[b], bl = pts[c];
         if (!tl || !tr || !bl) continue;
         // Kleine Überlappung gegen feine Nähte zwischen den Zellen.
@@ -690,9 +726,10 @@
         const vx = (bl[0] - tl[0]) / zs, vy = (bl[1] - tl[1]) / zs;
         const su = Math.hypot(ux, uy) || 1, sv = Math.hypot(vx, vy) || 1;
         const ue = grob ? 2.4 : 1.4; // Überlappung gegen Nähte
-        const eu = ue / su, ev = ue / sv;
+        const eu = Math.min(ue / su, zs * 0.25), ev = Math.min(ue / sv, zs * 0.25); // am Rand nicht ausufern
+        if (!ganz) { randZellen.push([img, sx + j * zs, sy + i * zs, zs, ux, uy, vx, vy, tl[0], tl[1], eu, ev]); continue; }
         ctx.setTransform(ux, uy, vx, vy, tl[0], tl[1]);
-        ctx.drawImage(img, sx + j * zs, sy + i * zs, zs, zs, -eu, -ev, zs + 2 * eu, zs + 2 * ev);
+        try { ctx.drawImage(img, sx + j * zs, sy + i * zs, zs, zs, -eu, -ev, zs + 2 * eu, zs + 2 * ev); } catch { /* defektes Bild: Grundschicht bleibt sichtbar */ }
       }
     }
   }
