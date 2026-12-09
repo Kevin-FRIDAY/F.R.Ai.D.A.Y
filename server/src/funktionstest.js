@@ -40,8 +40,8 @@ const PRUEFUNGEN = [
     return frei > 2 ? ok(`${frei.toFixed(1)} GB frei`) : fehler(`Nur noch ${frei.toFixed(1)} GB frei`);
   } },
   { id: "testlabor", bereich: "System", name: "Eigener Code: Syntax, Importe, Skripte (Testlabor)", lauf: async () => {
-    const { pruefeOrdner } = await import("./testlabor.js");
-    const r = pruefeOrdner(path.resolve(ROOT, ".."));
+    const { pruefeOrdnerImHintergrund } = await import("./testlabor.js");
+    const r = await pruefeOrdnerImHintergrund(path.resolve(ROOT, ".."), 28000);
     return r.ok ? ok(`${r.geprueft} Dateien geprüft, Version ${r.version}`) : fehler(r.fehler.slice(0, 3).join(" · "));
   } },
   { id: "ereignisbus", bereich: "System", name: "Ereignis-Bus senden & empfangen", lauf: async () => {

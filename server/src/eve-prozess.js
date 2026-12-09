@@ -20,6 +20,13 @@ const LOG = () => path.join(EVE_DATEN, "eve-server.log");
 
 let kind = null;
 let zustand = { laeuft: false, seit: null, fehler: "", neustarts: 0, kopiert: null };
+// v5.4.0: Eve läuft nicht mehr dauernd mit. Sie startet erst, wenn jemand sie benutzt, und schläft nach
+// EVE_RUHE_MIN Minuten ohne Anfrage wieder ein. Vorher lief immer eine zweite komplette Friday im Hintergrund
+// (doppelter Arbeitsspeicher, alle Hintergrund-Abfragen doppelt).
+const EVE_RUHE_MIN = Math.max(2, Number(process.env.FRIDAY_EVE_RUHE_MIN || 20));
+let letzteNutzung = 0;
+let schlaeft = true;
+let ruheTakt = null;
 let neustartZeiten = [];
 let gestoppt = false;
 
@@ -45,6 +52,14 @@ function kopiertAm() {
 export function eveStarten() {
   if (IST_EVE || kind || process.env.FRIDAY_OHNE_EVE === "1") return;
   gestoppt = false;
+  schlaeft = false;
+  letzteNutzung = Date.now();
+  if (!ruheTakt) {
+    ruheTakt = setInterval(() => {
+      if (kind && Date.now() - letzteNutzung > EVE_RUHE_MIN * 60000) eveSchlafen();
+    }, 60000);
+    ruheTakt.unref?.();
+  }
   try { eveDatenAnlegen(); } catch (e) { zustand.fehler = `Eve-Daten konnten nicht angelegt werden: ${e.message}`; console.error(zustand.fehler); return; }
   for (const d of ["Archiv", "Downloads", "Spiele", "Webseiten", "Video"]) { try { fs.mkdirSync(path.join(EVE_HOME, d), { recursive: true }); } catch { /* egal */ } }
   let out = "ignore";
@@ -92,6 +107,31 @@ export function eveStarten() {
   });
 }
 
+/** Eve schlafen legen (sie startet bei der nächsten Eve-Anfrage von selbst wieder). */
+export function eveSchlafen() {
+  if (!kind) { schlaeft = true; return Promise.resolve(); }
+  return eveStoppen().then(() => { schlaeft = true; zustand.fehler = ""; });
+}
+
+/** Eve bei Bedarf starten und warten, bis sie Anfragen annimmt (höchstens ~25 s). */
+export async function eveBereit(maxMs = 25000) {
+  letzteNutzung = Date.now();
+  if (!kind) eveStarten();
+  if (!kind) return false;
+  const bis = Date.now() + maxMs;
+  while (Date.now() < bis) {
+    const ok = await new Promise((fertig) => {
+      const r = http.get({ host: "127.0.0.1", port: evePort(), path: "/api/health", timeout: 1500 }, (res) => { res.resume(); fertig(true); });
+      r.on("error", () => fertig(false));
+      r.on("timeout", () => { r.destroy(); fertig(false); });
+    });
+    if (ok) return true;
+    if (!kind) return false;
+    await new Promise((w) => setTimeout(w, 400));
+  }
+  return false;
+}
+
 export function eveStoppen() {
   gestoppt = true;
   if (!kind) return Promise.resolve();
@@ -113,7 +153,7 @@ export async function eveZuruecksetzen() {
 }
 
 export function eveZustand() {
-  return { ...zustand, laeuft: Boolean(kind), port: evePort(), kopiert: kopiertAm() };
+  return { ...zustand, laeuft: Boolean(kind), schlaeft: !kind && schlaeft && !zustand.fehler, ruheMinuten: EVE_RUHE_MIN, port: evePort(), kopiert: kopiertAm() };
 }
 
 // In Eve: beenden, sobald Friday weg ist (kein verwaister Prozess, der den Port blockiert).
@@ -133,8 +173,16 @@ const istEveAnfrage = (req) => req.headers["x-friday-eve"] === "1" || /(?:^|;\s*
 const BLEIBT_BEI_FRIDAY = /^\/api\/eve(\/|$)/;
 
 /** Express-Middleware: Anfragen aus dem Eve-Modus an den Eve-Prozess durchreichen. */
-export function eveWeiterleitung(req, res, next) {
+export async function eveWeiterleitung(req, res, next) {
   if (IST_EVE || !req.path.startsWith("/api/") || BLEIBT_BEI_FRIDAY.test(req.path) || !istEveAnfrage(req)) return next();
+  letzteNutzung = Date.now();
+  if (!kind && process.env.FRIDAY_OHNE_EVE !== "1") {
+    // v5.4.0: Eve schläft → jetzt wecken und kurz warten (die Anfrage bleibt so lange offen).
+    req.pause();
+    const bereit = await eveBereit();
+    req.resume();
+    if (!bereit && !res.headersSent) return res.status(503).json({ error: zustand.fehler || "Eve startet gerade. Versuch es in ein paar Sekunden nochmal.", eve: true });
+  }
   if (!kind) {
     return res.status(503).json({ error: zustand.fehler || "Eve startet gerade. Versuch es in ein paar Sekunden nochmal.", eve: true });
   }

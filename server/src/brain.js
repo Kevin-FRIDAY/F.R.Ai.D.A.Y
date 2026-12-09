@@ -20,6 +20,7 @@ import { quickCommand as landQuick } from "./laenderinfo.js";
 import { quickCommand as sportQuick } from "./sport.js";
 import { quickCommand as kontenQuick } from "./konten.js";
 import { quickCommand as archivQuick } from "./archiv.js";
+import { quickCommand as speicherQuick } from "./speicher.js";
 import { quickCommand as standortQuick } from "./standort.js";
 import { quickCommand as profilQuick, kurzinfo as profilKurzinfo } from "./profil.js";
 import { duFormFrei } from "./anrufe.js";
@@ -741,6 +742,16 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (lb) { actions.push(...lb.actions); return finish(lb.answer); }
     } catch (err) {
       console.error("Logbuch:", err.message);
+    }
+  }
+
+  // v5.4.0 Speicher-Pflege ("Friday, räum auf", "wie viel Speicher brauchst du") – ohne Claude.
+  if (mode !== "translate" && !image && text) {
+    try {
+      const sp = speicherQuick(text);
+      if (sp) { const r = await sp; actions.push(...r.actions); return finish(r.answer); }
+    } catch (err) {
+      console.error("Speicher:", err.message);
     }
   }
 

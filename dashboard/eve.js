@@ -344,7 +344,7 @@
     if (!l) return;
     const p = stand?.prozess;
     const d = tests.$("#et-daten");
-    if (d && p) d.innerHTML = `${p.laeuft ? '<span class="hf-badge hf-gut">Eve läuft</span>' : `<span class="hf-badge hf-schlecht">Eve läuft nicht</span> ${esc(p.fehler || "")}`} ${p.kopiert ? `Kopie von Friday vom ${esc(zeit(p.kopiert))}` : ""}`;
+    if (d && p) d.innerHTML = `${p.laeuft ? '<span class="hf-badge hf-gut">Eve läuft</span>' : p.schlaeft ? '<span class="hf-badge">Eve schläft</span> startet von selbst, sobald du sie öffnest (spart Arbeitsspeicher)' : `<span class="hf-badge hf-schlecht">Eve läuft nicht</span> ${esc(p.fehler || "")}`} ${p.kopiert ? `Kopie von Friday vom ${esc(zeit(p.kopiert))}` : ""}`;
     const fs = stand?.funktionen || [];
     l.innerHTML = fs.length ? fs.map((f) => `
       <div class="hf-zeile">

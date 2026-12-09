@@ -90,7 +90,8 @@ import { revolutXRouten } from "./revolut-x.js";
 import { revolutXBotRouten, revxBotStartBeiNeustart } from "./revolut-x-bot.js";
 import { marktplusRouten, marktWacheStart } from "./marktplus.js";
 import { tradingSuiteRouten } from "./trading-suite-api.js";
-import { eveWeiterleitung, eveStarten } from "./eve-prozess.js";
+import { eveWeiterleitung } from "./eve-prozess.js";
+import { speicherStart, speicherBericht, aufraeumen as speicherAufraeumen } from "./speicher.js";
 import { eveSchutzAn } from "./eve-schutz.js";
 import * as produkt from "./produkt.js";
 import { listBackups, createBackup, startRestore, getRestoreStatus, backupDir } from "./backup.js";
@@ -911,6 +912,9 @@ entscheidenRouten(app, asyncRoute);
 taktikRouten(app, asyncRoute);
 unternehmenRouten(app, asyncRoute);
 entwicklungRouten(app, asyncRoute);
+// v5.4.0 Speicher-Pflege (auch per Sprache: „Friday, räum auf“)
+app.get("/api/speicher", asyncRoute(async (req, res) => res.json(await speicherBericht())));
+app.post("/api/speicher/aufraeumen", asyncRoute(async (req, res) => res.json(await speicherAufraeumen())));
 forschungRouten(app, asyncRoute);
 zwillingRouten(app, asyncRoute);
 zuhauseRouten(app, asyncRoute);
@@ -949,6 +953,7 @@ schoepferStart().catch(() => {});
 entscheidenStart().catch(() => {});
 unternehmenStart().catch(() => {});
 entwicklungStart().catch(() => {});
+speicherStart().catch(() => {});
 forschungStart().catch(() => {});
 zwillingStart().catch(() => {});
 zuhauseStart().catch(() => {});
@@ -960,7 +965,7 @@ jarvisStart();
 if (!IST_EVE) {
   startTelegram(); // der Telegram-Bot gehört Friday
   startShips(); // aisstream erlaubt nur eine Verbindung
-  eveStarten(); // Eve im Hintergrund mitstarten
+  // v5.4.0: Eve startet nicht mehr mit, sondern erst, wenn du sie öffnest (spart Arbeitsspeicher).
 }
 startAutoScan();
 archivStart();
