@@ -1,0 +1,139 @@
+/* ==========================================================================
+   Design „Kommandozentrale“ (v5.5.0) – nach Kevins Vorlagebild (grün markiert)
+   html[data-design="kommando"]: Globus mit Orbit-Ringen über Skyline, kräftige Neon-Orange-Rahmen,
+   farbige Mac-Ringe, Diagnose-Haken links, Kachel „FRIDAY Bereit“. Logik in kommando.js.
+   ========================================================================== */
+
+/* Standard: Zusatzteile nur in diesem Design zeigen */
+#kz-globus, .kz-diag, .kz-bereit, .kz-netz { display: none; }
+
+html[data-design="kommando"] {
+  --kz-rand: rgba(var(--akzent-rgb), .78);
+  --kz-rand-hell: rgba(var(--akzent-rgb), 1);
+  --kz-glow: 0 0 0 1px rgba(var(--akzent-rgb), .18), 0 0 16px rgba(var(--akzent-rgb), .38), 0 0 34px rgba(var(--akzent-rgb), .14), inset 0 0 22px rgba(var(--akzent-rgb), .10);
+  --kz-blau: #4da8ff;
+  --kz-hellblau: #7fd0ff;
+  --kz-gruen: #3ee07f;
+}
+html[data-design="kommando"] body { background: #030201; }
+html[data-design="kommando"] body::before {
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 30%, rgba(var(--akzent-rgb), .16), transparent 70%),
+    radial-gradient(ellipse 50% 50% at 10% 100%, rgba(var(--akzent-rgb), .10), transparent 70%),
+    radial-gradient(ellipse 50% 50% at 100% 90%, rgba(var(--akzent-rgb), .08), transparent 70%) !important;
+}
+
+/* ---------- Kräftige Umrandung für alle Karten ---------- */
+html[data-design="kommando"] .panel,
+html[data-design="kommando"] .ka-modell,
+html[data-design="kommando"] .hb-chip,
+html[data-design="kommando"] .quick-card {
+  border: 1.5px solid var(--kz-rand) !important;
+  box-shadow: var(--kz-glow) !important;
+  background: linear-gradient(160deg, rgba(34, 18, 6, .82), rgba(8, 5, 3, .9) 65%) !important;
+}
+html[data-design="kommando"] .panel { border-radius: 16px; }
+html[data-design="kommando"] .ka-modell { border-radius: 14px; }
+html[data-design="kommando"] .hb-chip { border-radius: 12px; }
+html[data-design="kommando"] .ka-modelle { background: none !important; border: 0 !important; box-shadow: none !important; }
+html[data-design="kommando"] .ka-modell:hover, html[data-design="kommando"] .quick-card:hover { border-color: var(--kz-rand-hell) !important; box-shadow: 0 0 22px rgba(var(--akzent-rgb), .6), inset 0 0 22px rgba(var(--akzent-rgb), .16) !important; }
+html[data-design="kommando"] .panel h2,
+html[data-design="kommando"] .ka-kopf b { color: #fff; text-shadow: 0 0 10px rgba(var(--akzent-rgb), .6); }
+html[data-design="kommando"] .ka-ico, html[data-design="kommando"] .ka-link { color: var(--cyan); }
+html[data-design="kommando"] .nav-item.active, html[data-design="kommando"] .nav-item[aria-current="page"] {
+  border: 1.5px solid var(--kz-rand-hell) !important; box-shadow: 0 0 14px rgba(var(--akzent-rgb), .55), inset 0 0 16px rgba(var(--akzent-rgb), .25) !important;
+}
+
+/* ---------- Mitte: Globus statt Kopf, Skyline dahinter ---------- */
+html[data-design="kommando"] .face-host,
+html[data-design="kommando"] .hud-rings,
+html[data-design="kommando"] .reactor .status-ring,
+html[data-design="kommando"] .reactor .voice-wave { display: none !important; }
+html[data-design="kommando"] .reactor::before, html[data-design="kommando"] .reactor::after { display: none !important; content: none !important; }
+html[data-design="kommando"] .reactor {
+  width: min(100%, 680px) !important; aspect-ratio: 1.9 !important; border-radius: 0 !important;
+  background: none !important; box-shadow: none !important; overflow: visible;
+}
+html[data-design="kommando"] #kz-globus { display: block; position: absolute; inset: -6% -4%; width: 108%; height: 112%; pointer-events: none; z-index: 1; }
+html[data-design="kommando"] .reactor .ring-schild { z-index: 3; }
+html[data-design="kommando"] .hero { position: relative; isolation: isolate; }
+html[data-design="kommando"] .hero::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  left: -55%; right: -55%; top: 4%; bottom: 4%;
+  background: url("designs/kommando-skyline.svg") center 78% / 100% auto no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent), linear-gradient(180deg, transparent, #000 25%, #000 62%, transparent 92%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent), linear-gradient(180deg, transparent, #000 25%, #000 62%, transparent 92%);
+  mask-composite: intersect;
+  opacity: .95;
+}
+html[data-design="kommando"] #greeting, html[data-design="kommando"] .hero-text h1 {
+  color: #fff; text-shadow: 0 0 18px rgba(var(--akzent-rgb), .85), 0 0 2px rgba(255, 255, 255, .6);
+  letter-spacing: .01em;
+}
+html[data-design="kommando"] .hero-input {
+  border: 1.5px solid var(--kz-rand) !important; border-radius: 16px !important;
+  background: rgba(10, 6, 3, .82) !important; box-shadow: var(--kz-glow) !important;
+}
+html[data-design="kommando"] .hero-input .mic {
+  background: radial-gradient(circle, rgba(77, 168, 255, .35), rgba(20, 50, 90, .6)) !important;
+  border: 1.5px solid var(--kz-blau) !important; color: #d8ecff !important; box-shadow: 0 0 14px rgba(77, 168, 255, .55) !important;
+}
+
+@media (min-width: 901px) {
+  html[data-design="kommando"][data-aufbau="bild"] .reactor { width: min(100%, 680px, 72vh) !important; }
+  html[data-design="kommando"][data-aufbau="bild"] #greeting { font-size: clamp(22px, 2.4vw, 34px); }
+}
+@media (max-width: 900px) {
+  html[data-design="kommando"] .reactor { width: 100% !important; aspect-ratio: 1.45 !important; }
+  html[data-design="kommando"] .hero::before { left: -6%; right: -6%; top: 0; bottom: 30%; }
+}
+
+/* ---------- Mac System: farbige Ringe + Netzwerk ---------- */
+html[data-design="kommando"] .ka-r-bg { stroke: rgba(255, 255, 255, .10); stroke-width: 5; }
+html[data-design="kommando"] .ka-r-wert { stroke-width: 5; }
+html[data-design="kommando"] .ka-ring-cpu .ka-r-wert { stroke: var(--kz-blau); filter: drop-shadow(0 0 5px var(--kz-blau)); }
+html[data-design="kommando"] .ka-ring-ram .ka-r-wert { stroke: var(--kz-hellblau); filter: drop-shadow(0 0 5px var(--kz-hellblau)); }
+html[data-design="kommando"] .ka-ring-ssd .ka-r-wert { stroke: var(--cyan); filter: drop-shadow(0 0 6px var(--cyan)); }
+html[data-design="kommando"] .ka-ring-friday { display: none; }
+html[data-design="kommando"] .ka-ring { width: 74px; }
+html[data-design="kommando"] .ka-ring svg { overflow: visible; }
+html[data-design="kommando"] .ka-ring small { color: #fff; font-size: 10px; font-weight: 600; }
+html[data-design="kommando"] .ka-ring b { font-size: 15px; color: #fff; }
+html[data-design="kommando"] .ka-ringe { align-items: center; }
+html[data-design="kommando"] .kz-netz { display: flex; flex-direction: column; gap: 4px; font-family: var(--font-ui, var(--font)); font-size: 12.5px; min-width: 88px; }
+html[data-design="kommando"] .kz-netz b { font-size: 12px; font-weight: 600; color: #fff; }
+.kz-hoch { color: var(--kz-gruen, #3ee07f); font-variant-numeric: tabular-nums; }
+.kz-runter { color: var(--kz-blau, #4da8ff); font-variant-numeric: tabular-nums; }
+html[data-design="kommando"] .ka-linie { stroke: var(--cyan); filter: drop-shadow(0 0 4px var(--cyan)); }
+html[data-design="kommando"] .ka-flaeche { fill: rgba(var(--akzent-rgb), .22); }
+html[data-design="kommando"] .ka-balken i { background: linear-gradient(180deg, var(--cyan), rgba(var(--akzent-rgb), .2)); }
+
+/* ---------- Links: Diagnose mit Haken ---------- */
+html[data-design="kommando"] #side-diag-panel #diag { display: none; }
+html[data-design="kommando"] .kz-diag { display: grid; gap: 7px; list-style: none; margin: 2px 0 0; padding: 0; font-family: var(--font-ui, var(--font)); font-size: 12.5px; }
+.kz-diag li { display: flex; align-items: center; gap: 8px; color: #e9ffe9; }
+.kz-diag svg { width: 17px; height: 17px; flex: none; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.kz-diag li svg { stroke: var(--muted); }
+.kz-diag li.kz-gut { color: #c9ffd9; }
+.kz-diag li.kz-gut svg { stroke: var(--kz-gruen, #3ee07f); filter: drop-shadow(0 0 4px rgba(62, 224, 127, .7)); }
+.kz-diag li.kz-schlecht { color: #ffd0d0; }
+.kz-diag li.kz-schlecht svg { stroke: #ff5d5d; filter: drop-shadow(0 0 4px rgba(255, 80, 80, .7)); }
+
+/* Profil-Karte links weg (wie im Vorlagebild) – Profil gibt es weiter unter Einstellungen → Profil */
+@media (min-width: 901px) { html[data-design="kommando"] .side-user-panel { display: none; } }
+
+/* ---------- Links unten: FRIDAY Bereit ---------- */
+html[data-design="kommando"] .kz-bereit { display: flex; margin-top: auto; align-items: center; gap: 12px; padding: 12px 14px; }
+.kz-bereit .kz-puls { width: 46px; height: 26px; flex: none; fill: none; stroke: var(--cyan); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px var(--cyan)); }
+.kz-bereit .kz-puls path { stroke-dasharray: 90; stroke-dashoffset: 0; }
+.kz-bereit b { display: block; font: 700 17px/1.1 var(--font-head, var(--font)); color: var(--cyan); letter-spacing: .06em; text-shadow: 0 0 12px rgba(var(--akzent-rgb), .8); }
+.kz-bereit small { display: block; font-size: 12.5px; color: #fff; margin-top: 2px; }
+.kz-bereit[data-zustand="spricht"] .kz-puls path, .kz-bereit[data-zustand="hoert"] .kz-puls path, .kz-bereit[data-zustand="denkt"] .kz-puls path { animation: kz-puls 1.1s linear infinite; }
+.kz-bereit[data-zustand="spricht"] small { color: var(--kz-gruen, #3ee07f); }
+@keyframes kz-puls { from { stroke-dashoffset: 180; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .kz-bereit .kz-puls path { animation: none !important; } }
+html.perf-fluessig[data-design="kommando"] .panel { box-shadow: 0 0 10px rgba(var(--akzent-rgb), .3) !important; }
+
+/* Design-Auswahl: Vorschaubild */
+.dz-bild-kommando { background: url("designs/kommando-skyline.svg") center bottom / cover no-repeat, radial-gradient(circle at 50% 35%, rgba(255, 138, 30, .45), transparent 55%), #050302; }

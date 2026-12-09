@@ -15,8 +15,10 @@
     { id: "standard", nr: "01", name: "Neon-Orange", info: "Schwarz + Neon-Orange, Glas-Optik", theme: "orange", farben: ["#050403", "#ff8a1e", "#ffe9d6"] },
     { id: "royal", nr: "02", name: "Royal Purple", info: "Tiefes Violett, Neon-Rahmen, Nebel", theme: "royal", farben: ["#0a0318", "#a855ff", "#f3eaff"], neuBis: "2027-01-15" },
     { id: "platinum", nr: "04", name: "Platinum", info: "Silber + Blau, Kontrollraum", theme: "platin", farben: ["#05070b", "#d4dde9", "#4da3ff"], neuBis: "2027-01-15" },
+    // v5.5.0 nach Kevins Vorlagebild: Globus mit Orbit-Ringen über Skyline, kräftige Rahmen (kommando.js/.css)
+    { id: "kommando", nr: "05", name: "Kommandozentrale", info: "Globus, Skyline, kräftige Neon-Rahmen", theme: "orange", farben: ["#030201", "#ff8a1e", "#ffffff"], neuBis: "2027-02-01" },
   ];
-  const META = { standard: "#050403", royal: "#07020f", platinum: "#05070b" };
+  const META = { standard: "#050403", royal: "#07020f", platinum: "#05070b", kommando: "#030201" };
   const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 
   // ---- v2.4.0: Atelier-Design (vom Design-Atelier-Agenten entworfen, per Knopf übernommen) ----
@@ -51,6 +53,19 @@ html[data-design="atelier"] body::before { background: radial-gradient(ellipse a
   }
   const atelierStart = atelierLesen();
   if (atelierStart) DESIGNS.push(atelierEintrag(atelierStart));
+
+  // v5.5.0: Einmalig auf „Kommandozentrale“ umstellen (Kevins Wunsch-Design). Danach gilt wieder seine eigene Wahl.
+  // Merker erst "0", dann "1": so wird er mit dem Mac abgeglichen (einstellungen-sync speichert nur Änderungen)
+  // und andere Geräte stellen nicht erneut um. Kachel-Aufbau „klassisch“ würde den Globus verstecken → auf auto.
+  try {
+    if (!localStorage.getItem("friday_design_kommando")) {
+      localStorage.setItem("friday_design_kommando", "0");
+      localStorage.setItem("friday_design_kommando", "1");
+      localStorage.setItem("friday_design", "kommando");
+      if (localStorage.getItem("friday_aufbau") === "klassisch") localStorage.setItem("friday_aufbau", "auto");
+      localStorage.setItem("friday_theme", "orange"); // Akzent Neon-Orange (app.js liest das beim Start)
+    }
+  } catch { /* privat */ }
 
   const set = (k, v) => { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* privat */ } };
   const finde = (id) => DESIGNS.find((d) => d.id === id) || DESIGNS[0];

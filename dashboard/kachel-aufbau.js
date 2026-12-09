@@ -9,7 +9,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-  const KACHEL_DESIGNS = new Set(["royal", "platinum"]);
+  const KACHEL_DESIGNS = new Set(["royal", "platinum", "kommando"]); // v5.5.0: + Kommandozentrale
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   function modus() {
@@ -82,7 +82,7 @@
   function ring(name, prozent, extra = "") {
     const p = Math.max(0, Math.min(100, Math.round(prozent || 0)));
     const u = 2 * Math.PI * 22;
-    return `<div class="ka-ring"><svg viewBox="0 0 54 54"><circle class="ka-r-bg" cx="27" cy="27" r="22"/><circle class="ka-r-wert" cx="27" cy="27" r="22" stroke-dasharray="${(u * p) / 100} ${u}"/></svg><span><small>${name}</small><b>${p}%</b>${extra}</span></div>`;
+    return `<div class="ka-ring ka-ring-${name.toLowerCase()}"><svg viewBox="0 0 54 54"><circle class="ka-r-bg" cx="27" cy="27" r="22"/><circle class="ka-r-wert" cx="27" cy="27" r="22" stroke-dasharray="${(u * p) / 100} ${u}"/></svg><span><small>${name}</small><b>${p}%</b>${extra}</span></div>`;
   }
 
   // ---------- Welt live ----------
@@ -154,6 +154,7 @@
       ring("FRIDAY", Math.min(100, ((s.friday?.ramMB || 0) / 1024) * 100), `<em>${Math.round(s.friday?.ramMB || 0)} MB</em>`);
     const v = (s.verlauf || []).map((x) => x.cpu);
     spark($("ka-mac-spark"), v, { w: 240, h: 40 });
+    window.dispatchEvent(new CustomEvent("friday-system-live", { detail: s })); // v5.5.0: Diagnose + Netzwerk (kommando.js), nach dem Neuzeichnen der Ringe
     // Balken für „Gesichert“: Arbeitsspeicher-Verlauf
     const rv = (s.verlauf || []).slice(-24).map((x) => x.ram + x.cpu / 4);
     const rmin = Math.min(...rv), rmax = Math.max(...rv), rsp = rmax - rmin || 1;
@@ -161,6 +162,7 @@
   }
   async function status() {
     const s = await api("/api/status");
+    window.dispatchEvent(new CustomEvent("friday-status", { detail: s }));
     const n = s.sicherung?.anzahl || 0;
     const letzte = s.sicherung?.letzte;
     $("ka-pr-titel").textContent = n ? "Gesichert" : "Lokal & privat";
