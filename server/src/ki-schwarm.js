@@ -69,7 +69,7 @@ export const kostenVon = (modell, usage = {}, eigen = null) => {
 };
 
 // ---------- Speicher ----------
-const FILE = path.join(FRIDAY_DATA_DIR, "ki-schwarm.json"); // Schlüssel: gemeinsam für Friday und Eve
+const FILE = path.join(FRIDAY_DATA_DIR, "ki-schwarm.json");
 const STATS = path.join(DATA_DIR, "ki-schwarm-stats.json"); // Zähler: pro Prozess
 const STANDARD_LIMIT = 0.5; // $ pro Tag und Dienst
 

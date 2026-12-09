@@ -1,22 +1,21 @@
-// Ersatz-Gehirn über OpenRouter (v1.142.0, zuerst nur in Eve).
+// Ersatz-Gehirn über OpenRouter (v1.142.0).
 // Ist Kevins Claude-Guthaben leer oder Claude gerade nicht erreichbar (Schlüssel falsch, Überlastung,
 // Störung, kein Netz zu Anthropic), denkt Friday über OpenRouter weiter – mit denselben Werkzeugen.
-// Der Schlüssel liegt nur auf dem Mac in server/data/openrouter.json (Friday und Eve teilen ihn)
+// Der Schlüssel liegt nur auf dem Mac in server/data/openrouter.json
 // und wird nie ans Dashboard zurückgeschickt.
 //
 // Technik: Friday spricht intern das Anthropic-Format (messages, tool_use, tool_result).
 // Hier wird das in das OpenAI-Format von OpenRouter übersetzt und die Antwort zurück.
 import fs from "node:fs";
 import path from "node:path";
-import { FRIDAY_DATA_DIR, DATA_DIR, IST_EVE } from "./config.js";
-import { istFrei } from "./eve.js";
+import { FRIDAY_DATA_DIR, DATA_DIR} from "./config.js";
 import { eintragen } from "./logbuch.js";
 import { getEnergie } from "./energie.js";
 import { getSettings } from "./einstellungen.js";
 
 export const FUNKTION_ID = "openrouter-ersatz";
 const API = () => String(process.env.OPENROUTER_API || "https://openrouter.ai/api/v1").replace(/\/$/, "");
-const FILE = path.join(FRIDAY_DATA_DIR, "openrouter.json"); // gemeinsam für Friday und Eve
+const FILE = path.join(FRIDAY_DATA_DIR, "openrouter.json");
 const STATS = path.join(DATA_DIR, "openrouter-stats.json"); // pro Prozess
 // Falls OpenRouter die Modell-Liste nicht liefert: bewährte Claude-Modelle.
 export const STANDARD_MODELL = "anthropic/claude-sonnet-4.5";
@@ -44,15 +43,13 @@ function statsDazu(x) {
 }
 
 const schluessel = () => String(lade().key || process.env.OPENROUTER_API_KEY || "").trim();
-/** Ist ein Schlüssel eingetragen (egal ob freigegeben)? */
+/** Ist ein Schlüssel eingetragen? */
 export const eingerichtet = () => Boolean(schluessel());
-/** Darf diese Friday (bzw. Eve) das Ersatz-Gehirn gerade benutzen? */
+/** Darf Friday das Ersatz-Gehirn gerade benutzen? */
 export function ersatzBereit() {
   if (!eingerichtet() || lade().aus === true) return false;
-  return IST_EVE || istFrei(FUNKTION_ID);
+  return true;
 }
-/** Nur in Eve: Testmodus – Claude überspringen und immer OpenRouter nehmen. */
-export const testImmer = () => IST_EVE && lade().test === true && ersatzBereit();
 
 /** Welches OpenRouter-Modell passt zum gewünschten Claude-Modell? */
 // Ist das Claude-Guthaben leer, wählt Friday von selbst Haiku (Sparmodus). Das gilt nicht für OpenRouter:
@@ -262,13 +259,12 @@ export async function status() {
     return {
       ...info, eingerichtet: false,
       text: "Nicht eingerichtet. So geht's: auf openrouter.ai anmelden → Keys → Create Key, Guthaben unter Credits aufladen, dann den Schlüssel hier eintragen.",
-      hinweis: IST_EVE || istFrei(FUNKTION_ID) ? "" : "Noch im Test: Friday benutzt das Ersatz-Gehirn erst, wenn du es in Eve ausprobiert und unter Eve-Tests freigegeben hast. Den Schlüssel kannst du schon eintragen.",
+      hinweis: "",
       felder: [{ name: "key", label: "OpenRouter-Schlüssel", typ: "password", platzhalter: "sk-or-v1-…" }],
       auswahl: [], aktionen: [],
     };
   }
   const s = stats();
-  const frei = IST_EVE || istFrei(FUNKTION_ID);
   const liste = await modelle();
   const optionen = (aktuell) => {
     const top = liste.filter((m) => /^(anthropic|openai|google|deepseek|mistralai|x-ai|meta-llama|qwen)\//.test(m.id) && !/:/.test(m.id))
@@ -281,7 +277,7 @@ export async function status() {
   const modell = d.modell || STANDARD_MODELL;
   const schnell = d.schnell || STANDARD_SCHNELL;
   const teile = [
-    d.aus ? "Ausgeschaltet" : frei ? "Bereit als Ersatz" : "Schlüssel gespeichert · in Friday noch gesperrt (erst in Eve testen und freigeben)",
+    d.aus ? "Ausgeschaltet" : "Bereit als Ersatz",
     s.anzahl ? `${s.anzahl}× eingesprungen, zuletzt ${zeit(s.zuletzt)}${s.usd ? `, rund ${geld(s.usd)} verbraucht` : ""}` : "noch nie gebraucht",
   ];
   if (s.letzter_fehler) teile.push(`Letzter Fehler: ${s.letzter_fehler}`);
@@ -290,7 +286,6 @@ export async function status() {
     { name: "schnell", label: "Schnelles Modell (Blitz- und Sparmodus)", wert: schnell, optionen: optionen(schnell) },
     { name: "aus", label: "Ersatz-Gehirn", wert: d.aus ? "aus" : "an", optionen: [{ wert: "an", text: "An – springt ein, wenn Claude ausfällt" }, { wert: "aus", text: "Aus" }] },
   ];
-  if (IST_EVE) auswahl.push({ name: "test", label: "Test in Eve", wert: d.test ? "immer" : "normal", optionen: [{ wert: "normal", text: "Normal (nur wenn Claude ausfällt)" }, { wert: "immer", text: "Test: Eve denkt immer mit OpenRouter" }] });
   return {
     ...info, eingerichtet: true,
     text: teile.join(" · "),
@@ -313,8 +308,7 @@ export async function einrichten({ key } = {}) {
     schnell: d.schnell || neuestes(liste, /^anthropic\/claude-haiku/) || STANDARD_SCHNELL,
     eingetragen_am: new Date().toISOString(),
   });
-  const frei = IST_EVE || istFrei(FUNKTION_ID);
-  return { ok: true, text: frei ? "OpenRouter ist verbunden. Wenn mein Claude-Guthaben leer ist, denke ich damit weiter." : "Schlüssel gespeichert. Probier das Ersatz-Gehirn in Eve aus und gib es dort frei, dann nutze ich es auch hier." };
+  return { ok: true, text: "OpenRouter ist verbunden. Wenn mein Claude-Guthaben leer ist, denke ich damit weiter." };
 }
 
 export async function einstellen({ name, wert } = {}) {
@@ -326,7 +320,6 @@ export async function einstellen({ name, wert } = {}) {
     return { ok: true, text: "Modell gespeichert." };
   }
   if (name === "aus") { speichere({ ...d, aus: w === "aus" ? true : undefined }); return { ok: true, text: w === "aus" ? "Ersatz-Gehirn ist aus." : "Ersatz-Gehirn ist an." }; }
-  if (name === "test" && IST_EVE) { speichere({ ...d, test: w === "immer" ? true : undefined }); return { ok: true, text: w === "immer" ? "Eve denkt jetzt immer mit OpenRouter. Stell einfach eine Frage." : "Eve nimmt wieder zuerst Claude." }; }
   return { ok: false, error: "Unbekannte Einstellung." };
 }
 

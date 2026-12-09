@@ -12,8 +12,6 @@ import { notfallAktiv, stand as kommandoStand, darf, freigabeAbbrechen } from ".
 import { denke, jsonAus } from "./denker.js";
 import { AGENTS } from "./agents.js";
 import { notifyAll } from "./notify.js";
-import { IST_EVE } from "./config.js";
-import { istFrei } from "./eve.js";
 
 const NAME = "missionen";
 const MAX = 150;
@@ -132,7 +130,7 @@ async function missionsAgentenKontext() {
  * @returns {Promise<{schritte:{text:string, agent?:string, frist?:string}[], mitClaude:boolean, hinweis?:string}>}
  */
 export async function planeSchritte(ziel, { art = "mission", kontext = "" } = {}) {
-  const { status: agentenStatus, kennzahlen } = (IST_EVE || istFrei("mark13-mission-agent-routing"))
+  const { status: agentenStatus, kennzahlen } = true
     ? await missionsAgentenKontext()
     : { status: [], kennzahlen: {} };
   const agenten = agentenStatus.map((a) => `${a.id}: ${a.name} [${a.status}]`).join(", ");

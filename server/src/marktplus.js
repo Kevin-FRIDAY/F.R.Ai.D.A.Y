@@ -1,4 +1,4 @@
-// Markt-Radar Plus (v1.145.0, zuerst nur in Eve): viele Märkte, Zeitstrahl bis 1 Jahr, Analyse,
+// Markt-Radar Plus (v1.145.0): viele Märkte, Zeitstrahl bis 1 Jahr, Analyse,
 // Prognose auf Wunsch und eine Markt-Wache, die im Hintergrund dauerhaft aufpasst.
 //
 // - Daten: frei und ohne Schlüssel. Yahoo Finance (Aktien, Indizes, Rohstoffe, Devisen, Krypto),
@@ -12,13 +12,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { DATA_DIR, IST_EVE } from "./config.js";
-import { istFrei } from "./eve.js";
+import { DATA_DIR} from "./config.js";
 import { eintragen } from "./logbuch.js";
 import { notifyAll } from "./notify.js";
 
 export const FUNKTION_ID = "markt-plus";
-export const plusFrei = () => IST_EVE || istFrei(FUNKTION_ID);
+export const plusFrei = () => true;
 
 const YAHOO = () => String(process.env.FRIDAY_MARKT_YAHOO || "https://query1.finance.yahoo.com").replace(/\/$/, "");
 const BINANCE = () => String(process.env.FRIDAY_MARKT_BINANCE || "https://api.binance.com").replace(/\/$/, "");
@@ -554,7 +553,6 @@ let takt = null;
 export function marktWacheStart() {
   if (takt) return;
   takt = setInterval(() => {
-    if (!plusFrei()) return; // in Friday erst nach Freigabe in Eve
     const d = wacheLaden();
     if (!d.an || !d.liste.some((w) => w.an)) return;
     if (d.zuletzt && Date.now() - Date.parse(d.zuletzt) < d.intervall_min * 60e3) return;
@@ -579,7 +577,6 @@ export function findeMarkt(text) {
 
 /** "Friday, analysiere den DAX", "Prognose für Gold", "wie steht Tesla", "öffne Markt-Wache". */
 export async function quickCommand(text) {
-  if (!plusFrei()) return null;
   const t = norm(text);
   if (/^((öffne|zeig)( mir)? )?(die )?markt[- ]?wache( öffnen)?$|^was (macht|sagt) die markt[- ]?wache/.test(t)) {
     const s = wacheStand();
@@ -636,7 +633,6 @@ async function symbolAus(input) {
 }
 
 export async function werkzeug(input = {}) {
-  if (!plusFrei()) return { error: "Markt-Radar Plus ist noch im Test (nur in Eve). Boss kann es in Eve freigeben." };
   const a = input.action;
   if (a === "wache") { const s = wacheStand(); return { an: s.an, alle_min: s.intervall_min, beobachtet: s.liste.map((w) => w.name), neue_hinweise: s.hinweise.filter((h) => !h.gelesen).map((h) => h.text), letzte_hinweise: s.hinweise.slice(0, 8).map((h) => h.text) }; }
   if (a === "suche") return suche(input.name || input.symbol);
@@ -660,19 +656,17 @@ export async function werkzeug(input = {}) {
 
 // ---------- Routen ----------
 export function marktplusRouten(app, asyncRoute) {
-  const gesperrt = (res) => res.status(403).json({ ok: false, error: "Markt-Radar Plus ist noch im Test – in Eve ausprobieren und dort freigeben." });
+  const gesperrt = (res) => res.status(403).json({ ok: false, error: "Diese Funktion ist gerade nicht verfügbar." });
   app.get("/api/marktplus/katalog", (req, res) => res.json({
     ok: true, frei: plusFrei(), gruppen: GRUPPEN, zeitraeume: Object.fromEntries(Object.entries(ZEITRAEUME).map(([k, v]) => [k, v.titel])),
     maerkte: KATALOG.map(({ gruppe, symbol, name }) => ({ gruppe, symbol, name })),
   }));
   app.get("/api/marktplus/uebersicht/:gruppe", asyncRoute(async (req, res) => {
-    if (!plusFrei()) return gesperrt(res);
     if (!GRUPPEN[req.params.gruppe]) return res.status(404).json({ ok: false, error: "Diese Gruppe gibt es nicht." });
     res.json(await uebersicht(req.params.gruppe));
   }));
   app.get("/api/marktplus/suche", asyncRoute(async (req, res) => { if (!plusFrei()) return gesperrt(res); res.json(await suche(req.query.q)); }));
   app.get("/api/marktplus/markt", asyncRoute(async (req, res) => {
-    if (!plusFrei()) return gesperrt(res);
     const r = await markt(String(req.query.symbol || ""), { zeitraum: String(req.query.zeitraum || "1J"), prognoseTage: Number(req.query.prognose) || 0 });
     res.status(r.ok ? 200 : 502).json(r);
   }));

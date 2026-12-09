@@ -4,7 +4,6 @@
 // Nur ein Notizbuch: Friday bezahlt oder bucht nichts.
 import * as store from "./store.js";
 import * as logbuch from "./logbuch.js";
-import { IST_EVE } from "./config.js";
 import { sauber, datumLang, tagStr, neueId } from "./wunsch-hilfe.js";
 import { U } from "./datum.js";
 
@@ -99,7 +98,6 @@ const satzTermin = (a, k) => {
 
 /** Erinnerungen 30, 7, 1 Tag vorher und am Tag selbst (einmal je Stufe). */
 export async function pruefen(melde) {
-  if (IST_EVE) return;
   const d = laden();
   const gemeldet = new Set(d.gemeldet);
   for (const a of stand()) {

@@ -1,19 +1,18 @@
-// Live-Sport (v1.150.0, zuerst nur in Eve): "Friday, zeig mir das Live-Spiel", "Wie steht es bei Bayern?",
+// Live-Sport (v1.150.0): "Friday, zeig mir das Live-Spiel", "Wie steht es bei Bayern?",
 // "Bundesliga live", "Analysiere das Spiel Deutschland gegen Frankreich".
 // Spielstände, Ereignisse (Tore, Karten, Körbe …), Statistik und Live-Ticker kommen aus FREIEN, öffentlichen
 // Quellen (ESPN-Spielstand-Schnittstelle ohne Schlüssel, TheSportsDB für Handball, Volleyball, Darts …).
 // Friday analysiert den bisherigen Verlauf (Claude, falls Guthaben da ist, sonst eigene Regeln).
 // Das Live-BILD gibt es nur beim Rechteinhaber: Friday sagt ehrlich, wo das Spiel legal läuft
 // (ARD/ZDF kostenlos, sonst Bezahldienst-App) – keine illegalen Streams.
-import { config, IST_EVE } from "./config.js";
-import { istFrei } from "./eve.js";
+import { config} from "./config.js";
 import { denke } from "./denker.js";
 import { youtubeSuche } from "./appzentrale.js";
 
 export const FUNKTION_ID = "live-sport";
-export const frei = () => IST_EVE || istFrei(FUNKTION_ID);
+export const frei = () => true;
 const boss = () => config.userName || "Boss";
-const GESPERRT = "Live-Sport ist noch im Test. Probier es in Eve aus und gib es dort frei.";
+const GESPERRT = "Diese Funktion ist gerade nicht verfügbar.";
 
 // Für Tests lassen sich die Quellen umbiegen (z. B. auf einen lokalen Probe-Server).
 const ESPN = (process.env.SPORT_ESPN_BASIS || "https://site.api.espn.com").replace(/\/$/, "");
@@ -693,7 +692,7 @@ export async function highlights(q) {
 // ---------- Sprachbefehl ----------
 function vorbereiten(text) {
   let t = flach(text);
-  t = t.replace(/^(hey |hallo |hi |ok |okay )?(friday|freitag|fraiday|eve)( |$)/, "").trim();
+  t = t.replace(/^(hey |hallo |hi |ok |okay )?(friday|freitag|fraiday)( |$)/, "").trim();
   return t;
 }
 const STARK = /\b(live ?spiel|livespiel|live ?sport|sport live|live ?ticker|liveticker|spielstand|zwischenstand|sportergebnisse|sport ergebnisse|ergebnisse im sport|was lauft (gerade )?im sport|welche spiele laufen|lauft gerade ein spiel|analysier\w* (mir )?(das |dieses |den |die )?(spiel|match|rennen|partie|verlauf)|spiel ?analyse|spielanalyse|wer fuhrt gerade|wer gewinnt gerade)\b/;
@@ -801,7 +800,7 @@ export function sportRouten(app, asyncRoute) {
   const gesperrt = (res) => { if (frei()) return false; res.status(423).json({ error: GESPERRT }); return true; };
   app.get("/api/sport", (req, res) => {
     if (gesperrt(res)) return;
-    res.json({ sportarten: SPORTARTEN, ligen: LIGEN.map(({ id, sport, name, tsdb }) => ({ id, sport, name, nurErgebnis: Boolean(tsdb) })), eve: IST_EVE });
+    res.json({ sportarten: SPORTARTEN, ligen: LIGEN.map(({ id, sport, name, tsdb }) => ({ id, sport, name, nurErgebnis: Boolean(tsdb) })) });
   });
   app.get("/api/sport/live", asyncRoute(async (req, res) => {
     if (gesperrt(res)) return;

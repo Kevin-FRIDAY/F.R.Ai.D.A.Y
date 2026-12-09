@@ -4,10 +4,11 @@ Alles läuft von selbst. Du musst nichts einstellen und es gibt keine neuen Knö
 
 ## Was sich geändert hat
 
-- **Eve schläft, wenn du sie nicht brauchst.** Bisher lief Eve (die Testversion) immer als zweite,
-  komplette Friday mit. Das kostete viel Arbeitsspeicher, und alles im Hintergrund lief doppelt.
-  Jetzt startet Eve erst, wenn du in den Eve-Modus wechselst (das dauert ein bis zwei Sekunden),
-  und schläft nach 20 Minuten ohne Benutzung wieder ein.
+- **Eve ist weg.** Eve (die Testversion) lief immer als zweite, komplette Friday mit. Das kostete viel
+  Arbeitsspeicher, und alles im Hintergrund lief doppelt. Auf deinen Wunsch ist Eve jetzt ganz entfernt:
+  kein Umschalter oben mehr, keine Schlösser, keine gesperrten Testfunktionen. Alles, was vorher nur in
+  Eve offen war, ist jetzt in Friday frei. Eves Kopie deiner Daten (server/data/eve-daten) löscht Friday
+  beim ersten Start von selbst. Was du in ~/Friday-Eve gebaut hast (Spiele, Webseiten, Videos), bleibt liegen.
 - **Der Kopf spart, wenn keiner hinschaut.** Rührst du 90 Sekunden lang weder Maus noch Tastatur und
   Friday spricht nicht, zeichnet der Kopf etwas langsamer und die Deko-Animationen laufen sparsamer.
   Gemessen: rund ein Drittel weniger Rechenlast. Sobald du dich bewegst oder „Friday“ sagst, ist alles
@@ -24,7 +25,7 @@ Alles läuft von selbst. Du musst nichts einstellen und es gibt keine neuen Knö
 | Du sagst | Friday macht |
 |---|---|
 | „Friday, wie viel Speicher brauchst du?“ | sagt, wie viel Arbeitsspeicher und Festplatte sie belegt und was am meisten Platz braucht |
-| „Friday, räum auf“ / „Friday, mach Platz“ / „Friday, mach dich schneller“ | legt doppelte Dateien in den Sicherungen zusammen, kürzt übergroße Protokolle, entfernt liegengebliebene Zwischendateien, leert Fotos, die seit über 30 Tagen im Archiv-Papierkorb liegen, und legt Eve schlafen |
+| „Friday, räum auf“ / „Friday, mach Platz“ / „Friday, mach dich schneller“ | legt doppelte Dateien in den Sicherungen zusammen, kürzt übergroße Protokolle, entfernt liegengebliebene Zwischendateien und leert Fotos, die seit über 30 Tagen im Archiv-Papierkorb liegen |
 
 Friday löscht dabei nichts von dir: keine Fotos außerhalb des Papierkorbs, keine Videos, keine Webseiten,
 kein Gedächtnis.

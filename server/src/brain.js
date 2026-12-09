@@ -430,7 +430,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
-  // Live-Sport (v1.150.0; vor der Spiele-Werkstatt, damit "Live-Spiel" hier landet), im Test: in Friday erst nach Freigabe in Eve): "zeig mir das Live-Spiel",
+  // Live-Sport (v1.150.0; vor der Spiele-Werkstatt, damit "Live-Spiel" hier landet)): "zeig mir das Live-Spiel",
   // "wie steht es bei Bayern?", "Bundesliga live" – Stand, Ereignisse, Analyse, wo es legal läuft.
   if (mode !== "translate" && !image && text) {
     try {
@@ -452,7 +452,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
-  // Markt-Radar Plus (v1.150.0, zuerst nur in Eve): "analysiere den DAX", "Prognose für Gold", "öffne die Markt-Wache".
+  // Markt-Radar Plus (v1.150.0): "analysiere den DAX", "Prognose für Gold", "öffne die Markt-Wache".
   if (mode !== "translate" && !image && text) {
     try {
       const mp = await marktplusQuick(text);
@@ -646,7 +646,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
-  // Zerlege-Labor (v1.143.0, im Test: in Friday erst nach Freigabe in Eve): "zerleg mir einen V8",
+  // Zerlege-Labor (v1.143.0): "zerleg mir einen V8",
   // "nimm den Motor aus dem Auto raus" – ohne Claude. Vor der Werkstatt, damit "zerleg" nicht als Bauwunsch landet.
   if (mode !== "translate" && !image && text) {
     try {
@@ -779,7 +779,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
-  // App-Zentrale (v1.139.0, im Test: in Friday erst nach Freigabe in Eve): "öffne Ring", "starte Kurzbefehl …",
+  // App-Zentrale (v1.139.0): "öffne Ring", "starte Kurzbefehl …",
   // "was gibt's neues auf GitHub?", "bezahl mit PayPal" (nie selbst!) – ohne Claude. Nach dem Fernseher (TV-Befehle gehen vor).
   if (mode !== "translate" && !image && text) {
     try {

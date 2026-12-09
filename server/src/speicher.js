@@ -6,11 +6,10 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { DATA_DIR, IST_EVE } from "./config.js";
+import { DATA_DIR} from "./config.js";
 import { backupDir } from "./backup.js";
 import { ARCHIV_DIR } from "./archiv.js";
 import { WEB_DIR } from "./webseiten.js";
-import { eveZustand, eveSchlafen } from "./eve-prozess.js";
 import { eintragen } from "./logbuch.js";
 
 const MB = 1024 ** 2;
@@ -49,9 +48,8 @@ async function ordnerGroesse(dir, gesehen = new Set()) {
 
 export const lesbar = (b) => (b >= GB ? `${(b / GB).toFixed(1).replace(".", ",")} GB` : b >= MB ? `${Math.round(b / MB)} MB` : `${Math.max(0, Math.round(b / 1024))} KB`);
 
-/** Überblick: Arbeitsspeicher von Friday (und Eve) und wie viel Platz Fridays Ordner belegen. */
+/** Überblick: Arbeitsspeicher von Friday und wie viel Platz Fridays Ordner belegen. */
 export async function speicherBericht() {
-  const eve = eveZustand();
   const ordner = [
     { id: "daten", name: "Fridays Daten (Gedächtnis, Einstellungen, Archiv-Texte)", pfad: DATA_DIR },
     { id: "sicherungen", name: "Sicherungen", pfad: backupDir() },
@@ -64,7 +62,7 @@ export async function speicherBericht() {
   let frei = null;
   try { const s = fs.statfsSync(os.homedir()); frei = s.bavail * s.bsize; } catch { /* egal */ }
   return {
-    ram: { friday: process.memoryUsage().rss, eveLaeuft: eve.laeuft, mac: os.totalmem(), macFrei: os.freemem() },
+    ram: { friday: process.memoryUsage().rss, mac: os.totalmem(), macFrei: os.freemem() },
     ordner: ordner.map(({ id, name, pfad, bytes }) => ({ id, name, pfad, bytes, text: lesbar(bytes) })),
     gesamt: ordner.reduce((s, o) => s + o.bytes, 0),
     frei,
@@ -137,7 +135,7 @@ export async function sicherungenZusammenlegen({ maxMs = 10 * 60000 } = {}) {
 function protokolleKuerzen() {
   let gespart = 0, dateien = 0;
   const kandidaten = [];
-  for (const dir of [LOG_DIR, DATA_DIR, path.join(DATA_DIR, "eve-daten")]) {
+  for (const dir of [LOG_DIR, DATA_DIR]) {
     try { for (const f of fs.readdirSync(dir)) if (/\.log$/i.test(f)) kandidaten.push(path.join(dir, f)); } catch { /* fehlt */ }
   }
   for (const f of kandidaten) {
@@ -182,10 +180,43 @@ function papierkorbLeeren(tage = 30) {
   return { gespart, dateien };
 }
 
+/**
+ * v5.4.0: Eve (die frühere Testversion) ist entfernt. Ihre Kopie von Fridays Daten (server/data/eve-daten)
+ * und eve.json werden gelöscht. Im Ordner ~/Friday-Eve bleibt alles, was du darin gebaut hast
+ * (Spiele, Webseiten, Videos); nur leere Unterordner und der Ordner selbst, wenn er leer ist, verschwinden.
+ */
+export function eveResteLoeschen() {
+  let gespart = 0;
+  for (const p of [path.join(DATA_DIR, "eve-daten"), path.join(DATA_DIR, "eve.json")]) {
+    try {
+      if (!fs.existsSync(p)) continue;
+      const s = fs.statSync(p);
+      gespart += s.isDirectory() ? ordnerGroesseSync(p) : s.size;
+      fs.rmSync(p, { recursive: true, force: true });
+    } catch { /* egal */ }
+  }
+  leereOrdnerWeg(path.join(os.homedir(), "Friday-Eve"));
+  return { gespart };
+}
+/** Entfernt leere Ordner von unten nach oben. Dateien bleiben unangetastet. */
+function leereOrdnerWeg(dir) {
+  let eintraege;
+  try { eintraege = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+  for (const e of eintraege) if (e.isDirectory()) leereOrdnerWeg(path.join(dir, e.name));
+  try { if (!fs.readdirSync(dir).filter((n) => n !== ".DS_Store").length) fs.rmSync(dir, { recursive: true, force: true }); } catch { /* egal */ }
+}
+function ordnerGroesseSync(dir) {
+  let summe = 0;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    try { if (e.isDirectory()) summe += ordnerGroesseSync(p); else if (e.isFile()) summe += fs.statSync(p).size; } catch { /* egal */ }
+  }
+  return summe;
+}
+
 let laeuft = null;
-/** Alles Aufräumen. `still`: nächtlicher Lauf ohne Papierkorb (der braucht Kevins Wort). */
-export function aufraeumen({ papierkorb = true, eve = true } = {}) {
-  if (IST_EVE) return Promise.resolve({ gespart: 0, teile: [] });
+/** Alles aufräumen. Der nächtliche Lauf lässt den Papierkorb aus (der braucht Kevins Wort). */
+export function aufraeumen({ papierkorb = true } = {}) {
   if (laeuft) return laeuft;
   laeuft = (async () => {
     const teile = [];
@@ -199,11 +230,11 @@ export function aufraeumen({ papierkorb = true, eve = true } = {}) {
       const pk = papierkorbLeeren();
       if (pk.dateien) teile.push({ id: "papierkorb", gespart: pk.gespart, text: `${pk.dateien} Fotos gelöscht, die seit über 30 Tagen im Papierkorb lagen` });
     }
-    let eveSchlaeft = false;
-    if (eve && eveZustand().laeuft) { await eveSchlafen(); eveSchlaeft = true; teile.push({ id: "eve", gespart: 0, text: "Eve schlafen gelegt, das gibt Arbeitsspeicher frei" }); }
+    const eve = eveResteLoeschen();
+    if (eve.gespart) teile.push({ id: "eve", gespart: eve.gespart, text: "Eves alte Testdaten gelöscht" });
     const gespart = teile.reduce((s, t) => s + t.gespart, 0);
     try { eintragen({ bereich: "system", quelle: "speicher", titel: `Aufgeräumt: ${lesbar(gespart)} frei`, details: teile.map((t) => t.text).join(" · ") || "Nichts zu tun" }); } catch { /* egal */ }
-    return { gespart, teile, eveSchlaeft };
+    return { gespart, teile };
   })().finally(() => { laeuft = null; });
   return laeuft;
 }
@@ -232,7 +263,7 @@ export function quickCommand(text) {
   if (BERICHT.test(t)) {
     return speicherBericht().then((b) => {
       const groesste = b.ordner.filter((o) => o.bytes >= MB).sort((x, y) => y.bytes - x.bytes).slice(0, 3);
-      const teile = [`Ich brauche gerade ${lesbar(b.ram.friday)} Arbeitsspeicher${b.ram.eveLaeuft ? ", Eve läuft zusätzlich" : ""}.`];
+      const teile = [`Ich brauche gerade ${lesbar(b.ram.friday)} Arbeitsspeicher.`];
       teile.push(`Auf der Festplatte belege ich ${lesbar(b.gesamt)}${groesste.length ? `, am meisten ${groesste.map((o) => `${o.name.split(" (")[0]} mit ${o.text}`).join(", ")}` : ""}.`);
       if (b.frei != null) teile.push(`Frei sind noch ${lesbar(b.frei)}.`);
       teile.push("Sag „Friday, räum auf“, dann mache ich Platz.");
@@ -244,13 +275,16 @@ export function quickCommand(text) {
 
 /** Nachts einmal leise aufräumen (Sicherungen zusammenlegen, Protokolle, Zwischendateien). Der Papierkorb bleibt. */
 export async function speicherStart() {
-  if (IST_EVE) return;
+  // v5.4.0: Eve gibt es nicht mehr. Ihre Testdaten-Kopie einmal kurz nach dem Start entfernen.
+  setTimeout(() => {
+    try { const r = eveResteLoeschen(); if (r.gespart) eintragen({ bereich: "system", quelle: "speicher", titel: `Eve entfernt: ${lesbar(r.gespart)} frei` }); } catch { /* egal */ }
+  }, 30000).unref?.();
   try {
     const hz = await import("./herzschlag.js");
     hz.aufgabeRegistrieren("speicher-pflege", {
       name: "Speicher-Pflege", text: "Legt doppelte Dateien in den Sicherungen zusammen, kürzt übergroße Protokolle und entfernt liegengebliebene Zwischendateien. Löscht nichts von dir.",
       art: "taeglich", zeit: "04:40", standardAn: true,
-      lauf: async () => { const r = await aufraeumen({ papierkorb: false, eve: false }); return { ok: true, text: r.teile.length ? `${lesbar(r.gespart)} frei: ${r.teile.map((x) => x.text).join(", ")}` : "Nichts zu tun" }; },
+      lauf: async () => { const r = await aufraeumen({ papierkorb: false }); return { ok: true, text: r.teile.length ? `${lesbar(r.gespart)} frei: ${r.teile.map((x) => x.text).join(", ")}` : "Nichts zu tun" }; },
     });
   } catch { /* Herzschlag fehlt */ }
 }

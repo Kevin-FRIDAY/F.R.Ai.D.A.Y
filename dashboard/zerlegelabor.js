@@ -121,8 +121,6 @@
   .zerlegelabor.info-offen .zl-side { display: none; }
 }
 .zl-reihe { display: flex; align-items: center; gap: 8px; flex: none; }
-/* Eves „Ändern“-Knopf wandert nach oben, solange das Labor offen ist (sonst liegt er auf der Leiste) */
-html.eve-modus body:has(#zerlegelabor:not(.hidden)) #eve-aendern { bottom: auto; top: calc(66px + env(safe-area-inset-top)); }
 @media (max-width: 900px) {
   .zl-leiste { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 8px; overflow: visible; }
   .zl-reihe { overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
@@ -130,9 +128,7 @@ html.eve-modus body:has(#zerlegelabor:not(.hidden)) #eve-aendern { bottom: auto;
   .zl-befehl { flex: none; min-width: 0; }
   .zl-side { bottom: calc(118px + env(safe-area-inset-bottom)); max-height: 46%; }
   .zl-caption { bottom: calc(176px + env(safe-area-inset-bottom)); }
-  html.eve-modus .zl-info { top: calc(112px + env(safe-area-inset-top)); max-height: 42%; }
   .zl-side[open] ~ .zl-caption { display: none; }
-  html.eve-modus body:has(#zerlegelabor:not(.hidden)) #eve-aendern { top: calc(62px + env(safe-area-inset-top)); }
 }`;
   document.head.appendChild(st);
 

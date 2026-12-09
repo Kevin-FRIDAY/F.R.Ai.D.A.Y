@@ -2612,8 +2612,6 @@ mark.ln-mk { background: linear-gradient(transparent 6%, var(--mk) 6%, var(--mk)
 .ln-sw.an { border-color: #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 70%, transparent); }
 .ln-sw[data-mf] { border-radius: 8px 14px 8px 14px; }
 .ln-mk-chip { cursor: pointer; }
-/* In Eve liegt das „✎ Ändern“-Feld ganz oben – solange Foto-Check oder Karten-Studio offen sind, ausblenden. */
-body:has(.ln-fcheck) #eve-aendern { display: none !important; }
 @media (max-width: 900px) {
   .ln-studio-grid { grid-template-columns: 1fr; }
   .ln-studio .ln-studio-vorschau { min-height: 170px; }

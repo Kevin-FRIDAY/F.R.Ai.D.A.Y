@@ -4,7 +4,6 @@
 // nach neuen Folgen und meldet sie per Telegram/Push. Abspielen im Dashboard. Ohne Claude.
 import * as store from "./store.js";
 import * as logbuch from "./logbuch.js";
-import { IST_EVE } from "./config.js";
 import { holen, sauber, datumLang } from "./wunsch-hilfe.js";
 
 const SUCHE = () => String(process.env.PODCAST_SUCHE_API || "https://itunes.apple.com").replace(/\/$/, "");
@@ -80,7 +79,6 @@ export async function neueste() {
 
 /** Hintergrund: neue Folgen melden. */
 export async function pruefen(melde) {
-  if (IST_EVE) return;
   const d = daten();
   let geaendert = false;
   for (const a of d.abos) {

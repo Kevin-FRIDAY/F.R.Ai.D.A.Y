@@ -8,8 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { kiClient, denkenMoeglich } from "./ki-client.js";
-import { config, IST_EVE } from "./config.js";
-import { istFrei } from "./eve.js";
+import { config} from "./config.js";
 import { brainModel, SPAR_MODELL, recordUsage, isCreditError, markEmpty, getEnergie } from "./energie.js";
 import { getSettings } from "./einstellungen.js";
 import * as logbuch from "./logbuch.js";
@@ -26,11 +25,11 @@ export const VORLAGEN = [
   { id: "meteor", datei: "meteor.html", titel: "Meteor-Abwehr", woerter: /weltraum|space|shooter|meteor|asteroid|raumschiff|rakete|alien|ballern|schie(ß|ss)/ },
 ];
 
-// ---------- Spiele-Werkstatt Plus (v1.144.0, zuerst nur in Eve) ----------
+// ---------- Spiele-Werkstatt Plus (v1.144.0) ----------
 // Sechs neue, eigene Spiele mit hochwertiger Grafik und ein gemeinsamer Grafik-Motor (plus/_grafik.js),
-// den auch Claude für neue Spiele benutzt. In Friday gesperrt, bis Boss "spiele-plus" in Eve freigibt.
+// den auch Claude für neue Spiele benutzt.
 export const FUNKTION_ID = "spiele-plus";
-export const plusFrei = () => IST_EVE || istFrei(FUNKTION_ID);
+export const plusFrei = () => true;
 export const VORLAGEN_PLUS = [
   { id: "neon-drift", datei: "plus/neon-drift.html", titel: "Neon-Drift", kategorie: "Rennen", symbol: "🏁", beschreibung: "Pseudo-3D-Rennen bei Sonnenuntergang: Sperren ausweichen, Energie sammeln, immer schneller.", woerter: /neon ?-?drift|rennen|rennspiel|autorennen|auto|racing|drift|strasse|straße/ },
   { id: "orbit-sprung", datei: "plus/orbit-sprung.html", titel: "Orbit-Sprung", kategorie: "Geschick", symbol: "🪐", beschreibung: "Von Planet zu Planet springen – im richtigen Moment abspringen und den nächsten Orbit treffen.", woerter: /orbit|planet|sonde|umlaufbahn|gravitation|schwerkraft/ },
@@ -55,7 +54,7 @@ export function mitMotor(html) {
 export function ohneMotor(html) { return String(html).replace(GRAFIK_BLOCK, GRAFIK_PLATZ); }
 /** Alle Vorlagen, die gerade benutzt werden dürfen. */
 const erlaubteVorlagen = () => (plusFrei() ? [...VORLAGEN, ...VORLAGEN_PLUS] : VORLAGEN);
-/** Für das Dashboard: alle Vorlagen, die Plus-Spiele mit Sperr-Hinweis (Friday) oder frei (Eve). */
+/** Für das Dashboard: alle Vorlagen inklusive Plus-Spiele. */
 export function vorlagenListe() {
   const frei = plusFrei();
   return [...VORLAGEN, ...VORLAGEN_PLUS].map((v) => ({ id: v.id, titel: v.titel, ...(v.plus ? { plus: true, kategorie: v.kategorie, symbol: v.symbol, beschreibung: v.beschreibung, gesperrt: !frei } : {}) }));
@@ -236,7 +235,7 @@ export function starteSpiel(auftrag, opt = {}) {
   const basis = opt.basis ? sichereId(opt.basis) : null;
   for (const j of jobs.values()) if (!j.ende) return { ok: true, jobId: j.id, laeuftSchon: true, quelle: j.quelle, titel: j.titel };
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  if (opt.vorlage && VORLAGEN_PLUS.some((v) => v.id === opt.vorlage) && !plusFrei()) return { ok: false, error: "Dieses Spiel ist noch im Test. Probier es in Eve aus und gib es dort frei.", gesperrt: true };
+  if (opt.vorlage && VORLAGEN_PLUS.some((v) => v.id === opt.vorlage) && !plusFrei()) return { ok: false, error: "Diese Funktion ist gerade nicht verfügbar.", gesperrt: true };
   const vorlageWunsch = opt.vorlage ? erlaubteVorlagen().find((v) => v.id === opt.vorlage) : null;
   const mitClaude = !vorlageWunsch && claudeBereit();
   if (basis && !mitClaude) return { ok: false, error: "Spiele ändern kann ich nur mit Claude-Guthaben, Boss. Die Vorlagen bleiben, wie sie sind." };
@@ -406,11 +405,10 @@ export function quickCommand(text, kanal = "web") {
     }
   }
 
-  // Grafik-Plus-Spiele direkt starten: "starte Neon-Drift", "lass uns Turm-Wächter spielen" (nur wenn freigegeben bzw. in Eve)
+  // Grafik-Plus-Spiele direkt starten: "starte Neon-Drift", "lass uns Turm-Wächter spielen"
   const plusDirekt = t.match(/^(?:starte|start|spiel|spiele|öffne|oeffne|lass uns|ich will|ich möchte|ich moechte)(?: mal)?(?: eine runde| ne runde| eine partie)? (?:das |ein |eine |mein |meine |dein )?(neon ?-?drift|orbit ?-?sprung|kristall ?-?fall|tiefsee ?-?licht|licht ?-?l(?:ä|ae)ufer|turm ?-?w(?:ä|ae)chter)(?: ?-?spiel)?(?: spielen)?$/);
   if (plusDirekt) {
     const v = VORLAGEN_PLUS.find((x) => slug(x.titel).replace(/-/g, "") === slug(plusDirekt[1]).replace(/-/g, ""));
-    if (v && !plusFrei()) return { answer: `${v.titel} ist noch im Test, Boss. Probier es in Eve aus und gib es dort frei.`, actions: ["spiele"] };
     if (v) {
       const gespeichert = listeSpiele().find((x) => x.quelle === "vorlage" && x.vorlage === v.id);
       if (gespeichert) return { answer: `${v.titel} startet, Boss. Viel Spaß!`, actions: [`spiel:${gespeichert.id}`] };

@@ -10,13 +10,11 @@ import { config } from "./config.js";
 import { isAgentOnline, sendToAgent } from "./agent-hub.js";
 import * as V from "./verbindungen.js";
 import { U } from "./datum.js";
-import { IST_EVE } from "./config.js";
-import { istFrei } from "./eve.js";
 
-// v1.147.0 (im Test, in Friday erst nach Freigabe in Eve): Nachrichten gehen direkt an den Empfänger.
+// v1.147.0: Nachrichten gehen direkt an den Empfänger.
 // "Schick meiner Frau, dass ich sie liebe" → "Ich liebe dich." statt "Ich liebe sie."
 export const FUNKTION_DU = "nachricht-du-form";
-export const duFormFrei = () => IST_EVE || istFrei(FUNKTION_DU);
+export const duFormFrei = () => true;
 
 const d = () => V.get("anrufe");
 const boss = () => config.userName || "Boss";
@@ -186,7 +184,6 @@ export function ohneEinleitung(t) {
 /** Der Text, der beim Empfänger ankommt. */
 export function nachrichtText(text, k) {
   if (!text) return "";
-  if (!duFormFrei()) return hauptsatz(text);
   return duForm(hauptsatz(ohneEinleitung(text), { mehr: true }), k);
 }
 

@@ -5,8 +5,7 @@ import fs from "node:fs";
 import { dokumentErstellen, fragebogenErstellen } from "./dokumente.js";
 import { tabelleErstellen, WERKZEUG as TABELLE_WERKZEUG } from "./tabellen.js";
 import path from "node:path";
-import { config, ROOT, IST_EVE } from "./config.js";
-import { EVE_SIMULIERT, simuliereWerkzeug } from "./eve-schutz.js";
+import { config, ROOT} from "./config.js";
 import * as store from "./store.js";
 import { mailConfigured, getMailOverview, sortMail } from "./mail.js";
 import { runSystemCheck } from "./syscheck.js";
@@ -324,7 +323,7 @@ export const toolDefinitions = [
   },
   {
     name: "webseite_bauen",
-    description: "Webseiten-Werkstatt: baut aus einem Kundenauftrag eine komplette, verkaufsfertige Webseite (eine HTML-Datei) mit Angebotstext und Preisvorschlag, gespeichert in ~/Friday-Webseiten. aendern_id überarbeitet ein bestehendes Projekt. Je nach Größe 30 Sekunden bis 2 Minuten; das Dashboard zeigt den Bau (in Eve live mit Countdown). Nenn im auftrag auch einen Zeitwunsch des Nutzers wörtlich (z. B. 'in 30 Minuten'). Verkaufen und kassieren tut der Nutzer selbst. Will der Nutzer eine Seite über sich selbst ('bau eine Webseite von uns', 'stell uns vor', 'meine eigene Seite'), setze eigen=true: dann gibt es KEIN Angebot und KEINEN Preis.",
+    description: "Diese Funktion ist gerade nicht verfügbar.",
     input_schema: {
       type: "object",
       properties: {
@@ -589,12 +588,6 @@ export async function runTool(name, input = {}, wer = {}) {
       const g = freigabeAnfordern({ werkzeug: name, eingabe: input, kanal: wer.kanal, grund: wer.grund });
       return { wartet_auf_freigabe: true, info: `Diese Aktion (${g.titel}) braucht erst die Freigabe von Boss. Sie liegt in der Freigabe-Glocke oben im Dashboard (und als Knopf in Telegram). Sag Boss kurz, dass er sie dort freigeben kann oder einfach „gib frei“ sagt. Behaupte nicht, sie sei schon erledigt.` };
     }
-  }
-  // Eve (Testversion): Geräte, Konten und Nachrichten werden nur simuliert.
-  if (IST_EVE && EVE_SIMULIERT.has(name)) {
-    const sim = simuliereWerkzeug(name, input);
-    logWerkzeug(name, input, wer, sim, 0);
-    return sim;
   }
   let result;
   try {

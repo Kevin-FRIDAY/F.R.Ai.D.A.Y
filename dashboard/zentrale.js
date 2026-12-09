@@ -192,7 +192,7 @@
   const SST = { offen: "○", laeuft: "✱", fertig: "✓", fehler: "✕", uebersprungen: "↷", haengt: "⏳", wartet_freigabe: "✋" };
   let offeneMission = null;
   async function zeigeMissionen() {
-    const [d, team, eveStand] = await Promise.all([j("/api/zentrale/missionen"), j("/api/agentenleitung").catch(() => null), j("/api/eve").catch(() => null)]);
+    const [d, team] = await Promise.all([j("/api/zentrale/missionen"), j("/api/agentenleitung").catch(() => null)]);
     await kopf();
     const reihe = new Map(d.warteschlange.map((id, i) => [id, i + 1]));
     const teamAgenten = team?.statusAgenten || [];
@@ -200,9 +200,8 @@
     const teamAktiv = teamAgenten.filter((a) => a.status === "aktiv").length;
     const teamArbeitet = teamAgenten.filter((a) => a.arbeitet).length;
     const teamPausiert = (team?.pausiert || []).length;
-    const eveModus = /(?:^|;\s*)friday_eve=1(?:;|$)/.test(document.cookie || "");
-    const agentenBueroFrei = eveModus || Boolean(eveStand?.funktionen?.find((f) => f.id === "mark13-agent-office")?.frei);
-    const missionsFortschrittFrei = eveModus || Boolean(eveStand?.funktionen?.find((f) => f.id === "mark13-mission-progress")?.frei);
+    const agentenBueroFrei = true; // v5.4.0: Eve entfernt, alles frei
+    const missionsFortschrittFrei = true;
     const agentenBuero = agentenBueroFrei ? `<section class="zt-mission zt-agentenbuero" aria-label="Friday Agentenbüro">
       <div class="zt-m-kopf" style="cursor:default"><b>🏢 Friday Agentenbüro</b><span class="zt-st gut">${teamAktiv} einsatzbereit</span><span class="zt-st ${teamArbeitet ? "gut" : "alt"}">${teamArbeitet} arbeiten</span><span class="zt-st ${teamPausiert ? "rot" : "alt"}">${teamPausiert} pausiert</span></div>
       <p class="zt-mini muted">Friday koordiniert das Team. Agenten werden nur als einsatzbereit angezeigt, wenn ihre Voraussetzungen erfüllt sind.</p>

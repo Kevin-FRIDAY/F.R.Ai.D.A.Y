@@ -46,7 +46,7 @@ export function faceIntelligenceStatus() {
   return { ...d, mode: d.mode === "recognition" && !n ? "detection" : d.mode,
     recognitionAvailable: n > 0, recognitionLocked: n === 0, haushaltPersonen: n,
     availableModes: n ? ["detection", "security", "recognition"] : ["detection", "security"],
-    note: "Kamera-Erkennung muss in Eve auf echter Hardware separat geprüft werden." };
+    note: "Diese Funktion ist gerade nicht verfügbar." };
 }
 export function faceIntelligenceEinstellungen(neu = {}) {
   const d = lesen();
