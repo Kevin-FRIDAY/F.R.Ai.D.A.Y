@@ -4,7 +4,7 @@
 // Kommt per Telegram/Push (nur Friday) und steht im Fenster Wunschliste. "Friday, wie war mein Tag?"
 import * as store from "./store.js";
 import * as logbuch from "./logbuch.js";
-import { config, IST_EVE } from "./config.js";
+import { config} from "./config.js";
 import { U } from "./datum.js";
 import { getWeather } from "./tools.js";
 import * as kalender from "./kalender.js";
@@ -62,7 +62,7 @@ export async function bauen() {
 /** Jede Minute vom Takt aufgerufen: zur eingestellten Stunde einmal am Tag senden. */
 export async function pruefen(melde) {
   const e = einstellungen();
-  if (!e.an || IST_EVE) return;
+  if (!e.an) return;
   const { h } = uhrJetzt();
   if (h !== e.stunde) return;
   const d = store.load(DATEI, {});

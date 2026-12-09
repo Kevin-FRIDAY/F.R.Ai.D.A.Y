@@ -3761,7 +3761,6 @@ html.perf-fluessig .st-kabel.an, html.perf-fluessig .st-knoten.run .st-ring { an
 .ws-live { grid-column: 2; border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 45%, transparent); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0;
   background: var(--u-glas, rgba(var(--glas-rgb), .94)); box-shadow: 0 0 calc(26px * var(--glow, 1)) color-mix(in srgb, var(--cyan, #ff8a1e) 22%, transparent); }
 .ws-live.hidden { display: none; }
-.ws-live-marke > .eve-marke { position: static; display: inline-block; margin-left: 6px; vertical-align: middle; font-size: 8px; padding: 2px 4px; }
 @media (max-width: 900px) { .webseiten .ws-grid { flex: none; } .ws-live { grid-column: 1; order: -1; min-height: auto; } }
 .wl-kopf { display: flex; align-items: center; gap: 16px; }
 .wl-uhr { display: flex; flex-direction: column; align-items: center; min-width: 108px; padding: 6px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 55%, transparent); background: rgba(0,0,0,.35); }
@@ -4244,46 +4243,6 @@ html.perf-fluessig .plane-notfall { animation: none; backdrop-filter: none; }
 .lz-vt.s5 { color: #6fe39a; } .lz-vt.s4 { color: #9fe0ff; } .lz-vt.s3 { color: var(--muted, #aaa); } .lz-vt.s2 { color: #ffc46b; } .lz-vt.s1 { color: #ff7b6b; }
 
 
-/* Eve MARK XIII: sichtbare Testkennzeichnung, bewusst nur im Eve-Modus. */
-html.eve-modus #eve-mark13-panel {
-  border: 1px solid rgba(255, 112, 24, .78);
-  box-shadow: 0 0 0 1px rgba(255, 112, 24, .16), 0 0 22px rgba(255, 102, 0, .24), inset 0 0 24px rgba(255, 102, 0, .07);
-  animation: eve-lab-pulse 3.8s ease-in-out infinite;
-}
-html.eve-modus #eve-mark13-panel .eve-lab-kopf h3 { color: #ff9a38; text-shadow: 0 0 9px rgba(255, 112, 24, .65); }
-.eve-neu-badge {
-  display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px;
-  border: 1px solid rgba(255, 135, 35, .75); border-radius: 999px;
-  color: #ffd0a1; background: rgba(255, 102, 0, .13);
-  font-size: 10px; font-weight: 800; letter-spacing: .12em;
-  box-shadow: 0 0 12px rgba(255, 102, 0, .24);
-}
-.eve-lab-banner {
-  margin: 8px 0 12px; padding: 9px 11px; border-left: 3px solid #ff7b18;
-  background: linear-gradient(90deg, rgba(255, 102, 0, .16), rgba(255, 102, 0, .025));
-  color: #ffd0a1; font-size: 11px; line-height: 1.5;
-}
-.eve-neu-liste { margin-top: 12px; padding: 10px; border: 1px solid rgba(255, 130, 35, .25); border-radius: 10px; background: rgba(255, 102, 0, .035); }
-.eve-gate-titel { margin: 0 0 8px; color: #ffad63; font-size: 10px; font-weight: 800; letter-spacing: .13em; }
-.eve-gate-zeile { display: flex; align-items: center; gap: 9px; padding: 9px 2px; border-top: 1px solid rgba(255, 145, 60, .12); }
-.eve-gate-punkt { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; background: #ff8a24; box-shadow: 0 0 10px currentColor; color: #ff8a24; }
-.eve-gate-punkt.frei { background: #46e0a0; color: #46e0a0; }
-.eve-gate-name { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
-.eve-gate-name b { color: #ffe4cd; font-size: 11px; }
-.eve-gate-name small { color: #b08a68; font-size: 9px; overflow-wrap: anywhere; }
-.eve-gate-status { flex: 0 0 auto; max-width: 42%; color: #ffb36b; font-size: 8px; font-weight: 800; text-align: right; letter-spacing: .04em; }
-.eve-gate-status.frei { color: #65e7b0; }
-@keyframes eve-lab-pulse {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(255, 112, 24, .12), 0 0 14px rgba(255, 102, 0, .16), inset 0 0 16px rgba(255, 102, 0, .04); }
-  50% { box-shadow: 0 0 0 1px rgba(255, 112, 24, .24), 0 0 27px rgba(255, 102, 0, .31), inset 0 0 25px rgba(255, 102, 0, .09); }
-}
-@media (max-width: 560px) {
-  .eve-gate-zeile { gap: 6px; }
-  .eve-gate-status { max-width: 38%; font-size: 7px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  html.eve-modus #eve-mark13-panel { animation: none; }
-}
 /* Friday Marktansicht: iPhone-/Handy-Optimierung */
 @media (max-width: 600px) {
   #markt.markt {

@@ -3,7 +3,7 @@ import { getTiefenlage } from "./tiefenlage.js";
 import * as dateisuche from "./dateisuche.js";
 import http from "node:http";
 import express from "express";
-import { config, checkConfig, DASHBOARD_DIR, IST_EVE } from "./config.js";
+import { config, checkConfig, DASHBOARD_DIR} from "./config.js";
 import { requireAuth, requireShortcutOrAuth, verifyToken, verifyPassword, createToken, loginAllowed, recordFailure, clearFailures } from "./auth.js";
 import { ask } from "./brain.js";
 import { attachAgentHub, isAgentOnline, getAgentInfo, sendToAgent } from "./agent-hub.js";
@@ -80,7 +80,6 @@ import { gebietswacheRouten, starteGebietswache } from "./gebietswache.js";
 import { dossierRouten, starteDossierWache } from "./dossier.js";
 import { notifyAll as gwMelde } from "./notify.js";
 import { osirisStatus } from "./osiris.js";
-import { eveRouten } from "./eve.js";
 import { appsRouten } from "./appzentrale.js";
 import { zerlegeRouten } from "./teilebank.js";
 import { sportRouten } from "./sport.js";
@@ -90,8 +89,7 @@ import { revolutXRouten } from "./revolut-x.js";
 import { revolutXBotRouten, revxBotStartBeiNeustart } from "./revolut-x-bot.js";
 import { marktplusRouten, marktWacheStart } from "./marktplus.js";
 import { tradingSuiteRouten } from "./trading-suite-api.js";
-import { eveWeiterleitung, eveStarten } from "./eve-prozess.js";
-import { eveSchutzAn } from "./eve-schutz.js";
+import { speicherStart, speicherBericht, aufraeumen as speicherAufraeumen } from "./speicher.js";
 import * as produkt from "./produkt.js";
 import { listBackups, createBackup, startRestore, getRestoreStatus, backupDir } from "./backup.js";
 import { ereignisRouten } from "./ereignisbus.js";
@@ -131,10 +129,7 @@ if (missing.length) {
 const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", "loopback");
-// Eve (Testversion): im Eve-Modus gehen alle /api-Anfragen an den eigenen Eve-Prozess (eigene Daten).
-if (IST_EVE) eveSchutzAn();
 app.use(leistungsMesser); // Performance-Labor (v1.183.0): misst jede /api-Anfrage
-app.use(eveWeiterleitung);
 app.use(express.json({ limit: "12mb" }));
 
 app.use((req, res, next) => {
@@ -329,7 +324,6 @@ app.get("/api/osiris", async (req, res) => { res.json(await osirisStatus()); });
 
 app.get("/api/status", (req, res) => {
   res.json({
-    eve: IST_EVE,
     name: config.userName,
     agent: { online: isAgentOnline(), ...getAgentInfo() },
     voice: false,
@@ -562,10 +556,10 @@ welttourRouten(app, asyncRoute);
 livecamsRouten(app, asyncRoute);
 // v3.8.0: Gebiets-Wache (Beitrag #13) – eigene Gebiete, öffentliche Ereignisse, Zeitleiste. Meldet nur mit Opt-in.
 gebietswacheRouten(app, asyncRoute, { melde: (t, x) => gwMelde(t, x) });
-if (!IST_EVE) starteGebietswache((t, x) => gwMelde(t, x));
+starteGebietswache((t, x) => gwMelde(t, x));
 // v4.10.0: Orts-Dossier („Friday, zeig mir den Flughafen BER“) – Schnittstellen + automatische Aktualisierung
 dossierRouten(app, asyncRoute);
-if (!IST_EVE) starteDossierWache();
+starteDossierWache();
 app.get("/api/lage-alarm", asyncRoute(async (req, res) => res.json(await getAlarm())));
 // Fernseher (Samsung-TV im WLAN)
 app.get("/api/fernseher", asyncRoute(async (req, res) => res.json(await fernseher.status())));
@@ -737,8 +731,8 @@ app.post("/api/spiel", (req, res) => res.json(starteSpiel(req.body?.auftrag, { b
 app.get("/api/spiel/job/:id", (req, res) => { const j = jobStand(req.params.id, req.query.ab); if (!j) return res.status(404).json({ error: "Auftrag nicht gefunden" }); res.json(j); });
 app.get("/api/spiel/:id/html", (req, res) => { const html = spielHtml(req.params.id); if (html == null) return res.status(404).json({ error: "Nicht gefunden" }); res.json({ html }); });
 app.post("/api/spiel/:id/weg", (req, res) => { const r = spielWegwerfen(req.params.id); res.status(r.ok ? 200 : 404).json(r); });
-// Live-Bau mit Countdown (v1.145.0): zuerst nur in Eve, in Friday nach Freigabe.
-const liveGesperrt = (res) => { if (liveFrei()) return false; res.status(423).json({ ok: false, gesperrt: true, error: "Der Live-Bau ist noch im Test. Probier ihn in Eve aus und gib ihn dort frei." }); return true; };
+// Live-Bau mit Countdown (v1.145.0).
+const liveGesperrt = (res) => { if (liveFrei()) return false; res.status(423).json({ ok: false, gesperrt: true, error: "Diese Funktion ist gerade nicht verfügbar." }); return true; };
 app.post("/api/webseite/live", (req, res) => { if (liveGesperrt(res)) return; const r = startLive(req.body?.auftrag, req.body?.basis || null, { stil: req.body?.stil, branche: req.body?.branche, eigen: req.body?.eigen }); res.status(r.ok ? 200 : 400).json(r); });
 app.get("/api/webseite/live/aktuell", (req, res) => { if (liveGesperrt(res)) return; res.json({ job: getLiveAktuell() }); });
 app.get("/api/webseite/live/:id", (req, res) => { if (liveGesperrt(res)) return; const j = getLiveJob(req.params.id, req.query.ab); if (!j) return res.status(404).json({ error: "Unbekannter Bau." }); res.json(j); });
@@ -873,15 +867,13 @@ wunschRouten(app, asyncRoute);
 kennenlernenRouten(app, asyncRoute);
 werkzeugRouten(app, asyncRoute);
 datenRouten(app, asyncRoute);
-// Eve – Testversion von Friday (v1.137.0): Schloss für neue Funktionen + Wünsche an Claude.
-eveRouten(app, asyncRoute);
 appsRouten(app, asyncRoute);
 zerlegeRouten(app);
 sportRouten(app, asyncRoute);
 profilRouten(app);
 kontenRouten(app, asyncRoute);
-if (!IST_EVE) revolutXRouten(app, asyncRoute);
-if (!IST_EVE) revolutXBotRouten(app);
+revolutXRouten(app, asyncRoute);
+revolutXBotRouten(app);
 marktplusRouten(app, asyncRoute);
 // v3.9.0: Traden-Zentrale (Beitrag #14) – Paper-Depot, Strategie-Labor, Risiko, Preis-Alarme, KI-Vergleich. Nur Spielgeld.
 tradingSuiteRouten(app);
@@ -911,6 +903,9 @@ entscheidenRouten(app, asyncRoute);
 taktikRouten(app, asyncRoute);
 unternehmenRouten(app, asyncRoute);
 entwicklungRouten(app, asyncRoute);
+// v5.4.0 Speicher-Pflege (auch per Sprache: „Friday, räum auf“)
+app.get("/api/speicher", asyncRoute(async (req, res) => res.json(await speicherBericht())));
+app.post("/api/speicher/aufraeumen", asyncRoute(async (req, res) => res.json(await speicherAufraeumen())));
 forschungRouten(app, asyncRoute);
 zwillingRouten(app, asyncRoute);
 zuhauseRouten(app, asyncRoute);
@@ -931,8 +926,8 @@ weckrufStart(); // v1.161.0: Termin-Wächter für Weckrufe
 helferStart();
 wunschStart();
 wacheStart();
-marktWacheStart(); // Markt-Radar Plus: läuft in Eve, in Friday erst nach Freigabe
-if (!IST_EVE) revxBotStartBeiNeustart();
+marktWacheStart(); // Markt-Radar Plus
+revxBotStartBeiNeustart();
 kernStart();
 funktionstestStart().catch((err) => console.error("Funktionsprüfung:", err.message));
 weltStart().catch(() => {});
@@ -949,18 +944,16 @@ schoepferStart().catch(() => {});
 entscheidenStart().catch(() => {});
 unternehmenStart().catch(() => {});
 entwicklungStart().catch(() => {});
+speicherStart().catch(() => {});
 forschungStart().catch(() => {});
 zwillingStart().catch(() => {});
 zuhauseStart().catch(() => {});
 tagesplanStart().catch(() => {});
 grossauftragStart();
-if (!IST_EVE) kontenStart(); // Meine Konten: alle 6 Std. frische Kontostände (nur lesen)
+kontenStart(); // Meine Konten: alle 6 Std. frische Kontostände (nur lesen)
 zentraleStart(ask);
 jarvisStart();
-if (!IST_EVE) {
-  startTelegram(); // der Telegram-Bot gehört Friday
-  startShips(); // aisstream erlaubt nur eine Verbindung
-  eveStarten(); // Eve im Hintergrund mitstarten
-}
+startTelegram();
+startShips(); // aisstream erlaubt nur eine Verbindung
 startAutoScan();
 archivStart();

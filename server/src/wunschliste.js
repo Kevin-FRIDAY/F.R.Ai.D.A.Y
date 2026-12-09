@@ -7,7 +7,7 @@
 import * as store from "./store.js";
 import * as logbuch from "./logbuch.js";
 import { notifyAll } from "./notify.js";
-import { config, IST_EVE } from "./config.js";
+import { config} from "./config.js";
 import * as ausbau from "./friday-ausbau.js";
 import * as unwetter from "./unwetter.js";
 import * as feeds from "./feeds.js";
@@ -80,7 +80,6 @@ export function tresorAbhaken() {
 export function wunschStart() {
   tresorAbhaken();
   const sicher = (fn) => () => { try { const p = fn(); p?.catch?.((err) => console.error("Wunschliste:", err.message)); } catch (err) { console.error("Wunschliste:", err.message); } };
-  if (IST_EVE) return; // Eve meldet nichts nach außen
   setTimeout(sicher(() => unwetter.pruefen(notifyAll)), 90 * 1000);
   setInterval(sicher(() => unwetter.pruefen(notifyAll)), 15 * 60 * 1000);
   setInterval(sicher(() => pakete.pruefen(notifyAll)), 2 * 60 * 60 * 1000);

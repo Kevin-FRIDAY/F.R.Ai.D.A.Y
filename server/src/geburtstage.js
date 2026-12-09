@@ -5,7 +5,6 @@
 // Daten: data/geburtstage.json.
 import * as store from "./store.js";
 import * as logbuch from "./logbuch.js";
-import { IST_EVE } from "./config.js";
 import { U } from "./datum.js";
 import { denke } from "./denker.js";
 import { neueId, sauber, tagStr, uhrJetzt } from "./wunsch-hilfe.js";
@@ -91,7 +90,7 @@ export function satz(e) { return `${e.name} hat ${wannText(e)} Geburtstag${e.alt
 
 /** Täglich ab 9 Uhr: 7 Tage vorher und am Tag erinnern (je einmal pro Jahr). */
 export async function pruefen(melde) {
-  if (IST_EVE || uhrJetzt().h < 9) return;
+  if (uhrJetzt().h < 9) return;
   const d = lade();
   const heute = tagStr();
   let geaendert = false;

@@ -41,8 +41,17 @@ copy_if server/.env
 copy_if mac-agent/.env
 copy_if server/eigene-protokolle.json
 copy_if VERSION
+# v5.4.0: Unveränderte Dateien werden nicht noch einmal kopiert, sondern mit der letzten Sicherung
+# fest verknüpft (Hardlink). Jede Sicherung bleibt vollständig, belegt aber nur den Platz der Änderungen.
+LETZTE="$(cd "$ROOT" 2>/dev/null && ls -1d 20??-??-??_* 2>/dev/null | sort -r | head -1)"
 if [ -d "$DEST/server/data" ]; then
-  rsync -a --exclude '*.tmp' "$DEST/server/data/" "$WORK/server/data/" || { rm -rf "$WORK"; echo "Daten ließen sich nicht kopieren." >&2; exit 1; }
+  if [ -n "$LETZTE" ] && [ -d "$ROOT/$LETZTE/server/data" ]; then
+    rsync -a --chmod=go-rwx --exclude '*.tmp' --link-dest="$ROOT/$LETZTE/server/data/" "$DEST/server/data/" "$WORK/server/data/" 2>/dev/null \
+      || { rm -rf "$WORK/server/data"; rsync -a --exclude '*.tmp' "$DEST/server/data/" "$WORK/server/data/"; } \
+      || { rm -rf "$WORK"; echo "Daten ließen sich nicht kopieren." >&2; exit 1; }
+  else
+    rsync -a --exclude '*.tmp' "$DEST/server/data/" "$WORK/server/data/" || { rm -rf "$WORK"; echo "Daten ließen sich nicht kopieren." >&2; exit 1; }
+  fi
 fi
 if [ "$PROGRAMM" = 1 ]; then
   rsync -a --exclude node_modules --exclude .venv --exclude kronos --exclude .env --exclude server/data --exclude .git "$DEST/" "$WORK/programm/" \

@@ -7,7 +7,6 @@
 import * as store from "./store.js";
 import * as logbuch from "./logbuch.js";
 import * as verb from "./verbindungen.js";
-import { IST_EVE } from "./config.js";
 import { U } from "./datum.js";
 import { holen, neueId, sauber, datumLang, tagStr } from "./wunsch-hilfe.js";
 
@@ -98,7 +97,7 @@ export function satz(e) {
 
 /** Alle 2 Stunden: offene DHL-Pakete prüfen, Änderungen melden. */
 export async function pruefen(melde) {
-  if (IST_EVE || !eingerichtet()) return;
+  if (!eingerichtet()) return;
   for (const e of liste().filter((x) => x.dienst === "DHL" && x.status?.code !== "delivered")) {
     try {
       const r = await abfragen(e.id);

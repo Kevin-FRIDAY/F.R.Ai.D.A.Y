@@ -2,12 +2,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { DATA_DIR, IST_EVE, envWert } from "./config.js";
+import { DATA_DIR, envWert } from "./config.js";
 
 // Real-money orders are fail-closed. Enable only after separate security review and explicit server-side configuration.
 // v1.203.0: Der Schalter steht in server/.env. Früher wurde nur process.env gelesen, die .env-Datei aber nie
-// in process.env übernommen, darum blieb der Handel trotz Freigabe gesperrt. Eve (Testkopie) handelt nie.
-const LIVE_TRADING_ENABLED = !IST_EVE && envWert("FRIDAY_LIVE_TRADING_ENABLED") === "true";
+// in process.env übernommen, darum blieb der Handel trotz Freigabe gesperrt.
+const LIVE_TRADING_ENABLED = envWert("FRIDAY_LIVE_TRADING_ENABLED") === "true";
 
 const FILE = path.join(DATA_DIR, "revolut-x", "autohandel.json");
 const API = "https://revx.revolut.com";

@@ -7,8 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { kiClient, ersatzBereit } from "./ki-client.js";
-import { config, IST_EVE, DATA_DIR } from "./config.js";
-import { istFrei } from "./eve.js";
+import { config, DATA_DIR } from "./config.js";
 import { brainModel, SPAR_MODELL, recordUsage, isCreditError, markEmpty, einnahme } from "./energie.js";
 import { bauVorlage, erkenneBranche, erkenneStil, designVorgabe, vorlagenOptionen, istEigeneSeite, STILE, BRANCHEN, ICONS } from "./webvorlagen.js";
 import { getMemories } from "./store.js";
@@ -287,12 +286,12 @@ export function openSiteDir(id) {
   return { ok: true };
 }
 
-// ---------- Live-Bau mit Countdown (v1.146.0, zuerst nur in Eve) ----------
+// ---------- Live-Bau mit Countdown (v1.146.0) ----------
 // Friday streamt die Seite: man sieht live, wie der Code entsteht, dazu Countdown und Ladebalken.
 // Sagt Kevin "bau mir eine Seite in 30 Minuten", lacht Friday und nennt eine Zeit, die sie wirklich schafft
 // (gemessen aus den letzten Bauten), und baut im Tempo-Modus mit dem schnellen Modell.
 export const FUNKTION_LIVE = "webseiten-live";
-export const liveFrei = () => IST_EVE || istFrei(FUNKTION_LIVE);
+export const liveFrei = () => true;
 
 const TEMPO_DATEI = path.join(DATA_DIR, "webseiten-tempo.json");
 const SCHNELL_MODELL = "claude-haiku-5-5";
@@ -437,7 +436,6 @@ function liveStand(job, ab = 0) {
 
 /** Startet den Live-Bau und kommt sofort zurück. Den Fortschritt holt das Dashboard über getLiveJob(). */
 export function startLive(auftrag, basisId = null, { chef, stil, branche, eigen } = {}) {
-  if (!liveFrei()) return { ok: false, gesperrt: true, error: "Der Live-Bau ist noch im Test. Probier ihn in Eve aus und gib ihn dort frei." };
   const text = String(auftrag || "").trim().slice(0, 2000);
   if (!text) return { ok: false, error: "Beschreib mir den Kunden und was die Seite können soll." };
   if (!config.anthropicKey && !ersatzBereit() && basisId) return { ok: false, error: "Ohne Claude-Schlüssel kann ich keine Seite überarbeiten." };

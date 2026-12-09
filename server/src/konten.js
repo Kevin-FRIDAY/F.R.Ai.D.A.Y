@@ -580,7 +580,7 @@ const MONATSNAME = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli"
 const monatsName = (m) => MONATSNAME[Number(m.slice(5, 7)) - 1] || m;
 
 export function quickCommand(text) {
-  let t = flach(text).replace(/^(hey |hallo |ok |okay )?(friday|freitag|eve)( |$)/, "").trim();
+  let t = flach(text).replace(/^(hey |hallo |ok |okay )?(friday|freitag)( |$)/, "").trim();
   if (!t || t.length > 140) return null;
   // Geld bewegen: feste Grenze
   const geldWeg = /^(bitte )?(uberweis|ueberweis|transferier)\w*\b/.test(t) || /\b(uberweisung|ueberweisung|dauerauftrag) (machen|ausfuhren|ausfuehren|anlegen|einrichten|tatigen)\b/.test(t)

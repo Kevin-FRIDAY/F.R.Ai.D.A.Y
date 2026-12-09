@@ -9,7 +9,6 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import * as store from "./store.js";
 import * as logbuch from "./logbuch.js";
-import { IST_EVE } from "./config.js";
 import { tagStr, uhrJetzt, sauber } from "./wunsch-hilfe.js";
 
 const DATEI = "briefing-audio";
@@ -99,7 +98,7 @@ export function stand() { return { einstellungen: einstellungen(), zuletzt: stor
 /** Hintergrund: einmal am Tag zur eingestellten Uhrzeit. */
 let laeuft = false;
 export async function pruefen() {
-  if (IST_EVE || laeuft || process.platform !== "darwin") return;
+  if (laeuft || process.platform !== "darwin") return;
   const e = einstellungen();
   if (!e.an) return;
   const d = store.load(DATEI, {});

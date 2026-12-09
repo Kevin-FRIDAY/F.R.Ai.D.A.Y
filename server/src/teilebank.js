@@ -1,14 +1,13 @@
-// Zerlege-Labor (v1.143.0, zuerst nur in Eve): Fridays Teile-Datenbank für die Werkstatt.
+// Zerlege-Labor (v1.143.0): Fridays Teile-Datenbank für die Werkstatt.
 // Jedes Modell besteht aus echten Bauteilen in echter Größe (Meter) und echter Lage, sortiert in Baugruppen.
 // Das Dashboard (dashboard/zerlegelabor.js) baut daraus ein 3D-Modell, das man zerlegen kann:
 // Motor herausnehmen, Karosserie abheben, Teile greifen und verschieben, Explosionsansicht, "Motor läuft"
 // (Kolben, Kurbelwelle, Räder, Lüfter, Turbinen bewegen sich).
 // Alles ohne Claude und ohne Internet. Die Modelle sind allgemeine Bauarten, keine Markenmodelle.
-import { config, IST_EVE } from "./config.js";
-import { istFrei } from "./eve.js";
+import { config} from "./config.js";
 
 export const FUNKTION_ID = "zerlege-labor";
-export const frei = () => IST_EVE || istFrei(FUNKTION_ID);
+export const frei = () => true;
 const boss = () => config.userName || "Chef";
 
 const PI = Math.PI;
@@ -684,7 +683,6 @@ export function modell(id) {
 
 export function quickCommand(text) {
   if (!text || !istZerlegeBefehl(text)) return null;
-  if (!frei()) return { answer: `Das Zerlege-Labor ist noch im Test, ${boss()}. Probier es in Eve aus und gib es dort frei.`, actions: [] };
   const id = findeModell(text) || "sportwagen-v8";
   const m = modell(id);
   return { answer: `Zerlege-Labor auf, ${boss()}. ${m.name} mit ${m.anzahl} Teilen.`, actions: [`zerlegen:${id}:${encodeURIComponent(String(text).slice(0, 200))}`] };
@@ -693,7 +691,6 @@ export function quickCommand(text) {
 export function zerlegeRouten(app) {
   app.get("/api/zerlegen", (req, res) => res.json({ ok: true, frei: frei(), modelle: liste() }));
   app.get("/api/zerlegen/:id", (req, res) => {
-    if (!frei()) return res.status(403).json({ ok: false, error: "Das Zerlege-Labor ist noch im Test – in Eve freigeben." });
     const m = modell(req.params.id);
     if (!m) return res.status(404).json({ ok: false, error: "Dieses Modell kenne ich nicht." });
     res.json({ ok: true, modell: m });

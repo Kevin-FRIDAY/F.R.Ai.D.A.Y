@@ -192,7 +192,7 @@ export const REPARATUR = [
 ];
 export function reparaturVorschlag(text = "") {
   const r = REPARATUR.find((x) => x.re.test(String(text)));
-  return r ? { art: r.art, text: r.text } : { art: "unbekannt", text: "Dafür kenne ich keine feste Reparatur. Nachstellen und, wenn es bleibt, die Details an Claude oder Eve geben." };
+  return r ? { art: r.art, text: r.text } : { art: "unbekannt", text: "Dafür kenne ich keine feste Reparatur. Nachstellen und, wenn es bleibt, die Details an Claude geben." };
 }
 const normFehler = (t) => String(t || "").toLowerCase().replace(/\d+/g, "#").replace(/„[^“]*“/g, "„…“").replace(/\s+/g, " ").slice(0, 80);
 export function fehlerGruppen({ tage = 7 } = {}) {
@@ -267,7 +267,7 @@ export async function recoveryPruefen() {
     try { e = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
     for (const x of e) {
       const p = path.join(dir, x.name);
-      if (x.isDirectory()) { if (tiefe < 1 && !/^(aenderungen|archiv|logbuch|eve-daten|module|faehigkeiten|backups?)$/.test(x.name)) scan(p, tiefe + 1); continue; }
+      if (x.isDirectory()) { if (tiefe < 1 && !/^(aenderungen|archiv|logbuch|module|faehigkeiten|backups?)$/.test(x.name)) scan(p, tiefe + 1); continue; }
       if (!x.name.endsWith(".json") || /\.tmp$/.test(x.name)) continue;
       geprueft.push(p);
       try { JSON.parse(fs.readFileSync(p, "utf8")); } catch (err) { kaputt.push({ datei: path.relative(DATA_DIR, p), fehler: kurz(err.message, 120) }); }

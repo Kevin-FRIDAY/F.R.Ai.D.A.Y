@@ -16,7 +16,7 @@
 //  - Alexa (falls eingerichtet): Ansage auf dem Echo zu Hause.
 import fs from "node:fs";
 import path from "node:path";
-import { DATA_DIR, IST_EVE, config } from "./config.js";
+import { DATA_DIR, config } from "./config.js";
 import * as V from "./verbindungen.js";
 import { eintragen } from "./logbuch.js";
 import { idleFor } from "./einstellungen.js";
@@ -114,7 +114,7 @@ export const wegeBereit = () => pushoverBereit() || ntfyBereit();
  * @returns {null | {art, stufe:"klingeln"|"anruf", grund:string}}
  */
 export function entscheide(art, { titel = "", text = "", wichtig, erzwingen = false } = {}) {
-  if (IST_EVE || !ARTEN[art]) return null;
+  if (!ARTEN[art]) return null;
   const x = d();
   if (x.pause_bis && Date.now() < x.pause_bis && art !== "alarm") return null;
   let stufe = stufeVon(art);
@@ -272,7 +272,7 @@ export async function melden(art, titel, text = "", opts = {}) {
 // ---------- Termin-Wächter ----------
 const VORLAUF = () => Math.max(5, Math.min(180, Number(d().vorlauf_min) || 15));
 export async function termineTick(jetzt = Date.now()) {
-  if (IST_EVE || stufeVon("termin") === "aus") return 0;
+  if (stufeVon("termin") === "aus") return 0;
   const kal = await import("./kalender.js");
   if (!kal.kalenderBereit()) return 0;
   const r = await kal.termine(0, 2).catch(() => null);
@@ -303,7 +303,7 @@ export async function termineTick(jetzt = Date.now()) {
 
 let gestartet = false;
 export function weckrufStart() {
-  if (gestartet || IST_EVE) return;
+  if (gestartet) return;
   gestartet = true;
   const lauf = () => termineTick().catch((e) => console.error("Termin-Wächter:", e.message));
   setTimeout(lauf, 75 * 1000);
