@@ -21,7 +21,7 @@ const UA = { "User-Agent": "Friday-Assistent/2.3 (privater Sprachassistent; Wiss
 const DATEI = "wissensagenten";
 export const GELERNT_DATEI = path.join(DATA_DIR, "lexikon-gelernt.json");
 const MAX_VORSCHLAEGE = 300;
-const MAX_GELERNT = 5000;
+export const MAX_GELERNT = 60000; // v5.7.0: Wissens-Wachstum lernt ~1 %/Tag → Platz für Jahre
 
 const leer = () => ({ scout: { vorschlaege: [], gesehen: [], thema_i: 0, three_tag: "", laeufe: 0 }, lexikon: { versucht: [], thema_i: 0, laeufe: 0 } });
 function lade() {
@@ -34,7 +34,7 @@ const sichere = (d) => store.save(DATEI, d);
 const kurz = (s, n) => { const t = String(s || "").replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 const neueId = () => Math.random().toString(36).slice(2, 10);
 
-async function holeJson(url, { ms = 15000, kopf = {} } = {}) {
+export async function holeJson(url, { ms = 15000, kopf = {} } = {}) {
   const r = await fetch(url, { headers: { ...UA, Accept: "application/json", ...kopf }, signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error(`${new URL(url).host} antwortet mit ${r.status}`);
   return r.json();
@@ -213,7 +213,7 @@ export function gelerntLaden() {
     return Array.isArray(d?.eintraege) ? d : { eintraege: [] };
   } catch { return { eintraege: [] }; }
 }
-function gelerntSpeichern(d) {
+export function gelerntSpeichern(d) {
   fs.mkdirSync(path.dirname(GELERNT_DATEI), { recursive: true });
   const tmp = `${GELERNT_DATEI}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(d, null, 1));

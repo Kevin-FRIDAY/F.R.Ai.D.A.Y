@@ -195,7 +195,7 @@ export function laden(neu = false) {
     const liste = (Array.isArray(g?.eintraege) ? g.eintraege : []).filter((e) => e?.titel && e?.text);
     if (liste.length) {
       for (const e of liste) {
-        eintraege.push({ id: `gelernt-${e.id}`, kat: "gelernt", titel: e.titel, text: e.text, info: [e.beschreibung, `${e.quelle || "Wikipedia"} · ${e.lizenz || "CC BY-SA 4.0"}`].filter(Boolean).join(" · "), link: e.link || "", quelle: e.quelle || "Wikipedia", aliase: e.frage ? [e.frage] : [] });
+        eintraege.push({ id: `gelernt-${e.id}`, kat: "gelernt", titel: e.titel, text: e.text, info: [e.beschreibung, e.herkunft?.startsWith("Wissens-Wachstum") ? e.herkunft.slice(19) : "", `${e.quelle || "Wikipedia"} · ${e.lizenz || "CC BY-SA 4.0"}`].filter(Boolean).join(" · "), link: e.link || "", quelle: e.quelle || "Wikipedia", aliase: e.frage ? [e.frage] : [], ...(e.hinweis ? { hinweis: String(e.hinweis) } : {}) });
       }
       kategorien.push({ id: "gelernt", name: "Neu gelernt (Wikipedia)", icon: "🌱", n: liste.length });
     }
@@ -294,7 +294,8 @@ function vorbereiten(text) {
 }
 
 // Antworten werden nur vorgelesen (kein Fenster), „öffne das Lexikon“ zeigt alles.
-const antwort = (e, extra = "") => ({ answer: `${extra}${e.text}`, actions: [], eintrag: fuerAnzeige(e) });
+// v5.7.0: Gesundheit/Finanzen/Recht aus dem Wissens-Wachstum bekommen einen kurzen Hinweis (kein Rat-Ersatz).
+const antwort = (e, extra = "") => ({ answer: `${extra}${e.text}${e.hinweis ? ` ${e.hinweis}` : ""}`, actions: [], eintrag: fuerAnzeige(e) });
 
 /**
  * Beantwortet Wissensfragen aus dem Lexikon. Gibt { answer, actions } oder null zurück.
