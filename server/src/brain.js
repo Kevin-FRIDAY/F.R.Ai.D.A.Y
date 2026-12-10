@@ -67,6 +67,7 @@ import { quickCommand as jarvisQuick } from "./jarvis-paket.js";
 import { quickCommand as werkzeugQuick } from "./werkzeugkasten.js";
 import { quickCommand as agentEinsatzQuick } from "./agenten-einsatz.js";
 import { quickCommand as wissensAgentQuick } from "./wissensagenten.js";
+import { quickCommand as wachstumQuick } from "./wissenswachstum.js";
 import { quickCommand as schoepferQuick } from "./schoepferagenten.js";
 import { agentLosschicken } from "./agents.js";
 import { quickCommand as datenQuick } from "./oeffentlich.js";
@@ -719,6 +720,8 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   // Agenten-Einsatz ("schick den Pollen-Agenten los", "Team-Lagebericht") – ohne Claude, mit echten Daten.
   if (mode !== "translate" && !image && text) {
     try {
+      const wwq = wachstumQuick(text); // v5.7.0 Wissens-Wachstum
+      if (wwq) { actions.push(...wwq.actions); return finish(wwq.answer); }
       const wq = wissensAgentQuick(text);
       if (wq) { actions.push(...wq.actions); return finish(wq.answer); }
       const sq = await schoepferQuick(text);
