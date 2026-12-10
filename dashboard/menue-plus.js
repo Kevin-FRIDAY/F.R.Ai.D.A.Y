@@ -14,7 +14,7 @@
 
   const HINWEIS = {
     "cockpit-open": "Alles zu Fridays Denken", "zentrale-open": "Module & Agenten steuern", "oekosystem-open": "Wie alles zusammenhängt",
-    "lage-btn": "Globus, Länder, Nachrichten", "markt-open": "Kurse & Markt-Radar", "handelsbudget-open": "Spielgeld & Budget",
+    "lage-btn": "Globus, Länder, Nachrichten", "markt-open": "Kurse & Markt-Radar", "handelsbudget-open": "Budget & Not-Stopp",
     "sport-open": "Spiele & Ergebnisse live", "oeffentlich-open": "Offene Datenquellen",
     "werkstatt-open": "3D-Modelle bauen", "webseiten-open": "Webseiten erstellen", "ideen-open": "Ideen sammeln & prüfen", "schnitt-open": "Videos schneiden",
     "archiv-open": "Fotos & Werke", "logbuch-open": "Was Friday getan hat", "dokwissen-open": "Wissen aus Dokumenten", "backups-btn": "Sichern & zurückholen",

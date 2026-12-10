@@ -42,10 +42,10 @@ export const MODI = [
       "Okay Boss, der Globus dreht sich. Welches Land?",
       "Welt-Modus an. Anschnallen, Boss. Welches Land soll ich anfliegen?",
     ] },
-  { id: "handel", name: "Handels", worte: "handel(s)?|trading|börsen|boersen|markt", satz: "Märkte und Spielgeld-Depot. Echtes Geld bewege ich nie.",
+  { id: "handel", name: "Handels", worte: "handel(s)?|trading|börsen|boersen|markt", satz: "Märkte, Konten und der Handels-Bot mit echtem Geld in deinem Budget.",
     gruss: [
-      "Handels-Modus an. Nur Spielgeld, Boss. Ich will nicht, dass du am Ende im Zelt wohnst. Haha.",
-      "Okay Boss, die Märkte sind offen. Echtes Geld fasse ich nicht an, versprochen.",
+      "Handels-Modus an. Ich halte mich an Budget und Verlustgrenze, Boss. Ich will nicht, dass du am Ende im Zelt wohnst. Haha.",
+      "Okay Boss, die Märkte sind offen. Mehr als dein Budget setze ich nie ein, versprochen.",
       "Börsen-Modus. Kurse steigen, Kurse fallen, ich bleibe cool. Was schauen wir uns an?",
     ] },
   { id: "kreativ", name: "Kreativ", worte: "kreativ|medien|kreativität(s)?", satz: "Webseiten, Videos, Spiele und Ideen.",

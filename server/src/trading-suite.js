@@ -40,47 +40,6 @@ export function evaluateRisk({ equity, cash, exposure = 0, proposedValue, dailyL
     limits: { maxPositionValue: money(equity * maxPositionPct / 100), maxExposure: money(equity * maxExposurePct / 100), maxDailyLoss: money(equity * maxDailyLossPct / 100) } };
 }
 
-export function createPaperPortfolio({ startingCash = 10000, currency = "EUR" } = {}) {
-  if (!finite(startingCash) || startingCash <= 0) throw new TypeError("Startkapital muss positiv sein.");
-  let cash = money(startingCash);
-  const positions = new Map(), trades = [];
-  return {
-    snapshot(prices = {}) {
-      const rows = [...positions.values()].map(p => {
-        const price = Number(prices[p.symbol] ?? p.averagePrice);
-        return { ...p, price, marketValue: money(p.quantity * price), pnl: money((price - p.averagePrice) * p.quantity) };
-      });
-      const value = money(cash + rows.reduce((s,p)=>s+p.marketValue,0));
-      return { currency, cash, positions: rows, equity: value, unrealizedPnl: money(rows.reduce((s,p)=>s+p.pnl,0)), realizedPnl: money(trades.reduce((s,t)=>s+(t.realizedPnl||0),0)), trades: trades.slice() };
-    },
-    trade({ symbol, side, quantity, price, fee = 0, at = new Date().toISOString() } = {}) {
-      symbol = String(symbol || "").trim().toUpperCase();
-      if (!symbol || !["buy","sell"].includes(side) || !finite(quantity) || quantity <= 0 || !finite(price) || price <= 0 || !finite(fee) || fee < 0) {
-        return { ok:false, error:"Ungültige Paper-Order." };
-      }
-      const old = positions.get(symbol) || { symbol, quantity:0, averagePrice:0 };
-      const gross = quantity * price;
-      if (side === "buy") {
-        const total = gross + fee;
-        if (total > cash) return { ok:false, error:"Paper-Guthaben reicht nicht aus." };
-        const nextQty = old.quantity + quantity;
-        old.averagePrice = (old.quantity * old.averagePrice + total) / nextQty;
-        old.quantity = nextQty; cash = money(cash - total); positions.set(symbol, old);
-      } else {
-        if (quantity > old.quantity) return { ok:false, error:"Verkaufsmenge übersteigt den Bestand." };
-        const realizedPnl = money(gross - fee - quantity * old.averagePrice);
-        cash = money(cash + gross - fee); old.quantity = Number((old.quantity - quantity).toFixed(12));
-        if (old.quantity <= 1e-12) positions.delete(symbol); else positions.set(symbol, old);
-        trades.push({ symbol, side, quantity, price, fee, realizedPnl, at });
-        return { ok:true, trade:trades.at(-1), snapshot:this.snapshot() };
-      }
-      trades.push({ symbol, side, quantity, price, fee, realizedPnl:0, at });
-      return { ok:true, trade:trades.at(-1), snapshot:this.snapshot() };
-    },
-    export() { return this.snapshot(); }
-  };
-}
-
 export function evaluateAlert(rule, quote) {
   if (!rule || rule.enabled === false || !quote || quote.stale) return { triggered:false, reason:"Regel deaktiviert oder Kurs veraltet." };
   const price = Number(quote.price), target = Number(rule.value);

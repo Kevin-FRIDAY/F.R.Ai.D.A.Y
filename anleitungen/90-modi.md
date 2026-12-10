@@ -63,7 +63,7 @@ Im Modus-Fenster siehst du je Modus: die Funktionen (antippen öffnet sie), was 
 
 - **Überwachung** heißt nur: deine eigenen Kameras, öffentliche Warnungen und Fridays eigener Zustand.
   Keine fremden Personen, keine fremden Kameras.
-- **Handel**: Friday handelt nur mit Spielgeld und liest Konten nur. Echtes Geld bewegt Friday nie.
+- **Handel**: Kurse, Konten (nur lesen) und der Revolut-X-Bot mit echtem Geld – nur im eingestellten Budget mit Verlustgrenze. Kein Spielgeld-Depot mehr (seit v5.8.0).
 
 ## Für später (Technik)
 
