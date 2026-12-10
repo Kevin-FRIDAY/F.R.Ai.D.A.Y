@@ -77,3 +77,13 @@ test("Bot verkauft beim Stop-Loss, bucht Ergebnis netto und sperrt das Paar", as
   assert.equal(auftraege.filter((a) => a.side === "buy").length, 1, "kein sofortiger Neukauf (Abkühlzeit)");
   bot.revxBotStop();
 });
+
+test("Budget bis 100.000 €, Risiko/Anteil nur in den erlaubten Grenzen einstellbar", () => {
+  assert.equal(bot.revxBotEinstellen({ budget: 5000, verlustLimit: 500, risikoProzent: "3", maxAnteilProzent: "40" }).ok, true);
+  const s = bot.revxBotStatus();
+  assert.equal(s.budget, 5000); assert.equal(s.risiko, 0.03); assert.equal(s.maxAnteil, 0.4);
+  assert.equal(bot.revxBotEinstellen({ budget: 200000, verlustLimit: 10 }).ok, false);
+  assert.equal(bot.revxBotEinstellen({ budget: 100, verlustLimit: 10, risikoProzent: "10" }).ok, false);
+  assert.equal(bot.revxBotEinstellen({ budget: 100, verlustLimit: 10, maxAnteilProzent: "80" }).ok, false);
+  assert.equal(bot.pruefeRisikogrenzen({ budget: 5000, verlustLimit: 500, einsatz: 4000, investiert: 1000 }).ok, true);
+});

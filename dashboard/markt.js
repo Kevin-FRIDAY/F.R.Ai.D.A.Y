@@ -174,6 +174,11 @@
     // Handelsbudget-Fenster (eigener Menüpunkt) mit aktuellen Werten füllen
     if ($("markt-budget") && document.activeElement !== $("markt-budget")) $("markt-budget").value = b.budget;
     if ($("markt-verlust") && document.activeElement !== $("markt-verlust")) { $("markt-verlust").value = b.verlustLimit; $("markt-verlust").max = b.budget; }
+    // v5.8.0: Risiko pro Kauf und Höchstanteil je Position (einstellbar, für größere Einsätze)
+    if ($("markt-risiko") && document.activeElement !== $("markt-risiko") && b.risiko != null) $("markt-risiko").value = +(b.risiko * 100).toFixed(2);
+    if ($("markt-anteil") && document.activeElement !== $("markt-anteil") && b.maxAnteil != null) $("markt-anteil").value = Math.round(b.maxAnteil * 100);
+    if ($("markt-budget") && b.maxBudget) $("markt-budget").max = b.maxBudget;
+    einsatzInfo();
     if ($("markt-start")) $("markt-start").disabled = active || Boolean(pending);
     if ($("markt-stop")) $("markt-stop").disabled = !active && !pending;
     if ($("markt-live-message")) $("markt-live-message").textContent = pending
@@ -283,7 +288,7 @@
     const st = b.strategie || {};
     const p = (v, d = 1) => de(Number(v) * 100, d, d);
     el.innerHTML = `<ul class="mx-strat-liste">
-      <li><b>Einsatz nach Risiko:</b> Pro Kauf riskiert Friday höchstens ${p(st.risikoProTrade ?? 0.015)} % deines Budgets (${euro(Number(b.budget || 0) * (st.risikoProTrade ?? 0.015))} €). Wilde Coins bekommen weniger Geld, ruhige mehr – nie über ${Math.round((st.maxAnteil ?? 0.25) * 100)} % des Budgets.</li>
+      <li><b>Einsatz nach Risiko:</b> Pro Kauf riskiert Friday höchstens ${p(st.risikoProTrade ?? 0.015)} % deines Budgets (${euro(Number(b.budget || 0) * (st.risikoProTrade ?? 0.015))} €). Wilde Coins bekommen weniger Geld, ruhige mehr – nie über ${Math.round((st.maxAnteil ?? 0.25) * 100)} % des Budgets (${euro(Number(b.budget || 0) * (st.maxAnteil ?? 0.25))} €). Beides und das Budget stellst du im Fenster Budget ein.</li>
       <li><b>Kaufen:</b> nur bei sauberem Anstieg (1 Std. deutlich über dem normalen Zittern, 24 Std. im Plus), nicht bei Raketen über 15 % am Tag, genug Umsatz, kleiner Spread.</li>
       <li><b>Stop-Loss:</b> Abstand passt sich der Schwankung an (1,5–6 %). Fällt der Kurs dorthin, wird verkauft.</li>
       <li><b>Gewinn sichern:</b> Läuft es gut, rückt der Stopp nach oben – erst auf „kein Verlust mehr“, dann nachziehend.</li>
@@ -340,16 +345,36 @@
     }
   }
 
+  // v5.8.0: Beispielrechnung, was ein Kauf höchstens einsetzt und verlieren kann (wenn der Stopp greift)
+  function einstellungen() {
+    return { budget: $("markt-budget").value, verlustLimit: $("markt-verlust").value, risikoProzent: $("markt-risiko")?.value, maxAnteilProzent: $("markt-anteil")?.value };
+  }
+  function einsatzInfo() {
+    const el = $("markt-einsatz-info"); if (!el) return;
+    const b = Number($("markt-budget")?.value) || 0, r = (Number($("markt-risiko")?.value) || 1.5) / 100, a = (Number($("markt-anteil")?.value) || 25) / 100, l = Number($("markt-verlust")?.value) || 0;
+    const gross = b > 500 || r > 0.02 || a > 0.3;
+    el.className = `markt-einsatz-info${gross ? " warn" : ""}`;
+    el.innerHTML = `Ein Kauf setzt höchstens <b>${euro(b * a)} €</b> ein und verliert beim Stopp etwa <b>${euro(b * r)} €</b>. Bei mehreren Positionen gleichzeitig kann es mehr sein – spätestens bei <b>${euro(l)} €</b> Verlust stoppt Friday alles.${gross ? "<br>⚠ Großer Einsatz: mehr Gewinn ist möglich, aber genauso höhere Verluste. Setz nur Geld ein, dessen Verlust du verkraften kannst." : ""}`;
+  }
+  // Bei großen Einsätzen einmal ausdrücklich bestätigen lassen
+  function grossBestaetigt() {
+    const e = einstellungen(), b = Number(e.budget), r = Number(e.risikoProzent), a = Number(e.maxAnteilProzent);
+    const alt = last || {};
+    const mehrAlsVorher = b > Number(alt.budget || 0) || r / 100 > Number(alt.risiko || 0) + 1e-9 || a / 100 > Number(alt.maxAnteil || 0) + 1e-9;
+    if (!(mehrAlsVorher && (b > 500 || r > 2 || a > 30))) return true;
+    return window.confirm(`Echtes Geld: Budget ${euro(b)} €, Risiko ${de(r, 1, 1)} % pro Kauf, bis ${a} % je Position.\n\nEin einzelner Kauf kann bis ${euro(b * a / 100)} € einsetzen. Höhere Einsätze bringen nicht sicher mehr Gewinn, Verluste werden genauso größer. Verlustgrenze: ${euro(Number(e.verlustLimit))} €.\n\nSo speichern?`);
+  }
+  ["markt-budget", "markt-verlust", "markt-risiko", "markt-anteil"].forEach((id) => $(id)?.addEventListener("input", einsatzInfo));
   $("markt-budget")?.addEventListener("input", () => { $("markt-verlust").max = String(Math.max(1, Number($("markt-budget").value) || 1)); });
-  $("markt-budget-save")?.addEventListener("click", (e) => busyAction(e.currentTarget, async () => {
-    await send("/api/revolut-x/bot/einstellen", { budget: $("markt-budget").value, verlustLimit: $("markt-verlust").value });
-    $("markt-live-message").textContent = "Budget und Verluststopp gespeichert.";
-  }));
-  $("markt-start")?.addEventListener("click", (e) => busyAction(e.currentTarget, async () => {
-    await send("/api/revolut-x/bot/einstellen", { budget: $("markt-budget").value, verlustLimit: $("markt-verlust").value });
+  $("markt-budget-save")?.addEventListener("click", (e) => { if (!grossBestaetigt()) return; busyAction(e.currentTarget, async () => {
+    await send("/api/revolut-x/bot/einstellen", einstellungen());
+    $("markt-live-message").textContent = "Budget, Verluststopp und Einsatz-Regeln gespeichert.";
+  }); });
+  $("markt-start")?.addEventListener("click", (e) => { if (!grossBestaetigt()) return; busyAction(e.currentTarget, async () => {
+    await send("/api/revolut-x/bot/einstellen", einstellungen());
     await send("/api/revolut-x/bot/start");
     $("markt-live-message").textContent = "Autohandel gestartet. Friday wartet auf ein bestätigtes Signal.";
-  }));
+  }); });
   $("markt-stop")?.addEventListener("click", (e) => busyAction(e.currentTarget, async () => {
     await send("/api/revolut-x/bot/stop");
     $("markt-live-message").textContent = "Not-Stopp gesetzt. Es werden keine neuen Aufträge gestartet.";

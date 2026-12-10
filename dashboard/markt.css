@@ -279,3 +279,7 @@
 #markt.mx .mx-strat-tabelle th:first-child { text-align: left; }
 #markt.mx .mx-strat-tabelle td.pos { color: var(--mx-gruen); } #markt.mx .mx-strat-tabelle td.neg { color: var(--mx-rot); }
 #markt.mx #mx-strat-ergebnis { overflow-x: auto; }
+/* v5.8.0: Einsatz-Beispielrechnung im Fenster Handelsbudget */
+.markt-einsatz-info { margin: 2px 0 0; padding: 9px 10px; border-radius: 9px; background: rgba(255,255,255,.045); color: #ffd1a1; font-size: 12px; line-height: 1.45; }
+.markt-einsatz-info b { color: #fff; }
+.markt-einsatz-info.warn { border: 1px solid rgba(255,90,90,.55); background: rgba(255,60,60,.08); }

@@ -125,3 +125,11 @@ test("Verlustgrenze stoppt den Strategie-Test bei dauerndem Fall", () => {
   assert.equal(r.ok, true);
   assert.ok(r.endwert > 85, "Verlust bleibt nahe an der Grenze");
 });
+
+test("Größere Einsätze: Risiko und Höchstanteil einstellbar, aber in festen Grenzen", () => {
+  const basis = { budget: 10000, frei: 10000, stopAbstand: 0.03, kosten: 0.003 };
+  assert.equal(positionsGroesse(basis), 2500);                                       // 1,5 % Risiko → 4545 €, Deckel 25 %
+  assert.equal(positionsGroesse({ ...basis, risiko: 0.05, maxAnteil: 0.5 }), 5000);  // mehr Einsatz erlaubt
+  assert.equal(positionsGroesse({ ...basis, risiko: 0.005, maxAnteil: 0.5 }), 1515.15); // wenig Risiko → kleiner Einsatz
+  assert.equal(positionsGroesse({ ...basis, risiko: 0.5, maxAnteil: 0.99 }), 5000);  // zu hohe Werte werden auf 5 % / 50 % begrenzt
+});

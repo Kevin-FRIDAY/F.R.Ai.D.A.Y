@@ -8,6 +8,8 @@ Der Bot im Fenster **Traden** handelt mit **echtem Geld** auf Revolut X (EUR-Kry
 - Daraus ergibt sich der Einsatz: bei ruhigen Coins mehr, bei wilden Coins weniger.
 - Nie mehr als **25 % des Budgets** in eine Position (vorher 40 %). So verteilt sich das Geld auf mehr Positionen.
 - Mindestauftrag 2 €.
+- **Größere Einsätze:** Im Fenster **Budget** stellst du ein: Budget (5 € bis 100.000 €), Verlustgrenze, **Risiko pro Kauf** (0,5–5 %) und **Höchstens je Position** (10–50 %). Darunter rechnet Friday vor, wie viel ein Kauf höchstens einsetzt und beim Stopp verliert. Über 500 € Budget, über 2 % Risiko oder über 30 % je Position fragt Friday einmal nach.
+- Mehr Einsatz heißt **nicht sicher mehr Gewinn** – Verluste wachsen genauso mit.
 
 ## Kaufen
 - Nur bei einem **sauberen Anstieg**: in der letzten Stunde deutlich mehr gestiegen als das normale Zittern des Coins, 24 Std. im Plus, 3 Std. nicht im Minus.

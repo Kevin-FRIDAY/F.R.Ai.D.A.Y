@@ -4,7 +4,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { DATA_DIR, envWert } from "./config.js";
 // v5.8.0: Strategie (Einsatz nach Risiko, Stop-Loss, Gewinn sichern, Gewinnziel, Zeitlimit, Gebühren) in eigenem Modul.
-import { bewerteEinstieg, positionsGroesse, neuePosition, uebernehmePosition, pruefeAusstieg, stopKurs, abkuehlzeit, kennzahlen, simuliere, GEBUEHR, MAX_ANTEIL, MIN_VOLUME_EUR, RISIKO_PRO_TRADE, ZEITLIMIT_MS } from "./handel-strategie.js";
+import { bewerteEinstieg, positionsGroesse, neuePosition, uebernehmePosition, pruefeAusstieg, stopKurs, abkuehlzeit, kennzahlen, simuliere, GEBUEHR, MAX_ANTEIL, MIN_VOLUME_EUR, RISIKO_PRO_TRADE, ZEITLIMIT_MS, RISIKO_GRENZEN, ANTEIL_GRENZEN, MAX_BUDGET_EUR } from "./handel-strategie.js";
 
 // Real-money orders are fail-closed. Enable only after separate security review and explicit server-side configuration.
 // v1.203.0: Der Schalter steht in server/.env. Früher wurde nur process.env gelesen, die .env-Datei aber nie
@@ -17,7 +17,7 @@ const MAX_OPEN_POSITIONS = 7; // v1.202.0: auf Kevins Wunsch 7 statt 5 gleichzei
 const MAX_POSITION_SHARE = MAX_ANTEIL; // v5.8.0: 25 % statt 40 % je Position → mehr Streuung, Einsatz zusätzlich nach Risiko
 const FEE_RESERVE_EUR = 1;
 const TRADE_INTERVAL_MS = 60000;
-const DEFAULT = { an: false, budget: 20, verlustLimit: 10, startKapital: 0, einsatz: 0, positions: [], position: null, pending: null, beobachtungen: {}, trades: [], letzteAktion: 0, meldung: "Ausgeschaltet" };
+const DEFAULT = { an: false, budget: 20, verlustLimit: 10, risiko: RISIKO_PRO_TRADE, maxAnteil: MAX_ANTEIL, startKapital: 0, einsatz: 0, positions: [], position: null, pending: null, beobachtungen: {}, trades: [], letzteAktion: 0, meldung: "Ausgeschaltet" };
 let state = load();
 let timer = null;
 let observationTimer = null;
@@ -231,17 +231,17 @@ export function pruefeRisikogrenzen({ budget, verlustLimit, einsatz, investiert 
   const values = [budget, verlustLimit, einsatz, investiert, offenePositionen, anzahlTradesHeute].map(Number);
   if (!values.every(Number.isFinite)) return { ok: false, error: "Risikoprüfung abgebrochen: ungültige Zahlenwerte." };
   const [b, limit, cash, used, positions, dailyTrades] = values;
-  if (b < 5 || b > 500 || limit < 1 || limit > b) return { ok: false, error: "Risikoprüfung abgebrochen: Budget oder Verlustgrenze außerhalb der erlaubten Grenzen." };
+  if (b < 5 || b > MAX_BUDGET_EUR || limit < 1 || limit > b) return { ok: false, error: "Risikoprüfung abgebrochen: Budget oder Verlustgrenze außerhalb der erlaubten Grenzen." };
   if (cash < 0 || used < 0 || cash + used > b + 0.01) return { ok: false, error: "Risikoprüfung abgebrochen: Budgetüberschreitung oder negativer Kassenbestand." };
   if (!Number.isInteger(positions) || positions < 0 || positions >= MAX_OPEN_POSITIONS) return { ok: false, error: "Risikoprüfung abgebrochen: maximale Zahl offener Positionen erreicht." };
   if (!Number.isInteger(dailyTrades) || dailyTrades < 0 || dailyTrades >= 10) return { ok: false, error: "Risikoprüfung abgebrochen: Tageslimit von 10 Trades erreicht." };
   return { ok: true };
 }
 
-export function berechneMaximalenEinsatz(einsatz, budget) {
-  const cash = Number(einsatz), cap = Number(budget);
+export function berechneMaximalenEinsatz(einsatz, budget, anteil = MAX_POSITION_SHARE) {
+  const cash = Number(einsatz), cap = Number(budget), a = Number(anteil) > 0 ? Number(anteil) : MAX_POSITION_SHARE;
   if (!Number.isFinite(cash) || !Number.isFinite(cap) || cash <= FEE_RESERVE_EUR || cap <= 0) return 0;
-  return Math.max(0, Math.floor(Math.min(cash - FEE_RESERVE_EUR, cap * MAX_POSITION_SHARE) * 100) / 100);
+  return Math.max(0, Math.floor(Math.min(cash - FEE_RESERVE_EUR, cap * a) * 100) / 100);
 }
 function eintrittsschwelle() {
   return lernProfil().threshold;
@@ -410,7 +410,7 @@ async function tick() {
       });
       if (!risk.ok) { state.meldung = risk.error; break; }
       // v5.8.0: Einsatz nach Risiko (max. 1,5 % des Budgets Verlust, wenn der Stopp greift), höchstens 25 % des Budgets.
-      const spend = Math.min(berechneMaximalenEinsatz(state.einsatz, state.budget), positionsGroesse({ budget: state.budget, frei: state.einsatz, stopAbstand: q.stopAbstand, kosten: q.kosten, reserve: FEE_RESERVE_EUR }));
+      const spend = Math.min(berechneMaximalenEinsatz(state.einsatz, state.budget, anteil()), positionsGroesse({ budget: state.budget, frei: state.einsatz, stopAbstand: q.stopAbstand, kosten: q.kosten, reserve: FEE_RESERVE_EUR, risiko: risiko(), maxAnteil: anteil() }));
       if (!(spend > 0)) break;
       state.meldung = `Kauf ${q.symbol} wird verarbeitet …`; save();
       let result;
@@ -455,11 +455,14 @@ export function revxBotStatus() {
     meldung: state.meldung, trades: state.trades.slice(-100).reverse(),
     // v5.8.0: Kennzahlen (nach geschätzten Gebühren) und die Regeln der Strategie für das Fenster
     kennzahlen: kennzahlen(state.trades),
-    strategie: { risikoProTrade: RISIKO_PRO_TRADE, maxAnteil: MAX_ANTEIL, gebuehr: GEBUEHR, zeitlimitStd: ZEITLIMIT_MS / 3600000, maxPositionen: MAX_OPEN_POSITIONS },
+    risiko: risiko(), maxAnteil: anteil(), maxBudget: MAX_BUDGET_EUR, risikoGrenzen: RISIKO_GRENZEN, anteilGrenzen: ANTEIL_GRENZEN,
+    strategie: { risikoProTrade: risiko(), maxAnteil: anteil(), gebuehr: GEBUEHR, zeitlimitStd: ZEITLIMIT_MS / 3600000, maxPositionen: MAX_OPEN_POSITIONS },
     strategieTest: state.strategieTest || null
   };
 }
 // v5.8.0: Stopp- und Zielkurs für die Anzeige (ältere Positionen bekommen Grenzen ab dem heutigen Kurs).
+const risiko = () => Math.min(RISIKO_GRENZEN[1], Math.max(RISIKO_GRENZEN[0], Number(state.risiko) || RISIKO_PRO_TRADE));
+const anteil = () => Math.min(ANTEIL_GRENZEN[1], Math.max(ANTEIL_GRENZEN[0], Number(state.maxAnteil) || MAX_ANTEIL));
 function mitGrenzen(p) {
   const q = (state.kurse || []).find((x) => x.symbol === p.symbol);
   const pos = uebernehmePosition(p, Number(q?.bid || p.einstieg));
@@ -499,7 +502,7 @@ export async function revxStrategieTest({ maerkte = 8, tage = 3 } = {}) {
     const gemeinsam = syms.map((s) => new Set(reihen[s].map((c) => c.at))).reduce((a, b) => new Set([...a].filter((x) => b.has(x))));
     for (const s of syms) reihen[s] = reihen[s].filter((c) => gemeinsam.has(c.at));
     const spread = Math.max(0.0005, spreads.reduce((a, b) => a + b, 0) / Math.max(1, spreads.length));
-    const opts = { budget: state.budget || 100, verlustLimit: state.verlustLimit || 50, spread, maxPositionen: MAX_OPEN_POSITIONS };
+    const opts = { budget: state.budget || 100, verlustLimit: state.verlustLimit || 50, spread, maxPositionen: MAX_OPEN_POSITIONS, risiko: risiko(), maxAnteil: anteil() };
     const neu = simuliere(reihen, { ...opts, variante: "neu" }), alt = simuliere(reihen, { ...opts, variante: "alt" });
     if (!neu.ok) return neu;
     const ergebnis = { ok: true, zeit: Date.now(), maerkte: syms, spread, neu, alt,
@@ -509,11 +512,21 @@ export async function revxStrategieTest({ maerkte = 8, tage = 3 } = {}) {
   })();
   try { return await testLaeuft; } finally { testLaeuft = null; }
 }
-export function revxBotEinstellen({ budget, verlustLimit } = {}) {
+// v5.8.0: Kevin will auch große Summen einsetzen. Budget bis MAX_BUDGET_EUR, Risiko pro Kauf und Anteil je Position einstellbar.
+export function revxBotEinstellen({ budget, verlustLimit, risikoProzent, maxAnteilProzent } = {}) {
   const b = Number(budget), l = Number(verlustLimit);
-  if (!Number.isFinite(b) || b < 5 || b > 500) return { ok: false, error: "Budget muss zwischen 5 € und 500 € liegen." };
+  if (!Number.isFinite(b) || b < 5 || b > MAX_BUDGET_EUR) return { ok: false, error: `Budget muss zwischen 5 € und ${MAX_BUDGET_EUR.toLocaleString("de-DE")} € liegen.` };
   if (!Number.isFinite(l) || l < 1 || l > b) return { ok: false, error: "Die Verlustgrenze muss zwischen 1 € und dem Budget liegen." };
-  state.budget = b; state.verlustLimit = l;
+  let r = state.risiko ?? RISIKO_PRO_TRADE, a = state.maxAnteil ?? MAX_ANTEIL;
+  if (risikoProzent !== undefined && risikoProzent !== "") {
+    r = Number(String(risikoProzent).replace(",", ".")) / 100;
+    if (!Number.isFinite(r) || r < RISIKO_GRENZEN[0] - 1e-9 || r > RISIKO_GRENZEN[1] + 1e-9) return { ok: false, error: "Risiko pro Kauf muss zwischen 0,5 % und 5 % liegen." };
+  }
+  if (maxAnteilProzent !== undefined && maxAnteilProzent !== "") {
+    a = Number(String(maxAnteilProzent).replace(",", ".")) / 100;
+    if (!Number.isFinite(a) || a < ANTEIL_GRENZEN[0] - 1e-9 || a > ANTEIL_GRENZEN[1] + 1e-9) return { ok: false, error: "Höchstanteil je Position muss zwischen 10 % und 50 % liegen." };
+  }
+  state.budget = b; state.verlustLimit = l; state.risiko = r; state.maxAnteil = a;
   if (invested() > b - FEE_RESERVE_EUR) { state.an = false; state.meldung = "Budget liegt unter dem bereits eingesetzten Betrag; Bot pausiert, offene Positionen bleiben bestehen."; }
   else {
     state.einsatz = Math.max(0, b - invested());

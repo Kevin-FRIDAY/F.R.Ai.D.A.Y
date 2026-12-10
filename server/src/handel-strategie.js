@@ -19,6 +19,10 @@ export const GEBUEHR = 0.0009;          // Revolut X Taker-Gebühr 0,09 % je Auf
 export const SLIPPAGE = 0.0005;         // zusätzliche Kursabweichung bei Market-Aufträgen (Schätzung)
 export const RISIKO_PRO_TRADE = 0.015;  // max. 1,5 % des Budgets Verlust pro Position (wenn der Stopp greift)
 export const MAX_ANTEIL = 0.25;         // höchstens 25 % des Budgets in eine Position
+// Kevin kann beides im Fenster Handelsbudget ändern (mehr Einsatz = mehr Gewinn UND mehr Verlust möglich):
+export const RISIKO_GRENZEN = [0.005, 0.05];  // 0,5 % … 5 % Risiko pro Kauf
+export const ANTEIL_GRENZEN = [0.10, 0.50];   // 10 % … 50 % des Budgets je Position
+export const MAX_BUDGET_EUR = 100000;          // technische Obergrenze für das Handelsbudget
 export const MIN_AUFTRAG_EUR = 2;
 export const MIN_VOLUME_EUR = 25000;
 export const MAX_TAG_PROZENT = 15;      // schon über 15 % gestiegen → zu spät, nicht hinterherkaufen
@@ -90,11 +94,12 @@ export function bewerteEinstieg({ q, hist = [], now = Date.now(), schwelle = 0.0
 }
 
 // Einsatz in Euro nach festem Risiko pro Trade. frei = freies Handelsgeld, reserve = Gebührenpuffer.
-export function positionsGroesse({ budget, frei, stopAbstand = STANDARD_STOP, kosten = 0.003, reserve = 1 } = {}) {
+export function positionsGroesse({ budget, frei, stopAbstand = STANDARD_STOP, kosten = 0.003, reserve = 1, risiko = RISIKO_PRO_TRADE, maxAnteil = MAX_ANTEIL } = {}) {
   const b = Number(budget), f = Number(frei), s = Number(stopAbstand), k = Number(kosten);
   if (![b, f, s, k].every(Number.isFinite) || b <= 0 || f <= reserve || s <= 0) return 0;
-  const nachRisiko = (b * RISIKO_PRO_TRADE) / (s + k);
-  const betrag = Math.min(nachRisiko, b * MAX_ANTEIL, f - reserve);
+  const r = klemme(Number(risiko) || RISIKO_PRO_TRADE, ...RISIKO_GRENZEN), a = klemme(Number(maxAnteil) || MAX_ANTEIL, ...ANTEIL_GRENZEN);
+  const nachRisiko = (b * r) / (s + k);
+  const betrag = Math.min(nachRisiko, b * a, f - reserve);
   const gerundet = Math.floor(betrag * 100) / 100;
   return gerundet >= MIN_AUFTRAG_EUR ? gerundet : 0;
 }
@@ -172,7 +177,7 @@ export function kennzahlen(trades = []) {
 // reihen: { "BTC-EUR": [{ at, close }], ... } in 5-Min.-Kerzen, aufsteigend. Friday entscheidet in jedem Schritt NUR
 // mit den Kursen bis zu diesem Zeitpunkt (kein Blick in die Zukunft) und kauft/verkauft zum Schlusskurs plus Spread,
 // Slippage und Gebühr. variante "neu" = diese Strategie, "alt" = Regeln vor v5.8.0 zum Vergleich.
-export function simuliere(reihen, { variante = "neu", budget = 100, verlustLimit = 50, spread = 0.0015, maxPositionen = 7, startIndex = 288, volumen = 1e9 } = {}) {
+export function simuliere(reihen, { variante = "neu", budget = 100, verlustLimit = 50, spread = 0.0015, maxPositionen = 7, startIndex = 288, volumen = 1e9, risiko = RISIKO_PRO_TRADE, maxAnteil = MAX_ANTEIL } = {}) {
   const symbole = Object.keys(reihen || {}).filter((s) => Array.isArray(reihen[s]) && reihen[s].length > startIndex + 12);
   if (!symbole.length) return { ok: false, error: "Zu wenig Kursdaten für einen Strategie-Test." };
   const len = Math.min(...symbole.map((s) => reihen[s].length));
@@ -230,7 +235,7 @@ export function simuliere(reihen, { variante = "neu", budget = 100, verlustLimit
       if (positionen.length >= maxPositionen || tradesAm(tagVon(now)) >= 10) break;
       const investiert = positionen.reduce((s, p) => s + p.einsatz, 0);
       const einsatz = variante === "neu"
-        ? positionsGroesse({ budget, frei, stopAbstand: k.stopAbstand, kosten: k.kosten })
+        ? positionsGroesse({ budget, frei, stopAbstand: k.stopAbstand, kosten: k.kosten, risiko, maxAnteil })
         : Math.floor(Math.min(frei - 1, budget * 0.4) * 100) / 100;
       if (!(einsatz >= 1) || investiert + einsatz > budget + 0.01) break;
       const fill = k.c.close * (1 + halb + SLIPPAGE), gebuehr = einsatz * GEBUEHR;
