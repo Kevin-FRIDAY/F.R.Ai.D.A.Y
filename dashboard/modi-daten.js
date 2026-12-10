@@ -134,13 +134,13 @@
     },
     {
       id: "handel", titel: "Handels-Modus", name: "Handel", farbe: "#45e38b",
-      kurz: "Märkte, Spielgeld-Depot & Konten",
-      text: "Kurse, Prognosen und Spielgeld-Handel. Echtes Geld bewegt Friday nie – Konten nur lesen.",
-      grenze: "Echtgeld bleibt gesperrt: Friday handelt nur mit Spielgeld und liest Konten nur.",
+      kurz: "Märkte, Handels-Bot & Konten",
+      text: "Kurse, Prognosen und der Revolut-X-Bot mit echtem Geld – nur innerhalb deines Budgets. Konten nur lesen.",
+      grenze: "Friday handelt nur im eingestellten Budget mit Verlustgrenze. Keine Anlageberatung, Verluste sind möglich.",
       sag: ["Friday, analysiere den DAX", "Prognose für Gold", "Wie ist mein Kontostand?", "Öffne die Markt-Wache"],
       f: [
         ["Traden", "Kurse & Markt-Radar", "#markt-open"],
-        ["Handelsbudget", "Spielgeld & Budget", "#handelsbudget-open"],
+        ["Handelsbudget", "Budget & Not-Stopp", "#handelsbudget-open"],
         ["Markt-Radar Plus", "Analyse, Prognose, Markt-Wache", "fn:FridayMarktPlus.open|\"\""],
         ["Meine Konten", "Banken & Konten (nur lesen)", "#konten-open"],
         ["Firma", "Einnahmen, Kunden, Angebote", "ck:firma"],

@@ -4,8 +4,8 @@ import { berechneMaximalenEinsatz, pruefeRisikogrenzen, rundeMenge, signaturText
 import { signalOf } from "./markt.js";
 
 test("Positionsgröße hält Gebührenreserve und Positionslimit ein", () => {
-  assert.equal(berechneMaximalenEinsatz(10, 20), 8);
-  assert.equal(berechneMaximalenEinsatz(100, 20), 8);
+  assert.equal(berechneMaximalenEinsatz(10, 20), 5); // v5.8.0: höchstens 25 % des Budgets je Position
+  assert.equal(berechneMaximalenEinsatz(100, 20), 5);
   assert.equal(berechneMaximalenEinsatz(1, 20), 0);
   assert.equal(berechneMaximalenEinsatz(-5, 20), 0);
   assert.equal(berechneMaximalenEinsatz(100, Number.NaN), 0);

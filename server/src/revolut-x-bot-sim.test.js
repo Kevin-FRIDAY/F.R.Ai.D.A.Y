@@ -1,0 +1,79 @@
+// v5.8.0: Bot-Durchlauf mit Probe-Börse. ALLE Netzaufrufe sind hier nachgebaut (fetch wird ersetzt);
+// unbekannte Adressen werfen einen Fehler. Es wird nie ein echter Auftrag gesendet.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import crypto from "node:crypto";
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "friday-revx-sim-"));
+process.env.FRIDAY_DATA_DIR = dir;
+process.env.FRIDAY_LIVE_TRADING_ENABLED = "true";
+fs.mkdirSync(path.join(dir, "revolut-x"), { recursive: true });
+const { privateKey } = crypto.generateKeyPairSync("ed25519");
+fs.writeFileSync(path.join(dir, "revolut-x", "private.pem"), privateKey.export({ type: "pkcs8", format: "pem" }));
+fs.writeFileSync(path.join(dir, "revolut-x", "zugang.json"), JSON.stringify({ apiKey: "probe" }));
+
+const now = Date.now();
+const preise = { "AAA-EUR": 100, "BBB-EUR": 50, "CCC-EUR": 10 };
+// Vorgeschichte: AAA steigt sauber (+1,2 % in der letzten Stunde), BBB seitwärts, CCC fällt.
+const verlauf = (start, schritt) => Array.from({ length: 48 }, (_, i) => ({ at: now - (48 - i) * 5 * 60000, mid: start * (1 + schritt * (i - 47)) * (1 + 0.0003 * Math.sin(i)) }));
+fs.writeFileSync(path.join(dir, "revolut-x", "autohandel.json"), JSON.stringify({
+  an: false, budget: 100, verlustLimit: 30, einsatz: 100, positions: [], trades: [], letzteBeobachtung: now,
+  beobachtungen: { "AAA-EUR": verlauf(100, 0.001), "BBB-EUR": verlauf(50, 0), "CCC-EUR": verlauf(10, -0.001) },
+}));
+
+const auftraege = [];
+globalThis.fetch = async (url, opt = {}) => {
+  const u = new URL(String(url));
+  const json = (data, status = 200) => ({ ok: status < 400, status, text: async () => JSON.stringify(data), json: async () => data });
+  if (u.host !== "revx.revolut.com") throw Error("Test: unerwartete Adresse " + u.host);
+  if (u.pathname === "/api/1.0/public/tickers") return json({ data: Object.entries(preise).map(([s, p]) => ({ symbol: s.replace("-", "/"), bid: p * 0.9995, ask: p * 1.0005, mid: p, last_price: p, price_change_24h: p * 0.03, quote_volume_24h: 5e6, region: "EEA" })) });
+  if (u.pathname.startsWith("/api/1.0/public/candles/")) return json({ data: [] });
+  if (u.pathname === "/api/1.0/balances") return json([{ currency: "AAA", available: "10" }]);
+  if (u.pathname === "/api/1.0/configuration/pairs") return json({ "AAA/EUR": { base_step: "0.00000001" } });
+  if (u.pathname === "/api/1.0/orders" && opt.method === "POST") {
+    const b = JSON.parse(opt.body); auftraege.push(b);
+    const p = preise[b.symbol], m = b.order_configuration.market;
+    const menge = m.quote_size ? Number(m.quote_size) / (p * 1.0005) : Number(m.base_size);
+    return json({ data: { venue_order_id: "v" + auftraege.length, client_order_id: b.client_order_id, status: "filled", filled_quantity: String(menge), average_fill_price: String(b.side === "buy" ? p * 1.0005 : p * 0.9995) } });
+  }
+  throw Error("Test: unerwarteter Pfad " + u.pathname);
+};
+
+const bot = await import("./revolut-x-bot.js");
+const warte = async (bed) => { for (let i = 0; i < 100; i++) { if (bed()) return; await new Promise((r) => setTimeout(r, 30)); } };
+
+test("Bot kauft nur den sauberen Anstieg, mit Einsatz nach Risiko und Stopp/Ziel", async () => {
+  const r = bot.revxBotStart();
+  assert.equal(r.ok, true);
+  await warte(() => bot.revxBotStatus().positions.length > 0);
+  const s = bot.revxBotStatus();
+  assert.equal(s.positions.length, 1);
+  assert.equal(s.positions[0].symbol, "AAA-EUR");
+  const einsatz = s.positions[0].einsatz;
+  assert.ok(einsatz > 2 && einsatz <= 25.01, `Einsatz ${einsatz} € liegt zwischen Mindestauftrag und 25 % des Budgets`);
+  assert.ok(s.positions[0].stopKurs < s.positions[0].einstieg && s.positions[0].zielKurs > s.positions[0].einstieg);
+  assert.equal(auftraege.length, 1);
+  assert.equal(auftraege[0].side, "buy");
+  assert.ok(s.trades[0].gebuehr > 0);
+  bot.revxBotStop();
+});
+
+test("Bot verkauft beim Stop-Loss, bucht Ergebnis netto und sperrt das Paar", async () => {
+  const pos = bot.revxBotStatus().positions[0];
+  preise["AAA-EUR"] = pos.stopKurs * 0.99; // Kurs fällt unter den Stopp
+  bot.revxBotStart();
+  await warte(() => bot.revxBotStatus().positions.length === 0);
+  const s = bot.revxBotStatus();
+  const verkauf = s.trades.find((t) => t.art === "Verkauf");
+  assert.ok(verkauf, "Verkauf wurde gebucht");
+  assert.equal(verkauf.grund, "Stop-Loss");
+  assert.ok(verkauf.pnlNetto < verkauf.pnl, "Gebühren sind abgezogen");
+  assert.ok(verkauf.pnlNetto > -100 * 0.015 * 1.6, "Verlust bleibt nahe am geplanten Risiko (1,5 % vom Budget)");
+  assert.equal(s.kennzahlen.verkaeufe, 1);
+  assert.equal(s.kennzahlen.trefferquote, 0);
+  assert.equal(auftraege.filter((a) => a.side === "buy").length, 1, "kein sofortiger Neukauf (Abkühlzeit)");
+  bot.revxBotStop();
+});

@@ -876,7 +876,7 @@ kontenRouten(app, asyncRoute);
 revolutXRouten(app, asyncRoute);
 revolutXBotRouten(app);
 marktplusRouten(app, asyncRoute);
-// v3.9.0: Traden-Zentrale (Beitrag #14) – Paper-Depot, Strategie-Labor, Risiko, Preis-Alarme, KI-Vergleich. Nur Spielgeld.
+// v3.9.0: Traden-Zentrale (Beitrag #14) – Strategie-Labor, Preis-Alarme, KI-Vergleich. v5.8.0: Paper-Depot (Spielgeld) entfernt.
 tradingSuiteRouten(app);
 wacheRouten(app, asyncRoute);
 // Kontrollraum (v1.135.0): Regelwerk, Schleifen-Schutz, Gedächtnis, Herzschlag, Kosten-Deckel, Seele, Fähigkeiten, Änderungen.

@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { DATA_DIR, envWert } from "./config.js";
+// v5.8.0: Strategie (Einsatz nach Risiko, Stop-Loss, Gewinn sichern, Gewinnziel, Zeitlimit, Gebühren) in eigenem Modul.
+import { bewerteEinstieg, positionsGroesse, neuePosition, uebernehmePosition, pruefeAusstieg, stopKurs, abkuehlzeit, kennzahlen, simuliere, GEBUEHR, MAX_ANTEIL, MIN_VOLUME_EUR, RISIKO_PRO_TRADE, ZEITLIMIT_MS } from "./handel-strategie.js";
 
 // Real-money orders are fail-closed. Enable only after separate security review and explicit server-side configuration.
 // v1.203.0: Der Schalter steht in server/.env. Früher wurde nur process.env gelesen, die .env-Datei aber nie
@@ -11,9 +13,8 @@ const LIVE_TRADING_ENABLED = envWert("FRIDAY_LIVE_TRADING_ENABLED") === "true";
 
 const FILE = path.join(DATA_DIR, "revolut-x", "autohandel.json");
 const API = "https://revx.revolut.com";
-const MIN_VOLUME_EUR = 25000;
 const MAX_OPEN_POSITIONS = 7; // v1.202.0: auf Kevins Wunsch 7 statt 5 gleichzeitige Positionen
-const MAX_POSITION_SHARE = 0.4;
+const MAX_POSITION_SHARE = MAX_ANTEIL; // v5.8.0: 25 % statt 40 % je Position → mehr Streuung, Einsatz zusätzlich nach Risiko
 const FEE_RESERVE_EUR = 1;
 const TRADE_INTERVAL_MS = 60000;
 const DEFAULT = { an: false, budget: 20, verlustLimit: 10, startKapital: 0, einsatz: 0, positions: [], position: null, pending: null, beobachtungen: {}, trades: [], letzteAktion: 0, meldung: "Ausgeschaltet" };
@@ -139,6 +140,12 @@ function portfolioValue(qs) {
     return sum + Number(p.menge || 0) * Number(q?.bid || q?.mid || p.einstieg || 0);
   }, 0);
 }
+// v5.8.0: Verkaufs-Eintrag mit geschätzten Gebühren (0,09 % je Auftrag) und Ergebnis netto.
+function verkaufEintrag(symbol, qty, exit, pos, grund, result) {
+  const betrag = qty * exit, basis = qty * Number(pos.einstieg || 0), pnl = betrag - basis;
+  const gebuehr = betrag * GEBUEHR, kaufAnteil = Number(pos.gebuehrKauf ?? Number(pos.einsatz || 0) * GEBUEHR) * (Number(pos.menge) ? Math.min(1, qty / Number(pos.menge)) : 1);
+  return { art: "Verkauf", symbol, menge: qty, preis: exit, betrag, basis, grund, pnl, gebuehr, pnlNetto: pnl - gebuehr - kaufAnteil, haltedauerMin: Math.round((Date.now() - Number(pos.seit || Date.now())) / 60000), status: result?.status || result?.state || "ausgeführt" };
+}
 function logTrade(t) { state.trades.push({ zeit: new Date().toISOString(), ...t }); state.trades = state.trades.slice(-100); }
 async function orderDetails(venueOrderId, clientOrderId, symbol, createdAt) {
   let latest = null;
@@ -246,13 +253,15 @@ function tradesHeute() {
 function geschlosseneVerkaeufe(symbol) {
   return state.trades.filter((t) => t.art === "Verkauf" && Number.isFinite(t.pnl) && (!symbol || t.symbol === symbol));
 }
+// v5.8.0: Ergebnis nach (geschätzten) Gebühren, falls vorhanden.
+const netto = (t) => (Number.isFinite(Number(t.pnlNetto)) ? Number(t.pnlNetto) : Number(t.pnl));
 function lernProfil(symbol) {
   const sales = geschlosseneVerkaeufe(symbol).slice(-10);
-  const wins = sales.filter((t) => t.pnl > 0).length;
+  const wins = sales.filter((t) => netto(t) > 0).length;
   const winRate = sales.length ? wins / sales.length : null;
-  const avgReturn = sales.length ? sales.reduce((sum, t) => sum + Number(t.pnl) / Math.max(1, Number(t.basis || t.betrag || 0)), 0) / sales.length : 0;
+  const avgReturn = sales.length ? sales.reduce((sum, t) => sum + netto(t) / Math.max(1, Number(t.basis || t.betrag || 0)), 0) / sales.length : 0;
   let lossesInRow = 0;
-  for (const sale of [...sales].reverse()) { if (sale.pnl < 0) lossesInRow++; else break; }
+  for (const sale of [...sales].reverse()) { if (netto(sale) < 0) lossesInRow++; else break; }
   let threshold = 0.003;
   if (lossesInRow >= 3 || (sales.length >= 5 && winRate < 0.4)) threshold = 0.006;
   else if (sales.length >= 10 && winRate >= 0.7 && avgReturn > 0) threshold = 0.002;
@@ -263,18 +272,13 @@ function lernProfil(symbol) {
   return { sales: sales.length, winRate, avgReturn, lossesInRow, threshold: Math.max(0.002, Math.min(0.01, threshold)) };
 }
 function analysiere(qs, now = Date.now()) {
+  // v5.8.0: gleiche Regeln wie im Strategie-Test (handel-strategie.js). Rangfolge nach Schwung je Schwankung.
   return qs.map((q) => {
     const hist = state.beobachtungen[q.symbol] || [];
-    const old1h = hist.filter((x) => x.at <= now - 55 * 60000).at(-1);
-    const old3h = hist.filter((x) => x.at <= now - 165 * 60000).at(-1);
-    const change1h = old1h ? q.mid / old1h.mid - 1 : null;
-    const change3h = old3h ? q.mid / old3h.mid - 1 : null;
-    const spread = (q.ask - q.bid) / q.mid;
     const learning = lernProfil(q.symbol);
-    const score = change1h == null ? null : change1h * 0.55 + (change3h || 0) * 0.25 + (q.day / 100) * 0.2 - spread * 1.5;
-    const eligible = change1h != null && change1h > learning.threshold && q.day > 0 && (change3h == null || change3h > -0.01) && spread < 0.003 && q.quoteVolume24h >= MIN_VOLUME_EUR;
-    return { ...q, change1h, change3h, spread, score, threshold: learning.threshold, learningTrades: learning.sales, eligible };
-  }).sort((a, b) => Number(b.eligible) - Number(a.eligible) || Number(b.score || -Infinity) - Number(a.score || -Infinity) || b.quoteVolume24h - a.quoteVolume24h);
+    const b = bewerteEinstieg({ q, hist, now, schwelle: learning.threshold });
+    return { ...q, ...b, threshold: learning.threshold, learningTrades: learning.sales };
+  }).sort((a, b) => Number(b.eligible) - Number(a.eligible) || Number(b.rang ?? -Infinity) - Number(a.rang ?? -Infinity) || b.quoteVolume24h - a.quoteVolume24h);
 }
 function recordObservations(qs, now) {
   if (now - Number(state.letzteBeobachtung || 0) < 4 * 60000) return false;
@@ -362,18 +366,22 @@ async function tick() {
         const qty = Number(result.filled_quantity || result.quantity || pos.menge);
         const exit = Number(result.average_fill_price || result.price || q.bid);
         bucheVerkauf(qty, exit, pos); state.positions = state.positions.filter((p) => p.symbol !== pos.symbol);
-        logTrade({ art: "Verkauf", symbol: q.symbol, menge: qty, preis: exit, betrag: qty * exit, basis: qty * pos.einstieg, grund: "Verlustlimit", pnl: qty * (exit - pos.einstieg), status: result.status || result.state || "ausgeführt" });
+        logTrade(verkaufEintrag(q.symbol, qty, exit, pos, "Verlustlimit", result));
       }
       state.an = false; state.letzteAktion = now; state.meldung = "Verlustgrenze erreicht; Positionen verkauft und Autohandel gestoppt."; save(); return;
     }
 
-    for (const pos of [...state.positions]) {
-      const q = qs.find((x) => x.symbol === pos.symbol);
+    for (const alt of [...state.positions]) {
+      const q = qs.find((x) => x.symbol === alt.symbol);
       if (!q) continue; // v3.3.7: Kurs fehlt gerade; Position bleibt, nächste Runde neu prüfen
+      // v5.8.0: Stop-Loss, Gewinn sichern (Nachzieh-Stopp), Gewinnziel, Trendabbruch, Zeitlimit – alles am Verkaufskurs (bid).
       const hist = state.beobachtungen[q.symbol] || [], old = hist.filter((x) => x.at <= now - 55 * 60000).at(-1);
-      const change1h = old ? q.mid / old.mid - 1 : 0;
-      if (change1h < -0.012 || q.mid >= pos.einstieg * 1.025) {
-        state.meldung = `Verkauf ${q.symbol} wird verarbeitet …`; save();
+      const change1h = old ? q.mid / old.mid - 1 : null;
+      const pruefung = pruefeAusstieg({ pos: uebernehmePosition(alt, q.bid), bid: q.bid, change1h, now });
+      const pos = pruefung.pos;
+      state.positions = state.positions.map((p) => (p.symbol === pos.symbol ? pos : p)); // Höchstkurs/Stopp merken
+      if (pruefung.verkaufen) {
+        state.meldung = `Verkauf ${q.symbol} wird verarbeitet (${pruefung.grund}) …`; save();
         let result;
         try { result = await order("sell", q, q.bid, pos); }
         catch (e) { if (!e.nichtAusgefuehrt && mussPausieren(e, state.pending)) throw e; state.meldung = `Verkauf ${q.symbol} gerade nicht möglich: ${String(e.message || e).slice(0, 120)} Neuer Versuch in der nächsten Runde.`; save(); continue; } // Position bleibt, nächster Versuch im nächsten Durchlauf
@@ -381,7 +389,10 @@ async function tick() {
         const exit = Number(result.average_fill_price || result.price || q.bid);
         bucheVerkauf(qty, exit, pos); state.positions = state.positions.filter((p) => p.symbol !== pos.symbol);
         state.letzteAktion = now;
-        logTrade({ art: "Verkauf", symbol: q.symbol, menge: qty, preis: exit, betrag: qty * exit, basis: qty * pos.einstieg, grund: change1h < -0.012 ? "Trendabbruch" : "Gewinnziel", pnl: qty * (exit - pos.einstieg), status: result.status || result.state || "ausgeführt" });
+        const eintrag = verkaufEintrag(q.symbol, qty, exit, pos, pruefung.grund, result);
+        logTrade(eintrag);
+        // v5.8.0: Abkühlzeit – dasselbe Paar nicht sofort wieder kaufen (30 Min. nach Gewinn, 3 Std. nach Verlust)
+        state.sperren = { ...(state.sperren || {}), [q.symbol]: now + abkuehlzeit(eintrag.pnlNetto) };
       }
     }
 
@@ -398,8 +409,9 @@ async function tick() {
         investiert: invested(), offenePositionen: state.positions.length, tradesHeute: tradesHeute(),
       });
       if (!risk.ok) { state.meldung = risk.error; break; }
-      const spend = berechneMaximalenEinsatz(state.einsatz, state.budget);
-      if (spend < 1) break;
+      // v5.8.0: Einsatz nach Risiko (max. 1,5 % des Budgets Verlust, wenn der Stopp greift), höchstens 25 % des Budgets.
+      const spend = Math.min(berechneMaximalenEinsatz(state.einsatz, state.budget), positionsGroesse({ budget: state.budget, frei: state.einsatz, stopAbstand: q.stopAbstand, kosten: q.kosten, reserve: FEE_RESERVE_EUR }));
+      if (!(spend > 0)) break;
       state.meldung = `Kauf ${q.symbol} wird verarbeitet …`; save();
       let result;
       try { result = await order("buy", q, spend); }
@@ -409,9 +421,9 @@ async function tick() {
       if (!(qty > 0)) { const e = Error("Füllung nicht bestätigt; Bot pausiert, bitte Revolut X prüfen."); e.pausieren = true; throw e; }
       const cost = qty * fill;
       state.einsatz = Math.max(0, state.einsatz - cost);
-      state.positions.push({ symbol: q.symbol, menge: qty, einstieg: fill, einsatz: cost, seit: now });
+      state.positions.push(neuePosition({ symbol: q.symbol, menge: qty, einstieg: fill, einsatz: cost, now, profil: q }));
       held.add(q.symbol); state.letzteAktion = now; bought++;
-      logTrade({ art: "Kauf", symbol: q.symbol, menge: qty, preis: fill, betrag: cost, grund: `Signal aus ${qs.length} Märkten; Score ${q.score.toFixed(4)}, 1 Std. ${(q.change1h * 100).toFixed(2)} %, 24 Std. ${q.day.toFixed(2)} %, Spread ${(q.spread * 100).toFixed(2)} %`, trend1h: q.change1h, trend3h: q.change3h, trend24h: q.day, score: q.score, threshold: q.threshold, status: result.status || result.state || "ausgeführt" });
+      logTrade({ art: "Kauf", symbol: q.symbol, menge: qty, preis: fill, betrag: cost, grund: `Signal aus ${qs.length} Märkten; Score ${q.score.toFixed(4)}, 1 Std. ${(q.change1h * 100).toFixed(2)} %, 24 Std. ${q.day.toFixed(2)} %, Spread ${(q.spread * 100).toFixed(2)} % · Stopp −${(q.stopAbstand * 100).toFixed(1)} %, Ziel +${(q.zielAbstand * 100).toFixed(1)} %`, gebuehr: cost * GEBUEHR, trend1h: q.change1h, trend3h: q.change3h, trend24h: q.day, score: q.score, threshold: q.threshold, status: result.status || result.state || "ausgeführt" });
     }
     state.stoerungen = 0; state.naechsterVersuch = 0;
     state.meldung = abbruch && !bought ? `${abbruch} Erneuter Versuch für dieses Paar frühestens in 60 Min.` : bought ? `${bought} ${bought === 1 ? "Kauf" : "Käufe"} nach Marktsignal ausgeführt; ${state.positions.length} Position${state.positions.length === 1 ? "" : "en"} offen.` : candidates.length ? "Freies Budget wird für weitere passende Signale zurückgehalten." : `Analysiert ${qs.length} EUR-Märkte; derzeit kein neues ausreichend starkes Signal.`;
@@ -436,12 +448,66 @@ export function revxBotStatus() {
   const exits = geschlosseneVerkaeufe().slice(-10);
   return {
     an: state.an, budget: state.budget, verlustLimit: state.verlustLimit, startKapital: state.startKapital,
-    einsatz: state.einsatz, guthaben: Number(state.guthaben || 0), ausgezahlt: Number(state.ausgezahlt || 0), positions: state.positions, position: state.positions[0] || null, pending: state.pending, kurse: state.kurse || [],
+    einsatz: state.einsatz, guthaben: Number(state.guthaben || 0), ausgezahlt: Number(state.ausgezahlt || 0), positions: state.positions.map(mitGrenzen), position: state.positions[0] ? mitGrenzen(state.positions[0]) : null, pending: state.pending, kurse: state.kurse || [],
     analysen: state.analysen || [], anzahlMaerkte: (state.kurse || []).length, scanZeit: state.scanZeit || null,
     lernen: lernProfil(), eintrittsschwelle: eintrittsschwelle(),
     treffer: exits.length ? exits.filter((t) => t.pnl > 0).length / exits.length : null,
-    meldung: state.meldung, trades: state.trades.slice(-100).reverse()
+    meldung: state.meldung, trades: state.trades.slice(-100).reverse(),
+    // v5.8.0: Kennzahlen (nach geschätzten Gebühren) und die Regeln der Strategie für das Fenster
+    kennzahlen: kennzahlen(state.trades),
+    strategie: { risikoProTrade: RISIKO_PRO_TRADE, maxAnteil: MAX_ANTEIL, gebuehr: GEBUEHR, zeitlimitStd: ZEITLIMIT_MS / 3600000, maxPositionen: MAX_OPEN_POSITIONS },
+    strategieTest: state.strategieTest || null
   };
+}
+// v5.8.0: Stopp- und Zielkurs für die Anzeige (ältere Positionen bekommen Grenzen ab dem heutigen Kurs).
+function mitGrenzen(p) {
+  const q = (state.kurse || []).find((x) => x.symbol === p.symbol);
+  const pos = uebernehmePosition(p, Number(q?.bid || p.einstieg));
+  return { ...p, stopKurs: stopKurs(pos), zielKurs: Number(pos.einstieg) * (1 + Number(pos.zielAbstand)), stopAbstand: pos.stopAbstand, zielAbstand: pos.zielAbstand };
+}
+// v5.8.0: Strategie-Test mit echten öffentlichen Revolut-X-Kursen (5-Min.-Kerzen, letzte 3 Tage, die liquidesten Paare).
+// Nur LESEN, keine Aufträge, kein Zugang nötig. Vergleicht neue und alte Regeln ohne Blick in die Zukunft.
+let testLaeuft = null;
+async function kerzen(symbol, since, until) {
+  const url = `${API}/api/1.0/public/candles/${encodeURIComponent(symbol)}?interval=5&since=${since}&until=${until}&region=EEA`;
+  const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
+  if (!r.ok) throw Error(`Kerzen ${symbol}: Fehler ${r.status}`);
+  const data = await r.json();
+  return (data?.data || []).map((c) => ({ at: Number(c.start), close: Number(c.close) })).filter((x) => x.at > 0 && x.close > 0);
+}
+export async function revxStrategieTest({ maerkte = 8, tage = 3 } = {}) {
+  if (testLaeuft) return testLaeuft;
+  testLaeuft = (async () => {
+    const qs = (await quotes()).filter((q) => q.quoteVolume24h >= MIN_VOLUME_EUR && (q.ask - q.bid) / q.mid < 0.003)
+      .sort((a, b) => b.quoteVolume24h - a.quoteVolume24h).slice(0, maerkte);
+    const ende = Math.floor(Date.now() / 300000) * 300000, reihen = {};
+    let spreads = [];
+    for (const q of qs) {
+      try {
+        const alle = new Map();
+        for (let t = tage; t > 0; t--) {
+          for (const c of await kerzen(q.symbol, ende - t * 86400000, ende - (t - 1) * 86400000)) alle.set(c.at, c);
+          await new Promise((r) => setTimeout(r, 400));
+        }
+        reihen[q.symbol] = [...alle.values()].sort((a, b) => a.at - b.at);
+        spreads.push((q.ask - q.bid) / q.mid);
+      } catch (e) { console.log("Strategie-Test:", String(e.message || e).slice(0, 120)); }
+    }
+    // gleiche Zeitachse für alle Paare (nur Zeitpunkte, die überall vorhanden sind)
+    const syms = Object.keys(reihen);
+    if (!syms.length) return { ok: false, error: "Keine Kursdaten von Revolut X bekommen." };
+    const gemeinsam = syms.map((s) => new Set(reihen[s].map((c) => c.at))).reduce((a, b) => new Set([...a].filter((x) => b.has(x))));
+    for (const s of syms) reihen[s] = reihen[s].filter((c) => gemeinsam.has(c.at));
+    const spread = Math.max(0.0005, spreads.reduce((a, b) => a + b, 0) / Math.max(1, spreads.length));
+    const opts = { budget: state.budget || 100, verlustLimit: state.verlustLimit || 50, spread, maxPositionen: MAX_OPEN_POSITIONS };
+    const neu = simuliere(reihen, { ...opts, variante: "neu" }), alt = simuliere(reihen, { ...opts, variante: "alt" });
+    if (!neu.ok) return neu;
+    const ergebnis = { ok: true, zeit: Date.now(), maerkte: syms, spread, neu, alt,
+      hinweis: "Rückblick auf vergangene Kurse mit Gebühren und Spread. Kein Versprechen für die Zukunft, keine Anlageberatung." };
+    state.strategieTest = ergebnis; save();
+    return ergebnis;
+  })();
+  try { return await testLaeuft; } finally { testLaeuft = null; }
 }
 export function revxBotEinstellen({ budget, verlustLimit } = {}) {
   const b = Number(budget), l = Number(verlustLimit);
@@ -508,5 +574,9 @@ export function revolutXBotRouten(app) {
   app.post("/api/revolut-x/bot/start", (_req, res) => { const r = revxBotStart(); res.status(r.ok ? 200 : 400).json(r); });
   app.post("/api/revolut-x/bot/stop", (_req, res) => res.json(revxBotStop()));
   app.post("/api/revolut-x/bot/guthaben-ausgezahlt", (req, res) => { const r = revxGuthabenAusgezahlt(req.body?.betrag); res.status(r.ok ? 200 : 400).json(r); });
+  app.post("/api/revolut-x/bot/strategie-test", async (_req, res) => {
+    try { const r = await revxStrategieTest(); res.status(r.ok ? 200 : 502).json(r); }
+    catch (e) { res.status(502).json({ ok: false, error: `Strategie-Test nicht möglich: ${String(e.message || e).slice(0, 140)}` }); }
+  });
   app.post("/api/revolut-x/bot/pending-geprueft", (_req, res) => res.json(revxBotPendingGeprueft()));
 }

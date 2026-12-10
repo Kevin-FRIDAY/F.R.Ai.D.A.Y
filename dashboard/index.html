@@ -1313,9 +1313,7 @@
       <button type="button" data-markt-tab="uebersicht" class="on" role="tab">Übersicht</button>
       <button type="button" data-markt-tab="kurse" role="tab">Kurse <em id="mx-n-kurse"></em></button>
       <button type="button" data-markt-tab="verlauf" role="tab">Verlauf <em id="mx-n-verlauf"></em></button>
-      <button type="button" data-markt-tab="paper" role="tab">Paper-Depot</button>
       <button type="button" data-markt-tab="strategie" role="tab">Strategie-Labor</button>
-      <button type="button" data-markt-tab="risiko" role="tab">Risiko</button>
       <button type="button" data-markt-tab="wache" role="tab">Preis-Alarme</button>
       <button type="button" data-markt-tab="ki" role="tab">KI-Analyse</button>
     </nav>
@@ -1349,27 +1347,13 @@
         <div id="mx-bilanz" class="mx-bilanz"></div>
         <div id="markt-live-log" class="mx-log"><div class="mx-leer">Lade Handelsverlauf …</div></div>
       </section>
-      <section class="mx-pane" data-markt-pane="paper">
-        <div class="mx-suite-head"><div><h2>PAPER-DEPOT</h2><p>Virtuelles Guthaben · keine echten Orders</p></div><button type="button" class="mx-suite-refresh" id="mx-suite-refresh">Aktualisieren</button></div>
-        <div id="mx-paper-kpis" class="mx-kpis"><div class="mx-karte">Paper-Depot wird geladen …</div></div>
-        <article class="mx-karte mx-suite-card">
-          <h3>VIRTUELLER AUFTRAG</h3>
-          <div class="mx-suite-form">
-            <label>Symbol<input id="mx-paper-symbol" value="BTC-USD" maxlength="24"></label>
-            <label>Aktion<select id="mx-paper-side"><option value="buy">Kaufen</option><option value="sell">Verkaufen</option></select></label>
-            <label>Menge<input id="mx-paper-qty" type="number" min="0.00000001" step="any" value="0.01"></label>
-            <label>Kurs<input id="mx-paper-price" type="number" min="0.00000001" step="any" value="50000"></label>
-            <label>Gebühr<input id="mx-paper-fee" type="number" min="0" step="0.01" value="0"></label>
-          </div>
-          <div class="mx-suite-knoepfe"><button type="button" class="mx-suite-refresh" id="mx-paper-live">Live-Kurs holen</button><button type="button" class="mx-suite-primary" id="mx-paper-submit">Paper-Order buchen</button></div>
-          <p id="mx-paper-message" class="mx-suite-message" aria-live="polite">Paper-Trades verändern ausschließlich das virtuelle Depot.</p>
-        </article>
-        <div class="mx-raster">
-          <article class="mx-karte mx-suite-card"><h3>POSITIONEN</h3><div id="mx-paper-positions" class="mx-suite-list">Noch keine Positionen.</div></article>
-          <article class="mx-karte mx-suite-card"><h3>LETZTE PAPER-TRADES</h3><div id="mx-paper-trades" class="mx-suite-list">Noch keine Trades.</div></article>
-        </div>
-      </section>
       <section class="mx-pane" data-markt-pane="strategie">
+        <article class="mx-karte mx-suite-card" id="mx-bot-strategie">
+          <div class="mx-suite-head"><div><h2>FRIDAYS HANDELSSTRATEGIE</h2><p>So kauft und verkauft der Bot mit echtem Geld · keine Anlageberatung</p></div></div>
+          <div id="mx-strat-regeln" class="mx-strat-regeln"></div>
+          <div class="mx-suite-knoepfe"><button type="button" class="mx-suite-primary" id="mx-strat-test">Strategie mit echten Kursen testen</button></div>
+          <div id="mx-strat-ergebnis" class="mx-suite-result">Der Test spielt die letzten 3 Tage der liquidesten Revolut-X-Märkte nach – mit Gebühren und Spread, ohne Blick in die Zukunft. Er sendet keine Aufträge.</div>
+        </article>
         <article class="mx-karte mx-suite-card">
           <div class="mx-suite-head"><div><h2>STRATEGIE-LABOR</h2><p>SMA-Crossover-Backtest auf historischen Schlusskursen</p></div></div>
           <label class="mx-suite-wide">Schlusskurse, kommagetrennt<input id="mx-bt-closes" placeholder="100, 101, 99, 102, 105, …"></label>
@@ -1381,17 +1365,6 @@
           <label class="mx-suite-wide">Kürzel für echte Kurse (1 Jahr, Markt-Radar)<input id="mx-bt-symbol" value="BTC-USD" maxlength="24"></label>
           <div class="mx-suite-knoepfe"><button type="button" class="mx-suite-refresh" id="mx-bt-laden">Kurse laden</button><button type="button" class="mx-suite-primary" id="mx-bt-run">Backtest berechnen</button></div>
           <div id="mx-bt-result" class="mx-suite-result">Noch kein Backtest ausgeführt. Bitte historische Schlusskurse einfügen.</div>
-        </article>
-      </section>
-      <section class="mx-pane" data-markt-pane="risiko">
-        <article class="mx-karte mx-suite-card">
-          <h2>RISIKOMANAGER</h2><p>Prüft einen geplanten virtuellen Einsatz gegen deine Depotlimits.</p>
-          <div class="mx-suite-form">
-            <label>Geplanter Einsatz (€)<input id="mx-risk-value" type="number" min="0.01" step="0.01" value="100"></label>
-            <label>Tagesverlust bisher (€)<input id="mx-risk-loss" type="number" min="0" step="0.01" value="0"></label>
-          </div>
-          <button type="button" class="mx-suite-primary" id="mx-risk-check">Risiko prüfen</button>
-          <div id="mx-risk-result" class="mx-suite-result">Noch keine Prüfung.</div>
         </article>
       </section>
       <section class="mx-pane" data-markt-pane="wache">

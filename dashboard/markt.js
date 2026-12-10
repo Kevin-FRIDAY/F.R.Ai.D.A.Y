@@ -139,18 +139,26 @@
     const mitErgebnis = trades.filter((t) => t.pnl != null);
     const summe = mitErgebnis.reduce((s, t) => s + Number(t.pnl || 0), 0);
     const gewinne = mitErgebnis.filter((t) => Number(t.pnl) > 0).length;
+    // v5.8.0: Kennzahlen nach geschätzten Gebühren (Trefferquote, Profit-Faktor, größter Rückgang)
+    const k = last?.kennzahlen || {};
+    const netto = Number.isFinite(Number(k.ergebnisNetto)) ? Number(k.ergebnisNetto) : summe;
+    const vz = (v) => `${v >= 0 ? "+" : "−"}${euro(Math.abs(v))} €`;
     $("mx-bilanz").innerHTML = `
       <div><small>KÄUFE</small><b>${kaeufe}</b></div>
       <div><small>VERKÄUFE</small><b>${trades.length - kaeufe}</b></div>
-      <div><small>ERGEBNIS VERKÄUFE</small><b class="${cls(summe)}">${summe >= 0 ? "+" : "−"}${euro(Math.abs(summe))} €</b></div>
-      <div><small>MIT GEWINN</small><b>${mitErgebnis.length ? `${gewinne} von ${mitErgebnis.length}` : "–"}</b></div>`;
+      <div><small>ERGEBNIS NACH GEBÜHREN</small><b class="${cls(netto)}">${vz(netto)}</b></div>
+      <div><small>TREFFERQUOTE</small><b>${k.trefferquote != null ? `${Math.round(k.trefferquote * 100)} %` : mitErgebnis.length ? `${gewinne} von ${mitErgebnis.length}` : "–"}</b></div>
+      <div><small>Ø GEWINN / Ø VERLUST</small><b>${k.schnittGewinn != null ? vz(k.schnittGewinn) : "–"} / ${k.schnittVerlust != null ? vz(k.schnittVerlust) : "–"}</b></div>
+      <div><small>PROFIT-FAKTOR</small><b title="Summe Gewinne geteilt durch Summe Verluste. Über 1 = unterm Strich Plus.">${k.profitFaktor != null ? de(k.profitFaktor, 2, 2) : "–"}</b></div>
+      <div><small>GRÖSSTER RÜCKGANG</small><b class="${k.maxRueckgang > 0 ? "neg" : ""}">${k.maxRueckgang > 0 ? `−${euro(k.maxRueckgang)} €` : "–"}</b></div>
+      <div><small>GEBÜHREN (GESCHÄTZT)</small><b>${euro(Number(k.gebuehren || 0))} €</b></div>`;
     $("markt-live-log").innerHTML = trades.length ? trades.map((t) => {
       const kauf = t.art === "Kauf";
       const datum = new Date(t.zeit).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
       return `<article class="mx-trade ${kauf ? "kauf" : "verkauf"}">
         <span class="mx-trade-ico">${kauf ? "▲" : "▼"}</span>
         <div class="mx-trade-haupt"><b>${kauf ? "Kauf" : "Verkauf"} · ${escapeHtml(kurz(t.symbol))}</b><small>${qty(t.menge)} ${escapeHtml(kurz(t.symbol))} zu ${kurs(t.preis)} €${t.grund ? ` · ${escapeHtml(t.grund)}` : ""}</small></div>
-        <div class="mx-trade-wert"><b>${euro(t.betrag)} €</b>${t.pnl != null ? `<em class="${cls(Number(t.pnl))}">${Number(t.pnl) >= 0 ? "+" : "−"}${euro(Math.abs(Number(t.pnl)))} €</em>` : ""}<time title="${escapeHtml(new Date(t.zeit).toLocaleString("de-DE"))}">${datum}${t.status && t.status !== "ausgeführt" ? ` · ${escapeHtml(t.status)}` : ""}</time></div>
+        <div class="mx-trade-wert"><b>${euro(t.betrag)} €</b>${t.pnl != null ? (() => { const v = Number(t.pnlNetto ?? t.pnl); return `<em class="${cls(v)}" title="${t.pnlNetto != null ? "nach geschätzten Gebühren" : "vor Gebühren"}">${v >= 0 ? "+" : "−"}${euro(Math.abs(v))} €</em>`; })() : ""}<time title="${escapeHtml(new Date(t.zeit).toLocaleString("de-DE"))}">${datum}${t.status && t.status !== "ausgeführt" ? ` · ${escapeHtml(t.status)}` : ""}</time></div>
       </article>`;
     }).join("") : '<div class="mx-leer">Noch keine ausgeführten Aufträge.</div>';
   }
@@ -218,6 +226,7 @@
         <div class="mx-pos-kopf"><b>${escapeHtml(kurz(p.symbol))}</b><span class="mx-pnl ${cls(pnl)}">${pnl >= 0 ? "+" : "−"}${euro(Math.abs(pnl))} €<small>${pct(pnlPct)}</small></span></div>
         <div class="mx-pos-wert">${euro(wert)} €</div>
         <div class="mx-pos-info"><span>${qty(p.menge)} ${escapeHtml(kurz(p.symbol))}</span><span>Einstieg ${kurs(p.einstieg)} € → ${q ? kurs(jetzt) + " €" : "lädt …"}</span><span>${seit(p.seit || Date.now())}</span></div>
+        ${p.stopKurs ? `<div class="mx-pos-grenzen"><span class="neg" title="Fällt der Kurs hierhin, verkauft Friday (Verlust begrenzt bzw. Gewinn gesichert)">${Number(p.stopKurs) > Number(p.einstieg) ? "🔒 Gewinn gesichert ab" : "⛔ Stopp"} ${kurs(p.stopKurs)} €</span><span class="pos" title="Hier verkauft Friday mit Gewinn">🎯 Ziel ${kurs(p.zielKurs)} €</span></div>` : ""}
       </div>`).join("") : `<div class="mx-leer gross">Keine offene Position.<small>Friday wartet auf ein passendes Signal.</small></div>`;
 
     // Plus/Minus-Feld: Wo stehe ich gerade insgesamt?
@@ -239,7 +248,9 @@
       <div class="mx-e-zeile"><span>Geprüft</span><b>${Number(b.anzahlMaerkte || analysis.length)} Märkte</b></div>
       <div class="mx-e-zeile"><span>Bester Kandidat</span><b>${best ? `${escapeHtml(kurz(best.symbol))} <em class="${cls(best.change1h)}">${pct(best.change1h * 100)} / 1 Std.</em>` : "keiner – Friday wartet"}</b></div>
       <div class="mx-e-zeile"><span>Trefferquote</span><b>${trained ? `${Math.round((learning.winRate || 0) * 100)} % <small>(letzte ${trained} Verkäufe)</small>` : "wird noch gelernt"}</b></div>
-      <div class="mx-e-zeile"><span>Kauf-Schwelle</span><b>${schwelle} %</b></div>`;
+      <div class="mx-e-zeile"><span>Kauf-Schwelle</span><b>${schwelle} %</b></div>
+      <div class="mx-e-zeile"><span>Einsatz je Kauf</span><b>max. ${de((b.strategie?.risikoProTrade || 0.015) * 100, 1, 1)} % Risiko · max. ${Math.round((b.strategie?.maxAnteil || 0.25) * 100)} % vom Budget</b></div>`;
+    renderStrategie(b);
 
     $("mx-n-kurse").textContent = (b.kurse || []).length ? String(b.kurse.length) : "";
     chartWahl(); chart(); renderKurse(); renderVerlauf();
@@ -265,6 +276,48 @@
       if ($("markt-live-message")) $("markt-live-message").textContent = e.message || "Status konnte nicht geladen werden.";
     }
   }
+
+  // ---------- v5.8.0: Handelsstrategie + Strategie-Test (Reiter Strategie-Labor) ----------
+  function renderStrategie(b) {
+    const el = $("mx-strat-regeln"); if (!el) return;
+    const st = b.strategie || {};
+    const p = (v, d = 1) => de(Number(v) * 100, d, d);
+    el.innerHTML = `<ul class="mx-strat-liste">
+      <li><b>Einsatz nach Risiko:</b> Pro Kauf riskiert Friday höchstens ${p(st.risikoProTrade ?? 0.015)} % deines Budgets (${euro(Number(b.budget || 0) * (st.risikoProTrade ?? 0.015))} €). Wilde Coins bekommen weniger Geld, ruhige mehr – nie über ${Math.round((st.maxAnteil ?? 0.25) * 100)} % des Budgets.</li>
+      <li><b>Kaufen:</b> nur bei sauberem Anstieg (1 Std. deutlich über dem normalen Zittern, 24 Std. im Plus), nicht bei Raketen über 15 % am Tag, genug Umsatz, kleiner Spread.</li>
+      <li><b>Stop-Loss:</b> Abstand passt sich der Schwankung an (1,5–6 %). Fällt der Kurs dorthin, wird verkauft.</li>
+      <li><b>Gewinn sichern:</b> Läuft es gut, rückt der Stopp nach oben – erst auf „kein Verlust mehr“, dann nachziehend.</li>
+      <li><b>Gewinnziel:</b> 1,5 × Stopp-Abstand. Gewinne gehen wie bisher ins Guthaben.</li>
+      <li><b>Zeitlimit:</b> Kommt eine Position nach ${st.zeitlimitStd ?? 24} Std. nicht vom Fleck, wird das Geld wieder frei gemacht.</li>
+      <li><b>Gebühren:</b> ${de((st.gebuehr ?? 0.0009) * 100, 2, 2)} % je Auftrag plus Spread sind eingerechnet. Nach einem Verkauf wartet Friday 30 Min. (Gewinn) bzw. 3 Std. (Verlust), bevor sie dasselbe Paar wieder kauft.</li>
+      <li><b>Bleibt wie gehabt:</b> Budget-Sperre, Verlustgrenze, höchstens ${st.maxPositionen ?? 7} Positionen, höchstens 10 Trades am Tag.</li>
+    </ul><p class="mx-strat-hinweis">⚠ Echtes Geld, keine Anlageberatung. Auch mit besseren Regeln kann Friday Verluste machen.</p>`;
+    if (b.strategieTest && !stratLaeuft) zeigeTest(b.strategieTest);
+  }
+  let stratLaeuft = false;
+  function zeigeTest(r) {
+    const el = $("mx-strat-ergebnis"); if (!el) return;
+    if (!r?.ok) { el.textContent = r?.error || "Test nicht möglich."; el.classList.add("error"); return; }
+    el.classList.remove("error");
+    const zeile = (name, x) => `<tr><th>${name}</th><td class="${cls(x.renditeProzent)}">${pct(x.renditeProzent)}</td><td>${x.verkaeufe}</td><td>${x.trefferquote != null ? Math.round(x.trefferquote * 100) + " %" : "–"}</td><td>${x.profitFaktor != null ? de(x.profitFaktor, 2, 2) : "–"}</td><td>−${de(x.maxRueckgangProzent, 1, 1)} %</td><td>${euro(x.gebuehren)} €</td></tr>`;
+    const von = new Date(r.neu.zeitraum.von).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    const bis = new Date(r.neu.zeitraum.bis).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    el.innerHTML = `<b>Rückblick ${von} – ${bis} · ${r.maerkte.length} Märkte · Budget ${euro(r.neu.budget)} €</b>
+      <table class="mx-strat-tabelle"><thead><tr><th></th><th>Ergebnis</th><th>Verkäufe</th><th>Treffer</th><th>Profit-Faktor</th><th>Größter Rückgang</th><th>Gebühren</th></tr></thead>
+      <tbody>${zeile("Neue Strategie", r.neu)}${zeile("Alte Strategie", r.alt)}</tbody></table>
+      <small>${escapeHtml(r.hinweis || "")} Märkte: ${r.maerkte.map((m) => escapeHtml(kurz(m))).join(", ")}. Getestet ${seit(r.zeit)}.</small>`;
+  }
+  $("mx-strat-test")?.addEventListener("click", async (e) => {
+    const knopf = e.currentTarget; if (stratLaeuft) return;
+    stratLaeuft = true; knopf.disabled = true;
+    $("mx-strat-ergebnis").classList.remove("error");
+    $("mx-strat-ergebnis").textContent = "Friday lädt die Kurse der letzten 3 Tage und spielt beide Strategien durch … (ca. 30 Sek.)";
+    try {
+      const r = await api("/api/revolut-x/bot/strategie-test", { method: "POST", body: "{}" });
+      zeigeTest(await r.json());
+    } catch (err) { zeigeTest({ ok: false, error: err.message || "Test nicht möglich." }); }
+    finally { stratLaeuft = false; knopf.disabled = false; }
+  });
 
   // ---------- Handelsbudget (eigenes Fenster) ----------
   async function send(path, body) {
