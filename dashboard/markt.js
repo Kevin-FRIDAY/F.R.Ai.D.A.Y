@@ -247,13 +247,14 @@
 
     // Einschätzung
     const analysis = b.analysen || [], best = analysis.find((x) => x.eligible), learning = b.lernen || {};
-    const trained = Number(learning.sales || 0);
+    const trained = Number(learning.trades || 0), lernQuote = learning.fenster?.trefferquote;
     const schwelle = de(Number(b.eintrittsschwelle || 0) * 100, 2, 2);
     $("markt-live-analysis").innerHTML = `
       <div class="mx-e-zeile"><span>Geprüft</span><b>${Number(b.anzahlMaerkte || analysis.length)} Märkte</b></div>
       <div class="mx-e-zeile"><span>Bester Kandidat</span><b>${best ? `${escapeHtml(kurz(best.symbol))} <em class="${cls(best.change1h)}">${pct(best.change1h * 100)} / 1 Std.</em>` : "keiner – Friday wartet"}</b></div>
-      <div class="mx-e-zeile"><span>Trefferquote</span><b>${trained ? `${Math.round((learning.winRate || 0) * 100)} % <small>(letzte ${trained} Verkäufe)</small>` : "wird noch gelernt"}</b></div>
+      <div class="mx-e-zeile"><span>Trefferquote</span><b>${lernQuote != null ? `${Math.round(lernQuote * 100)} % <small>(letzte ${learning.fenster.n} Verkäufe)</small>` : "noch keine Verkäufe"}</b></div>
       <div class="mx-e-zeile"><span>Kauf-Schwelle</span><b>${schwelle} %</b></div>
+      <div class="mx-e-zeile"><span>Lernen</span><b>${learning.an === false ? "aus" : `${trained ? `aus ${trained} Verkäufen` : "startet beim 1. Verkauf"}`} <small>${learning.an === false ? "feste Grundregeln" : escapeHtml(learning.phase || "")}</small></b></div>
       <div class="mx-e-zeile"><span>Einsatz je Kauf</span><b>max. ${de((b.strategie?.risikoProTrade || 0.015) * 100, 1, 1)} % Risiko · max. ${Math.round((b.strategie?.maxAnteil || 0.25) * 100)} % vom Budget</b></div>`;
     renderStrategie(b);
 
@@ -295,10 +296,57 @@
       <li><b>Gewinnziel:</b> 1,5 × Stopp-Abstand. Gewinne gehen wie bisher ins Guthaben.</li>
       <li><b>Zeitlimit:</b> Kommt eine Position nach ${st.zeitlimitStd ?? 24} Std. nicht vom Fleck, wird das Geld wieder frei gemacht.</li>
       <li><b>Gebühren:</b> ${de((st.gebuehr ?? 0.0009) * 100, 2, 2)} % je Auftrag plus Spread sind eingerechnet. Nach einem Verkauf wartet Friday 30 Min. (Gewinn) bzw. 3 Std. (Verlust), bevor sie dasselbe Paar wieder kauft.</li>
+      <li><b>Lernt mit jedem Trade:</b> Nach jedem Verkauf passt Friday Kauf-Schwelle, Stopp, Ziel, Abkühlzeit und den Einsatz je Münze in kleinen Schritten an – siehe „Was Friday gelernt hat“. Der Einsatz je Münze kann dabei nur kleiner werden, nie größer als deine Einstellung.</li>
       <li><b>Bleibt wie gehabt:</b> Budget-Sperre, Verlustgrenze, höchstens ${st.maxPositionen ?? 7} Positionen, höchstens 10 Trades am Tag.</li>
     </ul><p class="mx-strat-hinweis">⚠ Echtes Geld, keine Anlageberatung. Auch mit besseren Regeln kann Friday Verluste machen.</p>`;
     if (b.strategieTest && !stratLaeuft) zeigeTest(b.strategieTest);
+    renderLernen(b.lernen);
   }
+
+  // ---------- v5.10.0: Was Friday beim Traden gelernt hat ----------
+  const FELD = { stopFaktor: "Stopp-Abstand", zielFaktor: "Gewinnziel", schwelleExtra: "Kauf-Schwelle", gewicht: "Einsatz", abkuehlFaktor: "Abkühlzeit", pauseBis: "Pause", reset: "Zurückgesetzt" };
+  const faktorText = (f) => (Math.abs(f - 1) < 1e-9 ? "normal" : `${f > 1 ? "+" : "−"}${Math.round(Math.abs(f - 1) * 100)} %`);
+  const lernWert = (feld, v) => {
+    if (v == null) return "–";
+    if (feld === "schwelleExtra") return `+${de(v * 100, 2, 2)} %-Pkt.`;
+    if (feld === "gewicht") return `${Math.round(v * 100)} %`;
+    if (feld === "abkuehlFaktor") return `× ${de(v, 1, 1)}`;
+    if (feld === "pauseBis") return v ? `bis ${new Date(v).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "keine";
+    return faktorText(v);
+  };
+  function renderLernen(l) {
+    const el = $("mx-lernen-inhalt"); if (!el || !l) return;
+    const g = l.global || {}, an = l.an !== false;
+    if ($("mx-lernen-schalter")) $("mx-lernen-schalter").textContent = an ? "Lernen ausschalten" : "Lernen einschalten";
+    const paare = (l.paare || []).filter((p) => p.trades > 0);
+    const protokoll = (l.protokoll || []).filter((a) => a.feld);
+    el.innerHTML = `
+      <div class="mx-lernen-kopf"><span class="mx-lernen-chip ${an ? "an" : "aus"}">${an ? "● LERNT" : "○ AUS – FESTE GRUNDREGELN"}</span><span>${escapeHtml(l.phase || "")} · ${l.trades || 0} Verkäufe gemerkt${l.fenster?.trefferquote != null ? ` · Treffer zuletzt ${Math.round(l.fenster.trefferquote * 100)} %` : ""}</span></div>
+      <div class="mx-lernen-werte">
+        <div class="mx-lernen-wert"><span>KAUF-SCHWELLE</span><b>${g.schwelleExtra ? lernWert("schwelleExtra", g.schwelleExtra) : "normal"}</b><small>${g.schwelleExtra ? "kauft nur bei stärkerem Anstieg" : "Grundregel 0,3 %"}</small></div>
+        <div class="mx-lernen-wert"><span>STOPP-ABSTAND</span><b>${faktorText(g.stopFaktor ?? 1)}</b><small>${(g.stopFaktor ?? 1) > 1 ? "weiter – Einsatz dafür kleiner" : (g.stopFaktor ?? 1) < 1 ? "enger" : "nach Schwankung (1,5–6 %)"}</small></div>
+        <div class="mx-lernen-wert"><span>GEWINNZIEL</span><b>${faktorText(g.zielFaktor ?? 1)}</b><small>${(g.zielFaktor ?? 1) > 1 ? "lässt Gewinner länger laufen" : (g.zielFaktor ?? 1) < 1 ? "nimmt Gewinne früher mit" : "1,5 × Stopp"}</small></div>
+        <div class="mx-lernen-wert"><span>MÜNZEN MIT EIGENEN REGELN</span><b>${l.abweichend || 0}</b><small>weniger Einsatz, Pause oder längere Abkühlung</small></div>
+      </div>
+      ${paare.length ? `<div class="mx-lernen-tabelle-box"><table class="mx-lernen-tabelle"><thead><tr><th>Münze</th><th>Verkäufe</th><th>Treffer</th><th>Ø Ergebnis</th><th>Einsatz</th><th>Schwelle</th><th>Abkühlung</th><th>Pause</th></tr></thead><tbody>${paare.slice(0, 20).map((p) => `<tr>
+        <td>${escapeHtml(kurz(p.symbol))}</td><td>${p.trades}</td><td>${p.trefferquote != null ? Math.round(p.trefferquote * 100) + " %" : "–"}</td>
+        <td class="${cls(p.schnittRendite)}">${p.schnittRendite != null ? pct(p.schnittRendite * 100) : "–"}</td>
+        <td class="${p.gewicht < 1 ? "neg" : ""}">${Math.round(p.gewicht * 100)} %</td><td>${p.schwelleExtra ? lernWert("schwelleExtra", p.schwelleExtra) : "–"}</td>
+        <td>${p.abkuehlFaktor > 1 ? `× ${de(p.abkuehlFaktor, 1, 1)}` : "–"}</td><td>${p.pausiert ? lernWert("pauseBis", p.pauseBis) : "–"}</td></tr>`).join("")}</tbody></table></div>` : ""}
+      <div><b>Letzte Änderungen</b>${protokoll.length ? `<ul class="mx-lernen-protokoll">${protokoll.slice(0, 15).map((a) => `<li><b>${escapeHtml(FELD[a.feld] || a.feld)}${a.bereich && a.bereich !== "alle" ? ` · ${escapeHtml(kurz(a.bereich))}` : a.feld !== "reset" ? " · alle Münzen" : ""}</b>${a.feld !== "reset" ? `: ${lernWert(a.feld, a.von)} → ${lernWert(a.feld, a.nach)}` : ""}<small>${escapeHtml(a.grund || "")}${a.ausTrade ? ` · Auslöser: ${escapeHtml(a.ausTrade)}` : ""} · ${new Date(a.zeit).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</small></li>`).join("")}</ul>` : `<p class="mx-lernen-hinweis">Noch nichts geändert. Friday merkt sich jeden Verkauf; an den allgemeinen Regeln dreht sie ab ${l.mindestTrades?.gesamt ?? 5} Verkäufen, bei einer einzelnen Münze ab ${l.mindestTrades?.paar ?? 3}.</p>`}</div>
+      <p class="mx-lernen-hinweis">⚠ Ehrlich gesagt: Bei wenigen Trades ist vieles Zufall. Lernen macht Friday vorsichtiger bei dem, was schiefging – es verspricht keinen Gewinn. Jede Änderung steht auch im Logbuch (Traden).</p>`;
+  }
+  async function lernAktion(knopf, pfad, body) {
+    knopf.disabled = true;
+    try { const r = await send(pfad, body); if (r.status) renderLernen(r.status.lernen); await refresh(); }
+    catch (err) { $("mx-meldung").textContent = `⚠ ${err.message}`; }
+    finally { knopf.disabled = false; }
+  }
+  $("mx-lernen-schalter")?.addEventListener("click", (e) => lernAktion(e.currentTarget, "/api/revolut-x/bot/lernen", { an: last?.lernen?.an === false }));
+  $("mx-lernen-reset")?.addEventListener("click", (e) => {
+    if (!window.confirm("Alles Gelernte löschen? Friday handelt danach wieder mit den festen Grundregeln und fängt neu an zu lernen. Der Handelsverlauf bleibt.")) return;
+    lernAktion(e.currentTarget, "/api/revolut-x/bot/lernen-zuruecksetzen");
+  });
   let stratLaeuft = false;
   function zeigeTest(r) {
     const el = $("mx-strat-ergebnis"); if (!el) return;
@@ -309,7 +357,7 @@
     const bis = new Date(r.neu.zeitraum.bis).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
     el.innerHTML = `<b>Rückblick ${von} – ${bis} · ${r.maerkte.length} Märkte · Budget ${euro(r.neu.budget)} €</b>
       <table class="mx-strat-tabelle"><thead><tr><th></th><th>Ergebnis</th><th>Verkäufe</th><th>Treffer</th><th>Profit-Faktor</th><th>Größter Rückgang</th><th>Gebühren</th></tr></thead>
-      <tbody>${zeile("Neue Strategie", r.neu)}${zeile("Alte Strategie", r.alt)}</tbody></table>
+      <tbody>${r.lernend?.ok ? zeile("Mit Lernen (v5.10)", r.lernend) : ""}${zeile("Feste Regeln (v5.8)", r.neu)}${zeile("Alte Strategie", r.alt)}</tbody></table>
       <small>${escapeHtml(r.hinweis || "")} Märkte: ${r.maerkte.map((m) => escapeHtml(kurz(m))).join(", ")}. Getestet ${seit(r.zeit)}.</small>`;
   }
   $("mx-strat-test")?.addEventListener("click", async (e) => {

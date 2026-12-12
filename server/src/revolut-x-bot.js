@@ -5,6 +5,9 @@ import crypto from "node:crypto";
 import { DATA_DIR, envWert } from "./config.js";
 // v5.8.0: Strategie (Einsatz nach Risiko, Stop-Loss, Gewinn sichern, Gewinnziel, Zeitlimit, Gebühren) in eigenem Modul.
 import { bewerteEinstieg, positionsGroesse, neuePosition, uebernehmePosition, pruefeAusstieg, stopKurs, abkuehlzeit, kennzahlen, simuliere, GEBUEHR, MAX_ANTEIL, MIN_VOLUME_EUR, RISIKO_PRO_TRADE, ZEITLIMIT_MS, RISIKO_GRENZEN, ANTEIL_GRENZEN, MAX_BUDGET_EUR } from "./handel-strategie.js";
+// v5.10.0: Friday lernt aus jedem abgeschlossenen Trade (kleine Schritte, feste Leitplanken, abschaltbar).
+import { normalisiere as lernNormalisiere, lerneAusTrade, lernDatensatz, anpassungFuer, zuruecksetzen as lernZuruecksetzen, lernUebersicht, ausAltenTrades, FELD_NAMEN, wertText } from "./handel-lernen.js";
+import { eintragen as logbuchEintrag } from "./logbuch.js";
 
 // Real-money orders are fail-closed. Enable only after separate security review and explicit server-side configuration.
 // v1.203.0: Der Schalter steht in server/.env. Früher wurde nur process.env gelesen, die .env-Datei aber nie
@@ -33,8 +36,11 @@ function load() {
     const loaded = { ...DEFAULT, ...raw };
     loaded.positions = Array.isArray(raw.positions) ? raw.positions : (raw.position ? [raw.position] : []);
     delete loaded.position;
+    // v5.10.0: Lern-Zustand; beim ersten Start mit den bisherigen Verkäufen als Startwissen (ändert noch nichts).
+    if (!raw.lernen) loaded.lernen = { ...lernNormalisiere({}), verlauf: ausAltenTrades(loaded.trades || []) };
+    loaded.lernen = lernNormalisiere(loaded.lernen);
     return loaded;
-  } catch { return { ...DEFAULT }; }
+  } catch { return { ...DEFAULT, lernen: lernNormalisiere({}) }; }
 }
 function save() {
   fs.mkdirSync(path.dirname(FILE), { recursive: true, mode: 0o700 });
@@ -243,8 +249,9 @@ export function berechneMaximalenEinsatz(einsatz, budget, anteil = MAX_POSITION_
   if (!Number.isFinite(cash) || !Number.isFinite(cap) || cash <= FEE_RESERVE_EUR || cap <= 0) return 0;
   return Math.max(0, Math.floor(Math.min(cash - FEE_RESERVE_EUR, cap * a) * 100) / 100);
 }
+// v5.10.0: Grund-Schwelle 0,3 % plus das, was Friday insgesamt gelernt hat (je Münze kann noch etwas dazukommen).
 function eintrittsschwelle() {
-  return lernProfil().threshold;
+  return 0.003 + anpassungFuer(state.lernen, "").schwelleExtra;
 }
 function tradesHeute() {
   const today = new Date().toISOString().slice(0, 10);
@@ -255,29 +262,26 @@ function geschlosseneVerkaeufe(symbol) {
 }
 // v5.8.0: Ergebnis nach (geschätzten) Gebühren, falls vorhanden.
 const netto = (t) => (Number.isFinite(Number(t.pnlNetto)) ? Number(t.pnlNetto) : Number(t.pnl));
-function lernProfil(symbol) {
-  const sales = geschlosseneVerkaeufe(symbol).slice(-10);
-  const wins = sales.filter((t) => netto(t) > 0).length;
-  const winRate = sales.length ? wins / sales.length : null;
-  const avgReturn = sales.length ? sales.reduce((sum, t) => sum + netto(t) / Math.max(1, Number(t.basis || t.betrag || 0)), 0) / sales.length : 0;
-  let lossesInRow = 0;
-  for (const sale of [...sales].reverse()) { if (netto(sale) < 0) lossesInRow++; else break; }
-  let threshold = 0.003;
-  if (lossesInRow >= 3 || (sales.length >= 5 && winRate < 0.4)) threshold = 0.006;
-  else if (sales.length >= 10 && winRate >= 0.7 && avgReturn > 0) threshold = 0.002;
-  if (symbol && sales.length >= 5) {
-    if (winRate < 0.4) threshold += 0.002;
-    else if (winRate >= 0.7 && avgReturn > 0) threshold -= 0.0005;
-  }
-  return { sales: sales.length, winRate, avgReturn, lossesInRow, threshold: Math.max(0.002, Math.min(0.01, threshold)) };
+// v5.10.0: Nach jedem Verkauf lernen. Jede Änderung mit Grund ins Logbuch (Bereich Traden) und ins Server-Log.
+function lerneVerkauf(eintrag, pos) {
+  try {
+    const r = lerneAusTrade(state.lernen, lernDatensatz({ ...eintrag, zeit: new Date().toISOString() }, pos));
+    state.lernen = r.zustand;
+    for (const a of r.aenderungen) {
+      const wo = a.bereich === "alle" ? "alle Münzen" : a.bereich;
+      const text = `${FELD_NAMEN[a.feld] || a.feld} (${wo}): ${wertText(a.feld, a.von)} → ${wertText(a.feld, a.nach)}`;
+      console.log("Revolut X Bot lernt:", text, "–", a.grund);
+      logbuchEintrag({ bereich: "markt", titel: `Trading-Bot hat gelernt: ${text}`, details: `${a.grund} Auslöser: ${a.ausTrade}.`, quelle: "revolut-x-bot" });
+    }
+  } catch (e) { console.log("Revolut X Bot: Lernen übersprungen", String(e?.message || e).slice(0, 120)); }
 }
 function analysiere(qs, now = Date.now()) {
   // v5.8.0: gleiche Regeln wie im Strategie-Test (handel-strategie.js). Rangfolge nach Schwung je Schwankung.
   return qs.map((q) => {
     const hist = state.beobachtungen[q.symbol] || [];
-    const learning = lernProfil(q.symbol);
-    const b = bewerteEinstieg({ q, hist, now, schwelle: learning.threshold });
-    return { ...q, ...b, threshold: learning.threshold, learningTrades: learning.sales };
+    const anpassung = anpassungFuer(state.lernen, q.symbol, now);
+    const b = bewerteEinstieg({ q, hist, now, schwelle: 0.003, anpassung });
+    return { ...q, ...b, threshold: b.schwelle, abkuehlFaktor: anpassung.abkuehlFaktor };
   }).sort((a, b) => Number(b.eligible) - Number(a.eligible) || Number(b.rang ?? -Infinity) - Number(a.rang ?? -Infinity) || b.quoteVolume24h - a.quoteVolume24h);
 }
 function recordObservations(qs, now) {
@@ -366,7 +370,8 @@ async function tick() {
         const qty = Number(result.filled_quantity || result.quantity || pos.menge);
         const exit = Number(result.average_fill_price || result.price || q.bid);
         bucheVerkauf(qty, exit, pos); state.positions = state.positions.filter((p) => p.symbol !== pos.symbol);
-        logTrade(verkaufEintrag(q.symbol, qty, exit, pos, "Verlustlimit", result));
+        const eintragLimit = verkaufEintrag(q.symbol, qty, exit, pos, "Verlustlimit", result);
+        logTrade(eintragLimit); lerneVerkauf(eintragLimit, pos);
       }
       state.an = false; state.letzteAktion = now; state.meldung = "Verlustgrenze erreicht; Positionen verkauft und Autohandel gestoppt."; save(); return;
     }
@@ -391,8 +396,9 @@ async function tick() {
         state.letzteAktion = now;
         const eintrag = verkaufEintrag(q.symbol, qty, exit, pos, pruefung.grund, result);
         logTrade(eintrag);
+        lerneVerkauf(eintrag, pos); // v5.10.0: aus diesem Trade lernen
         // v5.8.0: Abkühlzeit – dasselbe Paar nicht sofort wieder kaufen (30 Min. nach Gewinn, 3 Std. nach Verlust)
-        state.sperren = { ...(state.sperren || {}), [q.symbol]: now + abkuehlzeit(eintrag.pnlNetto) };
+        state.sperren = { ...(state.sperren || {}), [q.symbol]: now + abkuehlzeit(eintrag.pnlNetto, anpassungFuer(state.lernen, q.symbol, now).abkuehlFaktor) };
       }
     }
 
@@ -410,7 +416,7 @@ async function tick() {
       });
       if (!risk.ok) { state.meldung = risk.error; break; }
       // v5.8.0: Einsatz nach Risiko (max. 1,5 % des Budgets Verlust, wenn der Stopp greift), höchstens 25 % des Budgets.
-      const spend = Math.min(berechneMaximalenEinsatz(state.einsatz, state.budget, anteil()), positionsGroesse({ budget: state.budget, frei: state.einsatz, stopAbstand: q.stopAbstand, kosten: q.kosten, reserve: FEE_RESERVE_EUR, risiko: risiko(), maxAnteil: anteil() }));
+      const spend = Math.min(berechneMaximalenEinsatz(state.einsatz, state.budget, anteil()), positionsGroesse({ budget: state.budget, frei: state.einsatz, stopAbstand: q.stopAbstand, kosten: q.kosten, reserve: FEE_RESERVE_EUR, risiko: risiko(), maxAnteil: anteil(), gewicht: q.gewicht }));
       if (!(spend > 0)) break;
       state.meldung = `Kauf ${q.symbol} wird verarbeitet …`; save();
       let result;
@@ -450,7 +456,7 @@ export function revxBotStatus() {
     an: state.an, budget: state.budget, verlustLimit: state.verlustLimit, startKapital: state.startKapital,
     einsatz: state.einsatz, guthaben: Number(state.guthaben || 0), ausgezahlt: Number(state.ausgezahlt || 0), positions: state.positions.map(mitGrenzen), position: state.positions[0] ? mitGrenzen(state.positions[0]) : null, pending: state.pending, kurse: state.kurse || [],
     analysen: state.analysen || [], anzahlMaerkte: (state.kurse || []).length, scanZeit: state.scanZeit || null,
-    lernen: lernProfil(), eintrittsschwelle: eintrittsschwelle(),
+    lernen: lernUebersicht(state.lernen), eintrittsschwelle: eintrittsschwelle(),
     treffer: exits.length ? exits.filter((t) => t.pnl > 0).length / exits.length : null,
     meldung: state.meldung, trades: state.trades.slice(-100).reverse(),
     // v5.8.0: Kennzahlen (nach geschätzten Gebühren) und die Regeln der Strategie für das Fenster
@@ -504,8 +510,9 @@ export async function revxStrategieTest({ maerkte = 8, tage = 3 } = {}) {
     const spread = Math.max(0.0005, spreads.reduce((a, b) => a + b, 0) / Math.max(1, spreads.length));
     const opts = { budget: state.budget || 100, verlustLimit: state.verlustLimit || 50, spread, maxPositionen: MAX_OPEN_POSITIONS, risiko: risiko(), maxAnteil: anteil() };
     const neu = simuliere(reihen, { ...opts, variante: "neu" }), alt = simuliere(reihen, { ...opts, variante: "alt" });
+    const lernend = simuliere(reihen, { ...opts, variante: "neu", lernen: true }); // v5.10.0: dieselbe Strategie, lernt nach jedem Verkauf
     if (!neu.ok) return neu;
-    const ergebnis = { ok: true, zeit: Date.now(), maerkte: syms, spread, neu, alt,
+    const ergebnis = { ok: true, zeit: Date.now(), maerkte: syms, spread, neu, alt, lernend,
       hinweis: "Rückblick auf vergangene Kurse mit Gebühren und Spread. Kein Versprechen für die Zukunft, keine Anlageberatung." };
     state.strategieTest = ergebnis; save();
     return ergebnis;
@@ -571,6 +578,17 @@ export function revxGuthabenAusgezahlt(betrag) {
   save();
   return { ok: true, status: revxBotStatus() };
 }
+// v5.10.0: Lernen an/aus und Gelerntes zurücksetzen (Kevin im Handels-Fenster).
+export function revxLernenSchalten(an) {
+  state.lernen = { ...lernNormalisiere(state.lernen), an: !!an };
+  logbuchEintrag({ bereich: "markt", titel: `Trading-Bot: Lernen ${an ? "eingeschaltet" : "ausgeschaltet"}`, details: an ? "Friday passt die Regeln nach jedem Verkauf in kleinen Schritten an." : "Friday handelt mit den festen Grundregeln; Gelerntes bleibt gespeichert, wird aber nicht benutzt.", quelle: "revolut-x-bot" });
+  save(); return { ok: true, status: revxBotStatus() };
+}
+export function revxLernenZuruecksetzen() {
+  state.lernen = lernZuruecksetzen(state.lernen);
+  logbuchEintrag({ bereich: "markt", titel: "Trading-Bot: Gelerntes zurückgesetzt", details: "Alle gelernten Anpassungen gelöscht, wieder die festen Grundregeln. Der Trade-Verlauf bleibt.", quelle: "revolut-x-bot" });
+  save(); return { ok: true, status: revxBotStatus() };
+}
 export function revxBotStop() { state.an = false; if (timer) clearInterval(timer); timer = null; state.meldung = "Gestoppt. Offene Positionen bleiben bestehen; Friday verkauft sie nicht automatisch beim Stoppen."; save(); return revxBotStatus(); }
 export function revxBotStartBeiNeustart() { scheduleObservation(); if (!LIVE_TRADING_ENABLED && state.an) { state.an = false; state.meldung = "Autohandel beim Start aus Sicherheitsgründen pausiert; Echtgeldhandel ist gesperrt."; save(); } if (state.pending) { if (state.an) state.fortsetzenNachPruefung = true; state.an = false; state.meldung = "Neustart mit unklarem Auftrag; bitte Revolut X prüfen."; save(); } else if (state.an) schedule(); }
 export function revolutXBotRouten(app) {
@@ -591,5 +609,7 @@ export function revolutXBotRouten(app) {
     try { const r = await revxStrategieTest(); res.status(r.ok ? 200 : 502).json(r); }
     catch (e) { res.status(502).json({ ok: false, error: `Strategie-Test nicht möglich: ${String(e.message || e).slice(0, 140)}` }); }
   });
+  app.post("/api/revolut-x/bot/lernen", (req, res) => res.json(revxLernenSchalten(req.body?.an !== false)));
+  app.post("/api/revolut-x/bot/lernen-zuruecksetzen", (_req, res) => res.json(revxLernenZuruecksetzen()));
   app.post("/api/revolut-x/bot/pending-geprueft", (_req, res) => res.json(revxBotPendingGeprueft()));
 }
