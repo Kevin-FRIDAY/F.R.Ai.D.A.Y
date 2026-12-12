@@ -211,3 +211,35 @@ test("Ein Satz: „Zeig mir offizielle Dokumente zur Area 51“ → Globus + Akt
   assert.match("zeig mir die akten über das pentagon", F.DOK_ORT);
   assert.doesNotMatch("zeig mir offizielle dokumente", F.DOK_ORT);
 });
+
+test("Übersetzen + Blättern per Sprache, nur wenn ein Dokument offen ist", async () => {
+  A.vergiss();
+  assert.equal(await A.quickCommand("Friday, übersetz mir das", "t2"), null, "ohne Dokument geht es normal weiter");
+  assert.equal(await A.quickCommand("zeig mir Seite 6", "t2"), null);
+  A.merkeOffen("t2", "911-kap1");
+  const q = (s) => A.quickCommand(s, "t2").then((r) => r?.actions);
+  assert.deepEqual(await q("Friday übersetzt mir das"), ["dok:uebersetzen"]);
+  assert.deepEqual(await q("übersetze mir das bitte auf Deutsch"), ["dok:uebersetzen"]);
+  assert.deepEqual(await q("auf Deutsch bitte"), ["dok:uebersetzen"]);
+  assert.deepEqual(await q("zeig mir das Original"), ["dok:original"]);
+  assert.deepEqual(await q("immer auf Deutsch"), ["dok:deutsch:immer"]);
+  assert.deepEqual(await q("Friday, zeig mir Seite 6"), ["dok:seite:6"]);
+  assert.deepEqual(await q("Seite neun"), ["dok:seite:9"]);
+  assert.deepEqual(await q("geh auf Seite 1"), ["dok:seite:1"]);
+  assert.deepEqual(await q("nächste Seite"), ["dok:seite:+1"]);
+  assert.deepEqual(await q("blätter weiter"), ["dok:seite:+1"]);
+  assert.deepEqual(await q("eine Seite zurück"), ["dok:seite:-1"]);
+  assert.deepEqual(await q("letzte Seite"), ["dok:seite:ende"]);
+  A.vergiss();
+});
+
+test("Übersetzer: nur Fremdsprachiges, Zwischenspeicher, Deutsch bleibt", async () => {
+  let aufrufe = 0;
+  A.setzeUebersetzer(async (texte) => { aufrufe++; return texte.map((t) => `DE:${t}`); });
+  const r = await A.uebersetze(["The North Tower was hit at 8:46.", "Die Würde des Menschen ist unantastbar und sie ist zu achten."]);
+  assert.equal(r[0], "DE:The North Tower was hit at 8:46.");
+  assert.equal(r[1], "Die Würde des Menschen ist unantastbar und sie ist zu achten.");
+  await A.uebersetze(["The North Tower was hit at 8:46."]);
+  assert.equal(aufrufe, 1, "zweites Mal aus dem Zwischenspeicher");
+  A.setzeUebersetzer(null);
+});
