@@ -314,7 +314,7 @@
   function skaliere() {
     const w = dok?.el?.querySelector(".gf-dok-buehne");
     if (!w) return;
-    const zwei = w.clientWidth > 1000;
+    const zwei = false; // v5.10.1 – Kevin: immer nur eine Seite, damit man den Globus daneben sieht
     const breit = zwei ? 595 * 2 + 24 : 595;
     const f = Math.min((w.clientWidth - 16) / breit, (w.clientHeight - 16) / 842);
     w.style.setProperty("--gf-f", String(Math.max(0.3, f)));
@@ -569,7 +569,7 @@ html.perf-fluessig #gf-uew .gf-scan { animation: none; display: none; }
 #gf-ort .gf-hinweis { font-size: 12px; color: rgba(255,255,255,.62); border-left: 2px solid var(--cyan, #ff8a1e); padding-left: 8px; }
 #gf-ort .gf-q { font-size: 12px; color: rgba(255,255,255,.6); } #gf-ort a, #gf-dok a { color: var(--cyan, #ff8a1e); }
 .gf-fehler { color: #ff8a8a; } .gf-lade { color: rgba(255,255,255,.75); }
-#gf-dok { position: absolute; z-index: 10; inset: calc(10px + env(safe-area-inset-top)) 2% calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px;
+#gf-dok { position: absolute; z-index: 10; top: calc(10px + env(safe-area-inset-top)); bottom: calc(10px + env(safe-area-inset-bottom)); right: 2%; left: auto; width: clamp(360px, 36vw, 620px); display: flex; flex-direction: column; gap: 8px;
   border-radius: 16px; background: rgba(6,5,4,.86); border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 45%, transparent); padding: 10px; box-shadow: 0 10px 50px rgba(0,0,0,.6); }
 #gf-dok .gf-dok-kopf { display: flex; align-items: center; gap: 10px; color: #fff; min-width: 0; }
 #gf-dok .gf-dok-titel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -609,7 +609,7 @@ html.perf-fluessig #gf-uew .gf-scan { animation: none; display: none; }
   #gf-ort .gf-akte-kopf h2 { font-size: 19px; }
   #gf-ort .gf-b-neu { margin-left: 0; }
   #gf-uew .gf-uew-kopf em { display: none; }
-  #gf-dok { inset: calc(8px + env(safe-area-inset-top)) 6px calc(76px + env(safe-area-inset-bottom)); }
+  #gf-dok { inset: calc(8px + env(safe-area-inset-top)) 6px calc(76px + env(safe-area-inset-bottom)); width: auto; }
   #gf-dok .gf-schrank { grid-template-columns: repeat(2, 1fr); }
 }`;
   document.head.append(st);
