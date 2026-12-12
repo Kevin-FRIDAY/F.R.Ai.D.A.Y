@@ -1,5 +1,7 @@
 # Orts-Dossier (ab v4.10.0)
 
+> **Stand v5.9.0:** Die Reiter und Zentralen auf dieser Seite gibt es nicht mehr. Siehe [108 · Ein Globus, alles per Sprache](108-ein-globus-sprache.md).
+
 Sag **„Friday, zeig mir den Flughafen BER“** (oder „Dossier über den Hamburger Hafen“, „analysiere die Köhlbrandbrücke“). Friday erkennt, was das ist, sammelt öffentliche Daten, rechnet nach, vergleicht Satellitenbilder und liest dir eine Kurzfassung vor. Das Dossier öffnet sich in der **Welt-Zentrale → Reiter „◈ Dossier“**. Du kannst dort auch oben einen Namen eintippen und auf **Dossier erstellen** drücken.
 
 ## Was Friday erkennt

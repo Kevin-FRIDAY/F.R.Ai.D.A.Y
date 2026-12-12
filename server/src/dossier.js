@@ -1,6 +1,7 @@
 // Orts-Dossier (v4.10.0) – Kevins Wunsch: „Friday, zeig mir den Flughafen BER“ → Friday erkennt Objekt und Typ,
 // fragt selbstständig die passenden öffentlichen Quellen ab, rechnet, vergleicht und zeigt ein Dossier
-// (Karte, Angaben, Technik, Bilder, Bildvergleich, Bericht, Quellen, Datenqualität) im Reiter „Dossier“ der Welt-Zentrale.
+// (Karte, Angaben, Technik, Bilder, Bildvergleich, Bericht, Quellen, Datenqualität). Seit v5.9.0 ohne eigenen Reiter:
+// die Überwachung im Globus (globus-fokus.js) nutzt das Dossier für Beschreibung und Angaben.
 //
 // Aufbau (universell): dossier/typen.js beschreibt Objekttypen als Daten, dossier/quellen.js holt die Daten,
 // dossier/bilder.js die Satellitenbilder, dossier/analyse.js wertet aus, dossier/export.js exportiert.
@@ -465,7 +466,8 @@ export async function quickCommand(text, { warteMs = 9000 } = {}) {
   if (!e) return null;
   const job = starteJob(e.anfrage, { sprechen: true });
   const fertig = await Promise.race([job.promise, new Promise((r) => setTimeout(() => r(undefined), warteMs))]);
-  const actions = ["ueberwachung_zentrale", "welt_reiter:dossier", `dossier_job:${job.id}`];
+  // v5.9.0: kein eigener Reiter mehr – der Ort erscheint im EINEN Globus (dashboard/globus-fokus.js).
+  const actions = ["weltgeschehen", `fokus:ort:${job.id}`];
   if (fertig) { job.gesprochen = true; return { answer: `Okay Boss. ${job.sprechtext}`, actions }; }
   if (job.status === "fehler") return { answer: job.fehler, actions: job.code === 403 ? [] : actions };
   return { answer: `Okay Boss, ich stelle das Dossier zu ${e.anfrage} zusammen. Karten, Lexikon und Satellitenbilder laufen schon ein, ich sage Bescheid, wenn der Bericht steht.`, actions };

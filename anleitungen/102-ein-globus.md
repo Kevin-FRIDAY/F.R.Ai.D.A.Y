@@ -1,5 +1,7 @@
 # 102 · Ein Globus für alles (ab v4.2.0)
 
+> **Stand v5.9.0:** Die Reiter und Zentralen auf dieser Seite gibt es nicht mehr. Siehe [108 · Ein Globus, alles per Sprache](108-ein-globus-sprache.md).
+
 ## Steuerung per Sprache (ab v4.5.0)
 
 Friday erkennt per Sprache, welche Funktion gemeint ist – die Oberfläche erscheint

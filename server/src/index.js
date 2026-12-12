@@ -77,6 +77,9 @@ import { flugzeugeRouten } from "./flugzeuge.js";
 import { welttourRouten } from "./welttour.js";
 import { livecamsRouten } from "./livecams.js";
 import { dossierRouten, starteDossierWache } from "./dossier.js";
+import { waybackRouten } from "./wayback.js";
+import { amtsdokumenteRouten } from "./amtsdokumente.js";
+import { globusFokusRouten } from "./globus-fokus.js";
 import { appsRouten } from "./appzentrale.js";
 import { zerlegeRouten } from "./teilebank.js";
 import { sportRouten } from "./sport.js";
@@ -552,6 +555,10 @@ welttourRouten(app, asyncRoute);
 livecamsRouten(app, asyncRoute);
 // v4.10.0: Orts-Dossier („Friday, zeig mir den Flughafen BER“) – Schnittstellen + automatische Aktualisierung
 dossierRouten(app, asyncRoute);
+// v5.9.0: Ein Globus – Satellitenbilder mit Aufnahmedatum, offizielle Dokumente, Orte für die Überwachung
+waybackRouten(app, asyncRoute);
+amtsdokumenteRouten(app, asyncRoute);
+globusFokusRouten(app, asyncRoute);
 starteDossierWache();
 app.get("/api/lage-alarm", asyncRoute(async (req, res) => res.json(await getAlarm())));
 // Fernseher (Samsung-TV im WLAN)

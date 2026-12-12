@@ -234,10 +234,10 @@ test("Export: Markdown, HTML (escaped), GeoJSON, JSON-Kopie", () => {
   assert.notEqual(o, d); assert.deepEqual(o, d);
 });
 
-test("Sprachbefehl: Schnellbefehl startet Dossier und öffnet den Reiter", async () => {
+test("Sprachbefehl: Schnellbefehl startet Dossier und zeigt den Ort im Globus (v5.9.0)", async () => {
   const r = await D.quickCommand("Friday, zeig mir den Flughafen BER", { warteMs: 5000 });
-  assert.ok(r.actions.includes("welt_reiter:dossier"));
-  assert.ok(r.actions.some((x) => x.startsWith("dossier_job:")));
+  assert.ok(r.actions.includes("weltgeschehen"));
+  assert.ok(r.actions.some((x) => x.startsWith("fokus:ort:")));
   assert.match(r.answer, /^Okay Boss/);
   assert.equal(await D.quickCommand("wie spät ist es"), null);
 });
