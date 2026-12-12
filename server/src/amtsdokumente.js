@@ -41,7 +41,7 @@ export function entities(s) {
     .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
     .replace(/&([a-z]+);/gi, (m, n) => ENT[n] ?? m);
 }
-export const reinText = (html) => entities(String(html || "").replace(/<br\s*\/?>/gi, " ").replace(/<\/(dt|dd|li|p)>/gi, " ").replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
+export const reinText = (html) => entities(String(html || "").replace(/<br\s*\/?>/gi, " ").replace(/<\/(dt|dd|li|p)>/gi, " ").replace(/<[^>]+>/g, "").replace(/<\/?[a-z][^>]*$/i, "")).replace(/\s+/g, " ").trim();
 
 /** gesetze-im-internet.de: ganze Seite (BJNR….html) → Abschnitte. */
 export function parseGii(html) {
