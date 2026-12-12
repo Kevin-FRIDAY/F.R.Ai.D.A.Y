@@ -87,3 +87,20 @@ test("Budget bis 100.000 €, Risiko/Anteil nur in den erlaubten Grenzen einstel
   assert.equal(bot.revxBotEinstellen({ budget: 100, verlustLimit: 10, maxAnteilProzent: "80" }).ok, false);
   assert.equal(bot.pruefeRisikogrenzen({ budget: 5000, verlustLimit: 500, einsatz: 4000, investiert: 1000 }).ok, true);
 });
+
+test("v5.10.0: Bot merkt sich jeden Verkauf zum Lernen; Lernen abschaltbar und zurücksetzbar", () => {
+  const s = bot.revxBotStatus();
+  assert.equal(s.lernen.an, true);
+  assert.equal(s.lernen.trades, 1, "der Stop-Loss-Verkauf ist im Lern-Verlauf");
+  assert.equal(s.lernen.mindestTrades.gesamt, 5);
+  assert.ok(s.lernen.phase.startsWith("sammelt"));
+  assert.equal(bot.revxLernenSchalten(false).status.lernen.an, false);
+  assert.equal(bot.revxLernenSchalten(true).status.lernen.an, true);
+  const r = bot.revxLernenZuruecksetzen().status.lernen;
+  assert.deepEqual(r.global, { stopFaktor: 1, zielFaktor: 1, schwelleExtra: 0 });
+  assert.equal(r.trades, 1, "Verlauf bleibt beim Zurücksetzen");
+  const datei = JSON.parse(fs.readFileSync(path.join(dir, "revolut-x", "autohandel.json"), "utf8"));
+  assert.equal(datei.lernen.verlauf.length, 1);
+  assert.equal(datei.lernen.verlauf[0].grund, "Stop-Loss");
+  assert.ok(datei.lernen.verlauf[0].hochProzent != null && datei.lernen.verlauf[0].stopAbstand > 0);
+});

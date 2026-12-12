@@ -32,6 +32,9 @@ export const ZEITLIMIT_MS = 24 * 3600000;
 export const ABKUEHLEN_GEWINN_MS = 30 * 60000;
 export const ABKUEHLEN_VERLUST_MS = 3 * 3600000;
 export const STANDARD_STOP = 0.03, STANDARD_ZIEL = 0.03;
+// v5.10.0: Was Friday aus den letzten Trades gelernt hat (handel-lernen.js). Neutral = feste Grundregeln.
+import { anpassungFuer, lerneAusTrade, lernDatensatz, leererLernZustand } from "./handel-lernen.js";
+const NEUTRAL = { stopFaktor: 1, zielFaktor: 1, schwelleExtra: 0, gewicht: 1, abkuehlFaktor: 1, pauseBis: 0 };
 
 const klemme = (x, a, b) => Math.max(a, Math.min(b, x));
 const zahl = (x) => (Number.isFinite(Number(x)) ? Number(x) : null);
@@ -58,29 +61,35 @@ export function volatilitaet(hist, now = Date.now()) {
   return stunden > 0.5 ? Math.sqrt(quadrate / stunden) : null;
 }
 
-export function risikoProfil(vola, spread = 0) {
+export function risikoProfil(vola, spread = 0, anpassung = NEUTRAL) {
   const kosten = 2 * (GEBUEHR + SLIPPAGE) + Math.max(0, Number(spread) || 0);
-  if (vola == null) return { stopAbstand: STANDARD_STOP, zielAbstand: STANDARD_ZIEL, kosten };
-  const stopAbstand = klemme(2.5 * vola + (Number(spread) || 0), 0.015, 0.06);
-  const zielAbstand = klemme(1.5 * stopAbstand, 0.02, 0.09);
+  // v5.10.0: gelernte Faktoren – die feste Spanne (Stopp 1,5–6 %, Ziel 2–9 %) bleibt trotzdem.
+  const sf = klemme(Number(anpassung?.stopFaktor) || 1, 0.9, 1.3), zf = klemme(Number(anpassung?.zielFaktor) || 1, 0.8, 1.4);
+  if (vola == null) return { stopAbstand: klemme(STANDARD_STOP * sf, 0.015, 0.06), zielAbstand: klemme(STANDARD_ZIEL * zf, 0.02, 0.09), kosten };
+  const stopAbstand = klemme((2.5 * vola + (Number(spread) || 0)) * sf, 0.015, 0.06);
+  const zielAbstand = klemme(1.5 * stopAbstand * zf, 0.02, 0.09);
   return { stopAbstand, zielAbstand, kosten };
 }
 
 // Bewertet einen Markt für einen Kauf. q = { symbol, mid, bid, ask, day (24h in %), quoteVolume24h }, hist = [{at, mid}] aufsteigend.
-export function bewerteEinstieg({ q, hist = [], now = Date.now(), schwelle = 0.003, minVolumen = MIN_VOLUME_EUR }) {
+export function bewerteEinstieg({ q, hist = [], now = Date.now(), schwelle = 0.003, minVolumen = MIN_VOLUME_EUR, anpassung = NEUTRAL }) {
+  const anp = { ...NEUTRAL, ...(anpassung || {}) };
+  schwelle = schwelle + klemme(Number(anp.schwelleExtra) || 0, 0, 0.008);
   const alt1 = kursVor(hist, now, 55), alt3 = kursVor(hist, now, 165);
   const change1h = alt1 ? q.mid / alt1.mid - 1 : null;
   const change3h = alt3 ? q.mid / alt3.mid - 1 : null;
   const spread = q.mid > 0 ? (q.ask - q.bid) / q.mid : 1;
   const vola = volatilitaet(hist, now);
-  const profil = risikoProfil(vola, spread);
+  const profil = risikoProfil(vola, spread, anp);
   const day = Number(q.day) || 0;
   const score = change1h == null ? null : change1h * 0.55 + (change3h || 0) * 0.25 + (day / 100) * 0.2 - spread * 1.5;
   // Rangfolge: Schwung im Verhältnis zur Schwankung (ruhiger, sauberer Anstieg schlägt wildes Zappeln)
-  const rang = score == null ? null : score / Math.max(vola || 0.01, 0.004);
+  const gewicht = klemme(Number(anp.gewicht) || 1, 0.5, 1);
+  const rang = score == null ? null : score / Math.max(vola || 0.01, 0.004) * (score > 0 ? gewicht : 1);
   const mindestSchwung = Math.max(schwelle, vola ? 0.5 * vola : 0);
   let grund = "";
-  if (change1h == null) grund = "noch zu wenig Kursverlauf";
+  if (anp.pauseBis > now) grund = "Pause (aus Verlusten gelernt)";
+  else if (change1h == null) grund = "noch zu wenig Kursverlauf";
   else if (change1h <= mindestSchwung) grund = "zu wenig Schwung";
   else if (change1h > MAX_STUNDE) grund = "zu steil in 1 Std.";
   else if (!(day > 0)) grund = "24 Std. im Minus";
@@ -90,16 +99,18 @@ export function bewerteEinstieg({ q, hist = [], now = Date.now(), schwelle = 0.0
   else if (!(Number(q.quoteVolume24h) >= minVolumen)) grund = "zu wenig Umsatz";
   else if (vola != null && vola > MAX_VOLA) grund = "zu wild";
   else if (profil.zielAbstand < 4 * profil.kosten) grund = "Gebühren fressen den Gewinn";
-  return { change1h, change3h, spread, vola, ...profil, score, rang, mindestSchwung, eligible: !grund, grundNein: grund };
+  return { change1h, change3h, spread, vola, ...profil, score, rang, mindestSchwung, gewicht, schwelle, eligible: !grund, grundNein: grund };
 }
 
 // Einsatz in Euro nach festem Risiko pro Trade. frei = freies Handelsgeld, reserve = Gebührenpuffer.
-export function positionsGroesse({ budget, frei, stopAbstand = STANDARD_STOP, kosten = 0.003, reserve = 1, risiko = RISIKO_PRO_TRADE, maxAnteil = MAX_ANTEIL } = {}) {
+// v5.10.0: gewicht (0,5–1) = gelerntes Einsatz-Gewicht der Münze. Kann den Einsatz nur VERKLEINERN, nie vergrößern.
+export function positionsGroesse({ budget, frei, stopAbstand = STANDARD_STOP, kosten = 0.003, reserve = 1, risiko = RISIKO_PRO_TRADE, maxAnteil = MAX_ANTEIL, gewicht = 1 } = {}) {
   const b = Number(budget), f = Number(frei), s = Number(stopAbstand), k = Number(kosten);
   if (![b, f, s, k].every(Number.isFinite) || b <= 0 || f <= reserve || s <= 0) return 0;
   const r = klemme(Number(risiko) || RISIKO_PRO_TRADE, ...RISIKO_GRENZEN), a = klemme(Number(maxAnteil) || MAX_ANTEIL, ...ANTEIL_GRENZEN);
   const nachRisiko = (b * r) / (s + k);
-  const betrag = Math.min(nachRisiko, b * a, f - reserve);
+  const g = klemme(Number(gewicht) || 1, 0.5, 1);
+  const betrag = Math.min(Math.min(nachRisiko, b * a) * g, f - reserve);
   const gerundet = Math.floor(betrag * 100) / 100;
   return gerundet >= MIN_AUFTRAG_EUR ? gerundet : 0;
 }
@@ -146,7 +157,7 @@ export function pruefeAusstieg({ pos, bid, change1h = null, now = Date.now() }) 
   return { verkaufen: false, pos: p };
 }
 
-export function abkuehlzeit(pnlNetto) { return Number(pnlNetto) > 0 ? ABKUEHLEN_GEWINN_MS : ABKUEHLEN_VERLUST_MS; }
+export function abkuehlzeit(pnlNetto, faktor = 1) { return (Number(pnlNetto) > 0 ? ABKUEHLEN_GEWINN_MS : ABKUEHLEN_VERLUST_MS) * klemme(Number(faktor) || 1, 1, 3); }
 
 // Kennzahlen aus dem Handelsverlauf (chronologisch oder nicht – wird nach Zeit sortiert).
 export function kennzahlen(trades = []) {
@@ -177,7 +188,7 @@ export function kennzahlen(trades = []) {
 // reihen: { "BTC-EUR": [{ at, close }], ... } in 5-Min.-Kerzen, aufsteigend. Friday entscheidet in jedem Schritt NUR
 // mit den Kursen bis zu diesem Zeitpunkt (kein Blick in die Zukunft) und kauft/verkauft zum Schlusskurs plus Spread,
 // Slippage und Gebühr. variante "neu" = diese Strategie, "alt" = Regeln vor v5.8.0 zum Vergleich.
-export function simuliere(reihen, { variante = "neu", budget = 100, verlustLimit = 50, spread = 0.0015, maxPositionen = 7, startIndex = 288, volumen = 1e9, risiko = RISIKO_PRO_TRADE, maxAnteil = MAX_ANTEIL } = {}) {
+export function simuliere(reihen, { variante = "neu", budget = 100, verlustLimit = 50, spread = 0.0015, maxPositionen = 7, startIndex = 288, volumen = 1e9, risiko = RISIKO_PRO_TRADE, maxAnteil = MAX_ANTEIL, lernen = false } = {}) {
   const symbole = Object.keys(reihen || {}).filter((s) => Array.isArray(reihen[s]) && reihen[s].length > startIndex + 12);
   if (!symbole.length) return { ok: false, error: "Zu wenig Kursdaten für einen Strategie-Test." };
   const len = Math.min(...symbole.map((s) => reihen[s].length));
@@ -185,6 +196,9 @@ export function simuliere(reihen, { variante = "neu", budget = 100, verlustLimit
   let frei = budget, guthaben = 0;
   const positionen = [], trades = [], sperren = {};
   let spitze = budget, maxRueckgangProzent = 0, gestoppt = false;
+  // v5.10.0: Mit lernen=true lernt die Simulation nach jedem Verkauf genau wie der echte Bot.
+  let lern = leererLernZustand(), lernAenderungen = 0;
+  const anp = (s, now) => (lernen && variante === "neu" ? anpassungFuer(lern, s, now) : NEUTRAL);
   const wert = (i) => frei + positionen.reduce((s, p) => s + p.menge * reihen[p.symbol][i].close * (1 - halb), 0);
   const tagVon = (at) => new Date(at).toISOString().slice(0, 10);
   const tradesAm = (tag) => trades.filter((t) => tagVon(t.at) === tag).length;
@@ -196,8 +210,10 @@ export function simuliere(reihen, { variante = "neu", budget = 100, verlustLimit
     const gewinn = Math.max(0, erloes - p.einsatz);
     frei += erloes - gewinn - gebuehr; guthaben += gewinn;
     positionen.splice(positionen.indexOf(p), 1);
-    sperren[p.symbol] = c.at + (variante === "neu" ? abkuehlzeit(pnlNetto) : 0);
-    trades.push({ art: "Verkauf", symbol: p.symbol, at: c.at, zeit: new Date(c.at).toISOString(), grund, pnl, pnlNetto, gebuehr, betrag: erloes });
+    sperren[p.symbol] = c.at + (variante === "neu" ? abkuehlzeit(pnlNetto, anp(p.symbol, c.at).abkuehlFaktor) : 0);
+    const eintrag = { art: "Verkauf", symbol: p.symbol, at: c.at, zeit: new Date(c.at).toISOString(), grund, pnl, pnlNetto, gebuehr, betrag: erloes, basis: p.einsatz };
+    trades.push(eintrag);
+    if (lernen && variante === "neu") { const r = lerneAusTrade(lern, lernDatensatz(eintrag, p), c.at); lern = r.zustand; lernAenderungen += r.aenderungen.length; }
   };
   for (let i = startIndex; i < len && !gestoppt; i++) {
     const now = reihen[symbole[0]][i].at;
@@ -225,7 +241,7 @@ export function simuliere(reihen, { variante = "neu", budget = 100, verlustLimit
       const c = reihen[s][i], vor24 = reihen[s][i - 288] || reihen[s][0];
       const q = { symbol: s, mid: c.close, bid: c.close * (1 - halb), ask: c.close * (1 + halb), day: (c.close / vor24.close - 1) * 100, quoteVolume24h: volumen };
       const hist = histVon(s);
-      if (variante === "neu") return { s, c, ...bewerteEinstieg({ q, hist, now }) };
+      if (variante === "neu") return { s, c, ...bewerteEinstieg({ q, hist, now, anpassung: anp(s, now) }) };
       const a1 = kursVor(hist, now, 55), a3 = kursVor(hist, now, 165);
       const ch1 = a1 ? c.close / a1.mid - 1 : null, ch3 = a3 ? c.close / a3.mid - 1 : null;
       const score = ch1 == null ? null : ch1 * 0.55 + (ch3 || 0) * 0.25 + (q.day / 100) * 0.2 - spread * 1.5;
@@ -235,7 +251,7 @@ export function simuliere(reihen, { variante = "neu", budget = 100, verlustLimit
       if (positionen.length >= maxPositionen || tradesAm(tagVon(now)) >= 10) break;
       const investiert = positionen.reduce((s, p) => s + p.einsatz, 0);
       const einsatz = variante === "neu"
-        ? positionsGroesse({ budget, frei, stopAbstand: k.stopAbstand, kosten: k.kosten, risiko, maxAnteil })
+        ? positionsGroesse({ budget, frei, stopAbstand: k.stopAbstand, kosten: k.kosten, risiko, maxAnteil, gewicht: k.gewicht })
         : Math.floor(Math.min(frei - 1, budget * 0.4) * 100) / 100;
       if (!(einsatz >= 1) || investiert + einsatz > budget + 0.01) break;
       const fill = k.c.close * (1 + halb + SLIPPAGE), gebuehr = einsatz * GEBUEHR;
@@ -255,7 +271,7 @@ export function simuliere(reihen, { variante = "neu", budget = 100, verlustLimit
   const endwert = frei + guthaben + offenWert;
   const k = kennzahlen(trades);
   return {
-    ok: true, variante, budget, endwert, renditeProzent: (endwert / budget - 1) * 100, guthaben,
+    ok: true, variante, lernen: !!lernen, lernAenderungen, budget, endwert, renditeProzent: (endwert / budget - 1) * 100, guthaben,
     kaeufe: trades.filter((t) => t.art === "Kauf").length, offen: positionen.length, gestoppt,
     maxRueckgangProzent, ...k, trades: trades.slice(-300),
     zeitraum: { von: reihen[symbole[0]][startIndex].at, bis: reihen[symbole[0]][len - 1].at }, maerkte: symbole.length,
