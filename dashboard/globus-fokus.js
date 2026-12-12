@@ -533,6 +533,7 @@ html.perf-fluessig #gf-uew .gf-scan { animation: none; display: none; }
 #gf-dok .gf-dok-x { background: none; border: 1px solid rgba(255,255,255,.2); color: #fff; border-radius: 8px; padding: 4px 9px; cursor: pointer; }
 #gf-dok .gf-dok-buehne { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; perspective: 2200px; overflow: hidden; --gf-f: 1; }
 #gf-dok .gf-blatt-wrap { position: relative; display: flex; gap: 24px; transform: scale(var(--gf-f)); transform-origin: center; }
+#gf-dok .gf-blatt-wrap:not(.gf-schrank) { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--gf-f)); }
 #gf-dok .gf-blatt { width: 595px; height: 842px; flex: none; box-sizing: border-box; padding: 54px 58px 46px; position: relative; overflow: hidden;
   background: #fbf8f1; color: #1d1a16; border-radius: 3px; box-shadow: 0 18px 40px rgba(0,0,0,.55); font: 13px/1.52 Georgia, "Times New Roman", serif; text-align: justify; hyphens: auto; }
 #gf-dok .gf-blatt.leer { background: #efe9dc; }
