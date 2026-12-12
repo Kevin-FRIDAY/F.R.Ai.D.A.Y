@@ -30,3 +30,19 @@ liegen in `extras/ausgebaut/` (mit Notiz, wie man sie zurückholt).
   nur, was öffentliche Quellen (Wikipedia, Wikidata, OpenStreetMap) hergeben.
 - Militär- und Sperrgebiete: nur Grundangaben, keine Bildanalyse.
 - Dokumente sind echte, öffentliche Texte (gesetze-im-internet.de, Wikisource).
+
+## Dokumente zu einem Ort (ab v5.9.1)
+
+Ein Satz reicht: **„Friday, zeig mir offizielle Dokumente zur Area 51“** (oder zum World Trade Center, Pentagon,
+Camp David, Fort Knox). Friday fliegt mit dem Globus hin, zeigt das Satellitenbild jetzt und früher mit Datum und
+schlägt danach die echten Akten auf. Die passende Stelle ist markiert.
+
+| Ort | Akte |
+|---|---|
+| Area 51 | CIA-Geschichte des U-2- und OXCART-Programms (1992, freigegeben 2013), Kapitel 2 und 6 |
+| World Trade Center, Pentagon | 9/11 Commission Report, Kapitel 1 (govinfo.gov) |
+| Camp David | Camp-David-Abkommen 1978 (Vereinte Nationen) |
+| Fort Knox | Goldreserve-Bericht des US-Finanzministeriums |
+
+Bei anderen Orten sagt Friday ehrlich, dass sie keine amtlichen Dokumente dazu hat. Sie erfindet keine.
+Nach „zeig mir Area 51“ in der Überwachung reicht auch: „zeig mir die Akten“.

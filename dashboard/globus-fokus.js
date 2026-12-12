@@ -292,7 +292,7 @@
 
   // ======================================================================= Offizielle Dokumente (A4)
   let dok = null; // { el, doc, seiten, seite }
-  const SEITE_ZEILEN = 44, ZEICHEN = 78; // Seite im festen A4-Maß (595 × 842), Schrift fest → gleiche Umbrüche auf Mac und iPhone
+  const SEITE_ZEILEN = 40, ZEICHEN = 78; // Seite im festen A4-Maß (595 × 842), Schrift fest → gleiche Umbrüche auf Mac und iPhone
 
   function dokRahmen() {
     if (dok?.el?.isConnected) return dok.el;
@@ -300,6 +300,7 @@
     el.id = "gf-dok";
     el.setAttribute("aria-label", "Offizielle Dokumente");
     el.innerHTML = `<div class="gf-dok-kopf"><span class="gf-tag">Offizielle Dokumente</span><b class="gf-dok-titel"></b><span class="gf-dok-seite"></span><button type="button" class="gf-dok-x" aria-label="Schließen">✕</button></div>
+      <div class="gf-dok-akten" hidden></div>
       <div class="gf-dok-buehne"><div class="gf-blatt-wrap"></div></div>
       <div class="gf-dok-fuss"></div>`;
     el.querySelector(".gf-dok-x").addEventListener("click", dokZu);
@@ -417,9 +418,10 @@
     zeichneSeiten();
   }
 
-  async function dokZeigen(roh) {
+  async function dokZeigen(roh, { behalteOrt = false } = {}) {
     const [id, abs, absatz, wortRoh] = String(roh).split("|");
-    oeffneGlobus(); nachrichtenAus(); ueberwachungAus({ still: true });
+    oeffneGlobus(); nachrichtenAus();
+    if (!behalteOrt) ueberwachungAus({ still: true });
     const el = dokRahmen();
     skaliere();
     if (!dok.doc || dok.doc.id !== id) {
@@ -448,7 +450,18 @@
   addEventListener("friday-aktionen", (e) => {
     const acts = (e.detail?.actions || []).filter((x) => typeof x === "string");
     const finde = (p) => acts.find((a) => a.startsWith(p));
+    const dOrt = finde("dok:ort:");
+    if (dOrt) {
+      const o = finde("fokus:ort:"), l = finde("fokus:land:");
+      (async () => {
+        if (o) { await ortZeigen(o.slice(10)); await warte(3500); }
+        else if (l) { landZeigen(l.slice(11)); await warte(2500); }
+        await aktenZeigen(dOrt.slice(8), { behalteOrt: !!(o || l) });
+      })();
+      return;
+    }
     const d = finde("dok:");
+    if (d?.startsWith("dok:katalog") || d?.startsWith("dok:zeige:")) { const lz = dok?.el?.querySelector(".gf-dok-akten"); if (lz) lz.hidden = true; }
     if (d === "dok:katalog") return void katalogZeigen();
     if (d === "dok:zu") return void dokZu();
     if (d?.startsWith("dok:zeige:")) return void dokZeigen(d.slice(10));
@@ -463,6 +476,37 @@
     if (acts.includes("welttour")) { ueberwachungAus(); dokZu(); versteckeChip(); fokusAktiv = null; return; }
     for (const [re, id] of ERKENNE) if (acts.some((a) => re.test(a))) { ebeneZeigen(id); if (acts.includes("iss_marker")) window.FridayLageImmersiv?.iss?.(); return; }
   });
+
+  // ======================================================================= Akten zu einem Ort (v5.9.1)
+  // roh = "id~wort,id~wort": echte öffentliche Dokumente zum Ort, Friday blättert zur Stelle und markiert sie.
+  let katalogCache = null;
+  async function aktenZeigen(roh, { behalteOrt = true } = {}) {
+    const akten = String(roh).split(",").map((x) => { const [id, w] = x.split("~"); return { id, wort: w ? decodeURIComponent(w) : "" }; }).filter((a) => a.id);
+    if (!akten.length) return;
+    oeffneGlobus(); nachrichtenAus();
+    const el = dokRahmen();
+    skaliere();
+    try { katalogCache ||= (await json("/api/amtsdokumente")).katalog; } catch { katalogCache = []; }
+    if (!dok) return;
+    const leiste = el.querySelector(".gf-dok-akten");
+    const zeige = async (a) => {
+      leiste.querySelectorAll("button").forEach((b) => b.classList.toggle("an", b.dataset.id === a.id));
+      if (!dok.doc || dok.doc.id !== a.id) {
+        el.querySelector(".gf-dok-titel").textContent = "Akte wird geholt …";
+        el.querySelector(".gf-blatt-wrap").className = "gf-blatt-wrap";
+        el.querySelector(".gf-blatt-wrap").innerHTML = `<div class="gf-blatt"><p class="gf-lade">Lade die Akte von der offiziellen Quelle … (große Akten brauchen beim ersten Mal etwas)</p></div>`;
+      }
+      let f = null;
+      if (a.wort) { try { f = await json(`/api/amtsdokumente/${encodeURIComponent(a.id)}/suche?wort=${encodeURIComponent(a.wort)}`); } catch { f = null; } }
+      if (!dok) return;
+      const stelle = f && f.treffer ? `${f.abschnitt}|${f.absatz ?? ""}|${encodeURIComponent(a.wort)}` : "0||";
+      await dokZeigen(`${a.id}|${stelle}`, { behalteOrt });
+    };
+    leiste.innerHTML = akten.map((a) => `<button type="button" data-id="${esc(a.id)}">${esc(katalogCache.find((k) => k.id === a.id)?.kurz || a.id)}</button>`).join("");
+    leiste.hidden = akten.length < 2;
+    leiste.querySelectorAll("button").forEach((b, i) => b.addEventListener("click", () => zeige(akten[i])));
+    await zeige(akten[0]);
+  }
 
   // Globus zu → alles abräumen.
   if (lageEl) new MutationObserver(() => { if (!lageOffen()) { ueberwachungAus(); dokZu(); versteckeChip(); fokusAktiv = null; } }).observe(lageEl, { attributes: true, attributeFilter: ["class"] });
@@ -531,6 +575,10 @@ html.perf-fluessig #gf-uew .gf-scan { animation: none; display: none; }
 #gf-dok .gf-dok-titel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #gf-dok .gf-dok-seite { font-size: 12px; color: rgba(255,255,255,.7); white-space: nowrap; }
 #gf-dok .gf-dok-x { background: none; border: 1px solid rgba(255,255,255,.2); color: #fff; border-radius: 8px; padding: 4px 9px; cursor: pointer; }
+#gf-dok .gf-dok-akten { display: flex; gap: 8px; flex-wrap: wrap; }
+#gf-dok .gf-dok-akten[hidden] { display: none; }
+#gf-dok .gf-dok-akten button { font: inherit; font-size: 12px; letter-spacing: .06em; color: #fff; background: rgba(0,0,0,.45); border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 45%, transparent); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+#gf-dok .gf-dok-akten button.an { background: color-mix(in srgb, var(--cyan, #ff8a1e) 35%, transparent); border-color: var(--cyan, #ff8a1e); }
 #gf-dok .gf-dok-buehne { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; perspective: 2200px; overflow: hidden; --gf-f: 1; }
 #gf-dok .gf-blatt-wrap { position: relative; display: flex; gap: 24px; transform: scale(var(--gf-f)); transform-origin: center; }
 #gf-dok .gf-blatt-wrap:not(.gf-schrank) { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--gf-f)); }

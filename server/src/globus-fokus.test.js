@@ -158,3 +158,56 @@ test("Bekannte Orte werden eindeutig gesucht (Pentagon nicht in Brüssel)", asyn
   assert.equal(eindeutig("Fort Knox"), "Fort Knox Bullion Depository");
   assert.equal(eindeutig("Hamburger Hafen"), "Hamburger Hafen");
 });
+
+// ---------------------------------------------------------------- v5.9.1: Dokumente zu Orten
+function miniPdf(seiten) {
+  // Kleines, gültiges PDF mit einer Textzeile je Seite (Helvetica).
+  const objs = [];
+  const kids = seiten.map((_, i) => `${3 + i * 2} 0 R`).join(" ");
+  objs.push("<< /Type /Catalog /Pages 2 0 R >>");
+  objs.push(`<< /Type /Pages /Kids [${kids}] /Count ${seiten.length} >>`);
+  const fontNr = 3 + seiten.length * 2;
+  seiten.forEach((t, i) => {
+    const strom = `BT /F1 12 Tf 72 720 Td (${t}) Tj ET`;
+    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${fontNr} 0 R >> >> /Contents ${4 + i * 2} 0 R >>`);
+    objs.push(`<< /Length ${strom.length} >>\nstream\n${strom}\nendstream`);
+  });
+  objs.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  let out = "%PDF-1.4\n";
+  const off = [];
+  objs.forEach((o, i) => { off.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${off.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`;
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return new TextEncoder().encode(out);
+}
+
+test("Akten zu Orten: nur echte Einträge, richtige Stelle", () => {
+  assert.deepEqual(A.aktenZumOrt("Area 51").map((a) => a.id), ["cia-u2-kap2", "cia-u2-kap6"]);
+  assert.deepEqual(A.aktenZumOrt("das World Trade Center").map((a) => [a.id, a.wort]), [["911-kap1", "North Tower"]]);
+  assert.equal(A.aktenZumOrt("Pentagon")[0].wort, "crashed into the Pentagon");
+  assert.deepEqual(A.aktenZumOrt("Eiffelturm"), [], "keine erfundenen Akten");
+});
+
+test("PDF-Akte: Seiten werden Abschnitte, Suche findet die Stelle", async () => {
+  const abschnitte = await A.parsePdf(miniPdf(["Searching for a site", "They spotted an airstrip by Groom Lake"]));
+  assert.equal(abschnitte.length, 2);
+  assert.equal(abschnitte[1].nr, "Seite 2");
+  const f = A.suche({ abschnitte }, { wort: "groom lake" });
+  assert.equal(f.abschnitt, 1);
+  assert.deepEqual(A.pdfAbsaetze("Lock-\nheed employees\nmoved.\n\nNew para"), ["Lockheed employees moved.", "New para"]);
+});
+
+test("HTML-Akte: Tabellenzeilen (Goldbericht) werden lesbar", () => {
+  const a = A.parseHtml("<h2>Mint-Held Gold - Deep Storage</h2><table><tr><th>Location</th><th>Fine Troy Ounces</th></tr><tr><td>Fort Knox, KY</td><td>147,341,858.382</td></tr></table><footer><p>x</p></footer>");
+  assert.equal(a[0].nr, "Mint-Held Gold - Deep Storage");
+  assert.deepEqual(a[0].text, ["Location · Fine Troy Ounces", "Fort Knox, KY · 147,341,858.382"]);
+});
+
+test("Ein Satz: „Zeig mir offizielle Dokumente zur Area 51“ → Globus + Akten, Gesetze-Schrank bleibt zu", async () => {
+  F.vergiss(); A.vergiss();
+  assert.equal(await A.quickCommand("Friday, zeig mir offizielle Dokumente zur Area 51", "t1"), null, "nicht der Aktenschrank");
+  assert.match("zeig mir offizielle dokumente zum world trade center", F.DOK_ORT);
+  assert.match("zeig mir die akten über das pentagon", F.DOK_ORT);
+  assert.doesNotMatch("zeig mir offizielle dokumente", F.DOK_ORT);
+});

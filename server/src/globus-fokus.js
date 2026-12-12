@@ -16,6 +16,7 @@ import { bilderAmOrt, bilderSatz } from "./wayback.js";
 import { satellitenZahlen } from "./satelliten.js";
 import { getISS } from "./extras.js";
 import { getQuakes, getEonet } from "./lagezentrum.js";
+import { aktenZumOrt } from "./amtsdokumente.js";
 
 const norm = (t) => String(t || "").toLowerCase().replace(/[„“"!?.,]/g, " ").replace(/\s+/g, " ").trim();
 const ANREDE = /^(hey |hallo |ok |okay )?(friday|freitag)[,]? /;
@@ -167,9 +168,50 @@ async function ebene(t) {
 
 // ---------------------------------------------------------------- Einstieg
 /** Schnellbefehl ohne Claude. Gibt { answer, actions } oder null. */
+// v5.9.1 – Kevin: „Zeig mir offizielle Dokumente zur Area 51 / zum World Trade Center“ → ein Satz für alles:
+// Globus fliegt hin, Satellitenbild jetzt + früher, Akte, und echte öffentliche Dokumente zum Ort mit markierter Stelle.
+export const DOK_ORT = /^(?:bitte )?(?:zeig|zeige|öffne|oeffne|hol|such|suche|gib)(?: mir| uns)?(?: mal)?(?: bitte)?(?: (?:die|alle|ein paar|einige))? (?:(?:offizielle|offiziellen|amtliche|amtlichen|öffentliche|öffentlichen|oeffentliche|oeffentlichen|freigegebene|freigegebenen|geheime|geheimen|echte|echten) )*(?:dokumente|dokument|akten|akte|unterlagen|berichte|bericht|papiere)(?: und (?:bilder|fotos|satellitenbilder))? (?:zu|zur|zum|über|ueber|von|vom|aus|zu der|zu dem|zu den|über die|über das|über den|ueber die|ueber das|ueber den) (.{2,60})$/;
+const AKTEN_FOLGE = /^(?:bitte )?(?:zeig|zeige|öffne|oeffne|hol)(?: mir)?(?: mal)?(?: die| alle)? (?:offiziellen |amtlichen |echten )?(?:akten|akte|dokumente|unterlagen)(?: dazu| davon| zu dem ort)?$/;
+const ohneArtikel = (o) => o.replace(/^(?:der|den|dem|die|das|the) /, "").trim();
+
+function aktenAktion(akten) {
+  return `dok:ort:${akten.map((a) => `${a.id}~${encodeURIComponent(a.wort)}`).join(",")}`;
+}
+function aktenSatz(akten) {
+  const liste = akten.map((a) => a.kurz).join(" und ");
+  return `Dazu habe ich echte öffentliche Akten: ${liste}. Ich schlage ${akten[0].kurz} auf und markiere die Stelle.`;
+}
+
+function mitAktenHinweis(r, ort, kanal) {
+  const akten = aktenZumOrt(ort);
+  if (!akten.length || !r?.actions?.some((a) => a.startsWith("fokus:ort:"))) return r;
+  const st = zustand.get(kanal);
+  if (st) st.akten = akten;
+  return { ...r, answer: `${r.answer} Ich habe dazu auch echte Akten. Sag: zeig mir die Akten.`, actions: [...new Set([...r.actions, "zuhoeren"])] };
+}
+
+async function ortMitAkten(ortRoh, kanal) {
+  const ort = ohneArtikel(ortRoh);
+  const akten = aktenZumOrt(ort);
+  zustand.set(kanal, { bis: Date.now() + UEW_MS, ort: zustand.get(kanal)?.ort || null });
+  const r = await zeigeOrt(ort, kanal);
+  const ortOk = r.actions.some((a) => a.startsWith("fokus:ort:") || a.startsWith("fokus:land:"));
+  if (!akten.length) {
+    return { ...r, answer: `${r.answer} Amtliche Dokumente zu ${groß(ort)} habe ich in meiner Akte nicht. Ich erfinde keine, du siehst nur, was öffentlich ist.`.replace(/\s+/g, " ").trim() };
+  }
+  const st = zustand.get(kanal);
+  if (st) st.akten = akten;
+  return {
+    answer: `${ortOk ? r.answer : ""} ${aktenSatz(akten)}`.replace(/\s+/g, " ").trim(),
+    actions: [...new Set([...(ortOk ? r.actions : ["weltgeschehen"]), aktenAktion(akten)])],
+  };
+}
+
 export async function quickCommand(text, channel = "web") {
   const t = norm(text).replace(ANREDE, "");
   if (!t || t.length > 120) return null;
+  const dokOrt = t.match(DOK_ORT);
+  if (dokOrt) return ortMitAkten(dokOrt[1], channel);
   if (UEW_START.test(t)) {
     zustand.set(channel, { bis: Date.now() + UEW_MS, ort: null });
     return { answer: pick(GRUSS), actions: ["weltgeschehen", "fokus:ueberwachung", "zuhoeren"] };
@@ -179,16 +221,21 @@ export async function quickCommand(text, channel = "web") {
   if (aktiv) {
     if (ENDE.test(t) || NEIN.test(t)) { zustand.delete(channel); return { answer: pick(["Überwachung beendet, Boss.", "Okay, ich schaue weg. Fürs Erste."]), actions: ["fokus:aus"] }; }
     if (VERGLEICH.test(t) || (ZEIT.test(t) && /\b(aus|bild|aussah|sah)\b/.test(t))) return vergleich(t, channel);
+    if (AKTEN_FOLGE.test(t)) {
+      const akten = st.akten || (st.ort?.name ? aktenZumOrt(st.ort.name) : []);
+      if (!akten.length) return { answer: `Zu ${st.ort?.name || "diesem Ort"} habe ich keine amtlichen Dokumente. Ich erfinde keine.`, actions: [] };
+      return { answer: aktenSatz(akten), actions: ["weltgeschehen", aktenAktion(akten)] };
+    }
   } else if (ENDE.test(t)) return null;
   const eb = await ebene(t);
   if (eb) return eb;
   if (aktiv) {
     const ort = ortAus(t);
-    if (ort) return zeigeOrt(ort, channel);
+    if (ort) return mitAktenHinweis(await zeigeOrt(ort, channel), ort, channel);
   }
   // Außerhalb der Überwachung: „zeig mir den Flughafen BER“, „Dossier über …“ → ebenfalls im Globus (früher Reiter „Dossier“).
   const w = erkenneWunsch(text);
-  if (w) return zeigeOrt(w.anfrage, channel);
+  if (w) return mitAktenHinweis(await zeigeOrt(w.anfrage, channel), w.anfrage, channel);
   return null;
 }
 
