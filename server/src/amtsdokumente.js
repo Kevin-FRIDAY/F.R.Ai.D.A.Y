@@ -30,8 +30,42 @@ export const KATALOG = [
   { id: "aemr", titel: "Allgemeine Erklärung der Menschenrechte (UN, 1948)", kurz: "Menschenrechte", art: "ws", wiki: "de", seite: "Allgemeine Erklärung der Menschenrechte", worte: ["menschenrechte", "allgemeine erklärung der menschenrechte", "erklärung der menschenrechte", "menschenrechtserklärung"] },
   { id: "us-verfassung", titel: "Constitution of the United States of America (1787)", kurz: "US-Verfassung", art: "ws", wiki: "en", seite: "Constitution of the United States of America", worte: ["us verfassung", "us-verfassung", "amerikanische verfassung", "verfassung der usa", "verfassung der vereinigten staaten", "us constitution", "constitution"] },
   { id: "us-unabhaengigkeit", titel: "United States Declaration of Independence (1776)", kurz: "Unabhängigkeitserklärung", art: "ws", wiki: "en", seite: "United States Declaration of Independence", worte: ["unabhängigkeitserklärung", "unabhaengigkeitserklaerung", "declaration of independence"] },
+  // v5.9.1: echte öffentliche Akten zu Orten (Kevin: „zeig mir offizielle Dokumente zur Area 51“).
+  // orte = Schlüssel aus ortSchluessel(), wort = Stelle, die Friday dort markiert. Links am 12.12.2026 geprüft.
+  { id: "cia-u2-kap2", titel: "CIA: The U-2 and OXCART Programs, 1954–1974 – Kapitel 2: Developing the U-2 (1992, freigegeben 2013)", kurz: "CIA-Akte U-2", art: "pdf",
+    url: "https://nsarchive2.gwu.edu/NSAEBB/NSAEBB434/docs/U2%20-%20Chapter%202.pdf", quelle: "CIA History Staff, veröffentlicht vom National Security Archive (GWU)", lizenz: "US-Regierungswerk, gemeinfrei",
+    orte: { area51: "Groom Lake" }, worte: ["cia akte", "cia-akte", "u-2 akte", "u2 akte", "oxcart"] },
+  { id: "cia-u2-kap6", titel: "CIA: The U-2 and OXCART Programs – Kapitel 6: Project OXCART, 1956–1968", kurz: "CIA-Akte OXCART", art: "pdf",
+    url: "https://nsarchive2.gwu.edu/NSAEBB/NSAEBB434/docs/U2%20-%20Chapter%206.pdf", quelle: "CIA History Staff, veröffentlicht vom National Security Archive (GWU)", lizenz: "US-Regierungswerk, gemeinfrei",
+    orte: { area51: "Area 51" }, worte: ["oxcart akte", "projekt oxcart"] },
+  { id: "911-kap1", titel: "The 9/11 Commission Report – Kapitel 1: „We Have Some Planes“ (2004)", kurz: "9/11-Bericht", art: "pdf",
+    url: "https://www.govinfo.gov/content/pkg/GPO-911REPORT/pdf/GPO-911REPORT-7.pdf", quelle: "govinfo.gov (US Government Publishing Office)", lizenz: "US-Regierungswerk, gemeinfrei",
+    orte: { wtc: "North Tower", pentagon: "crashed into the Pentagon" }, worte: ["9/11 bericht", "9 11 bericht", "9/11-bericht", "911 bericht", "9/11 commission report", "untersuchungsbericht zu 9/11", "9/11 kommission"] },
+  { id: "camp-david", titel: "Camp-David-Abkommen: Framework for Peace in the Middle East (17. September 1978)", kurz: "Camp-David-Abkommen", art: "html",
+    url: "https://www.un.org/unispal/?p=210245", quelle: "Vereinte Nationen (UNISPAL)", lizenz: "öffentliches Vertragsdokument",
+    orte: { campdavid: "Camp David" }, worte: ["camp david abkommen", "camp-david-abkommen", "abkommen von camp david"] },
+  { id: "goldreserve", titel: "US-Finanzministerium: Status Report of U.S. Government Gold Reserve", kurz: "Goldreserve der USA", art: "gold",
+    url: "https://fiscal.treasury.gov/resources/gold-report/", quelle: "U.S. Department of the Treasury (fiscal.treasury.gov)", lizenz: "US-Regierungswerk, gemeinfrei",
+    orte: { fortknox: "Fort Knox" }, worte: ["goldreserve", "goldbericht", "gold report", "goldbestand"] },
 ];
 const QUELLE = { gii: { name: "gesetze-im-internet.de (Bundesamt für Justiz)", lizenz: "amtliches Werk, gemeinfrei (§ 5 UrhG)" }, ws: { name: "Wikisource", lizenz: "gemeinfrei" } };
+const quelleVon = (k) => QUELLE[k.art] || { name: k.quelle, lizenz: k.lizenz };
+
+/** Ort (wie gesprochen) → Schlüssel für Akten. */
+const ORT_SCHLUESSEL = [
+  [/\barea ?51\b|\bgroom lake\b|\bhomey airport\b/, "area51"],
+  [/\bworld trade center\b|\bwtc\b|\btwin towers\b|\bzwillingst(ü|ue)rme\b|\bground zero\b|\b9\/11 memorial\b/, "wtc"],
+  [/\bpentagon\b/, "pentagon"],
+  [/\bcamp david\b/, "campdavid"],
+  [/\bfort knox\b|\bbullion depository\b/, "fortknox"],
+];
+export const ortSchluessel = (text) => { const t = String(text || "").toLowerCase(); for (const [re, k] of ORT_SCHLUESSEL) if (re.test(t)) return k; return null; };
+/** Echte Akten zu einem Ort: [{ id, kurz, titel, quelle, wort }]. */
+export function aktenZumOrt(text) {
+  const k = ortSchluessel(text);
+  if (!k) return [];
+  return KATALOG.filter((d) => d.orte?.[k]).map((d) => ({ id: d.id, kurz: d.kurz, titel: d.titel, quelle: quelleVon(d).name, wort: d.orte[k] }));
+}
 
 // ---------------------------------------------------------------- Text-Helfer
 const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", sect: "§", auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä", Ouml: "Ö", Uuml: "Ü", szlig: "ß", ndash: "–", mdash: "—", bdquo: "„", ldquo: "“", rdquo: "”", lsquo: "‘", rsquo: "’", hellip: "…" };
@@ -99,6 +133,73 @@ async function holeText(url, { latin1 = false } = {}) {
   return new TextDecoder("latin1").decode(await r.arrayBuffer());
 }
 
+async function holeBytes(url, max = 40 * 1024 * 1024) {
+  const r = await fetchFn(url, { signal: AbortSignal.timeout(60000), headers: { "User-Agent": "F.R.Ai.D.A.Y/5.9 (privater Assistent; nur oeffentliche Daten)" } });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const b = new Uint8Array(await r.arrayBuffer());
+  if (b.length > max) throw new Error("Datei zu groß");
+  return b;
+}
+
+/** PDF → Abschnitte (eine Seite = ein Abschnitt). Text wörtlich aus der PDF-Textebene. */
+export async function parsePdf(bytes) {
+  const { getDocumentProxy, extractText } = await import("unpdf");
+  const pdf = await getDocumentProxy(bytes);
+  const { text } = await extractText(pdf, { mergePages: false });
+  return text.map((seite, i) => ({ nr: `Seite ${i + 1}`, titel: "", gliederung: "", text: pdfAbsaetze(seite) })).filter((a) => a.text.length);
+}
+export function pdfAbsaetze(roh) {
+  const zeilen = String(roh || "").replace(/-\n(?=\p{Ll})/gu, "").split(/\n/).map((z) => z.replace(/\s+/g, " ").trim());
+  const absaetze = [];
+  let akt = "";
+  for (const z of zeilen) {
+    if (!z) { if (akt) { absaetze.push(akt); akt = ""; } continue; }
+    akt = akt ? `${akt} ${z}` : z;
+    if (akt.length > 650 && /[.!?:;]["”)]?$/.test(z)) { absaetze.push(akt); akt = ""; }
+  }
+  if (akt) absaetze.push(akt);
+  return absaetze.filter((a) => a.length > 1);
+}
+
+/** Allgemeine HTML-Seite → Abschnitte (Überschriften, Absätze, Listen, Tabellenzeilen). */
+export function parseHtml(html) {
+  const sauber = String(html)
+    .replace(/<(script|style|noscript|svg|nav|header|footer|form)[\s\S]*?<\/\1>/gi, "")
+    .replace(/<!--[\s\S]*?-->/g, "");
+  const abschnitte = [];
+  let akt = { nr: "", titel: "", gliederung: "", text: [] };
+  const re = /<(h[1-4])[^>]*>([\s\S]*?)<\/\1>|<p[^>]*>([\s\S]*?)<\/p>|<li[^>]*>([\s\S]*?)<\/li>|<tr[^>]*>([\s\S]*?)<\/tr>/gi;
+  for (const m of sauber.matchAll(re)) {
+    if (m[1]) {
+      if (akt.text.length || akt.nr) abschnitte.push(akt);
+      akt = { nr: reinText(m[2]), titel: "", gliederung: "", text: [] };
+    } else if (m[5] != null) {
+      const zellen = [...m[5].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((z) => reinText(z[1])).filter(Boolean);
+      if (zellen.length) akt.text.push(zellen.join(" · "));
+    } else {
+      const t = reinText(m[3] ?? m[4]);
+      if (t && t.length > 1 && !/^(share this page|go to top|skip to)/i.test(t)) akt.text.push(t);
+    }
+  }
+  if (akt.text.length) abschnitte.push(akt);
+  return abschnitte.filter((a) => a.text.length);
+}
+
+/** Neuester Goldbericht des US-Finanzministeriums (Seite JJ-MM), sonst Februar 2021 (geprüft). */
+async function ladeGoldbericht(basis) {
+  const jetzt = new Date();
+  const versuche = [];
+  for (let i = 0; i < 6; i++) { const d = new Date(Date.UTC(jetzt.getUTCFullYear(), jetzt.getUTCMonth() - i, 1)); versuche.push(`${String(d.getUTCFullYear()).slice(2)}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`); }
+  versuche.push("21-02");
+  for (const v of versuche) {
+    try {
+      const abschnitte = parseHtml(await holeText(basis + v));
+      if (abschnitte.some((a) => a.text.some((t) => /fort knox/i.test(t)))) return { url: basis + v, abschnitte };
+    } catch { /* nächster Monat */ }
+  }
+  throw new Error("Goldbericht nicht erreichbar");
+}
+
 export function findeEintrag(id) { return KATALOG.find((k) => k.id === id) || null; }
 
 export async function lade(id, { frisch = false } = {}) {
@@ -117,6 +218,14 @@ export async function lade(id, { frisch = false } = {}) {
     if (!bjnr) throw new Error("Gesamtausgabe nicht gefunden");
     url = basis + bjnr;
     abschnitte = parseGii(await holeText(url, { latin1: true }));
+  } else if (k.art === "pdf") {
+    url = k.url;
+    abschnitte = await parsePdf(await holeBytes(url));
+  } else if (k.art === "html") {
+    url = k.url;
+    abschnitte = parseHtml(await holeText(url));
+  } else if (k.art === "gold") {
+    ({ url, abschnitte } = await ladeGoldbericht(k.url));
   } else {
     const api = `https://${k.wiki}.wikisource.org/w/api.php?action=parse&page=${encodeURIComponent(k.seite.replace(/ /g, "_"))}&prop=text&format=json&formatversion=2&redirects=1`;
     const j = JSON.parse(await holeText(api));
@@ -125,7 +234,7 @@ export async function lade(id, { frisch = false } = {}) {
     abschnitte = parseWikisource(j.parse?.text || "");
   }
   if (!abschnitte.length) throw new Error("Das Dokument war leer");
-  const d = { id, titel: k.titel, kurz: k.kurz, quelle: QUELLE[k.art].name, lizenz: QUELLE[k.art].lizenz, url, abgerufen: new Date().toISOString(), abschnitte };
+  const d = { id, titel: k.titel, kurz: k.kurz, quelle: quelleVon(k).name, lizenz: quelleVon(k).lizenz, url, abgerufen: new Date().toISOString(), abschnitte };
   speicher.set(id, d);
   try { fs.mkdirSync(ORDNER, { recursive: true }); fs.writeFileSync(datei(id), JSON.stringify(d)); } catch { /* nur Zwischenspeicher */ }
   return d;
@@ -221,6 +330,8 @@ function antwortStelle(doc, f, kanal) {
 export async function quickCommand(text, channel = "web") {
   const t = norm(text).replace(ANREDE, "");
   if (!t || t.length > 140) return null;
+  // „Dokumente zur Area 51“ → Ort + Akten im Globus (globus-fokus.js), nicht hier.
+  if (/\b(dokumente?|akten?|unterlagen|berichte?|papiere) (zu|zur|zum|über|ueber|von|vom|aus) /.test(t) && !dokAusText(t)) return null;
   const st = offen.get(channel);
   const aktiv = st && Date.now() < st.bis;
   if (START.test(t) || /^(welche|was für|was fuer) (offizielle |amtliche )?dokumente (hast|kennst|gibt)/.test(t)) {
@@ -250,7 +361,7 @@ export async function quickCommand(text, channel = "web") {
   if (k && !nm && !sw && !aktiv && !/^(bitte )?(zeig|zeige|öffne|oeffne|schlag|lies|hol)/.test(t)) return null;
   let doc;
   try { doc = await lade(id); }
-  catch (e) { return { answer: `Das ${findeEintrag(id).kurz} bekomme ich gerade nicht von ${QUELLE[findeEintrag(id).art].name}. (${e.message})`, actions: [] }; }
+  catch (e) { return { answer: `Das ${findeEintrag(id).kurz} bekomme ich gerade nicht von ${quelleVon(findeEintrag(id)).name}. (${e.message})`, actions: [] }; }
   if (nm) {
     const n = zahl(nm[2].replace(/\s+/g, "")) ?? nm[2].replace(/\s+/g, "");
     const f = suche(doc, { nummer: String(n) });
@@ -272,7 +383,7 @@ export async function quickCommand(text, channel = "web") {
 export function vergiss() { offen.clear(); }
 
 export function amtsdokumenteRouten(app, asyncRoute) {
-  app.get("/api/amtsdokumente", (req, res) => res.json({ katalog: KATALOG.map((k) => ({ id: k.id, titel: k.titel, kurz: k.kurz, quelle: QUELLE[k.art].name })) }));
+  app.get("/api/amtsdokumente", (req, res) => res.json({ katalog: KATALOG.map((k) => ({ id: k.id, titel: k.titel, kurz: k.kurz, quelle: quelleVon(k).name })) }));
   app.get("/api/amtsdokumente/:id", asyncRoute(async (req, res) => {
     try { res.json(await lade(String(req.params.id))); }
     catch (e) { res.status(e.status || 502).json({ error: e.status ? e.message : `Dokument gerade nicht erreichbar (${e.message})` }); }
