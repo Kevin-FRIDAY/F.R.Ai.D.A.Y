@@ -11,7 +11,7 @@
 import { findeLand } from "./laenderinfo.js";
 import { getTiefenlage, sprechText } from "./tiefenlage.js";
 import { sprechName } from "./weltgespraech.js";
-import { starteJob, lade as ladeDossier, erkenneWunsch } from "./dossier.js";
+import { starteJob, holeJob, lade as ladeDossier, erkenneWunsch } from "./dossier.js";
 import { bilderAmOrt, bilderSatz } from "./wayback.js";
 import { satellitenZahlen } from "./satelliten.js";
 import { getISS } from "./extras.js";
@@ -59,6 +59,8 @@ function ortAus(t) {
   return kurz;
 }
 
+const groß = (s) => String(s).replace(/(^|\s)(\p{Ll})/gu, (m, a, b) => a + b.toUpperCase());
+
 async function zeigeOrt(anfrage, kanal, { warteMs = 9000 } = {}) {
   const roh = anfrage.replace(/^(?:der|den|dem|die|das) /, "");
   const land = findeLand(roh);
@@ -80,7 +82,7 @@ async function zeigeOrt(anfrage, kanal, { warteMs = 9000 } = {}) {
   }
   if (!fertig) {
     zustand.set(kanal, { bis: Date.now() + UEW_MS, ort: null, jobId: job.id });
-    return { answer: `Okay Boss, ich schaue mir ${roh} an. Karte, Lexikon und Satellitenbilder laufen gerade ein.`, actions: ["weltgeschehen", `fokus:ort:${job.id}`] };
+    return { answer: `Okay Boss, ich schaue mir ${groß(roh)} an. Karte, Lexikon und Satellitenbilder laufen gerade ein.`, actions: ["weltgeschehen", `fokus:ort:${job.id}`] };
   }
   job.gesprochen = true;
   const d = fertig;
@@ -96,6 +98,12 @@ async function zeigeOrt(anfrage, kanal, { warteMs = 9000 } = {}) {
 
 async function vergleich(t, kanal) {
   const st = zustand.get(kanal);
+  // Ort noch in Arbeit? Kurz auf das Dossier warten, dann haben wir die Koordinaten.
+  if (st && !st.ort && st.jobId) {
+    const job = holeJob(st.jobId);
+    const d = job ? await Promise.race([job.promise, new Promise((r) => setTimeout(() => r(null), 15000))]) : null;
+    if (d?.ort) st.ort = { lat: d.ort.lat, lon: d.ort.lon, name: d.name, dossierId: d.id };
+  }
   const o = st?.ort;
   if (!o) return { answer: "Sag mir zuerst einen Ort, Boss. Dann suche ich ein älteres Bild zum Vergleich.", actions: ["zuhoeren"] };
   const tage = tageAus(t);
