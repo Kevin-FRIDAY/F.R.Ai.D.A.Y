@@ -17,7 +17,6 @@
 //   "bau:<wunsch>"   Werkstatt öffnen und diese Vorlage bauen (ohne Claude-Guthaben)
 //   "fn:<Objekt.methode>[|json]"  Funktion im Dashboard aufrufen
 //   "url:<pfad>"     Seite in neuem Tab (z. B. Kern fürs Zweitgerät)
-//   "osiris"         Osiris Live öffnen
 (() => {
   "use strict";
 
@@ -125,7 +124,6 @@
         ["Satelliten", "Live über dem Globus", "#lage-btn>#sat-filter-btn"],
         ["Schiffe", "Live auf den Meeren", "#lage-btn>#ship-filter-btn"],
         ["Flugzeuge", "Live am Himmel", "#lage-btn>#plane-filter-btn"],
-        ["Osiris Live", "Großes Lagezentrum im Tab", "osiris"],
         ["Öffentliche Daten", "Offene Datenquellen", "#oeffentlich-open"],
         ["Live-Sport", "Spiele & Ergebnisse live", "#sport-open"],
         ["Nachrichtenquellen", "Eigene Feeds (z. B. Heise)", "wl:feeds"],
@@ -281,7 +279,6 @@
         return true;
       }
       if (o.startsWith("url:")) { const w = window.open(o.slice(4), "_blank", "noopener"); if (!w) location.href = o.slice(4); return true; }
-      if (o === "osiris") { window.openOsiris?.(); return true; }
       if (o.startsWith("fn:")) {
         const [name, roh] = o.slice(3).split("|");
         const teile = name.split(".");

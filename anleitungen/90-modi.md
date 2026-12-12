@@ -46,7 +46,7 @@ sich das. Auf dem Handy steht der Globus außerdem fast still, während Friday s
 | 🛡 Überwachung | Kamera-Wache, Friday Vision, Kamera, Dauer-Wächter, Unwetter, Welt-Alarm, Sicherheit, System-Check |
 | 🗓 Planung | Mein Tag, Briefing, Aufgaben & Einkauf, Kalender, Projekte, Missionen, Advocatus Diaboli, Geburtstage … |
 | 🛠 Bau | Werkstatt, Auto-Studio, Sportwagen, Flugzeug, Zerlege-Labor, 3D-Engine |
-| 🌍 Welt | Weltgeschehen, Welt-Runde, Satelliten, Schiffe, Flugzeuge, Osiris, Öffentliche Daten, Live-Sport |
+| 🌍 Welt | Weltgeschehen, Welt-Runde, Satelliten, Schiffe, Flugzeuge, Öffentliche Daten, Live-Sport |
 | 📈 Handel | Traden, Handelsbudget, Markt-Radar Plus, Meine Konten, Firma |
 | ✨ Kreativ | Webseiten, Schnitt-Team, Spiele, Ideen-Schmiede, Großauftrag, Stimmungs-Sound, Mediathek |
 | 🏠 Zuhause | Zuhause-Steuerung, Alexa, Fernseher, Kühlschrank, Kaufberater, Pinnwand, Pakete, Fritz!Box, Apps, Mails |

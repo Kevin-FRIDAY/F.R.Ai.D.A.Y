@@ -79,7 +79,6 @@ import { livecamsRouten } from "./livecams.js";
 import { gebietswacheRouten, starteGebietswache } from "./gebietswache.js";
 import { dossierRouten, starteDossierWache } from "./dossier.js";
 import { notifyAll as gwMelde } from "./notify.js";
-import { osirisStatus } from "./osiris.js";
 import { appsRouten } from "./appzentrale.js";
 import { zerlegeRouten } from "./teilebank.js";
 import { sportRouten } from "./sport.js";
@@ -321,7 +320,6 @@ app.post("/api/chat", asyncRoute(async (req, res) => {
 // v1.123.0: ElevenLabs ist entfernt. Friday spricht nur noch mit der Apple-Stimme des Geräts.
 app.post("/api/tts", (req, res) => res.status(410).json({ error: "ElevenLabs ist entfernt, Friday nutzt die Gerätestimme." }));
 
-app.get("/api/osiris", async (req, res) => { res.json(await osirisStatus()); });
 
 app.get("/api/status", (req, res) => {
   res.json({

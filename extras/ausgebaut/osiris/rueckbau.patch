@@ -1,0 +1,331 @@
+commit 1eb4f8a5192174648b563dd09e4e3c51ac2f6660
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 13:36:50 2026 +0000
+
+    Osiris raus (nach extras/ausgebaut/osiris)
+
+diff --git a/anleitungen/90-modi.md b/anleitungen/90-modi.md
+index d9cf3b8..69ab2cf 100644
+--- a/anleitungen/90-modi.md
++++ b/anleitungen/90-modi.md
+@@ -46,7 +46,7 @@ sich das. Auf dem Handy steht der Globus außerdem fast still, während Friday s
+ | 🛡 Überwachung | Kamera-Wache, Friday Vision, Kamera, Dauer-Wächter, Unwetter, Welt-Alarm, Sicherheit, System-Check |
+ | 🗓 Planung | Mein Tag, Briefing, Aufgaben & Einkauf, Kalender, Projekte, Missionen, Advocatus Diaboli, Geburtstage … |
+ | 🛠 Bau | Werkstatt, Auto-Studio, Sportwagen, Flugzeug, Zerlege-Labor, 3D-Engine |
+-| 🌍 Welt | Weltgeschehen, Welt-Runde, Satelliten, Schiffe, Flugzeuge, Osiris, Öffentliche Daten, Live-Sport |
++| 🌍 Welt | Weltgeschehen, Welt-Runde, Satelliten, Schiffe, Flugzeuge, Öffentliche Daten, Live-Sport |
+ | 📈 Handel | Traden, Handelsbudget, Markt-Radar Plus, Meine Konten, Firma |
+ | ✨ Kreativ | Webseiten, Schnitt-Team, Spiele, Ideen-Schmiede, Großauftrag, Stimmungs-Sound, Mediathek |
+ | 🏠 Zuhause | Zuhause-Steuerung, Alexa, Fernseher, Kühlschrank, Kaufberater, Pinnwand, Pakete, Fritz!Box, Apps, Mails |
+diff --git a/dashboard/app.js b/dashboard/app.js
+index 5345543..e3292b4 100644
+--- a/dashboard/app.js
++++ b/dashboard/app.js
+@@ -970,51 +970,10 @@
+   const menuPop = $("menu-pop");
+   $("menu-fab")?.addEventListener("click", (e) => { e.stopPropagation(); menuPop?.classList.toggle("hidden"); });
+   $("menu-side")?.addEventListener("click", (e) => { e.stopPropagation(); menuPop?.classList.toggle("hidden"); });
+-  // Osiris: lokal auf dem Mac (Port 3100), wenn diese Kopie läuft und Friday am Mac selbst offen ist.
+-  // Sonst (iPhone, unterwegs, oder Mac-Kopie aus) die öffentliche Online-Version osirisai.live.
+-  // Die Online-Version lässt sich nicht einbetten, darum öffnet sie in einem eigenen Tab.
+-  const OSIRIS_LAYERS = "flights,private,jets,military,maritime,transit,satellites,cctv,cctv_previews,live_news,earthquakes,fires,weather,infrastructure,global_incidents,alert_pins,day_night,cables,sdk_sea,sdk_air,sdk_naval,live_clouds,wind,rain,wind_controls,rain_controls,wind_particles,terrain_3d,terrain_elevation,malware,cyber_attacks,gdelt_events";
+-  const OSIRIS_ONLINE = "https://osirisai.live/?layers=" + OSIRIS_LAYERS;
+-  const amMac = () => location.hostname === "localhost" || location.hostname === "127.0.0.1";
+-  let osirisLokal = false;
+-  async function pruefeOsiris() {
+-    if (!amMac()) { osirisLokal = false; return; }
+-    try { const r = await api("/api/osiris"); if (r.ok) osirisLokal = Boolean((await r.json()).lokal); } catch { osirisLokal = false; }
+-  }
+-  setTimeout(pruefeOsiris, 1500);
+-  setInterval(pruefeOsiris, 60_000);
+-  const OSIRIS_URL = () => (amMac() && osirisLokal) ? "http://localhost:3100/?layers=" + OSIRIS_LAYERS : OSIRIS_ONLINE;
+-  // Direkt im Klick aufrufen, sonst blockt Safari (iPhone) das neue Fenster.
+-  window.openOsiris = () => {
+-    const u = OSIRIS_URL();
+-    let w = null;
+-    try { w = window.open(u, "_blank"); if (w) w.opener = null; } catch { w = null; }
+-    if (!w) { try { location.href = u; } catch {} } // Popup blockiert → im selben Fenster öffnen
+-  };
+-  // Lokale Osiris-Kopie direkt im Lagezentrum einbetten; Online-Version im eigenen Tab.
+-  function showOsirisEmbed(on) {
+-    const box = $("lage-osiris"); if (!box) return;
+-    if (on && !(amMac() && osirisLokal)) { window.openOsiris(); return; }
+-    if (on) {
+-      const f = $("lage-osiris-frame"); if (f && !f.getAttribute("src")) f.setAttribute("src", OSIRIS_URL());
+-      const open = $("lage-osiris-open"); if (open) open.href = OSIRIS_URL();
+-      box.classList.remove("hidden");
+-      const b = $("osiris-btn"); if (b) b.textContent = "◎ Globus";
+-    } else {
+-      box.classList.add("hidden");
+-      const b = $("osiris-btn"); if (b) b.textContent = "◎ Osiris";
+-    }
+-  }
+-  window.showOsirisEmbed = showOsirisEmbed;
+-  $("osiris-btn")?.addEventListener("click", () => showOsirisEmbed($("lage-osiris")?.classList.contains("hidden")));
+   menuPop?.addEventListener("click", (e) => {
+     const row = e.target.closest(".menu-row");
+     if (!row) return;
+     menuPop.classList.add("hidden");
+-    if (row.hasAttribute("data-osiris")) {
+-      if (!(amMac() && osirisLokal)) { window.openOsiris(); return; } // sofort im Klick öffnen (Popup-Blocker)
+-      document.getElementById("lage-btn")?.click(); setTimeout(() => showOsirisEmbed(true), 60); return;
+-    }
+     document.getElementById(row.dataset.target)?.click();
+   });
+   document.addEventListener("click", (e) => { if (menuPop && !menuPop.classList.contains("hidden") && !menuPop.contains(e.target) && e.target.id !== "menu-fab" && !e.target.closest("#menu-side")) menuPop.classList.add("hidden"); });
+@@ -1126,7 +1085,6 @@
+   const applyReduce = () => document.body.classList.toggle("reduce-anim", storage.get("friday_reduce") === "1");
+   applyReduce();
+   window.addEventListener("friday-settings", applyReduce);
+-  bindFlag("set-osiris-default", "friday_osiris_default", false);
+   bindFlag("set-ticker", "friday_ticker", true);
+   const applyTicker = () => { const t = document.getElementById("lage-ticker"); if (t) t.style.display = storage.get("friday_ticker") === "0" ? "none" : ""; };
+   applyTicker();
+@@ -1252,8 +1210,6 @@
+   }
+   $("globe-style")?.addEventListener("change", (e) => applyGlobeStyle(e.target.value));
+   applyGlobeStyle(storage.get("friday_globestyle") || "echt");
+-  // Lagezentrum optional direkt mit Osiris öffnen
+-  document.getElementById("lage-btn")?.addEventListener("click", () => { if (storage.get("friday_osiris_default") === "1" && amMac() && osirisLokal) setTimeout(() => window.showOsirisEmbed && window.showOsirisEmbed(true), 90); });
+ 
+   // Gespeicherte Vorlieben anwenden.
+   // Einmalige Umstellung auf Mockup-Orange (falls noch ein altes Theme gespeichert war).
+diff --git a/dashboard/index.html b/dashboard/index.html
+index d61885b..8d973e3 100644
+--- a/dashboard/index.html
++++ b/dashboard/index.html
+@@ -767,7 +767,6 @@
+                   <label class="switch"><input type="checkbox" id="set-globelabels" checked><span>Länder-Namen anzeigen</span></label>
+                   <label class="switch"><input type="checkbox" id="set-globespin" checked><span>Globus dreht automatisch</span></label>
+                   <label class="switch"><input type="checkbox" id="set-ticker" checked><span>Live-Ticker einblenden</span></label>
+-                  <label class="switch"><input type="checkbox" id="set-osiris-default"><span>Direkt mit Osiris-Karte öffnen</span></label>
+                   <label class="switch"><input type="checkbox" id="set-alarmauto"><span>Welt-Alarm beim Öffnen abspielen<small>Höchstens alle 30 Minuten</small></span></label>
+                   <label class="switch"><input type="checkbox" id="set-lagedetail"><span>Beim Land tief hineinzoomen<small>Wechselt auf die Detailkarte mit Städten und Straßen</small></span></label>
+                 </div>
+@@ -1600,7 +1599,6 @@
+       <button id="lage-alarm-btn" class="ghost small alarm-btn" title="Größte aktuelle Katastrophen">⚠ Welt-Alarm</button>
+       <button id="lage-lb-btn" class="ghost small" title="Lagebild: alles auf einen Blick">📡<span class="lb-btn-txt"> Lagebild</span></button>
+       <button id="lage-videos-btn" class="ghost small" title="Welt-Videos ansehen">📺 Videos</button>
+-      <button id="osiris-btn" class="ghost small" title="Osiris Live-Karte öffnen">◎ Osiris Live</button>
+       <button id="lage-close" class="ghost small" title="Schließen">✕</button>
+     </header>
+     <div id="lage-vids" class="lage-vids hidden" aria-label="Welt-Videos">
+@@ -1682,13 +1680,6 @@
+           <div id="lage-detail" class="muted">Tippe auf der Karte oder oben auf einen Brennpunkt.</div>
+         </div>
+       </aside>
+-      <div id="lage-osiris" class="lage-osiris hidden">
+-        <div class="lage-osiris-bar">
+-          <span>◎ Osiris Live-Lagekarte</span>
+-          <a id="lage-osiris-open" href="#" target="_blank" rel="noopener" class="chip">In eigenem Fenster ↗</a>
+-        </div>
+-        <iframe id="lage-osiris-frame" title="Osiris Live-Lagekarte" allow="geolocation; microphone; fullscreen" referrerpolicy="no-referrer"></iframe>
+-      </div>
+     </div>
+   </section>
+ 
+diff --git a/dashboard/modi-daten.js b/dashboard/modi-daten.js
+index b5057da..4ad1059 100644
+--- a/dashboard/modi-daten.js
++++ b/dashboard/modi-daten.js
+@@ -17,7 +17,6 @@
+ //   "bau:<wunsch>"   Werkstatt öffnen und diese Vorlage bauen (ohne Claude-Guthaben)
+ //   "fn:<Objekt.methode>[|json]"  Funktion im Dashboard aufrufen
+ //   "url:<pfad>"     Seite in neuem Tab (z. B. Kern fürs Zweitgerät)
+-//   "osiris"         Osiris Live öffnen
+ (() => {
+   "use strict";
+ 
+@@ -125,7 +124,6 @@
+         ["Satelliten", "Live über dem Globus", "#lage-btn>#sat-filter-btn"],
+         ["Schiffe", "Live auf den Meeren", "#lage-btn>#ship-filter-btn"],
+         ["Flugzeuge", "Live am Himmel", "#lage-btn>#plane-filter-btn"],
+-        ["Osiris Live", "Großes Lagezentrum im Tab", "osiris"],
+         ["Öffentliche Daten", "Offene Datenquellen", "#oeffentlich-open"],
+         ["Live-Sport", "Spiele & Ergebnisse live", "#sport-open"],
+         ["Nachrichtenquellen", "Eigene Feeds (z. B. Heise)", "wl:feeds"],
+@@ -281,7 +279,6 @@
+         return true;
+       }
+       if (o.startsWith("url:")) { const w = window.open(o.slice(4), "_blank", "noopener"); if (!w) location.href = o.slice(4); return true; }
+-      if (o === "osiris") { window.openOsiris?.(); return true; }
+       if (o.startsWith("fn:")) {
+         const [name, roh] = o.slice(3).split("|");
+         const teile = name.split(".");
+diff --git a/dashboard/modi.js b/dashboard/modi.js
+index 28678b0..1b3a1df 100644
+--- a/dashboard/modi.js
++++ b/dashboard/modi.js
+@@ -91,7 +91,7 @@
+     if (lies() !== m.id) setze(m.id);
+     w.zu();
+     // Knopf-Ziele direkt (wie das Werkzeug-Menü), sonst über den Öffner
+-    if (eintrag.o.startsWith("url:") || eintrag.o === "osiris") oeffne(eintrag.o); // im Klick, sonst blockt Safari das neue Fenster
++    if (eintrag.o.startsWith("url:")) oeffne(eintrag.o); // im Klick, sonst blockt Safari das neue Fenster
+     else setTimeout(() => oeffne(eintrag.o), 30);
+   });
+ 
+diff --git a/dashboard/oekosystem.js b/dashboard/oekosystem.js
+index 6d33b7f..e0fedb8 100644
+--- a/dashboard/oekosystem.js
++++ b/dashboard/oekosystem.js
+@@ -219,7 +219,7 @@ html.perf-fluessig .oe-kabel path.fluss { animation-duration: 2.4s; }
+       const svg = el.querySelector("svg");
+       const name = el.textContent.trim();
+       if (!name) continue;
+-      akt.werkzeuge.push({ name, svg: svg ? svg.outerHTML : "", target: el.dataset.target || "", osiris: el.hasAttribute("data-osiris"), href: el.getAttribute("href") || "", row: el });
++      akt.werkzeuge.push({ name, svg: svg ? svg.outerHTML : "", target: el.dataset.target || "", href: el.getAttribute("href") || "", row: el });
+     }
+     return gruppen.filter((g) => g.werkzeuge.length);
+   }
+diff --git a/dashboard/style.css b/dashboard/style.css
+index 1498e0f..562bfc1 100644
+--- a/dashboard/style.css
++++ b/dashboard/style.css
+@@ -299,11 +299,6 @@ body.lage-open { overflow: hidden; }
+ .lage-top #lage-stand { flex: 1; }
+ .small-text { font-size: 12px; }
+ .lage-body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+-/* Eingebettetes Osiris über der Karte */
+-.lage-osiris { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; background: #050403; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+-.lage-osiris-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; background: rgba(10,6,3,.7); border-bottom: 1px solid var(--line); font-size: 12px; color: var(--cyan); letter-spacing: .06em; }
+-.lage-osiris-bar .chip { cursor: pointer; }
+-#lage-osiris-frame { flex: 1; width: 100%; border: 0; background: #000; }
+ .lage-body.open { grid-template-columns: minmax(0, 1fr) 360px; }
+ .lage-side { display: none; }
+ .lage-body.open .lage-side { display: flex; }
+diff --git a/server/src/index.js b/server/src/index.js
+index f958046..32a7504 100644
+--- a/server/src/index.js
++++ b/server/src/index.js
+@@ -79,7 +79,6 @@ import { livecamsRouten } from "./livecams.js";
+ import { gebietswacheRouten, starteGebietswache } from "./gebietswache.js";
+ import { dossierRouten, starteDossierWache } from "./dossier.js";
+ import { notifyAll as gwMelde } from "./notify.js";
+-import { osirisStatus } from "./osiris.js";
+ import { appsRouten } from "./appzentrale.js";
+ import { zerlegeRouten } from "./teilebank.js";
+ import { sportRouten } from "./sport.js";
+@@ -321,7 +320,6 @@ app.post("/api/chat", asyncRoute(async (req, res) => {
+ // v1.123.0: ElevenLabs ist entfernt. Friday spricht nur noch mit der Apple-Stimme des Geräts.
+ app.post("/api/tts", (req, res) => res.status(410).json({ error: "ElevenLabs ist entfernt, Friday nutzt die Gerätestimme." }));
+ 
+-app.get("/api/osiris", async (req, res) => { res.json(await osirisStatus()); });
+ 
+ app.get("/api/status", (req, res) => {
+   res.json({
+diff --git a/server/src/offline.js b/server/src/offline.js
+index 41e7267..845013c 100644
+--- a/server/src/offline.js
++++ b/server/src/offline.js
+@@ -202,7 +202,7 @@ const KRYPTO = { bitcoin: "bitcoin", btc: "bitcoin", ethereum: "ethereum", ether
+ const KRYPTO_NAME = { bitcoin: "Bitcoin", ethereum: "Ethereum", solana: "Solana", dogecoin: "Dogecoin", ripple: "XRP", cardano: "Cardano", litecoin: "Litecoin", polkadot: "Polkadot", binancecoin: "BNB" };
+ 
+ // Bekannte Ziele für "öffne ...": Websites (über tools.js open_app) und Mac-Programme.
+-const WEB_ZIELE = ["youtube", "netflix", "amazon", "prime video", "amazon prime", "disney", "disney+", "disney plus", "spotify", "apple music", "youtube music", "twitch", "tiktok", "instagram", "whatsapp", "telegram", "gmail", "google", "google maps", "maps", "x", "twitter", "facebook", "reddit", "chatgpt", "ebay", "paypal", "dazn", "wetter", "news", "osiris", "osiris ai", "osiris karte", "live karte", "weltkarte", "lagekarte"];
++const WEB_ZIELE = ["youtube", "netflix", "amazon", "prime video", "amazon prime", "disney", "disney+", "disney plus", "spotify", "apple music", "youtube music", "twitch", "tiktok", "instagram", "whatsapp", "telegram", "gmail", "google", "google maps", "maps", "x", "twitter", "facebook", "reddit", "chatgpt", "ebay", "paypal", "dazn", "wetter", "news";
+ const MAC_APPS = {
+   safari: "Safari", mail: "Mail", kalender: "Calendar", notizen: "Notes", fotos: "Photos", musik: "Music", nachrichten: "Messages",
+   karten: "Maps", rechner: "Calculator", taschenrechner: "Calculator", finder: "Finder", terminal: "Terminal", facetime: "FaceTime",
+diff --git a/server/src/osiris.js b/server/src/osiris.js
+deleted file mode 100644
+index a068c9b..0000000
+--- a/server/src/osiris.js
++++ /dev/null
+@@ -1,31 +0,0 @@
+-// Osiris Live-Lagekarte.
+-// Bevorzugt die selbst gehostete Kopie auf dem Mac (Port 3100). Läuft die nicht
+-// (z. B. nach dem Umzug auf einen neuen Mac-Benutzer), nimmt Friday automatisch
+-// die öffentliche Online-Version osirisai.live – dann geht Osiris trotzdem.
+-export const OSIRIS_LAYERS = "flights,private,jets,military,maritime,transit,satellites,cctv,cctv_previews,live_news,earthquakes,fires,weather,infrastructure,global_incidents,alert_pins,day_night,cables,sdk_sea,sdk_air,sdk_naval,live_clouds,wind,rain,wind_controls,rain_controls,wind_particles,terrain_3d,terrain_elevation,malware,cyber_attacks,gdelt_events";
+-export const OSIRIS_LOKAL = "http://localhost:3100/?layers=" + OSIRIS_LAYERS;
+-export const OSIRIS_ONLINE = "https://osirisai.live/?layers=" + OSIRIS_LAYERS;
+-
+-let cache = { zeit: 0, lokal: false };
+-
+-/** Läuft die lokale Osiris-Kopie auf dem Mac? (30 s gemerkt) */
+-export async function osirisLokalAktiv() {
+-  if (Date.now() - cache.zeit < 30_000) return cache.lokal;
+-  let lokal = false;
+-  try {
+-    const r = await fetch("http://127.0.0.1:3100/", { signal: AbortSignal.timeout(2500) });
+-    lokal = r.status < 500;
+-  } catch { lokal = false; }
+-  cache = { zeit: Date.now(), lokal };
+-  return lokal;
+-}
+-
+-/** Adresse, die der Mac öffnen soll: lokal, wenn da, sonst online. */
+-export async function osirisUrl() {
+-  return (await osirisLokalAktiv()) ? OSIRIS_LOKAL : OSIRIS_ONLINE;
+-}
+-
+-export async function osirisStatus() {
+-  const lokal = await osirisLokalAktiv();
+-  return { lokal, online: OSIRIS_ONLINE, url: lokal ? OSIRIS_LOKAL : OSIRIS_ONLINE };
+-}
+diff --git a/server/src/syscheck.js b/server/src/syscheck.js
+index a6f4388..f34f170 100644
+--- a/server/src/syscheck.js
++++ b/server/src/syscheck.js
+@@ -10,7 +10,6 @@ import { marktReady } from "./markt.js";
+ import { status as alexaStatus } from "./alexa.js";
+ import { status as tvStatus } from "./fernseher.js";
+ import { alleStatus } from "./dienste.js";
+-import { osirisLokalAktiv } from "./osiris.js";
+ 
+ async function timed(label, fn) {
+   const t0 = Date.now();
+@@ -50,12 +49,6 @@ export async function runSystemCheck() {
+     timed("Schnitt-Team (Whisper + ffmpeg)", async () => ({ ok: videoTeamReady(), detail: videoTeamReady() ? "installiert" : "Python-Umgebung fehlt" })),
+     timed("Traden: Prognose (Kronos)", async () => ({ ok: marktReady(), detail: marktReady() ? "installiert" : "Kronos fehlt" })),
+     timed("Welt-Alarm (GDACS)", async () => { await ping("https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP", { timeout: 9000 }); return { ok: true, detail: "erreichbar" }; }),
+-    // Osiris
+-    timed("Osiris", async () => {
+-      if (await osirisLokalAktiv()) return { ok: true, detail: "läuft auf dem Mac (Port 3100)" };
+-      await ping("https://osirisai.live/", { timeout: 8000 });
+-      return { ok: true, detail: "Online-Version osirisai.live (Mac-Kopie aus)" };
+-    }),
+     // Lagezentrum-Quellen
+     timed("Lagezentrum: Erdbeben (USGS)", async () => { await ping("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_day.geojson", { timeout: 8000 }); return { ok: true, detail: "erreichbar" }; }),
+     timed("Lagezentrum: Ereignisse (NASA EONET)", async () => { await ping("https://eonet.gsfc.nasa.gov/api/v3/categories", { timeout: 8000 }); return { ok: true, detail: "erreichbar" }; }),
+diff --git a/server/src/tools.js b/server/src/tools.js
+index 2cb4b49..b7d0557 100644
+--- a/server/src/tools.js
++++ b/server/src/tools.js
+@@ -40,12 +40,9 @@ import { gesundheitUebersicht } from "./apple.js";
+ import { toolDefinition as werkzeugkastenTool, runClaudeTool as runWerkzeugkasten } from "./werkzeugkasten.js";
+ import { toolDefinition as datenTool, runClaudeTool as runDaten } from "./oeffentlich.js";
+ 
+-// Osiris Live-Lagekarte: lokal auf dem Mac (Port 3100), sonst automatisch osirisai.live.
+-import { osirisUrl } from "./osiris.js";
+ import { EINSATZ_IDS } from "./agenten-einsatz.js";
+ import * as dateisuche from "./dateisuche.js";
+ import { aktiv as gaesteAktiv } from "./gaeste.js";
+-const OSIRIS_URL = "osiris:"; // Platzhalter, wird beim Öffnen durch die passende Adresse ersetzt
+ 
+ const MAC_ACTIONS = [
+   "open_app", "quit_app", "open_url", "volume_set", "volume_up", "volume_down", "mute",
+@@ -90,7 +87,7 @@ export const toolDefinitions = [
+   },
+   {
+     name: "system_check",
+-    description: "Prüft alle Dienste (Internet, Osiris, Lagezentrum-Quellen, Mac, Mail usw.) und sagt, was läuft. Bei 'System Check' / 'System Status'.",
++    description: "Prüft alle Dienste (Internet, Lagezentrum-Quellen, Mac, Mail usw.) und sagt, was läuft. Bei 'System Check' / 'System Status'.",
+     input_schema: { type: "object", properties: {} },
+   },
+   {
+@@ -803,13 +800,9 @@ async function runToolIntern(name, input = {}, wer = {}) {
+         x: "https://x.com", twitter: "https://x.com", facebook: "https://www.facebook.com", reddit: "https://www.reddit.com",
+         chatgpt: "https://chatgpt.com", ebay: "https://www.ebay.de", paypal: "https://www.paypal.com", dazn: "https://www.dazn.com",
+         wetter: "https://www.wetter.com", news: "https://news.google.com",
+-        osiris: OSIRIS_URL, "osiris ai": OSIRIS_URL, "osiris karte": OSIRIS_URL,
+-        "live karte": OSIRIS_URL, "weltkarte": OSIRIS_URL, "lagekarte": OSIRIS_URL,
+-        lagezentrum: OSIRIS_URL, "lage zentrum": OSIRIS_URL,
+       };
+       const key = String(input.name || "").trim().toLowerCase();
+       let url = APP_URLS[key];
+-      if (url === OSIRIS_URL) url = await osirisUrl();
+       if (url) return sendToAgent("open_url", { value: url });
+       // Unbekannt: als Mac-App mit diesem Namen öffnen.
+       return sendToAgent("open_app", { value: String(input.name || "").trim() });

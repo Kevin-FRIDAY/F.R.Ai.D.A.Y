@@ -91,7 +91,7 @@
     if (lies() !== m.id) setze(m.id);
     w.zu();
     // Knopf-Ziele direkt (wie das Werkzeug-Menü), sonst über den Öffner
-    if (eintrag.o.startsWith("url:") || eintrag.o === "osiris") oeffne(eintrag.o); // im Klick, sonst blockt Safari das neue Fenster
+    if (eintrag.o.startsWith("url:")) oeffne(eintrag.o); // im Klick, sonst blockt Safari das neue Fenster
     else setTimeout(() => oeffne(eintrag.o), 30);
   });
 
