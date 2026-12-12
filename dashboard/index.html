@@ -767,7 +767,6 @@
                   <label class="switch"><input type="checkbox" id="set-globelabels" checked><span>Länder-Namen anzeigen</span></label>
                   <label class="switch"><input type="checkbox" id="set-globespin" checked><span>Globus dreht automatisch</span></label>
                   <label class="switch"><input type="checkbox" id="set-ticker" checked><span>Live-Ticker einblenden</span></label>
-                  <label class="switch"><input type="checkbox" id="set-osiris-default"><span>Direkt mit Osiris-Karte öffnen</span></label>
                   <label class="switch"><input type="checkbox" id="set-alarmauto"><span>Welt-Alarm beim Öffnen abspielen<small>Höchstens alle 30 Minuten</small></span></label>
                   <label class="switch"><input type="checkbox" id="set-lagedetail"><span>Beim Land tief hineinzoomen<small>Wechselt auf die Detailkarte mit Städten und Straßen</small></span></label>
                 </div>
@@ -1600,7 +1599,6 @@
       <button id="lage-alarm-btn" class="ghost small alarm-btn" title="Größte aktuelle Katastrophen">⚠ Welt-Alarm</button>
       <button id="lage-lb-btn" class="ghost small" title="Lagebild: alles auf einen Blick">📡<span class="lb-btn-txt"> Lagebild</span></button>
       <button id="lage-videos-btn" class="ghost small" title="Welt-Videos ansehen">📺 Videos</button>
-      <button id="osiris-btn" class="ghost small" title="Osiris Live-Karte öffnen">◎ Osiris Live</button>
       <button id="lage-close" class="ghost small" title="Schließen">✕</button>
     </header>
     <div id="lage-vids" class="lage-vids hidden" aria-label="Welt-Videos">
@@ -1682,13 +1680,6 @@
           <div id="lage-detail" class="muted">Tippe auf der Karte oder oben auf einen Brennpunkt.</div>
         </div>
       </aside>
-      <div id="lage-osiris" class="lage-osiris hidden">
-        <div class="lage-osiris-bar">
-          <span>◎ Osiris Live-Lagekarte</span>
-          <a id="lage-osiris-open" href="#" target="_blank" rel="noopener" class="chip">In eigenem Fenster ↗</a>
-        </div>
-        <iframe id="lage-osiris-frame" title="Osiris Live-Lagekarte" allow="geolocation; microphone; fullscreen" referrerpolicy="no-referrer"></iframe>
-      </div>
     </div>
   </section>
 
@@ -1803,8 +1794,7 @@
   <script src="sport.js"></script>
   <script src="lage-ebenen.js"></script>
   <script src="livecams.js"></script>
-  <script src="ueberwachung-fenster.js"></script>
-  <script src="weltzentrale.js"></script>
+  <script src="globus-fokus.js"></script>
   <script src="zentralen.js"></script>
 </body>
 </html>

@@ -40,12 +40,9 @@ import { gesundheitUebersicht } from "./apple.js";
 import { toolDefinition as werkzeugkastenTool, runClaudeTool as runWerkzeugkasten } from "./werkzeugkasten.js";
 import { toolDefinition as datenTool, runClaudeTool as runDaten } from "./oeffentlich.js";
 
-// Osiris Live-Lagekarte: lokal auf dem Mac (Port 3100), sonst automatisch osirisai.live.
-import { osirisUrl } from "./osiris.js";
 import { EINSATZ_IDS } from "./agenten-einsatz.js";
 import * as dateisuche from "./dateisuche.js";
 import { aktiv as gaesteAktiv } from "./gaeste.js";
-const OSIRIS_URL = "osiris:"; // Platzhalter, wird beim Öffnen durch die passende Adresse ersetzt
 
 const MAC_ACTIONS = [
   "open_app", "quit_app", "open_url", "volume_set", "volume_up", "volume_down", "mute",
@@ -90,7 +87,7 @@ export const toolDefinitions = [
   },
   {
     name: "system_check",
-    description: "Prüft alle Dienste (Internet, Osiris, Lagezentrum-Quellen, Mac, Mail usw.) und sagt, was läuft. Bei 'System Check' / 'System Status'.",
+    description: "Prüft alle Dienste (Internet, Lagezentrum-Quellen, Mac, Mail usw.) und sagt, was läuft. Bei 'System Check' / 'System Status'.",
     input_schema: { type: "object", properties: {} },
   },
   {
@@ -803,13 +800,9 @@ async function runToolIntern(name, input = {}, wer = {}) {
         x: "https://x.com", twitter: "https://x.com", facebook: "https://www.facebook.com", reddit: "https://www.reddit.com",
         chatgpt: "https://chatgpt.com", ebay: "https://www.ebay.de", paypal: "https://www.paypal.com", dazn: "https://www.dazn.com",
         wetter: "https://www.wetter.com", news: "https://news.google.com",
-        osiris: OSIRIS_URL, "osiris ai": OSIRIS_URL, "osiris karte": OSIRIS_URL,
-        "live karte": OSIRIS_URL, "weltkarte": OSIRIS_URL, "lagekarte": OSIRIS_URL,
-        lagezentrum: OSIRIS_URL, "lage zentrum": OSIRIS_URL,
       };
       const key = String(input.name || "").trim().toLowerCase();
       let url = APP_URLS[key];
-      if (url === OSIRIS_URL) url = await osirisUrl();
       if (url) return sendToAgent("open_url", { value: url });
       // Unbekannt: als Mac-App mit diesem Namen öffnen.
       return sendToAgent("open_app", { value: String(input.name || "").trim() });

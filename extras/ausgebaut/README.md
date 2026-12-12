@@ -11,6 +11,14 @@ ausgebaut/
 
 Vorlage für die Notiz: [VORLAGE.md](VORLAGE.md)
 
+## Hier abgelegt
+
+| Ordner | Was | Entfernt in |
+|---|---|---|
+| [osiris](osiris/NOTIZ.md) | Osiris-Lagekarte (externer Link) | v5.9.0 (12.12.2026) |
+| [welt-zentrale-reiter](welt-zentrale-reiter/NOTIZ.md) | Reiter-Leiste Welt-Zentrale, Überwachungs-Zentrale, Geo-Karte, Kontrollzentrum, Dossier-Reiter | v5.9.0 (12.12.2026) |
+| [gebiets-wache](gebiets-wache/NOTIZ.md) | Gebiets-Wache (Gebiete beobachten, Alarm) | v5.9.0 (12.12.2026) |
+
 ## Schon früher entfernt (vor diesem Ordner)
 
 Diese Funktionen sind vor dem Ordner rausgeflogen. Ihr Code steckt noch in der GitHub-Geschichte und lässt sich zurückholen:

@@ -219,7 +219,7 @@ html.perf-fluessig .oe-kabel path.fluss { animation-duration: 2.4s; }
       const svg = el.querySelector("svg");
       const name = el.textContent.trim();
       if (!name) continue;
-      akt.werkzeuge.push({ name, svg: svg ? svg.outerHTML : "", target: el.dataset.target || "", osiris: el.hasAttribute("data-osiris"), href: el.getAttribute("href") || "", row: el });
+      akt.werkzeuge.push({ name, svg: svg ? svg.outerHTML : "", target: el.dataset.target || "", href: el.getAttribute("href") || "", row: el });
     }
     return gruppen.filter((g) => g.werkzeuge.length);
   }

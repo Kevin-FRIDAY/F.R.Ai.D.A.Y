@@ -202,7 +202,7 @@ const KRYPTO = { bitcoin: "bitcoin", btc: "bitcoin", ethereum: "ethereum", ether
 const KRYPTO_NAME = { bitcoin: "Bitcoin", ethereum: "Ethereum", solana: "Solana", dogecoin: "Dogecoin", ripple: "XRP", cardano: "Cardano", litecoin: "Litecoin", polkadot: "Polkadot", binancecoin: "BNB" };
 
 // Bekannte Ziele für "öffne ...": Websites (über tools.js open_app) und Mac-Programme.
-const WEB_ZIELE = ["youtube", "netflix", "amazon", "prime video", "amazon prime", "disney", "disney+", "disney plus", "spotify", "apple music", "youtube music", "twitch", "tiktok", "instagram", "whatsapp", "telegram", "gmail", "google", "google maps", "maps", "x", "twitter", "facebook", "reddit", "chatgpt", "ebay", "paypal", "dazn", "wetter", "news", "osiris", "osiris ai", "osiris karte", "live karte", "weltkarte", "lagekarte"];
+const WEB_ZIELE = ["youtube", "netflix", "amazon", "prime video", "amazon prime", "disney", "disney+", "disney plus", "spotify", "apple music", "youtube music", "twitch", "tiktok", "instagram", "whatsapp", "telegram", "gmail", "google", "google maps", "maps", "x", "twitter", "facebook", "reddit", "chatgpt", "ebay", "paypal", "dazn", "wetter", "news"];
 const MAC_APPS = {
   safari: "Safari", mail: "Mail", kalender: "Calendar", notizen: "Notes", fotos: "Photos", musik: "Music", nachrichten: "Messages",
   karten: "Maps", rechner: "Calculator", taschenrechner: "Calculator", finder: "Finder", terminal: "Terminal", facetime: "FaceTime",

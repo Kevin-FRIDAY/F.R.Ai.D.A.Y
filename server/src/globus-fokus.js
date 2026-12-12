@@ -1,0 +1,211 @@
+// Ein Globus für alles (v5.9.0) – Kevins Wunsch: keine eigenen Reiter mehr für die Welt. Alles läuft per Sprache im
+// EINEN Weltgeschehen-Globus:
+//   • „Zeig mir, was in der Welt passiert“ → Welt-Runde mit Nachrichten (welttour.js, unverändert)
+//   • „Zeig mir die Schiffe / Flugzeuge / Satelliten und die ISS / Erdbeben …“ → derselbe Globus, NUR diese Ebene,
+//     keine Nachrichten. Das Dashboard (globus-fokus.js) blendet alle anderen Ebenen aus.
+//   • „Starte Überwachung“ → derselbe Globus, Friday fragt „Was soll ich dir zeigen?“. Danach Orte wie Area 51,
+//     Pentagon, Eiffelturm: Satellitenbild mit echtem Aufnahmedatum, älteres Vergleichsbild (wenn öffentlich vorhanden),
+//     Beschreibung aus Lexikon/Karten (Orts-Dossier, server/src/dossier.js).
+// Grenzen: nur öffentliche Quellen. Öffentliche Satellitenbilder sind nicht live. Friday zählt oder deutet nichts,
+// was die Quellen nicht hergeben (keine erfundenen Gebäude, Flugzeuge oder „Aktivitäten“).
+import { findeLand } from "./laenderinfo.js";
+import { getTiefenlage, sprechText } from "./tiefenlage.js";
+import { sprechName } from "./weltgespraech.js";
+import { starteJob, holeJob, lade as ladeDossier, erkenneWunsch } from "./dossier.js";
+import { bilderAmOrt, bilderSatz } from "./wayback.js";
+import { satellitenZahlen } from "./satelliten.js";
+import { getISS } from "./extras.js";
+import { getQuakes, getEonet } from "./lagezentrum.js";
+
+const norm = (t) => String(t || "").toLowerCase().replace(/[„“"!?.,]/g, " ").replace(/\s+/g, " ").trim();
+const ANREDE = /^(hey |hallo |ok |okay )?(friday|freitag)[,]? /;
+const pick = (l) => l[Math.floor(Math.random() * l.length)];
+const z = (n) => Number(n).toLocaleString("de-DE");
+const UEW_MS = 15 * 60 * 1000; // so lange gelten Antworten als Überwachungs-Wunsch
+const zustand = new Map(); // Kanal -> { bis, ort: {lat, lon, name, dossierId} }
+
+// ---------------------------------------------------------------- Überwachung
+export const UEW_START = /^(bitte )?((starte?|aktiviere?|öffne|oeffne|mach|schalt(e)?|beginne?)( mal)?( die| den| mir die)? )?(überwachung|ueberwachung|überwachungsmodus|ueberwachungsmodus|überwachungs modus|überwachungs-modus)( an| ein| starten| aktivieren| öffnen| oeffnen| los)?( bitte)?$|^(wechsel(e)?|wechsle|geh|schalt(e)?) (bitte )?(in|zum|auf) (den )?(überwachungs|ueberwachungs)[- ]?(modus|bereich)$|^(überwachungs|ueberwachungs)[- ]?(modus|bereich)( an| starten)?$/;
+const GRUSS = [
+  "Von mir versteckt sich niemand. Was soll ich dir zeigen?",
+  "Überwachung läuft, Boss. Von mir versteckt sich niemand. Was soll ich dir zeigen?",
+  "Augen auf, Boss. Von mir versteckt sich niemand. Welchen Ort soll ich mir ansehen?",
+  "Überwachung aktiv. Von mir versteckt sich niemand, zumindest nicht auf öffentlichen Bildern. Was soll ich dir zeigen?",
+];
+const ENDE = /^(überwachung|ueberwachung)( beenden| aus| stopp| stoppen| ende)$|^(beende|stopp|stoppe) (die )?(überwachung|ueberwachung)$/;
+const NEIN = /^(nein|nee|nö|nichts|nix|danke|nein danke|das wars|das war's|das war es|das reicht|fertig|abbrechen|schluss|ende|gar nichts)( danke| boss| friday)*$/;
+// Was sicher kein Ort ist (Friday-Befehle), damit die Überwachung keine normalen Befehle wegschnappt.
+const KEIN_ORT = /\b(mein|meine|meinen|meinem|meiner|dokument|dokumente|akten?|gesetz|grundgesetz|werkstatt|einstellungen|menü|menue|archiv|fenster|modus|kamera|logbuch|datenbank|lexikon|playlist|spiel|wecker|timer|route|navigation|wetter|uhr|uhrzeit|musik|licht|nachrichten|weltgeschehen|welt|schiffe?|flugzeuge?|satelliten?|iss|erdbeben|feuer|vulkane?|unwetter|live.?kameras?|modi|was in der)\b/;
+const VERGLEICH = /\b(wie (sah|hat) (es|das) (da |dort )?(vor|früher|frueher)|vergleich(sbild)?|früher|frueher|vorher|davor|älteres bild|aelteres bild)\b/;
+const ZEIT = /vor (einem|einer|\d+|zwei|drei|vier|fünf|fuenf|sechs|zehn) ?(tag|tagen|woche|wochen|monat|monaten|jahr|jahren)\b/;
+const ZAHL = { einem: 1, einer: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, fuenf: 5, sechs: 6, zehn: 10 };
+function tageAus(t) {
+  const m = t.match(ZEIT);
+  if (!m) return null;
+  const n = /^\d+$/.test(m[1]) ? Number(m[1]) : ZAHL[m[1]] || 1;
+  const e = m[2];
+  return n * (e.startsWith("tag") ? 1 : e.startsWith("woche") ? 7 : e.startsWith("monat") ? 30 : 365);
+}
+
+function ortAus(t) {
+  const kurz = t
+    .replace(/^(?:ja |gerne |ok |okay |äh |ähm |also |dann )+/, "")
+    .replace(/^(?:(?:zeig|zeige|geh|gehe|flieg|fliege|bring|schau|schaue|guck|zoom|überwach|ueberwach|überwache|ueberwache|beobachte)(?: mich| mir| uns)?(?: mal)?(?: bitte)?(?: auf| in| nach| zu| zum| zur)? |wo ist |wo liegt |was ist mit )/, "")
+    .replace(/^(?:das land |den staat |die stadt |den ort )/, "")
+    .replace(/ (?:bitte|mal|an|zeigen|ansehen|anschauen|von oben|aus der luft|aus dem all)$/, "")
+    .trim();
+  if (!kurz || kurz.length < 2 || kurz.split(" ").length > 6 || KEIN_ORT.test(kurz)) return null;
+  if (!/^[\p{L}\d .'’&-]{2,60}$/u.test(kurz)) return null;
+  return kurz;
+}
+
+const groß = (s) => String(s).replace(/(^|\s)(\p{Ll})/gu, (m, a, b) => a + b.toUpperCase());
+
+// Bekannte Orte eindeutig machen (sonst findet OpenStreetMap z. B. das „Pentagone“ in Brüssel).
+// Geprüft mit Nominatim am 12.12.2026.
+const BEKANNT = [
+  [/^(?:the )?pentagon$/, "The Pentagon, Arlington"],
+  [/^area ?51$/, "Area 51"],
+  [/^camp david$/, "Camp David"],
+  [/^(?:das |the )?(?:world trade center|wtc|one world trade center)$/, "One World Trade Center"],
+  [/^fort knox$/, "Fort Knox Bullion Depository"],
+  [/^(?:berliner )?fernsehturm(?: berlin)?$/, "Berliner Fernsehturm"],
+  [/^(?:kolosseum|colosseum|kolosseum in rom)$/, "Kolosseum, Piazza del Colosseo"],
+  [/^(?:weiße|weisse|weißen|weissen) haus$|^white house$/, "Weißes Haus, Washington"],
+  [/^kreml$/, "Kreml, Moskau"],
+  [/^freiheitsstatue$/, "Freiheitsstatue, New York"],
+  [/^eiffelturm$/, "Eiffelturm"],
+];
+export const eindeutig = (roh) => { const k = String(roh).toLowerCase().trim(); for (const [re, q] of BEKANNT) if (re.test(k)) return q; return roh; };
+
+async function zeigeOrt(anfrage, kanal, { warteMs = 9000 } = {}) {
+  const roh = anfrage.replace(/^(?:der|den|dem|die|das) /, "");
+  const land = findeLand(roh);
+  if (land) {
+    let tiefe = "";
+    try { tiefe = sprechText(await getTiefenlage(land, { frist: 7000 })); } catch { /* nur zeigen */ }
+    zustand.set(kanal, { bis: Date.now() + UEW_MS, ort: { lat: land.lat, lon: land.lon, name: land.name } });
+    const name = sprechName(land);
+    return {
+      answer: `${pick([`Okay Boss, ${name}.`, `${name.charAt(0).toUpperCase() + name.slice(1)}, ich bin drauf.`])} ${tiefe || "Zu den Lage-Quellen komme ich gerade nicht durch, aber der Globus steht."} Welchen Ort soll ich mir genauer ansehen?`.replace(/\s+/g, " ").trim(),
+      actions: ["weltgeschehen", `fokus:land:${land.id}|${land.lat}|${land.lon}|${land.name}`, "zuhoeren"],
+    };
+  }
+  const job = starteJob(eindeutig(roh), { sprechen: true });
+  const fertig = await Promise.race([job.promise, new Promise((r) => setTimeout(() => r(undefined), warteMs))]);
+  if (job.status === "fehler") {
+    zustand.set(kanal, { bis: Date.now() + UEW_MS, ort: zustand.get(kanal)?.ort || null });
+    return { answer: job.code === 403 ? job.fehler : `${job.fehler} Sag den Ort nochmal anders, zum Beispiel mit Stadt dazu.`, actions: ["zuhoeren"] };
+  }
+  if (!fertig) {
+    zustand.set(kanal, { bis: Date.now() + UEW_MS, ort: null, jobId: job.id });
+    return { answer: `Okay Boss, ich schaue mir ${groß(roh)} an. Karte, Lexikon und Satellitenbilder laufen gerade ein.`, actions: ["weltgeschehen", `fokus:ort:${job.id}`] };
+  }
+  job.gesprochen = true;
+  const d = fertig;
+  zustand.set(kanal, { bis: Date.now() + UEW_MS, ort: { lat: d.ort.lat, lon: d.ort.lon, name: d.name, dossierId: d.id } });
+  let bildSatz = "";
+  try { bildSatz = bilderSatz(await Promise.race([bilderAmOrt(d.ort.lat, d.ort.lon), new Promise((_, n) => setTimeout(() => n(new Error("zu langsam")), 6000))])); }
+  catch { bildSatz = "Die Satellitenbilder lade ich gerade noch, das Aufnahmedatum steht gleich am Bild."; }
+  return {
+    answer: `Okay Boss, ${d.name}. ${d.sprechtext || ""} ${bildSatz}`.replace(/\s+/g, " ").trim(),
+    actions: ["weltgeschehen", `fokus:ort:${job.id}`],
+  };
+}
+
+async function vergleich(t, kanal) {
+  const st = zustand.get(kanal);
+  // Ort noch in Arbeit? Kurz auf das Dossier warten, dann haben wir die Koordinaten.
+  if (st && !st.ort && st.jobId) {
+    const job = holeJob(st.jobId);
+    const d = job ? await Promise.race([job.promise, new Promise((r) => setTimeout(() => r(null), 15000))]) : null;
+    if (d?.ort) st.ort = { lat: d.ort.lat, lon: d.ort.lon, name: d.name, dossierId: d.id };
+  }
+  const o = st?.ort;
+  if (!o) return { answer: "Sag mir zuerst einen Ort, Boss. Dann suche ich ein älteres Bild zum Vergleich.", actions: ["zuhoeren"] };
+  const tage = tageAus(t);
+  st.bis = Date.now() + UEW_MS;
+  try {
+    const b = await bilderAmOrt(o.lat, o.lon, { tage });
+    return { answer: bilderSatz(b, { tage }), actions: ["weltgeschehen", `fokus:vergleich:${tage || 0}`] };
+  } catch (e) {
+    return { answer: `Das öffentliche Bildarchiv antwortet gerade nicht (${e.message}).`, actions: [] };
+  }
+}
+
+// ---------------------------------------------------------------- Ebenen (nur eine Ebene, keine Nachrichten)
+const ZEIG = /^(bitte )?(zeig|zeige|öffne|oeffne|mach|schalt(e)?|blend(e)?)( mir| uns)?( mal)?( bitte)?( jetzt)?( die| alle| das)? /;
+const SAT_ISS = /\bsatelliten?\b.*\b(iss|raumstation)\b|\b(iss|raumstation)\b.*\bsatelliten?\b/;
+
+async function ebene(t) {
+  if (!ZEIG.test(t) && !/^(die |alle )?(erdbeben|beben|waldbrände|waldbraende|feuer|brände|braende|vulkane|unwetter|stürme|stuerme)( an| zeigen| bitte)?$/.test(t)) return null;
+  if (SAT_ISS.test(t)) {
+    const [sat, iss] = await Promise.all([satellitenZahlen().catch(() => null), getISS().catch(() => null)]);
+    const teile = [];
+    if (iss) teile.push(`Die ISS fliegt gerade in ${z(Math.round(iss.hoehe_km))} Kilometern Höhe über ${iss.ueber || "der Erde"}, mit ${z(Math.round(iss.geschwindigkeit_kmh / 100) * 100)} Kilometern pro Stunde.`);
+    else teile.push("Die ISS-Position bekomme ich gerade nicht.");
+    if (sat) teile.push(`Dazu zeige ich dir alle ${z(sat.anzahl)} öffentlich gelisteten aktiven Satelliten. Die Bahndaten sind vom ${new Date(sat.stand || Date.now()).toLocaleDateString("de-DE")}.`);
+    return { answer: teile.join(" "), actions: ["weltgeschehen", "fokus:satelliten", "satelliten", "iss_marker"] };
+  }
+  if (/\b(erdbeben|beben)\b/.test(t)) {
+    const q = await getQuakes().catch(() => null);
+    if (!q) return { answer: "Die Erdbeben-Daten der USGS bekomme ich gerade nicht.", actions: ["weltgeschehen", "fokus:erdbeben", "erdbeben"] };
+    const top = q[0];
+    return {
+      answer: q.length ? `Ich zeige dir ${z(q.length)} Erdbeben ab Stärke 2,5 aus den letzten 48 Stunden. Das stärkste hatte ${String(top.staerke).replace(".", ",")}, ${top.ort ? `bei ${top.ort}` : ""}.`.replace(/, \.$/, ".") : "In den letzten 48 Stunden meldet die USGS kein Erdbeben ab Stärke 2,5.",
+      actions: ["weltgeschehen", "fokus:erdbeben", "erdbeben"],
+    };
+  }
+  const ev = /\b(feuer|waldbrände|waldbraende|waldbrand|brände|braende)\b/.test(t) ? "feuer" : /\bvulkan/.test(t) ? "vulkane" : /\b(unwetter|stürme|stuerme|sturm|hurrikan|taifun)\b/.test(t) ? "stuerme" : null;
+  if (!ev) return null;
+  const e = await getEonet().catch(() => null);
+  const n = e?.[ev]?.length || 0;
+  const name = { feuer: "aktive Brandgebiete (NASA, letzte 24 Stunden)", vulkane: "aktive Vulkane (NASA EONET, letzte 48 Stunden)", stuerme: "Stürme und Unwetter (NASA EONET, letzte 48 Stunden)" }[ev];
+  const akt = { feuer: "feuer", vulkane: "vulkane", stuerme: "unwetter" }[ev];
+  return { answer: e ? `Ich zeige dir ${z(n)} ${name}.${n && e[ev][0].titel ? ` Zum Beispiel: ${e[ev][0].titel}.` : ""}` : "Die NASA-Daten bekomme ich gerade nicht.", actions: ["weltgeschehen", `fokus:${akt}`, akt] };
+}
+
+// ---------------------------------------------------------------- Einstieg
+/** Schnellbefehl ohne Claude. Gibt { answer, actions } oder null. */
+export async function quickCommand(text, channel = "web") {
+  const t = norm(text).replace(ANREDE, "");
+  if (!t || t.length > 120) return null;
+  if (UEW_START.test(t)) {
+    zustand.set(channel, { bis: Date.now() + UEW_MS, ort: null });
+    return { answer: pick(GRUSS), actions: ["weltgeschehen", "fokus:ueberwachung", "zuhoeren"] };
+  }
+  const st = zustand.get(channel);
+  const aktiv = st && Date.now() < st.bis;
+  if (aktiv) {
+    if (ENDE.test(t) || NEIN.test(t)) { zustand.delete(channel); return { answer: pick(["Überwachung beendet, Boss.", "Okay, ich schaue weg. Fürs Erste."]), actions: ["fokus:aus"] }; }
+    if (VERGLEICH.test(t) || (ZEIT.test(t) && /\b(aus|bild|aussah|sah)\b/.test(t))) return vergleich(t, channel);
+  } else if (ENDE.test(t)) return null;
+  const eb = await ebene(t);
+  if (eb) return eb;
+  if (aktiv) {
+    const ort = ortAus(t);
+    if (ort) return zeigeOrt(ort, channel);
+  }
+  // Außerhalb der Überwachung: „zeig mir den Flughafen BER“, „Dossier über …“ → ebenfalls im Globus (früher Reiter „Dossier“).
+  const w = erkenneWunsch(text);
+  if (w) return zeigeOrt(w.anfrage, channel);
+  return null;
+}
+
+/** Nur für Tests. */
+export function vergiss(kanal) { if (kanal) zustand.delete(kanal); else zustand.clear(); }
+export const _intern = { ortAus, tageAus };
+
+/** Dashboard: Ort zum fertigen Auftrag + Bilder (für die Überwachungs-Ansicht im Globus). */
+export function globusFokusRouten(app, asyncRoute) {
+  app.get("/api/fokus/ort/:dossierId", asyncRoute(async (req, res) => {
+    const d = ladeDossier(req.params.dossierId);
+    if (!d) return res.status(404).json({ error: "Ort nicht gefunden" });
+    const fakten = (d.angaben || []).filter((a) => !["webseite", "plz"].includes(a.feld)).slice(0, 8).map((a) => ({ label: a.label, wert: a.wert, quelle: a.quelle }));
+    res.json({
+      id: d.id, name: d.name, typ: d.typ, eingeschraenkt: d.eingeschraenkt, ort: { lat: d.ort.lat, lon: d.ort.lon, bbox: d.ort.bbox, beschreibung: d.ort.beschreibung, adresse: d.ort.adresse },
+      kurztext: d.kurztext, fakten, sprechtext: d.sprechtext,
+      quellen: (d.quellen || []).filter((q) => q.status === "ok").map((q) => ({ name: q.name, url: q.url || q.link || null })),
+    });
+  }));
+}

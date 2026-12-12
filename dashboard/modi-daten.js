@@ -17,7 +17,6 @@
 //   "bau:<wunsch>"   Werkstatt öffnen und diese Vorlage bauen (ohne Claude-Guthaben)
 //   "fn:<Objekt.methode>[|json]"  Funktion im Dashboard aufrufen
 //   "url:<pfad>"     Seite in neuem Tab (z. B. Kern fürs Zweitgerät)
-//   "osiris"         Osiris Live öffnen
 (() => {
   "use strict";
 
@@ -59,7 +58,7 @@
       kurz: "Eigenes Zuhause, Welt-Lage & System im Blick",
       text: "Deine eigenen Kameras, öffentliche Warnungen und Fridays eigener Zustand. Keine fremden Personen, keine fremden Kameras.",
       grenze: "Nur deine eigenen Kameras und öffentliche Quellen – Friday beobachtet keine fremden Personen.",
-      sag: ["Friday, starte Überwachung", "Öffne die Kamera-Zentrale", "Gebietswache für Japan", "Was gibt es Neues in meinen Gebieten?", "Läuft alles?"],
+      sag: ["Friday, starte Überwachung", "Öffne die Kamera-Zentrale", "Zeig mir das Pentagon", "Zeig mir offizielle Dokumente", "Läuft alles?"],
       f: [
         ["Kamera-Zentrale", "Kamera, Vision, Kamera-Wache und Fotos in einem Fenster", "fn:FridayKamera.zeige|\"kamera\""],
         ["Kamera-Wache (Zuhause)", "Eigene Kameras bewachen", "#wache-open"],
@@ -68,9 +67,8 @@
         ["Dauer-Wächter", "Dauerhaft beobachten (Preise, Seiten …)", "#dwaechter-open"],
         ["Unwetter-Warnungen", "Amtliche Warnungen vom DWD", "wl:unwetter"],
         ["Welt-Alarm", "Größte Katastrophen weltweit", "#lage-btn>#lage-alarm-btn"],
-        ["Überwachung", "Welt-Zentrale: Überwachung, Kontrollzentrum, Geo-Karte (öffentlich)", "fn:FridayWelt.zeige|\"lage\""],
-        ["Lagezentrum", "Derselbe Bereich, Reiter Globus", "fn:FridayWelt.zeige|\"welt\""],
-        ["Gebiets-Wache", "Eigene Gebiete: Beben, Brände, Stürme melden", "fn:FridayWelt.zeige|\"wache\""],
+        ["Überwachung im Globus", "Orte wie Pentagon oder Eiffelturm: Satellitenbild, Vergleich, Beschreibung", "fn:FridayFokus.ueberwachung"],
+        ["Offizielle Dokumente", "Gesetze und Urkunden als Seiten, Stelle farbig markiert", "fn:FridayFokus.dokumente"],
         ["Sicherheit", "Anmeldungen, Datenlecks, Schutz", "ck:sicherheit"],
         ["System-Check", "Läuft alles?", "#syscheck-btn"],
       ],
@@ -115,17 +113,14 @@
       id: "welt", name: "Welt", farbe: "#2ee6d0",
       kurz: "Weltgeschehen, Globus & Live-Daten",
       text: "Globus mit Ländern, Nachrichten, Satelliten, Schiffen und Flugzeugen – nur öffentliche Quellen.",
-      sag: ["Friday, zeig mir das Weltgeschehen", "Was passiert in der Welt?", "Zeig mir die ISS", "Erzähl mir was über Japan"],
+      sag: ["Friday, zeig mir das Weltgeschehen", "Was passiert in der Welt?", "Zeig mir die Schiffe", "Zeig mir Satelliten und die ISS"],
       f: [
-        ["Lagezentrum", "Welt-Zentrale: Globus, Länder, Nachrichten", "#lage-btn"],
-        ["Überwachung", "Derselbe Bereich, Reiter Überwachung", "fn:FridayWelt.zeige|\"lage\""],
-        ["Kontrollzentrum", "Reiter in der Welt-Zentrale", "fn:FridayWelt.zeige|\"kontroll\""],
-        ["Geo-Karte", "Reiter in der Welt-Zentrale", "fn:FridayWelt.zeige|\"geo\""],
-        ["Welt-Runde", "Friday fliegt die Brennpunkte ab", "fn:FridayWelttour.start"],
-        ["Satelliten", "Live über dem Globus", "#lage-btn>#sat-filter-btn"],
-        ["Schiffe", "Live auf den Meeren", "#lage-btn>#ship-filter-btn"],
-        ["Flugzeuge", "Live am Himmel", "#lage-btn>#plane-filter-btn"],
-        ["Osiris Live", "Großes Lagezentrum im Tab", "osiris"],
+        ["Weltgeschehen", "Der eine Globus: Länder, Nachrichten, Ebenen", "#lage-btn"],
+        ["Welt-Runde", "Friday fliegt die Brennpunkte ab und liest vor", "fn:FridayWelttour.start"],
+        ["Satelliten & ISS", "Nur diese Ebene im Globus, ohne Nachrichten", "fn:FridayFokus.ebene|\"satelliten\""],
+        ["Schiffe", "Nur diese Ebene im Globus, ohne Nachrichten", "fn:FridayFokus.ebene|\"schiffe\""],
+        ["Flugzeuge", "Nur diese Ebene im Globus, ohne Nachrichten", "fn:FridayFokus.ebene|\"flugzeuge\""],
+        ["Überwachung", "Orte im Globus: Satellitenbild, Vergleich, Beschreibung", "fn:FridayFokus.ueberwachung"],
         ["Öffentliche Daten", "Offene Datenquellen", "#oeffentlich-open"],
         ["Live-Sport", "Spiele & Ergebnisse live", "#sport-open"],
         ["Nachrichtenquellen", "Eigene Feeds (z. B. Heise)", "wl:feeds"],
@@ -281,7 +276,6 @@
         return true;
       }
       if (o.startsWith("url:")) { const w = window.open(o.slice(4), "_blank", "noopener"); if (!w) location.href = o.slice(4); return true; }
-      if (o === "osiris") { window.openOsiris?.(); return true; }
       if (o.startsWith("fn:")) {
         const [name, roh] = o.slice(3).split("|");
         const teile = name.split(".");

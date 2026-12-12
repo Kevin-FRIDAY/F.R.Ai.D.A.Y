@@ -47,9 +47,9 @@ import { quickCommand as modiQuick } from "./modi.js";
 import { quickCommand as spielQuick } from "./spiele.js";
 import { quickCommand as marktplusQuick } from "./marktplus.js";
 import { quickCommand as tradenQuick } from "./traden.js";
-import { quickCommand as routenQuick, finde as routenFinde } from "./routen.js";
-import { quickCommand as gebietswacheQuick } from "./gebietswache.js";
-import { quickCommand as dossierQuick } from "./dossier.js";
+import { quickCommand as routenQuick } from "./routen.js";
+import { quickCommand as fokusQuick } from "./globus-fokus.js";
+import { quickCommand as amtsdokQuick } from "./amtsdokumente.js";
 import { quickCommand as zentralenQuick } from "./zentralen.js";
 import { quickCommand as helferQuick } from "./helfer.js";
 import { quickCommand as wunschQuick } from "./wunschliste.js";
@@ -463,6 +463,20 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
+  // Ein Globus für alles (v5.9.0): „starte Überwachung“ → „Was soll ich dir zeigen?“ → „Area 51“ (Satellitenbild mit
+  // Aufnahmedatum, Vergleichsbild, Beschreibung), „zeig mir die Schiffe / Satelliten und die ISS / Erdbeben“ (nur diese Ebene)
+  // und „zeig mir offizielle Dokumente“ (A4-Seiten mit markierter Stelle). Ohne Claude, alles im selben Globus.
+  if (mode !== "translate" && !image && text) {
+    try {
+      const dk = await amtsdokQuick(text, channel);
+      if (dk) { actions.push(...dk.actions); return finish(dk.answer); }
+      const fk = await fokusQuick(text, channel);
+      if (fk) { actions.push(...fk.actions); return finish(fk.answer); }
+    } catch (err) {
+      console.error("Globus-Fokus:", err.message);
+    }
+  }
+
   // Live-Kameras auf dem Globus (v5.3.0, aus Mira übernommen): "zeig mir die Live-Kameras", "Live-Kamera in Seattle",
   // "nächste Kamera", "Live-Kamera-Runde", "Live-Kameras aus". Vor der Kamera-Zentrale, die "Live-Kamera" (eigene) meint.
   if (mode !== "translate" && !image && text) {
@@ -484,26 +498,6 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
-  // Orts-Dossier (v4.10.0): "zeig mir den Flughafen BER", "Dossier über Köln", "analysiere die Köhlbrandbrücke" –
-  // ohne Claude: Friday sammelt öffentliche Quellen, rechnet, vergleicht Bilder und zeigt alles im Reiter „Dossier“.
-  if (mode !== "translate" && !image && text) {
-    try {
-      const ds = await dossierQuick(text);
-      if (ds) { actions.push(...ds.actions); return finish(ds.answer); }
-    } catch (err) {
-      console.error("Orts-Dossier:", err.message);
-    }
-  }
-
-  // Gebiets-Wache (v3.8.0): "Gebietswache für Japan", "beobachte die Gegend um Kiel", "was gibt es Neues in meinen Gebieten".
-  if (mode !== "translate" && !image && text) {
-    try {
-      const gw = await gebietswacheQuick(text, { finde: routenFinde });
-      if (gw) { actions.push(...gw.actions); return finish(gw.answer); }
-    } catch (err) {
-      console.error("Gebiets-Wache:", err.message);
-    }
-  }
   // Modi (v2.8.0): "Friday, Architekt-Modus", "zeig mir die Modi", "Modus aus" – ohne Claude, öffnet den Modus im Dashboard.
   if (mode !== "translate" && !image && text) {
     try {

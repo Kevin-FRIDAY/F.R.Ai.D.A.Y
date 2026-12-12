@@ -20,8 +20,8 @@ Stellt Friday dabei eine Frage, hört sie danach einmal ohne „Friday“ zu.
 | Du sagst | Friday sagt / macht |
 |---|---|
 | „Friday, starte Architektur-Modus“ | „Okay Boss, was soll ich bauen?“ – dann z. B. „ein Einfamilienhaus“ → wird gebaut |
-| „Friday, starte die Überwachung“ / „Überwachungsmodus“ | „Okay Boss, ich sehe alles. Vor mir versteckt sich niemand.“ – die Überwachung geht direkt in Friday auf |
-| danach „USA“ (oder „zeig mir Hamburg“) | Karte springt hin, rechts erscheint die **Tiefen-Lage**, Friday liest das Wichtigste vor |
+| „Friday, starte die Überwachung“ / „Überwachungsmodus“ | „Von mir versteckt sich niemand. Was soll ich dir zeigen?“ – Überwachung läuft auf dem einen Globus (ab v5.9.0) |
+| danach „Area 51“, „Pentagon“ oder ein Land | Globus fliegt hin, Satellitenbild mit Aufnahmedatum + Akte, Friday liest vor (siehe Anleitung 108) |
 | „Friday, Bau-Modus“ | „Was bauen wir? Auto, Flugzeug oder Rakete?“ – dann z. B. „einen Sportwagen“ |
 | „Friday, Welt-Modus“ | „Wohin fliegen wir?“ – dann ein Land → Lage-Briefing |
 | „nein danke“ / „das war's“ | Friday hört auf zu fragen |
@@ -46,7 +46,7 @@ sich das. Auf dem Handy steht der Globus außerdem fast still, während Friday s
 | 🛡 Überwachung | Kamera-Wache, Friday Vision, Kamera, Dauer-Wächter, Unwetter, Welt-Alarm, Sicherheit, System-Check |
 | 🗓 Planung | Mein Tag, Briefing, Aufgaben & Einkauf, Kalender, Projekte, Missionen, Advocatus Diaboli, Geburtstage … |
 | 🛠 Bau | Werkstatt, Auto-Studio, Sportwagen, Flugzeug, Zerlege-Labor, 3D-Engine |
-| 🌍 Welt | Weltgeschehen, Welt-Runde, Satelliten, Schiffe, Flugzeuge, Osiris, Öffentliche Daten, Live-Sport |
+| 🌍 Welt | Weltgeschehen, Welt-Runde, Satelliten, Schiffe, Flugzeuge, Öffentliche Daten, Live-Sport |
 | 📈 Handel | Traden, Handelsbudget, Markt-Radar Plus, Meine Konten, Firma |
 | ✨ Kreativ | Webseiten, Schnitt-Team, Spiele, Ideen-Schmiede, Großauftrag, Stimmungs-Sound, Mediathek |
 | 🏠 Zuhause | Zuhause-Steuerung, Alexa, Fernseher, Kühlschrank, Kaufberater, Pinnwand, Pakete, Fritz!Box, Apps, Mails |
