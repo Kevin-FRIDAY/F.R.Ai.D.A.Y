@@ -290,7 +290,6 @@
     // Auch per Sprache/Befehl startbar, wenn das Weltgeschehen noch zu ist.
     if (!lageOffen()) { window.FridayLage?.open?.({ stumm: true }); if (!lageOffen()) return; }
     if (window.FridayWelttour?.aktiv?.()) window.FridayWelttour.stopp();
-    if (window.FridayUeberwachungFenster?.offen) window.FridayUeberwachungFenster.zu(); // Ein Globus: die Runde braucht die ganze Bühne.
     baue();
     if (!root) return;
     an = true;
@@ -371,7 +370,6 @@
     direktWunsch = true;
     try {
       if (!lageOffen()) { window.FridayLage?.open?.({ stumm: true }); if (!lageOffen()) return; }
-      if (window.FridayUeberwachungFenster?.offen) window.FridayUeberwachungFenster.zu(); // Ein Globus: die Karte braucht die ganze Bühne.
       baue();
       if (!root) return;
       an = true;

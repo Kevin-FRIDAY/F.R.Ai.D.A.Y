@@ -12,4 +12,4 @@
 2. Die übrigen Zeilen stehen in `rueckbau.patch` (alles, was in den anderen Dateien entfernt wurde). Im Friday-Ordner: `git apply -R extras/ausgebaut/osiris/rueckbau.patch` (klappt, solange die Dateien sich nicht stark geändert haben; sonst die Zeilen von Hand übernehmen).
 3. Neue Version, testen, PR.
 
-Code-Stand vor dem Entfernen: [ansehen](https://github.com/kevin-friday/f.r.ai.d.a.y/tree/eaa77e3)
+Code-Stand vor dem Entfernen: [ansehen](https://github.com/kevin-friday/f.r.ai.d.a.y/tree/52cc99f)

@@ -4740,9 +4740,7 @@ html.li-voll #lage .lage-map-wrap:hover .lage-zoom,
 html.li-voll #lage .lage-zoom:hover,
 html.li-voll #lage .lage-zoom:focus-within { opacity: .9; }
 /* v5.0.0: Im immersiven Globus bleibt die Bühne frei. Die Modi sind weiterhin per Sprache erreichbar. */
-html.li-voll #wz,
-html.li-voll #wz.peek,
-html.li-voll #wz:focus-within { display: none !important; }
+
 
 /* v4.8.0: Satelliten-Kacheln als Bild unter dem Globus (Canvas liegt exakt unter dem SVG,
    Position/Größe setzt lagezentrum.js passend zum SVG). Im Satelliten-Modus wird die
