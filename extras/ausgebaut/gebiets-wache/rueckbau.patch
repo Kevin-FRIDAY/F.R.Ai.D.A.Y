@@ -1,0 +1,85 @@
+commit 2e068f9e3d73758571a8b498e2253fad762f625e
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 13:38:51 2026 +0000
+
+    Gebiets-Wache raus (nach extras/ausgebaut/gebiets-wache); Fix offline.js-Klammer
+
+diff --git a/dashboard/sw.js b/dashboard/sw.js
+index fbdd4f2..b4469fa 100644
+--- a/dashboard/sw.js
++++ b/dashboard/sw.js
+@@ -17,8 +17,6 @@ self.addEventListener("fetch", (e) => {
+   // /datei/ = private Dateien aus der Dateisuche (z. B. Lohnabrechnungen): nie im App-Speicher ablegen.
+   if (e.request.method !== "GET" || url.pathname.startsWith("/api/") || url.pathname.startsWith("/datei/")) return;
+   // Videos/Audio (z. B. Stimmungs-Sound-Videos von Wikimedia) nicht anfassen: die laden stückweise (Range) und wären zu groß für den Speicher.
+-  // v2.10.0: Kartenkacheln der Geo-Karte nicht speichern (würden den App-Speicher füllen).
+-  if (url.origin !== self.location.origin && /\/(geo|ueberwachung2?|ueberwachung-zentrale|gebietswache)\//.test(e.request.referrer || "")) return;
+   if (e.request.destination === "video" || e.request.destination === "audio" || e.request.headers.has("range")) return;
+   // Erst Netz, bei Ausfall die gespeicherte Version.
+   e.respondWith(
+diff --git a/server/src/brain.js b/server/src/brain.js
+index 9a3b518..094e7d8 100644
+--- a/server/src/brain.js
++++ b/server/src/brain.js
+@@ -47,8 +47,7 @@ import { quickCommand as modiQuick } from "./modi.js";
+ import { quickCommand as spielQuick } from "./spiele.js";
+ import { quickCommand as marktplusQuick } from "./marktplus.js";
+ import { quickCommand as tradenQuick } from "./traden.js";
+-import { quickCommand as routenQuick, finde as routenFinde } from "./routen.js";
+-import { quickCommand as gebietswacheQuick } from "./gebietswache.js";
++import { quickCommand as routenQuick } from "./routen.js";
+ import { quickCommand as dossierQuick } from "./dossier.js";
+ import { quickCommand as zentralenQuick } from "./zentralen.js";
+ import { quickCommand as helferQuick } from "./helfer.js";
+@@ -495,15 +494,6 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
+     }
+   }
+ 
+-  // Gebiets-Wache (v3.8.0): "Gebietswache für Japan", "beobachte die Gegend um Kiel", "was gibt es Neues in meinen Gebieten".
+-  if (mode !== "translate" && !image && text) {
+-    try {
+-      const gw = await gebietswacheQuick(text, { finde: routenFinde });
+-      if (gw) { actions.push(...gw.actions); return finish(gw.answer); }
+-    } catch (err) {
+-      console.error("Gebiets-Wache:", err.message);
+-    }
+-  }
+   // Modi (v2.8.0): "Friday, Architekt-Modus", "zeig mir die Modi", "Modus aus" – ohne Claude, öffnet den Modus im Dashboard.
+   if (mode !== "translate" && !image && text) {
+     try {
+diff --git a/server/src/index.js b/server/src/index.js
+index 32a7504..39d77f5 100644
+--- a/server/src/index.js
++++ b/server/src/index.js
+@@ -76,9 +76,7 @@ import { satellitenRouten } from "./satelliten.js";
+ import { flugzeugeRouten } from "./flugzeuge.js";
+ import { welttourRouten } from "./welttour.js";
+ import { livecamsRouten } from "./livecams.js";
+-import { gebietswacheRouten, starteGebietswache } from "./gebietswache.js";
+ import { dossierRouten, starteDossierWache } from "./dossier.js";
+-import { notifyAll as gwMelde } from "./notify.js";
+ import { appsRouten } from "./appzentrale.js";
+ import { zerlegeRouten } from "./teilebank.js";
+ import { sportRouten } from "./sport.js";
+@@ -134,9 +132,8 @@ app.use(express.json({ limit: "12mb" }));
+ 
+ app.use((req, res, next) => {
+   res.setHeader("X-Content-Type-Options", "nosniff");
+-  // v3.2.0: Die drei Überwachungs-Ansichten dürfen nur in Fridays eigener Überwachungs-Zentrale (gleiche Herkunft) eingebettet werden.
+-  // v3.3.0: Die Zentrale selbst darf in Friday (gleiche Herkunft) als Fenster laufen („Friday, starte die Überwachung“).
+-  res.setHeader("X-Frame-Options", /^\/(geo|ueberwachung2?|ueberwachung-zentrale|gebietswache|dossier)(\/|$)/.test(req.path) ? "SAMEORIGIN" : "DENY");
++  // v5.9.0: Keine eingebetteten Unterseiten mehr (Überwachungs-Zentrale, Geo-Karte, Gebiets-Wache, Dossier liegen in extras/ausgebaut).
++  res.setHeader("X-Frame-Options", "DENY");
+   // Nur die Herkunft (z. B. https://…ts.net) an fremde Seiten, nie Pfad oder Parameter.
+   // YouTube verlangt diese Angabe für eingebettete Videos (sonst "Video kann nicht eingebettet werden").
+   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+@@ -553,9 +550,6 @@ flugzeugeRouten(app, asyncRoute);
+ welttourRouten(app, asyncRoute);
+ // v5.3.0: Live-Kameras auf dem Globus (öffentliche Verkehrskameras, signierter Stream-Durchreicher unter /livecam/stream)
+ livecamsRouten(app, asyncRoute);
+-// v3.8.0: Gebiets-Wache (Beitrag #13) – eigene Gebiete, öffentliche Ereignisse, Zeitleiste. Meldet nur mit Opt-in.
+-gebietswacheRouten(app, asyncRoute, { melde: (t, x) => gwMelde(t, x) });
+-starteGebietswache((t, x) => gwMelde(t, x));
+ // v4.10.0: Orts-Dossier („Friday, zeig mir den Flughafen BER“) – Schnittstellen + automatische Aktualisierung
+ dossierRouten(app, asyncRoute);
+ starteDossierWache();
