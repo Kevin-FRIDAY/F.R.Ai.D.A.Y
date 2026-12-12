@@ -4732,8 +4732,18 @@ html.li-voll #lage .lage-map-wrap.panel { border: 0; border-radius: 0; box-shado
 html.li-voll #lage { --wz-h: 0px; }
 html.li-voll #lage .lage-map-wrap { position: fixed; inset: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); padding: 0; }
 html.li-voll #lage .lage-map { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; }
-html.li-voll #lage .lage-body.open .lage-map-wrap { position: static; }
-html.li-voll #lage .lage-body.open .lage-map { position: static; width: 100%; height: auto; min-height: 56vh; }
+/* v5.10.2 – Kevin: Globus/Karte immer über das ganze Bild, das Länder-Fenster schwebt rechts darüber. */
+html.li-voll #lage .lage-body.open { display: block; }
+html.li-voll #lage .lage-body.open .lage-side { position: fixed; z-index: 7; top: calc(16px + env(safe-area-inset-top, 0px)); right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: min(420px, 34vw); display: flex; overflow: hidden; filter: drop-shadow(0 18px 40px rgba(0,0,0,.6)); }
+html.li-voll #lage .lage-body.open .lage-side > .panel { max-height: 100%; overflow: auto; background: rgba(8,6,4,.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+@media (min-width: 901px) {
+  html.li-voll #lage .lage-body.open .lage-dm-bar { right: calc(min(420px, 34vw) + 36px); }
+  html.li-voll #lage .lage-body.open .lage-detailmap .leaflet-bottom.leaflet-right { right: calc(min(420px, 34vw) + 26px); }
+}
+@media (max-width: 900px) {
+  html.li-voll #lage .lage-body.open .lage-side { top: auto; left: 8px; right: 8px; width: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); max-height: 46dvh; }
+}
 /* Zoom-Knöpfe im Vollbild ausgeblendet, aber trotzdem bedienbar (Maus drüber oder blind tippen). */
 html.li-voll #lage .lage-zoom { opacity: 0; transition: opacity .3s ease; }
 html.li-voll #lage .lage-map-wrap:hover .lage-zoom,

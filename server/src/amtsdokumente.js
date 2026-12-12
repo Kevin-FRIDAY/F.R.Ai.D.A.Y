@@ -7,6 +7,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DATA_DIR } from "./config.js";
+import { kiClient } from "./ki-client.js";
+import { recordUsage, isCreditError, markEmpty, brainModel } from "./energie.js";
 
 const ORDNER = path.join(DATA_DIR, "amtsdokumente");
 const ALTER_MS = 7 * 24 * 3600e3;
@@ -243,7 +245,7 @@ export async function lade(id, { frisch = false } = {}) {
 // ---------------------------------------------------------------- Suchen
 const ROEM = [["M", 1000], ["CM", 900], ["D", 500], ["CD", 400], ["C", 100], ["XC", 90], ["L", 50], ["XL", 40], ["X", 10], ["IX", 9], ["V", 5], ["IV", 4], ["I", 1]];
 export const roemisch = (n) => { let s = ""; for (const [r, v] of ROEM) while (n >= v) { s += r; n -= v; } return s; };
-const ZAHLWORT = { eins: 1, ein: 1, erste: 1, ersten: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, fuenf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, zwoelf: 12, zwanzig: 20 };
+const ZAHLWORT = { eins: 1, ein: 1, erste: 1, ersten: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, fuenf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, zwoelf: 12, dreizehn: 13, vierzehn: 14, fünfzehn: 15, fuenfzehn: 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19, zwanzig: 20, dreißig: 30, dreissig: 30 };
 const zahl = (s) => (/^\d+$/.test(s) ? Number(s) : ZAHLWORT[s] || null);
 
 /** Sucht eine Stelle: { nummer: "5" | art: "artikel"|"paragraf" } oder { wort }. */
@@ -289,6 +291,17 @@ const START = /^(bitte )?((zeig|zeige|öffne|oeffne|hol)( mir| uns)?( mal)? (die
 const ZU = /^((schließ|schliess|mach)(e)? (die |das )?(dokumente?|akten?|gesetz|buch)( zu)?|dokumente? (zu|schließen|schliessen)|leg (das|die) (dokument|akte|gesetz)e? weg)$/;
 const NUMMER = /\b(artikel|art|paragraf|paragraph|paragrafen|paragraphen|§|article|amendment)\s*(\d{1,3}\s?[a-z]?|eins|zwei|drei|vier|fünf|fuenf|sechs|sieben|acht|neun|zehn|elf|zwölf|zwoelf|zwanzig)\b/;
 const SUCHWORT = /\b(?:such(?:e)?|find(?:e)?|zeig(?:e)?(?: mir)?(?: die stelle)?|markier(?:e)?|wo steht (?:etwas |was )?)(?: (?:mal|bitte))?(?: (?:im|in der|in dem|aus dem|aus der) [\p{L}\- 0-9]+?)? (?:nach|über|ueber|zu|zum|zur|etwas über|was über|die stelle (?:mit|über|ueber|zu)|alles über)\s+(.{2,60})$/u;
+
+const UEBERSETZ = /^(bitte )?((kannst du |könntest du |koenntest du )?(mir )?(das |es |die seite |diese seite |den text |das dokument )?(übersetz|uebersetz)\w*( mir| uns)?( das| es| die seite| diese seite| den text| das dokument| die akte| alles)?( bitte| mal)?( (auf|ins|in) deutsch(e)?)?|(auf|ins) deutsch(e)?( bitte)?|(zeig|mach)( mir)? (das|es|die seite) (auf|in) deutsch)( bitte)?$/;
+const UEBERSETZ_IMMER = /^(bitte )?((zeig|übersetz|uebersetz|übersetze|uebersetze)( mir)? (die )?(dokumente|akten|alles) )?(immer|ab jetzt|grundsätzlich|grundsaetzlich|standardmäßig|standardmaessig)( nur)? (auf|in|ins) deutsch(e)?( bitte)?$/;
+const UEBERSETZ_IMMER_AUS = /^(bitte )?(nicht mehr (immer )?(auf|in|ins) deutsch(e)?|(zeig|zeige)( mir)? (dokumente|akten) (wieder )?im original|immer im original)( bitte)?$/;
+// v5.10.2: selbst springen – „zeig mir Seite 6“, „Seite neun“, „nächste Seite“, „eine Seite zurück“, „letzte Seite“.
+const SEITE_NR = /^(bitte )?((zeig|zeige|geh|gehe|spring|springe|blätter|blaetter|schlag|öffne|oeffne)( mir| bitte)? )?(auf |zu |zur )?(die )?seite (\d{1,4}|[a-zäöüß]+)( auf| an)?( bitte)?$/;
+const SEITE_VOR = /^(bitte )?((die )?nächste seite|(die )?naechste seite|eine seite (weiter|vor)|(blätter|blaetter|blättere|blaettere|geh|weiter)( mal)? (weiter|um|eine seite weiter|vor)|umblättern|umblaettern|weiterblättern|weiterblaettern|seite weiter)( bitte)?$/;
+const SEITE_ZURUECK = /^(bitte )?((die )?vorherige seite|(die )?letzte seite zurück|eine seite zurück|eine seite zurueck|(blätter|blaetter|blättere|blaettere|geh)( mal)? (eine seite )?zurück|(blätter|blaetter|blättere|blaettere|geh)( mal)? (eine seite )?zurueck|seite zurück|seite zurueck|zurückblättern|zurueckblaettern)( bitte)?$/;
+const SEITE_ENDE = /^(bitte )?((zeig|geh|spring)( mir)? (auf |zur |zu )?)?(die )?(erste|letzte) seite( bitte)?$/;
+const OFFEN_MS = 60 * 60 * 1000; // so lange gelten Seiten-/Übersetzungsbefehle nach dem letzten Dokument
+const ORIGINAL = /^(bitte )?(zeig|zeige)( mir)? (wieder )?(das|im) original( bitte)?$|^original( bitte)?$/;
 
 function dokAusText(t) {
   let best = null;
@@ -345,6 +358,22 @@ export async function quickCommand(text, channel = "web") {
     };
   }
   if (aktiv && ZU.test(t)) { offen.delete(channel); return { answer: "Akten sind zu, Boss.", actions: ["dok:zu"] }; }
+  // v5.10.2: Übersetzen – „übersetz mir das“, „auf Deutsch bitte“, „immer auf Deutsch“, „zeig das Original“.
+  if (UEBERSETZ_IMMER_AUS.test(t)) return { answer: "Okay, ab jetzt zeige ich Dokumente im Original.", actions: ["dok:deutsch:aus"] };
+  if (UEBERSETZ_IMMER.test(t)) return { answer: "Okay Boss, Dokumente zeige ich ab jetzt immer auf Deutsch. Das Original bleibt einen Tipp entfernt.", actions: ["dok:deutsch:immer"] };
+  // Dokument noch offen (bis 60 Min. nach dem letzten Befehl) → Übersetzen und Blättern.
+  const dokDa = st && st.doc && Date.now() < (st.seit || st.bis) + OFFEN_MS;
+  const da = aktiv || dokDa;
+  const lebt = () => { if (st) { st.bis = Math.max(st.bis, Date.now() + WARTE_MS); st.seit = Date.now(); } };
+  if (dokDa) {
+    const sn = t.match(SEITE_NR), se = t.match(SEITE_ENDE);
+    if (sn) { const n = zahl(sn[7]); if (n) { lebt(); return { answer: pick([`Seite ${n}.`, `Ich blättere auf Seite ${n}.`]), actions: [`dok:seite:${n}`] }; } }
+    if (se) { lebt(); return { answer: se[7] === "erste" ? "Erste Seite." : "Letzte Seite.", actions: [`dok:seite:${se[7] === "erste" ? 1 : "ende"}`] }; }
+    if (SEITE_VOR.test(t)) { lebt(); return { answer: pick(["Nächste Seite.", "Weiter geht's."]), actions: ["dok:seite:+1"] }; }
+    if (SEITE_ZURUECK.test(t)) { lebt(); return { answer: "Eine Seite zurück.", actions: ["dok:seite:-1"] }; }
+  }
+  if (UEBERSETZ.test(t) && da && (lebt(), true)) return { answer: pick(["Ich übersetze dir die Seite ins Deutsche.", "Kommt sofort auf Deutsch."]), actions: ["dok:uebersetzen"] };
+  if (ORIGINAL.test(t) && da) return { answer: "Hier ist wieder das Original.", actions: ["dok:original"] };
 
   const k = dokAusText(t);
   const nm = t.match(NUMMER);
@@ -379,11 +408,76 @@ export async function quickCommand(text, channel = "web") {
   return { answer: `${doc.titel}, ${doc.abschnitte.length} Abschnitte, Stand von ${doc.quelle}. Welche Stelle suchst du? Sag zum Beispiel Artikel 5 oder such nach Pressefreiheit.`, actions: ["weltgeschehen", `dok:zeige:${id}|0||`, "zuhoeren"] };
 }
 
+// ---------------------------------------------------------------- Übersetzen (v5.10.2)
+// Kevin: „Friday, übersetz mir das“ → die gezeigte Seite auf Deutsch. Maschinelle Übersetzung (Claude), klar
+// so beschriftet; das Original bleibt ein Tipp entfernt. Zwischenspeicher pro Absatz, damit nichts doppelt kostet.
+let kiFn = null;
+/** Nur für Tests. */
+export function setzeUebersetzer(fn) { kiFn = fn; uebersetzt.clear(); }
+const uebersetzt = new Map(); // Originaltext → Deutsch
+const UEBERSETZ_DATEI = () => path.join(ORDNER, "_uebersetzt.json");
+let uebersetztGeladen = false;
+function ladeUebersetzt() {
+  if (uebersetztGeladen) return; uebersetztGeladen = true;
+  try { for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(UEBERSETZ_DATEI(), "utf8")))) uebersetzt.set(k, v); } catch { /* neu */ }
+}
+function speichereUebersetzt() {
+  try {
+    fs.mkdirSync(ORDNER, { recursive: true });
+    const eintraege = [...uebersetzt.entries()].slice(-4000);
+    fs.writeFileSync(UEBERSETZ_DATEI(), JSON.stringify(Object.fromEntries(eintraege)));
+  } catch { /* nur Zwischenspeicher */ }
+}
+const sprichtDeutsch = (t) => /\b(der|die|das|und|nicht|ist|wird|eine?n?|auf|für|mit|dem|den)\b/gi.test(t) && (String(t).match(/\b(der|die|das|und|nicht|ist|wird|für|mit)\b/gi) || []).length >= Math.max(2, String(t).split(/\s+/).length / 25);
+
+async function kiUebersetze(texte) {
+  if (kiFn) return kiFn(texte);
+  const client = kiClient();
+  const model = brainModel("claude-haiku-5-5");
+  const nummeriert = texte.map((t, i) => `[[${i + 1}]] ${t}`).join("\n\n");
+  let r;
+  try {
+    r = await client.messages.create({
+      model, max_tokens: 8000,
+      system: "Du übersetzt amtliche Dokumente wörtlich und vollständig ins Deutsche. Nichts weglassen, nichts hinzufügen, nichts erklären. Eigennamen, Zahlen, Uhrzeiten und Daten bleiben exakt. Behalte die Nummern [[n]] am Anfang jedes Absatzes bei und gib nur die übersetzten Absätze zurück.",
+      messages: [{ role: "user", content: nummeriert }],
+    });
+  } catch (e) { if (isCreditError?.(e)) markEmpty?.(); throw e; }
+  recordUsage(r.model || model, r.usage, "dokument-uebersetzung");
+  const text = (r.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
+  const aus = new Array(texte.length).fill(null);
+  for (const m of text.matchAll(/\[\[(\d+)\]\]\s*([\s\S]*?)(?=\n*\[\[\d+\]\]|$)/g)) {
+    const i = Number(m[1]) - 1;
+    if (i >= 0 && i < aus.length) aus[i] = m[2].trim();
+  }
+  return aus;
+}
+
+/** Übersetzt Absätze ins Deutsche (bereits deutsche bleiben, wie sie sind). */
+export async function uebersetze(texte) {
+  ladeUebersetzt();
+  const liste = (Array.isArray(texte) ? texte : []).map((t) => String(t || "").slice(0, 4000)).slice(0, 80);
+  const offenIdx = liste.map((t, i) => (t && !uebersetzt.has(t) && !sprichtDeutsch(t) ? i : -1)).filter((i) => i >= 0);
+  if (offenIdx.length) {
+    const neu = await kiUebersetze(offenIdx.map((i) => liste[i]));
+    offenIdx.forEach((i, k) => { if (neu[k]) uebersetzt.set(liste[i], neu[k]); });
+    speichereUebersetzt();
+  }
+  return liste.map((t) => uebersetzt.get(t) || t);
+}
+
+/** Ein Dokument ist offen (z. B. Akten zu einem Ort aus globus-fokus.js) → Folgebefehle wie „übersetz mir das“ gelten. */
+export function merkeOffen(kanal, id) { offen.set(kanal, { doc: id, bis: Date.now() + WARTE_MS, seit: Date.now() }); }
+
 /** Nur für Tests. */
 export function vergiss() { offen.clear(); }
 
 export function amtsdokumenteRouten(app, asyncRoute) {
   app.get("/api/amtsdokumente", (req, res) => res.json({ katalog: KATALOG.map((k) => ({ id: k.id, titel: k.titel, kurz: k.kurz, quelle: quelleVon(k).name })) }));
+  app.post("/api/amtsdokumente/uebersetzen", asyncRoute(async (req, res) => {
+    try { res.json({ texte: await uebersetze(req.body?.texte), hinweis: "Maschinell übersetzt (Friday, KI). Verbindlich ist das Original." }); }
+    catch (e) { res.status(502).json({ error: `Übersetzen gerade nicht möglich (${e.message})` }); }
+  }));
   app.get("/api/amtsdokumente/:id", asyncRoute(async (req, res) => {
     try { res.json(await lade(String(req.params.id))); }
     catch (e) { res.status(e.status || 502).json({ error: e.status ? e.message : `Dokument gerade nicht erreichbar (${e.message})` }); }

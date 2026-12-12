@@ -9,7 +9,8 @@
 //     und markiert sie farbig.
 // Aktionen vom Server (server/src/globus-fokus.js, server/src/amtsdokumente.js):
 //   fokus:<ebene>, fokus:ueberwachung, fokus:ort:<jobId>, fokus:vergleich:<tage>, fokus:land:<id>|lat|lon|name, fokus:aus,
-//   dok:katalog, dok:zeige:<id>|<abschnitt>|<absatz>|<wort>, dok:zu
+//   dok:katalog, dok:zeige:<id>|<abschnitt>|<absatz>|<wort>, dok:zu,
+//   v5.10.2: dok:seite:<n>|+1|-1|ende, dok:uebersetzen, dok:original, dok:deutsch:immer|aus
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -283,10 +284,12 @@
   }
 
   function landZeigen(roh) {
-    const [, lat, lon, name] = String(roh).split("|");
+    const [id, lat, lon, name] = String(roh).split("|");
     ueberwachungStart();
     ortPanel?.remove(); ortPanel = null; ortStand = null;
-    if (Number.isFinite(Number(lat))) window.FridayGlobus?.zu?.(Number(lon), Number(lat), 2.6);
+    // v5.10.2: das RICHTIGE Land wählen (vorher blieb das zuletzt gewählte Land, z. B. USA, im Fenster stehen).
+    if (id && window.FridayLage?.showCountry) window.FridayLage.showCountry(id, { stumm: true });
+    else if (Number.isFinite(Number(lat))) window.FridayGlobus?.zu?.(Number(lon), Number(lat), 2.6);
     zeigeChip(`Überwachung: ${name || "Land"} · wähle einen Ort`);
   }
 
@@ -299,17 +302,80 @@
     const el = document.createElement("section");
     el.id = "gf-dok";
     el.setAttribute("aria-label", "Offizielle Dokumente");
-    el.innerHTML = `<div class="gf-dok-kopf"><span class="gf-tag">Offizielle Dokumente</span><b class="gf-dok-titel"></b><span class="gf-dok-seite"></span><button type="button" class="gf-dok-x" aria-label="Schließen">✕</button></div>
+    el.innerHTML = `<div class="gf-dok-kopf"><span class="gf-tag">Offizielle Dokumente</span><b class="gf-dok-titel"></b><button type="button" class="gf-dok-pfeil" data-r="-1" aria-label="Vorherige Seite">‹</button><span class="gf-dok-seite"></span><button type="button" class="gf-dok-pfeil" data-r="1" aria-label="Nächste Seite">›</button><button type="button" class="gf-dok-sprache" hidden>Deutsch</button><button type="button" class="gf-dok-x" aria-label="Schließen">✕</button></div>
       <div class="gf-dok-akten" hidden></div>
       <div class="gf-dok-buehne"><div class="gf-blatt-wrap"></div></div>
       <div class="gf-dok-fuss"></div>`;
     el.querySelector(".gf-dok-x").addEventListener("click", dokZu);
+    el.querySelectorAll(".gf-dok-pfeil").forEach((b) => b.addEventListener("click", () => seiteWechseln(Number(b.dataset.r) > 0 ? "+1" : "-1")));
+    el.querySelector(".gf-dok-sprache").addEventListener("click", () => (dok?.deutsch ? originalZeigen() : uebersetzeSeite()));
+    // Wischen auf dem Blatt (iPhone/Trackpad): links = weiter, rechts = zurück
+    let wx = null, wy = 0;
+    const b = el.querySelector(".gf-dok-buehne");
+    b.addEventListener("pointerdown", (e) => { wx = e.clientX; wy = e.clientY; });
+    b.addEventListener("pointerup", (e) => {
+      if (wx === null) return;
+      const dx = e.clientX - wx, dy = e.clientY - wy; wx = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) seiteWechseln(dx < 0 ? "+1" : "-1");
+    });
+    b.addEventListener("pointercancel", () => { wx = null; });
     buehne()?.append(el);
-    dok = { el, doc: null, seiten: [], seite: 0 };
+    dok = { el, doc: null, seiten: [], seite: 0, deutsch: false, de: new Map() };
     addEventListener("resize", skaliere);
     return el;
   }
   function dokZu() { dok?.el?.remove(); dok = null; }
+
+  // Pfeiltasten blättern, solange ein Dokument offen ist (nicht beim Tippen in ein Feld).
+  addEventListener("keydown", (e) => {
+    if (!dok?.doc || !dok.seiten.length || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") || document.activeElement?.isContentEditable) return;
+    const r = { ArrowRight: "+1", ArrowLeft: "-1", PageDown: "+1", PageUp: "-1", Home: "1", End: "ende" }[e.key];
+    if (r) { e.preventDefault(); seiteWechseln(r); }
+  });
+
+  // „zeig mir Seite 6“, „nächste Seite“, Pfeile, Wischen
+  async function seiteWechseln(wohin) {
+    if (!dok?.doc || !dok.seiten.length) return;
+    const n = dok.seiten.length;
+    let ziel = wohin === "+1" ? dok.seite + 1 : wohin === "-1" ? dok.seite - 1 : wohin === "ende" ? n - 1 : Number(wohin) - 1;
+    if (!Number.isFinite(ziel)) return;
+    if (ziel >= n) { ziel = n - 1; if (/^\d+$/.test(String(wohin))) sprich(`Das Dokument hat nur ${n} Seiten. Hier ist die letzte.`); }
+    if (ziel < 0) ziel = 0;
+    dok.markierung = null;
+    await blaetternZu(ziel);
+    if (dok?.deutsch) uebersetzeSeite({ still: true });
+  }
+
+  // ---------------------------------------------------------- Übersetzen (v5.10.2)
+  // Kevin: „Friday, übersetz mir das“ → die gezeigte Seite auf Deutsch. Maschinell (Friday, KI), klar beschriftet.
+  // Einstellung friday_dok_deutsch = "1": jede Seite gleich auf Deutsch. Original immer per Knopf/„zeig das Original“.
+  const immerDeutsch = () => { try { return localStorage.getItem("friday_dok_deutsch") === "1"; } catch { return false; } };
+  async function uebersetzeSeite({ still = false } = {}) {
+    if (!dok?.doc || !dok.seiten.length) return;
+    const nr = dok.seite;
+    const texte = [...new Set(dok.seiten[nr].map((b) => b.text))].filter((t) => !dok.de.has(t));
+    dok.deutsch = true;
+    if (texte.length) {
+      const lbl = dok.el.querySelector(".gf-dok-seite");
+      lbl.textContent = `übersetzt … Seite ${nr + 1} / ${dok.seiten.length}`;
+      try {
+        const r = await api("/api/amtsdokumente/uebersetzen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texte }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || `Fehler ${r.status}`);
+        texte.forEach((t, i) => { if (j.texte?.[i]) dok?.de.set(t, j.texte[i]); });
+      } catch (e) {
+        if (!dok) return;
+        dok.deutsch = false;
+        zeichneSeiten();
+        if (!still) sprich(`Übersetzen klappt gerade nicht. ${e.message}`);
+        return;
+      }
+      if (!dok || dok.seite !== nr) return;
+    }
+    zeichneSeiten();
+  }
+  function originalZeigen() { if (!dok) return; dok.deutsch = false; zeichneSeiten(); }
 
   function skaliere() {
     const w = dok?.el?.querySelector(".gf-dok-buehne");
@@ -325,6 +391,8 @@
     oeffneGlobus(); nachrichtenAus(); ueberwachungAus({ still: true });
     const el = dokRahmen();
     el.querySelector(".gf-dok-titel").textContent = "Aktenschrank";
+    el.querySelectorAll(".gf-dok-pfeil, .gf-dok-sprache").forEach((b) => { b.hidden = true; });
+    if (dok) dok.doc = null;
     el.querySelector(".gf-dok-seite").textContent = "";
     el.querySelector(".gf-dok-fuss").textContent = "Nur echte öffentliche Texte: Bundesgesetze (gesetze-im-internet.de) und historische Urkunden (Wikisource). Sag: „Grundgesetz Artikel 5“ oder „such im Strafgesetzbuch nach Notwehr“.";
     let k = [];
@@ -376,12 +444,13 @@
     const wortRe = m?.wort ? new RegExp(`(${m.wort.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi") : null;
     const inhalt = s.map((b) => {
       const markiert = m && b.ai === m.ai && (m.ti === null || b.ti === m.ti || b.art === "h");
-      let t = esc(b.text);
-      if (markiert && wortRe && b.art === "p") t = t.replace(wortRe, "<mark>$1</mark>");
+      const de = dok.deutsch ? dok.de.get(b.text) : null;
+      let t = esc(de || b.text);
+      if (markiert && wortRe && b.art === "p" && !de) t = t.replace(wortRe, "<mark>$1</mark>");
       const cls = markiert ? " class=\"markiert\"" : "";
       return b.art === "gl" ? `<h3${cls}>${t}</h3>` : b.art === "h" ? `<h4${cls}>${t}</h4>` : `<p${cls}>${t}</p>`;
     }).join("");
-    return `<div class="gf-blatt"><div class="gf-blatt-kopf">${esc(dok.doc.kurz)}</div>${inhalt}<div class="gf-blatt-fuss">Seite ${nr + 1} von ${dok.seiten.length} · ${esc(dok.doc.quelle)}</div></div>`;
+    return `<div class="gf-blatt"><div class="gf-blatt-kopf">${esc(dok.doc.kurz)}</div>${inhalt}<div class="gf-blatt-fuss">Seite ${nr + 1} von ${dok.seiten.length} · ${esc(dok.doc.quelle)}${dok.deutsch ? " · Maschinell übersetzt (Friday, KI), verbindlich ist das Original" : ""}</div></div>`;
   }
 
   function zeichneSeiten() {
@@ -392,6 +461,12 @@
     const links = zwei ? dok.seite - (dok.seite % 2) : dok.seite;
     wrap.innerHTML = zwei ? seiteHtml(links) + seiteHtml(links + 1) : seiteHtml(links);
     el.querySelector(".gf-dok-seite").textContent = `Seite ${dok.seite + 1} / ${dok.seiten.length}`;
+    const sp = el.querySelector(".gf-dok-sprache");
+    sp.hidden = false;
+    sp.textContent = dok.deutsch ? "Original" : "Deutsch";
+    sp.classList.toggle("an", !!dok.deutsch);
+    el.classList.toggle("gf-deutsch", !!dok.deutsch);
+    el.querySelectorAll(".gf-dok-pfeil").forEach((b) => { b.hidden = false; b.disabled = Number(b.dataset.r) > 0 ? dok.seite >= dok.seiten.length - 1 : dok.seite <= 0; });
     wrap.querySelector(".markiert")?.scrollIntoView?.({ block: "center" });
   }
 
@@ -432,6 +507,8 @@
       if (!dok) return;
       dok.seiten = seitenBauen(dok.doc);
       dok.seite = 0;
+      dok.de = new Map();
+      dok.deutsch = immerDeutsch();
       el.querySelector(".gf-dok-titel").textContent = dok.doc.titel;
       el.querySelector(".gf-dok-fuss").innerHTML = `Quelle: <a href="${esc(dok.doc.url)}" target="_blank" rel="noopener">${esc(dok.doc.quelle)}</a> · ${esc(dok.doc.lizenz)} · abgerufen ${datumDe(dok.doc.abgerufen)} · Friday markiert nur, was wörtlich im Text steht.`;
       zeichneSeiten();
@@ -444,6 +521,7 @@
     let ziel = dok.seiten.findIndex((s) => s.some((b) => b.ai === ai && (ti === null || b.ti === ti)));
     if (ziel < 0) ziel = 0;
     await blaetternZu(ziel);
+    if (dok?.deutsch) uebersetzeSeite({ still: true });
   }
 
   // ======================================================================= Aktionen vom Server
@@ -465,6 +543,14 @@
     if (d === "dok:katalog") return void katalogZeigen();
     if (d === "dok:zu") return void dokZu();
     if (d?.startsWith("dok:zeige:")) return void dokZeigen(d.slice(10));
+    if (d?.startsWith("dok:seite:")) return void seiteWechseln(d.slice(10));
+    if (d === "dok:uebersetzen") return void uebersetzeSeite();
+    if (d === "dok:original") return void originalZeigen();
+    if (d === "dok:deutsch:immer" || d === "dok:deutsch:aus") {
+      try { localStorage.setItem("friday_dok_deutsch", d.endsWith("immer") ? "1" : "0"); } catch { /* egal */ }
+      if (d.endsWith("immer")) uebersetzeSeite({ still: true }); else originalZeigen();
+      return;
+    }
     if (acts.includes("fokus:aus")) { ueberwachungAus(); versteckeChip(); fokusAktiv = null; return; }
     if (acts.includes("fokus:ueberwachung")) return void ueberwachungStart();
     const ort = finde("fokus:ort:");
@@ -572,8 +658,15 @@ html.perf-fluessig #gf-uew .gf-scan { animation: none; display: none; }
 #gf-dok { position: absolute; z-index: 10; top: calc(10px + env(safe-area-inset-top)); bottom: calc(10px + env(safe-area-inset-bottom)); right: 2%; left: auto; width: clamp(360px, 36vw, 620px); display: flex; flex-direction: column; gap: 8px;
   border-radius: 16px; background: rgba(6,5,4,.86); border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 45%, transparent); padding: 10px; box-shadow: 0 10px 50px rgba(0,0,0,.6); }
 #gf-dok .gf-dok-kopf { display: flex; align-items: center; gap: 10px; color: #fff; min-width: 0; }
-#gf-dok .gf-dok-titel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gf-dok .gf-dok-kopf { flex-wrap: wrap; row-gap: 6px; }
+#gf-dok .gf-dok-kopf .gf-tag { margin-right: auto; }
+#gf-dok .gf-dok-titel { order: 10; flex: 1 1 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 #gf-dok .gf-dok-seite { font-size: 12px; color: rgba(255,255,255,.7); white-space: nowrap; }
+#gf-dok .gf-dok-pfeil { background: rgba(255,140,40,.12); border: 1px solid rgba(255,160,60,.45); color: #ffb35c; border-radius: 8px; width: 30px; height: 28px; padding: 0; display: inline-grid; place-items: center; font-size: 20px; line-height: 1; cursor: pointer; flex: none; }
+#gf-dok .gf-dok-pfeil:disabled { opacity: .3; cursor: default; }
+#gf-dok .gf-dok-sprache { background: rgba(255,140,40,.12); border: 1px solid rgba(255,160,60,.45); color: #ffb35c; border-radius: 8px; padding: 4px 9px; font-size: 12px; cursor: pointer; flex: none; }
+#gf-dok .gf-dok-sprache.an { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.25); color: #fff; }
+#gf-dok .gf-dok-buehne { touch-action: pan-y; }
 #gf-dok .gf-dok-x { background: none; border: 1px solid rgba(255,255,255,.2); color: #fff; border-radius: 8px; padding: 4px 9px; cursor: pointer; }
 #gf-dok .gf-dok-akten { display: flex; gap: 8px; flex-wrap: wrap; }
 #gf-dok .gf-dok-akten[hidden] { display: none; }
@@ -604,6 +697,8 @@ html.perf-fluessig #gf-uew .gf-scan { animation: none; display: none; }
 #gf-dok .gf-deckblatt:hover { transform: translateY(-4px) rotate(-1deg); }
 #gf-dok .gf-deckblatt b { font-size: 17px; } #gf-dok .gf-deckblatt small { font: 9px/1.2 system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #8a8174; }
 @media (max-width: 900px) {
+  #gf-dok .gf-dok-kopf .gf-tag { display: none; }
+  #gf-dok .gf-dok-kopf .gf-dok-seite { margin-right: auto; }
   #gf-ort { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr); left: 8px; right: 8px; top: calc(40px + env(safe-area-inset-top)); bottom: calc(76px + env(safe-area-inset-bottom)); gap: 8px; }
   #gf-ort .gf-akte { padding: 12px; font-size: 13px; }
   #gf-ort .gf-akte-kopf h2 { font-size: 19px; }

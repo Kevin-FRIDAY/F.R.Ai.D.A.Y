@@ -16,7 +16,7 @@ import { bilderAmOrt, bilderSatz } from "./wayback.js";
 import { satellitenZahlen } from "./satelliten.js";
 import { getISS } from "./extras.js";
 import { getQuakes, getEonet } from "./lagezentrum.js";
-import { aktenZumOrt } from "./amtsdokumente.js";
+import { aktenZumOrt, merkeOffen } from "./amtsdokumente.js";
 
 const norm = (t) => String(t || "").toLowerCase().replace(/[„“"!?.,]/g, " ").replace(/\s+/g, " ").trim();
 const ANREDE = /^(hey |hallo |ok |okay )?(friday|freitag)[,]? /;
@@ -174,7 +174,8 @@ export const DOK_ORT = /^(?:bitte )?(?:zeig|zeige|öffne|oeffne|hol|such|suche|g
 const AKTEN_FOLGE = /^(?:bitte )?(?:zeig|zeige|öffne|oeffne|hol)(?: mir)?(?: mal)?(?: die| alle)? (?:offiziellen |amtlichen |echten )?(?:akten|akte|dokumente|unterlagen)(?: dazu| davon| zu dem ort)?$/;
 const ohneArtikel = (o) => o.replace(/^(?:der|den|dem|die|das|the) /, "").trim();
 
-function aktenAktion(akten) {
+function aktenAktion(akten, kanal) {
+  if (kanal) merkeOffen(kanal, akten[0].id);
   return `dok:ort:${akten.map((a) => `${a.id}~${encodeURIComponent(a.wort)}`).join(",")}`;
 }
 function aktenSatz(akten) {
@@ -203,7 +204,7 @@ async function ortMitAkten(ortRoh, kanal) {
   if (st) st.akten = akten;
   return {
     answer: `${ortOk ? r.answer : ""} ${aktenSatz(akten)}`.replace(/\s+/g, " ").trim(),
-    actions: [...new Set([...(ortOk ? r.actions : ["weltgeschehen"]), aktenAktion(akten)])],
+    actions: [...new Set([...(ortOk ? r.actions : ["weltgeschehen"]), aktenAktion(akten, kanal)])],
   };
 }
 
@@ -224,7 +225,7 @@ export async function quickCommand(text, channel = "web") {
     if (AKTEN_FOLGE.test(t)) {
       const akten = st.akten || (st.ort?.name ? aktenZumOrt(st.ort.name) : []);
       if (!akten.length) return { answer: `Zu ${st.ort?.name || "diesem Ort"} habe ich keine amtlichen Dokumente. Ich erfinde keine.`, actions: [] };
-      return { answer: aktenSatz(akten), actions: ["weltgeschehen", aktenAktion(akten)] };
+      return { answer: aktenSatz(akten), actions: ["weltgeschehen", aktenAktion(akten, channel)] };
     }
   } else if (ENDE.test(t)) return null;
   const eb = await ebene(t);

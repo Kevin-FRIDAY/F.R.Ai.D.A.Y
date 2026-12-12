@@ -46,3 +46,11 @@ schlägt danach die echten Akten auf. Die passende Stelle ist markiert.
 
 Bei anderen Orten sagt Friday ehrlich, dass sie keine amtlichen Dokumente dazu hat. Sie erfindet keine.
 Nach „zeig mir Area 51“ in der Überwachung reicht auch: „zeig mir die Akten“.
+
+## Blättern und Übersetzen (ab v5.10.2)
+
+- **Selbst blättern:** Pfeile ‹ › oben im Dokument, Pfeiltasten am Mac, am iPhone über das Blatt wischen.
+- **Per Sprache:** „Friday, zeig mir Seite 6“, „Seite neun“, „nächste Seite“, „eine Seite zurück“, „erste Seite“, „letzte Seite“.
+- **Übersetzen:** „Friday, übersetz mir das“ → die gezeigte Seite auf Deutsch. Beim Weiterblättern bleibt es Deutsch.
+- **Immer Deutsch:** „Friday, immer auf Deutsch“ → jedes Dokument gleich auf Deutsch. Zurück mit „zeig Dokumente wieder im Original“.
+- **Original:** Knopf „Original“ oben oder „zeig mir das Original“. Die Übersetzung macht Friday mit KI (braucht Guthaben); verbindlich ist immer das Original.
