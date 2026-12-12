@@ -17,8 +17,6 @@ self.addEventListener("fetch", (e) => {
   // /datei/ = private Dateien aus der Dateisuche (z. B. Lohnabrechnungen): nie im App-Speicher ablegen.
   if (e.request.method !== "GET" || url.pathname.startsWith("/api/") || url.pathname.startsWith("/datei/")) return;
   // Videos/Audio (z. B. Stimmungs-Sound-Videos von Wikimedia) nicht anfassen: die laden stückweise (Range) und wären zu groß für den Speicher.
-  // v2.10.0: Kartenkacheln der Geo-Karte nicht speichern (würden den App-Speicher füllen).
-  if (url.origin !== self.location.origin && /\/(geo|ueberwachung2?|ueberwachung-zentrale|gebietswache)\//.test(e.request.referrer || "")) return;
   if (e.request.destination === "video" || e.request.destination === "audio" || e.request.headers.has("range")) return;
   // Erst Netz, bei Ausfall die gespeicherte Version.
   e.respondWith(

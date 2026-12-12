@@ -1,0 +1,128 @@
+commit 824eaa3aaf7ad0a85fbdc0e897914403428e8603
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 13:37:53 2026 +0000
+
+    Welt-Zentrale-Reiter, Überwachungs-Zentrale, Kontrollzentrum, Geo-Karte und Dossier-Reiter raus (nach extras/ausgebaut/welt-zentrale-reiter)
+
+diff --git a/dashboard/einstellungen-sync.js b/dashboard/einstellungen-sync.js
+index 64fdaf4..308ec43 100644
+--- a/dashboard/einstellungen-sync.js
++++ b/dashboard/einstellungen-sync.js
+@@ -11,7 +11,7 @@
+ 
+   const KEY = /^friday_[a-z0-9_]{1,48}$/;
+   // Bleibt nur auf diesem Gerät (gleiche Liste wie im Server)
+-  const NUR_GERAET = /^friday_(token|voice|alarm_last|focus_.*|boot|wake|theme_mockup|sync_.*|leistung|weltzentrale_reiter|kamerazentrale_reiter|werkstattzentrale_reiter|dossier_letztes)$/;
++  const NUR_GERAET = /^friday_(token|voice|alarm_last|focus_.*|boot|wake|theme_mockup|sync_.*|leistung|kamerazentrale_reiter|werkstattzentrale_reiter)$/;
+   const synced = (k) => KEY.test(k) && !NUR_GERAET.test(k);
+   const PENDING = "friday_sync_pending";
+   const proto = Storage.prototype;
+diff --git a/dashboard/index.html b/dashboard/index.html
+index 8d973e3..73dbed6 100644
+--- a/dashboard/index.html
++++ b/dashboard/index.html
+@@ -1794,8 +1794,6 @@
+   <script src="sport.js"></script>
+   <script src="lage-ebenen.js"></script>
+   <script src="livecams.js"></script>
+-  <script src="ueberwachung-fenster.js"></script>
+-  <script src="weltzentrale.js"></script>
+   <script src="zentralen.js"></script>
+ </body>
+ </html>
+diff --git a/dashboard/lage-immersiv.js b/dashboard/lage-immersiv.js
+index b62065b..91b259f 100644
+--- a/dashboard/lage-immersiv.js
++++ b/dashboard/lage-immersiv.js
+@@ -290,7 +290,6 @@
+     // Auch per Sprache/Befehl startbar, wenn das Weltgeschehen noch zu ist.
+     if (!lageOffen()) { window.FridayLage?.open?.({ stumm: true }); if (!lageOffen()) return; }
+     if (window.FridayWelttour?.aktiv?.()) window.FridayWelttour.stopp();
+-    if (window.FridayUeberwachungFenster?.offen) window.FridayUeberwachungFenster.zu(); // Ein Globus: die Runde braucht die ganze Bühne.
+     baue();
+     if (!root) return;
+     an = true;
+@@ -371,7 +370,6 @@
+     direktWunsch = true;
+     try {
+       if (!lageOffen()) { window.FridayLage?.open?.({ stumm: true }); if (!lageOffen()) return; }
+-      if (window.FridayUeberwachungFenster?.offen) window.FridayUeberwachungFenster.zu(); // Ein Globus: die Karte braucht die ganze Bühne.
+       baue();
+       if (!root) return;
+       an = true;
+diff --git a/dashboard/modi-daten.js b/dashboard/modi-daten.js
+index 4ad1059..c3d2ef2 100644
+--- a/dashboard/modi-daten.js
++++ b/dashboard/modi-daten.js
+@@ -58,7 +58,7 @@
+       kurz: "Eigenes Zuhause, Welt-Lage & System im Blick",
+       text: "Deine eigenen Kameras, öffentliche Warnungen und Fridays eigener Zustand. Keine fremden Personen, keine fremden Kameras.",
+       grenze: "Nur deine eigenen Kameras und öffentliche Quellen – Friday beobachtet keine fremden Personen.",
+-      sag: ["Friday, starte Überwachung", "Öffne die Kamera-Zentrale", "Gebietswache für Japan", "Was gibt es Neues in meinen Gebieten?", "Läuft alles?"],
++      sag: ["Friday, starte Überwachung", "Öffne die Kamera-Zentrale", "Zeig mir das Pentagon", "Zeig mir offizielle Dokumente", "Läuft alles?"],
+       f: [
+         ["Kamera-Zentrale", "Kamera, Vision, Kamera-Wache und Fotos in einem Fenster", "fn:FridayKamera.zeige|\"kamera\""],
+         ["Kamera-Wache (Zuhause)", "Eigene Kameras bewachen", "#wache-open"],
+@@ -67,9 +67,8 @@
+         ["Dauer-Wächter", "Dauerhaft beobachten (Preise, Seiten …)", "#dwaechter-open"],
+         ["Unwetter-Warnungen", "Amtliche Warnungen vom DWD", "wl:unwetter"],
+         ["Welt-Alarm", "Größte Katastrophen weltweit", "#lage-btn>#lage-alarm-btn"],
+-        ["Überwachung", "Welt-Zentrale: Überwachung, Kontrollzentrum, Geo-Karte (öffentlich)", "fn:FridayWelt.zeige|\"lage\""],
+-        ["Lagezentrum", "Derselbe Bereich, Reiter Globus", "fn:FridayWelt.zeige|\"welt\""],
+-        ["Gebiets-Wache", "Eigene Gebiete: Beben, Brände, Stürme melden", "fn:FridayWelt.zeige|\"wache\""],
++        ["Überwachung im Globus", "Orte wie Pentagon oder Eiffelturm: Satellitenbild, Vergleich, Beschreibung", "fn:FridayFokus.ueberwachung"],
++        ["Offizielle Dokumente", "Gesetze und Urkunden als Seiten, Stelle farbig markiert", "fn:FridayFokus.dokumente"],
+         ["Sicherheit", "Anmeldungen, Datenlecks, Schutz", "ck:sicherheit"],
+         ["System-Check", "Läuft alles?", "#syscheck-btn"],
+       ],
+@@ -114,16 +113,14 @@
+       id: "welt", name: "Welt", farbe: "#2ee6d0",
+       kurz: "Weltgeschehen, Globus & Live-Daten",
+       text: "Globus mit Ländern, Nachrichten, Satelliten, Schiffen und Flugzeugen – nur öffentliche Quellen.",
+-      sag: ["Friday, zeig mir das Weltgeschehen", "Was passiert in der Welt?", "Zeig mir die ISS", "Erzähl mir was über Japan"],
++      sag: ["Friday, zeig mir das Weltgeschehen", "Was passiert in der Welt?", "Zeig mir die Schiffe", "Zeig mir Satelliten und die ISS"],
+       f: [
+-        ["Lagezentrum", "Welt-Zentrale: Globus, Länder, Nachrichten", "#lage-btn"],
+-        ["Überwachung", "Derselbe Bereich, Reiter Überwachung", "fn:FridayWelt.zeige|\"lage\""],
+-        ["Kontrollzentrum", "Reiter in der Welt-Zentrale", "fn:FridayWelt.zeige|\"kontroll\""],
+-        ["Geo-Karte", "Reiter in der Welt-Zentrale", "fn:FridayWelt.zeige|\"geo\""],
+-        ["Welt-Runde", "Friday fliegt die Brennpunkte ab", "fn:FridayWelttour.start"],
+-        ["Satelliten", "Live über dem Globus", "#lage-btn>#sat-filter-btn"],
+-        ["Schiffe", "Live auf den Meeren", "#lage-btn>#ship-filter-btn"],
+-        ["Flugzeuge", "Live am Himmel", "#lage-btn>#plane-filter-btn"],
++        ["Weltgeschehen", "Der eine Globus: Länder, Nachrichten, Ebenen", "#lage-btn"],
++        ["Welt-Runde", "Friday fliegt die Brennpunkte ab und liest vor", "fn:FridayWelttour.start"],
++        ["Satelliten & ISS", "Nur diese Ebene im Globus, ohne Nachrichten", "fn:FridayFokus.ebene|\"satelliten\""],
++        ["Schiffe", "Nur diese Ebene im Globus, ohne Nachrichten", "fn:FridayFokus.ebene|\"schiffe\""],
++        ["Flugzeuge", "Nur diese Ebene im Globus, ohne Nachrichten", "fn:FridayFokus.ebene|\"flugzeuge\""],
++        ["Überwachung", "Orte im Globus: Satellitenbild, Vergleich, Beschreibung", "fn:FridayFokus.ueberwachung"],
+         ["Öffentliche Daten", "Offene Datenquellen", "#oeffentlich-open"],
+         ["Live-Sport", "Spiele & Ergebnisse live", "#sport-open"],
+         ["Nachrichtenquellen", "Eigene Feeds (z. B. Heise)", "wl:feeds"],
+diff --git a/dashboard/style.css b/dashboard/style.css
+index 562bfc1..290b683 100644
+--- a/dashboard/style.css
++++ b/dashboard/style.css
+@@ -4740,9 +4740,7 @@ html.li-voll #lage .lage-map-wrap:hover .lage-zoom,
+ html.li-voll #lage .lage-zoom:hover,
+ html.li-voll #lage .lage-zoom:focus-within { opacity: .9; }
+ /* v5.0.0: Im immersiven Globus bleibt die Bühne frei. Die Modi sind weiterhin per Sprache erreichbar. */
+-html.li-voll #wz,
+-html.li-voll #wz.peek,
+-html.li-voll #wz:focus-within { display: none !important; }
++
+ 
+ /* v4.8.0: Satelliten-Kacheln als Bild unter dem Globus (Canvas liegt exakt unter dem SVG,
+    Position/Größe setzt lagezentrum.js passend zum SVG). Im Satelliten-Modus wird die
+diff --git a/dashboard/sw.js b/dashboard/sw.js
+index a14c469..fbdd4f2 100644
+--- a/dashboard/sw.js
++++ b/dashboard/sw.js
+@@ -1,6 +1,6 @@
+ // Speichert die Oberfläche, damit die App schnell startet. Antworten von Friday kommen immer frisch vom Server.
+ const CACHE = "friday-v303";
+-const SHELL = ["/", "/index.html", "/style.css", "/einstellungen-sync.js", "/designs.js", "/kachel-aufbau.js", "/designs.css", "/kommando.css", "/kommando.js", "/designs/kommando-skyline.svg", "/menue.css", "/modi-daten.js", "/menue-plus.js", "/modi.js", "/designs/platin-kontrollraum.svg", "/gespeichert.js", "/leistung.js", "/fenster.js", "/app.js", "/lagezentrum.js", "/lagebild.js", "/lageplus.js", "/gehirn-stil.js", "/klimazonen.js", "/gelaende.js", "/satelliten.js", "/globus-leinwand.js", "/schiffe.js", "/flugzeuge.js", "/welttour.js", "/lage-immersiv.js", "/livecams.js", "/sat-worker.js", "/vendor/satellite.min.js", "/agenten.js", "/energie.js", "/webseiten.js", "/vision.js", "/schnitt.js", "/markt.css", "/markt.js", "/trading-suite-ui.js", "/marktplus.js", "/vendor/RGBELoader.js", "/fotostudio.js", "/vendor/studio.hdr", "/autostudio.js", "/werkstatt.js", "/werkstatt-quellen.js", "/erweiterungszentrum.js", "/werkstatt-plus-ui.js", "/engine3d.js", "/zerlegelabor.js", "/sport.js", "/lage-ebenen.js", "/ueberwachung-fenster.js", "/weltzentrale.js", "/zentralen.js", "/alexa.js", "/land.js", "/dienste.js", "/aktiv.js", "/postfach.js", "/syscheck.js", "/systemzentrale.js", "/gehirn.js", "/einstellungen-plus.js", "/fernseher.js", "/sicherung.js", "/update-balken.js", "/auftrag-balken.js", "/dokumente.js", "/grossauftrag.js", "/cockpit.js", "/cockpit-gedaechtnis.js", "/cockpit-agenten.js", "/cockpit-welt.js", "/cockpit-alltag.js", "/cockpit-arzt.js", "/cockpit-denken.js", "/cockpit-firma.js", "/cockpit-labor.js", "/cockpit-forschung.js", "/cockpit-zwilling.js", "/cockpit-steuerung.js", "/cockpit-meintag.js", "/cockpit-omniverse.js", "/archiv.js", "/logbuch.js", "/wachstum.js", "/zentrale.js", "/oekosystem.js", "/spiele.js", "/routen.js", "/helfer.js", "/werkzeugkasten.js", "/oeffentlich.js", "/vendor/qrcode.js", "/kuehlschrank.js", "/profil.js", "/kennenlernen.js", "/glocke.js", "/dauerwaechter.js", "/dokwissen.js", "/apple.js", "/konten.js", "/appzentrale.js", "/hoeren.js", "/whisper-ohr.js", "/wache.js", "/kern.js", "/lernen.js", "/kaufberater.js", "/gegenrede.js", "/ideen.js", "/wunschliste.js", "/vorschlaege.js", "/sternideen.js", "/datenbank.js", "/klangbild.js", "/klangraum.js", "/vollbild.js", "/hud.js", "/status-ring.js", "/face.js", "/gesicht-haushalt.js", "/face2d.js", "/vendor/three.min.js", "/vendor/GLTFLoader.js", "/buero.js", "/vendor/three-extras.js", "/vendor/roboter.glb", "/vendor/head.glb", "/manifest.webmanifest", "/icon.svg", "/icon-180.png", "/icon-192.png"];
++const SHELL = ["/", "/index.html", "/style.css", "/einstellungen-sync.js", "/designs.js", "/kachel-aufbau.js", "/designs.css", "/kommando.css", "/kommando.js", "/designs/kommando-skyline.svg", "/menue.css", "/modi-daten.js", "/menue-plus.js", "/modi.js", "/designs/platin-kontrollraum.svg", "/gespeichert.js", "/leistung.js", "/fenster.js", "/app.js", "/lagezentrum.js", "/lagebild.js", "/lageplus.js", "/gehirn-stil.js", "/klimazonen.js", "/gelaende.js", "/satelliten.js", "/globus-leinwand.js", "/schiffe.js", "/flugzeuge.js", "/welttour.js", "/lage-immersiv.js", "/livecams.js", "/sat-worker.js", "/vendor/satellite.min.js", "/agenten.js", "/energie.js", "/webseiten.js", "/vision.js", "/schnitt.js", "/markt.css", "/markt.js", "/trading-suite-ui.js", "/marktplus.js", "/vendor/RGBELoader.js", "/fotostudio.js", "/vendor/studio.hdr", "/autostudio.js", "/werkstatt.js", "/werkstatt-quellen.js", "/erweiterungszentrum.js", "/werkstatt-plus-ui.js", "/engine3d.js", "/zerlegelabor.js", "/sport.js", "/lage-ebenen.js", "/zentralen.js", "/alexa.js", "/land.js", "/dienste.js", "/aktiv.js", "/postfach.js", "/syscheck.js", "/systemzentrale.js", "/gehirn.js", "/einstellungen-plus.js", "/fernseher.js", "/sicherung.js", "/update-balken.js", "/auftrag-balken.js", "/dokumente.js", "/grossauftrag.js", "/cockpit.js", "/cockpit-gedaechtnis.js", "/cockpit-agenten.js", "/cockpit-welt.js", "/cockpit-alltag.js", "/cockpit-arzt.js", "/cockpit-denken.js", "/cockpit-firma.js", "/cockpit-labor.js", "/cockpit-forschung.js", "/cockpit-zwilling.js", "/cockpit-steuerung.js", "/cockpit-meintag.js", "/cockpit-omniverse.js", "/archiv.js", "/logbuch.js", "/wachstum.js", "/zentrale.js", "/oekosystem.js", "/spiele.js", "/routen.js", "/helfer.js", "/werkzeugkasten.js", "/oeffentlich.js", "/vendor/qrcode.js", "/kuehlschrank.js", "/profil.js", "/kennenlernen.js", "/glocke.js", "/dauerwaechter.js", "/dokwissen.js", "/apple.js", "/konten.js", "/appzentrale.js", "/hoeren.js", "/whisper-ohr.js", "/wache.js", "/kern.js", "/lernen.js", "/kaufberater.js", "/gegenrede.js", "/ideen.js", "/wunschliste.js", "/vorschlaege.js", "/sternideen.js", "/datenbank.js", "/klangbild.js", "/klangraum.js", "/vollbild.js", "/hud.js", "/status-ring.js", "/face.js", "/gesicht-haushalt.js", "/face2d.js", "/vendor/three.min.js", "/vendor/GLTFLoader.js", "/buero.js", "/vendor/three-extras.js", "/vendor/roboter.glb", "/vendor/head.glb", "/manifest.webmanifest", "/icon.svg", "/icon-180.png", "/icon-192.png"];
+ 
+ self.addEventListener("install", (e) => {
+   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
