@@ -283,10 +283,12 @@
   }
 
   function landZeigen(roh) {
-    const [, lat, lon, name] = String(roh).split("|");
+    const [id, lat, lon, name] = String(roh).split("|");
     ueberwachungStart();
     ortPanel?.remove(); ortPanel = null; ortStand = null;
-    if (Number.isFinite(Number(lat))) window.FridayGlobus?.zu?.(Number(lon), Number(lat), 2.6);
+    // v5.10.2: das RICHTIGE Land wählen (vorher blieb das zuletzt gewählte Land, z. B. USA, im Fenster stehen).
+    if (id && window.FridayLage?.showCountry) window.FridayLage.showCountry(id, { stumm: true });
+    else if (Number.isFinite(Number(lat))) window.FridayGlobus?.zu?.(Number(lon), Number(lat), 2.6);
     zeigeChip(`Überwachung: ${name || "Land"} · wähle einen Ort`);
   }
 
