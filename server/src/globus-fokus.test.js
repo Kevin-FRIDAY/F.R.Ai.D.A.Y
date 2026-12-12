@@ -151,3 +151,10 @@ test("Überwachung: Vergleich ohne Ort fragt nach dem Ort", async () => {
   assert.match(r.answer, /zuerst einen Ort/);
   F.vergiss();
 });
+
+test("Bekannte Orte werden eindeutig gesucht (Pentagon nicht in Brüssel)", async () => {
+  const { eindeutig } = await import("./globus-fokus.js");
+  assert.equal(eindeutig("pentagon"), "The Pentagon, Arlington");
+  assert.equal(eindeutig("Fort Knox"), "Fort Knox Bullion Depository");
+  assert.equal(eindeutig("Hamburger Hafen"), "Hamburger Hafen");
+});

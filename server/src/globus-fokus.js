@@ -61,6 +61,23 @@ function ortAus(t) {
 
 const groß = (s) => String(s).replace(/(^|\s)(\p{Ll})/gu, (m, a, b) => a + b.toUpperCase());
 
+// Bekannte Orte eindeutig machen (sonst findet OpenStreetMap z. B. das „Pentagone“ in Brüssel).
+// Geprüft mit Nominatim am 12.12.2026.
+const BEKANNT = [
+  [/^(?:the )?pentagon$/, "The Pentagon, Arlington"],
+  [/^area ?51$/, "Area 51"],
+  [/^camp david$/, "Camp David"],
+  [/^(?:das |the )?(?:world trade center|wtc|one world trade center)$/, "One World Trade Center"],
+  [/^fort knox$/, "Fort Knox Bullion Depository"],
+  [/^(?:berliner )?fernsehturm(?: berlin)?$/, "Berliner Fernsehturm"],
+  [/^(?:kolosseum|colosseum|kolosseum in rom)$/, "Kolosseum, Piazza del Colosseo"],
+  [/^(?:weiße|weisse|weißen|weissen) haus$|^white house$/, "Weißes Haus, Washington"],
+  [/^kreml$/, "Kreml, Moskau"],
+  [/^freiheitsstatue$/, "Freiheitsstatue, New York"],
+  [/^eiffelturm$/, "Eiffelturm"],
+];
+export const eindeutig = (roh) => { const k = String(roh).toLowerCase().trim(); for (const [re, q] of BEKANNT) if (re.test(k)) return q; return roh; };
+
 async function zeigeOrt(anfrage, kanal, { warteMs = 9000 } = {}) {
   const roh = anfrage.replace(/^(?:der|den|dem|die|das) /, "");
   const land = findeLand(roh);
@@ -74,7 +91,7 @@ async function zeigeOrt(anfrage, kanal, { warteMs = 9000 } = {}) {
       actions: ["weltgeschehen", `fokus:land:${land.id}|${land.lat}|${land.lon}|${land.name}`, "zuhoeren"],
     };
   }
-  const job = starteJob(roh, { sprechen: true });
+  const job = starteJob(eindeutig(roh), { sprechen: true });
   const fertig = await Promise.race([job.promise, new Promise((r) => setTimeout(() => r(undefined), warteMs))]);
   if (job.status === "fehler") {
     zustand.set(kanal, { bis: Date.now() + UEW_MS, ort: zustand.get(kanal)?.ort || null });
