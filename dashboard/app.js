@@ -745,7 +745,11 @@
         else if (answer) addMessage("friday", answer);
         busy = false;
         if (data.actions?.some((a) => a === "set_reminder")) { refreshReminders(); window.FridayHud?.refresh(); }
-        if (data.actions?.includes("werkstatt")) window.FridayWerkstatt?.showLatest();
+        if (data.actions?.includes("werkstatt")) {
+          // v6.2.0: Neuer Bau per Sprache – offenes Zerlege-Labor schließen, sonst verdeckt es das neue Modell.
+          if (document.getElementById("zerlegelabor")?.classList.contains("hidden") === false) window.FridayZerlege?.close?.();
+          window.FridayWerkstatt?.showLatest();
+        }
         // v2.6.2 Rundgang: "zeig mir die Wohnung von innen", "nächster Raum", "von außen".
         const innenA = data.actions?.find((a) => typeof a === "string" && a.startsWith("werkstatt_innen:"));
         if (innenA) { try { window.FridayWerkstatt?.innen(JSON.parse(innenA.slice(16))); } catch { /* egal */ } }
@@ -869,7 +873,18 @@
         // App-Zentrale (v1.139.0, im Test): "apps" = Übersicht, "apps:<id>" = eine App zeigen, "apps_oeffnen:<id>" = Öffnen-Knopf hervorheben.
         // Zerlege-Labor (v1.143.0, im Test): "zerlegen:<modell>:<befehl>"
         const zerlA = aktion("zerlegen:");
-        if (zerlA) { const [, mid, bef] = zerlA.split(":"); window.FridayZerlege?.open({ modell: mid, befehl: bef ? decodeURIComponent(bef) : "" }); }
+        // v6.2.0: „Zerleg das“ zerlegt, was gerade auf dem Tisch steht (Turbine, Haus, Auto im Studio …).
+        // Nur wenn der Satz ein Labor-Modell nennt (V8, Triebwerk, Getriebe …) oder nichts dasteht, geht das Labor auf.
+        if (zerlA) {
+          const [, mid, bef] = zerlA.split(":");
+          const satz = bef ? decodeURIComponent(bef) : "";
+          const laborModell = window.FridayZerlege?.eigenesModell?.(satz) || /zerlege ?-?labor|teile ?-?labor/i.test(satz);
+          const st = window.FridayStudio, ws = window.FridayWerkstatt;
+          const laborOffen = document.getElementById("zerlegelabor")?.classList.contains("hidden") === false;
+          const vorOrt = !laborModell && !laborOffen && ((st?.autoOffen && st.zerlegen?.(satz)) || (!st?.autoOffen && ws?.hatModell && ws.zerlegen?.(satz)));
+          if (laborOffen && !window.FridayZerlege?.eigenesModell?.(satz)) window.FridayZerlege?.befehl?.(satz); // Labor ist schon offen: dort weitermachen
+          else if (!vorOrt) window.FridayZerlege?.open({ modell: mid, befehl: satz });
+        }
         const appsA = aktion("apps:");
         if (appsA) window.FridayApps?.open({ id: appsA.slice(5), hervor: hat(`apps_oeffnen:${appsA.slice(5)}`) });
         else if (hat("apps")) window.FridayApps?.open();
