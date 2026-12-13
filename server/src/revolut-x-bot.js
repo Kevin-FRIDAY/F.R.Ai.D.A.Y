@@ -4,7 +4,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { DATA_DIR, envWert } from "./config.js";
 // v5.8.0: Strategie (Einsatz nach Risiko, Stop-Loss, Gewinn sichern, Gewinnziel, Zeitlimit, Gebühren) in eigenem Modul.
-import { bewerteEinstieg, positionsGroesse, neuePosition, uebernehmePosition, pruefeAusstieg, stopKurs, abkuehlzeit, kennzahlen, simuliere, GEBUEHR, MAX_ANTEIL, MIN_VOLUME_EUR, RISIKO_PRO_TRADE, ZEITLIMIT_MS, RISIKO_GRENZEN, ANTEIL_GRENZEN, MAX_BUDGET_EUR } from "./handel-strategie.js";
+import { ANTEIL_AM_UMSATZ, bewerteEinstieg, positionsGroesse, neuePosition, uebernehmePosition, pruefeAusstieg, stopKurs, abkuehlzeit, kennzahlen, simuliere, GEBUEHR, MAX_ANTEIL, MIN_VOLUME_EUR, RISIKO_PRO_TRADE, ZEITLIMIT_MS, RISIKO_GRENZEN, ANTEIL_GRENZEN, MAX_BUDGET_EUR } from "./handel-strategie.js";
 // v5.10.0: Friday lernt aus jedem abgeschlossenen Trade (kleine Schritte, feste Leitplanken, abschaltbar).
 import { normalisiere as lernNormalisiere, lerneAusTrade, lernDatensatz, anpassungFuer, zuruecksetzen as lernZuruecksetzen, lernUebersicht, ausAltenTrades, FELD_NAMEN, wertText } from "./handel-lernen.js";
 import { eintragen as logbuchEintrag } from "./logbuch.js";
@@ -371,7 +371,9 @@ async function hydrateHistory(qs) {
   if (historyHydrationRunning) return;
   historyHydrationRunning = true;
   try {
-    const symbols = [...qs].filter((q) => q.quoteVolume24h >= MIN_VOLUME_EUR).sort((a, b) => b.quoteVolume24h - a.quoteVolume24h);
+    // v6.5.0: Kursverlauf für ALLE EUR-Paare laden (vorher nur die mit viel Umsatz) – sonst blieben kleine Münzen
+    // stundenlang bei "noch zu wenig Kursverlauf" und Friday kaufte immer dieselben großen.
+    const symbols = [...qs].sort((a, b) => b.quoteVolume24h - a.quoteVolume24h);
     for (const q of symbols) {
       if (historyHydratedAt.get(q.symbol) > Date.now() - 30 * 60000) continue;
       historyHydratedAt.set(q.symbol, Date.now());
@@ -462,8 +464,11 @@ async function tick() {
       });
       if (!risk.ok) { state.meldung = risk.error; break; }
       // v5.8.0: Einsatz nach Risiko (max. 1,5 % des Budgets Verlust, wenn der Stopp greift), höchstens 25 % des Budgets.
-      const spend = Math.min(berechneMaximalenEinsatz(state.einsatz, state.budget, anteil()), positionsGroesse({ budget: state.budget, frei: state.einsatz, stopAbstand: q.stopAbstand, kosten: q.kosten, reserve: FEE_RESERVE_EUR, risiko: risiko(), maxAnteil: anteil(), gewicht: q.gewicht }));
-      if (!(spend > 0)) break;
+      const spendRoh = Math.min(berechneMaximalenEinsatz(state.einsatz, state.budget, anteil()), positionsGroesse({ budget: state.budget, frei: state.einsatz, stopAbstand: q.stopAbstand, kosten: q.kosten, reserve: FEE_RESERVE_EUR, risiko: risiko(), maxAnteil: anteil(), gewicht: q.gewicht }));
+      // v6.5.0: Bei kleinen Münzen nie mehr als 0,5 % des Tagesumsatzes auf einmal kaufen (sonst schiebt Friday den Kurs selbst).
+      const umsatzGrenze = Math.floor(Number(q.quoteVolume24h || 0) * ANTEIL_AM_UMSATZ * 100) / 100;
+      const spend = umsatzGrenze >= 2 ? Math.min(spendRoh, umsatzGrenze) : 0;
+      if (!(spend > 0)) { if (spendRoh > 0) continue; break; }
       state.meldung = `Kauf ${q.symbol} wird verarbeitet …`; save();
       let result;
       try { result = await order("buy", q, spend); }
@@ -511,7 +516,10 @@ export function revxBotStatus() {
     strategie: { risikoProTrade: risiko(), maxAnteil: anteil(), gebuehr: GEBUEHR, zeitlimitStd: ZEITLIMIT_MS / 3600000, maxPositionen: MAX_OPEN_POSITIONS },
     strategieTest: state.strategieTest || null,
     // v6.4.0: Dauer-Scan, Lagebild und Erklärungen für die Übersicht
-    lage: marktLage(), verlaeufe: verlaeufe()
+    lage: marktLage(), verlaeufe: verlaeufe(),
+    // v6.5.0: Wie viel vom Revolut-X-Sortiment Friday prüft
+    sortiment: { maerkte: (state.kurse || []).length, mitVerlauf: (state.kurse || []).filter((k) => (state.beobachtungen[k.symbol] || []).length >= 8).length,
+      genugUmsatz: (state.kurse || []).filter((k) => Number(k.quoteVolume24h || 0) >= MIN_VOLUME_EUR).length, gekauftePaare: [...new Set(state.trades.filter((t) => t.art === "Kauf").map((t) => t.symbol))].length }
   };
 }
 // v5.8.0: Stopp- und Zielkurs für die Anzeige (ältere Positionen bekommen Grenzen ab dem heutigen Kurs).
