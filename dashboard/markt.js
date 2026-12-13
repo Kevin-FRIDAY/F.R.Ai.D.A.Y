@@ -193,6 +193,8 @@
     const pausiert = !active && (Boolean(pending) || /pausiert/i.test(String(b.meldung || "")) && !/gesperrt|Gestoppt/i.test(String(b.meldung || "")));
     state.textContent = laeuft ? "◌ AUFTRAG LÄUFT" : active ? "● HANDEL LÄUFT" : pending ? "! AUFTRAG PRÜFEN" : pausiert ? "‖ PAUSIERT" : "○ HANDEL AUS";
     state.className = `mx-state ${laeuft || active ? "on" : pending ? "warn" : pausiert ? "pause" : "aus"}`;
+    // v6.6.0: gleicher Status-Chip im Handelsbudget-Fenster
+    if ($("hb-zustand")) { $("hb-zustand").textContent = state.textContent; $("hb-zustand").className = `hb-zustand ${laeuft || active ? "on" : pending ? "warn" : pausiert ? "pause" : "aus"}`; }
     state.title = `Limit ${euro(b.budget)} € · Verluststopp ${euro(b.verlustLimit)} €${b.meldung ? ` · ${b.meldung}` : ""}`;
 
     // Handelsbudget-Fenster (eigener Menüpunkt) mit aktuellen Werten füllen
@@ -514,6 +516,7 @@
     const el = $("markt-einsatz-info"); if (!el) return;
     const b = Number($("markt-budget")?.value) || 0, r = (Number($("markt-risiko")?.value) || 1.5) / 100, a = (Number($("markt-anteil")?.value) || 25) / 100, l = Number($("markt-verlust")?.value) || 0;
     const gross = b > 500 || r > 0.02 || a > 0.3;
+    if ($("hb-einsatz")) { $("hb-einsatz").textContent = `${euro(b * a)} €`; $("hb-stopp").textContent = `≈ ${euro(b * r)} €`; $("hb-auto").textContent = `${euro(l)} €`; $("hb-auto").parentElement.classList.toggle("knapp", l > 0 && l < b * r); }
     el.className = `markt-einsatz-info${gross ? " warn" : ""}`;
     el.innerHTML = `Ein Kauf setzt höchstens <b>${euro(b * a)} €</b> ein und verliert beim Stopp etwa <b>${euro(b * r)} €</b>. Bei mehreren Positionen gleichzeitig kann es mehr sein – spätestens bei <b>${euro(l)} €</b> Verlust stoppt Friday alles.${l > 0 && l < b * r ? `<br>⚠ Dein Autostopp (${euro(l)} €) ist kleiner als ein einzelner Stopp-Verlust – Friday hält dann schon nach dem ersten Verlust alles an.` : ""}${gross ? "<br>⚠ Großer Einsatz: mehr Gewinn ist möglich, aber genauso höhere Verluste. Setz nur Geld ein, dessen Verlust du verkraften kannst." : ""}`;
   }
