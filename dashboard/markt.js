@@ -515,23 +515,36 @@
     const b = Number($("markt-budget")?.value) || 0, r = (Number($("markt-risiko")?.value) || 1.5) / 100, a = (Number($("markt-anteil")?.value) || 25) / 100, l = Number($("markt-verlust")?.value) || 0;
     const gross = b > 500 || r > 0.02 || a > 0.3;
     el.className = `markt-einsatz-info${gross ? " warn" : ""}`;
-    el.innerHTML = `Ein Kauf setzt höchstens <b>${euro(b * a)} €</b> ein und verliert beim Stopp etwa <b>${euro(b * r)} €</b>. Bei mehreren Positionen gleichzeitig kann es mehr sein – spätestens bei <b>${euro(l)} €</b> Verlust stoppt Friday alles.${gross ? "<br>⚠ Großer Einsatz: mehr Gewinn ist möglich, aber genauso höhere Verluste. Setz nur Geld ein, dessen Verlust du verkraften kannst." : ""}`;
+    el.innerHTML = `Ein Kauf setzt höchstens <b>${euro(b * a)} €</b> ein und verliert beim Stopp etwa <b>${euro(b * r)} €</b>. Bei mehreren Positionen gleichzeitig kann es mehr sein – spätestens bei <b>${euro(l)} €</b> Verlust stoppt Friday alles.${l > 0 && l < b * r ? `<br>⚠ Dein Autostopp (${euro(l)} €) ist kleiner als ein einzelner Stopp-Verlust – Friday hält dann schon nach dem ersten Verlust alles an.` : ""}${gross ? "<br>⚠ Großer Einsatz: mehr Gewinn ist möglich, aber genauso höhere Verluste. Setz nur Geld ein, dessen Verlust du verkraften kannst." : ""}`;
   }
   // Bei großen Einsätzen einmal ausdrücklich bestätigen lassen
+  // v6.5.1: Bestätigung direkt im Fenster statt window.confirm (Safari graut sonst die ganze Seite aus)
   function grossBestaetigt() {
-    const e = einstellungen(), b = Number(e.budget), r = Number(e.risikoProzent), a = Number(e.maxAnteilProzent);
+    const e = einstellungen(), b = Number(e.budget), r = Number(e.risikoProzent), a = Number(e.maxAnteilProzent), l = Number(e.verlustLimit);
     const alt = last || {};
     const mehrAlsVorher = b > Number(alt.budget || 0) || r / 100 > Number(alt.risiko || 0) + 1e-9 || a / 100 > Number(alt.maxAnteil || 0) + 1e-9;
-    if (!(mehrAlsVorher && (b > 500 || r > 2 || a > 30))) return true;
-    return window.confirm(`Echtes Geld: Budget ${euro(b)} €, Risiko ${de(r, 1, 1)} % pro Kauf, bis ${a} % je Position.\n\nEin einzelner Kauf kann bis ${euro(b * a / 100)} € einsetzen. Höhere Einsätze bringen nicht sicher mehr Gewinn, Verluste werden genauso größer. Verlustgrenze: ${euro(Number(e.verlustLimit))} €.\n\nSo speichern?`);
+    if (!(mehrAlsVorher && (b > 500 || r > 2 || a > 30))) return Promise.resolve(true);
+    const box = $("markt-bestaetigen");
+    if (!box) return Promise.resolve(true);
+    const knapp = l > 0 && l < b * r / 100 ? `<br>Hinweis: Dein Autostopp (${euro(l)} €) ist kleiner als ein einzelner Stopp-Verlust (${euro(b * r / 100)} €). Friday hält dann schon nach dem ersten Verlust alles an.` : "";
+    box.innerHTML = `<p><b>Echtes Geld:</b> Budget ${euro(b)} €, Risiko ${de(r, 1, 1)} % pro Kauf, bis ${a} % je Position. Ein einzelner Kauf kann bis ${euro(b * a / 100)} € einsetzen. Höhere Einsätze bringen nicht sicher mehr Gewinn, Verluste werden genauso größer. Verlustgrenze: ${euro(l)} €.${knapp}</p><div class="markt-bestaetigen-knoepfe"><button type="button" class="chip" data-antwort="ja">Ja, so speichern</button><button type="button" class="ghost small" data-antwort="nein">Abbrechen</button></div>`;
+    box.classList.remove("hidden");
+    box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    return new Promise((resolve) => {
+      box.onclick = (ev) => {
+        const k = ev.target.closest("[data-antwort]"); if (!k) return;
+        box.onclick = null; box.classList.add("hidden"); box.innerHTML = "";
+        resolve(k.dataset.antwort === "ja");
+      };
+    });
   }
   ["markt-budget", "markt-verlust", "markt-risiko", "markt-anteil"].forEach((id) => $(id)?.addEventListener("input", einsatzInfo));
   $("markt-budget")?.addEventListener("input", () => { $("markt-verlust").max = String(Math.max(1, Number($("markt-budget").value) || 1)); });
-  $("markt-budget-save")?.addEventListener("click", (e) => { if (!grossBestaetigt()) return; busyAction(e.currentTarget, async () => {
+  $("markt-budget-save")?.addEventListener("click", async (e) => { const knopf = e.currentTarget; if (!(await grossBestaetigt())) return; busyAction(knopf, async () => {
     await send("/api/revolut-x/bot/einstellen", einstellungen());
     $("markt-live-message").textContent = "Budget, Verluststopp und Einsatz-Regeln gespeichert.";
   }); });
-  $("markt-start")?.addEventListener("click", (e) => { if (!grossBestaetigt()) return; busyAction(e.currentTarget, async () => {
+  $("markt-start")?.addEventListener("click", async (e) => { const knopf = e.currentTarget; if (!(await grossBestaetigt())) return; busyAction(knopf, async () => {
     await send("/api/revolut-x/bot/einstellen", einstellungen());
     await send("/api/revolut-x/bot/start");
     $("markt-live-message").textContent = "Autohandel gestartet. Friday wartet auf ein bestätigtes Signal.";
