@@ -539,8 +539,13 @@
 
   // kette: true = gleich kommt die nächste Ansage (Welt-Runde). Dann bleibt das iPhone-Mikrofon
   // zwischen den Sätzen aus, statt jedes Mal an- und auszugehen (das ließ die Stimme hängen/stottern).
-  async function say(text, { hinweis = true, kette = false } = {}) {
+  // v6.3.0 Persönlichkeit: stimmung = Grundstimmung vom Server; der Text darf Regie-Zeichen enthalten
+  // ([witzig] … [lacht] … [ernst] …). sprechweise.js macht daraus Stücke mit eigenem Tempo, Tonhöhe und Pausen.
+  async function say(text, { hinweis = true, kette = false, stimmung = "" } = {}) {
     if (!$("voice-toggle").checked || !text) return;
+    const plan = window.FridaySprechweise?.plane(text, stimmung) || [{ text: String(text).replace(/\[(normal|witzig|frech|warm|ernst|begeistert|ruhig|lacht|kichert|seufzt|pause)\]/gi, " ").trim(), rate: 1, pitch: 1, pause: 0 }];
+    text = plan.map((p) => p.text).join(" ");
+    if (!text.trim()) return;
     const nr = ++sprechNr;
     aktiveAnsage = nr;
     speaking = true;
@@ -570,7 +575,13 @@
         // v1.121.3: Auf dem iPhone bricht iOS die Stimme ab, wenn ein Geräusch (S-Bahn) das Mikrofon
         // anspringen lässt. Hört Friday auf, ohne dass jemand "Friday"/Stopp gesagt hat, spricht sie
         // ab der Stelle weiter, an der sie unterbrochen wurde (höchstens 4-mal).
-        let rest = text, neuStarts = 0;
+        const basisTempo = Number(storage.get("friday_rate")) || 1.05;
+        const basisHoehe = Number(storage.get("friday_pitch")) || 1;
+        planSchleife: for (const stueck of plan) {
+        if (nr !== sprechNr) break;
+        const tempo = Math.min(2, Math.max(0.5, basisTempo * (stueck.rate || 1)));
+        const hoehe = Math.min(2, Math.max(0.1, basisHoehe * (stueck.pitch || 1)));
+        let rest = stueck.text, neuStarts = 0;
         while (rest && nr === sprechNr) {
           const teil = rest;
           let bisZeichen = 0, fehler = "", zeitUm = false, gestartet = false;
@@ -579,8 +590,8 @@
             const u = new SpeechSynthesisUtterance(teil);
             u.lang = germanVoice?.lang || "de-DE";
             if (germanVoice) u.voice = germanVoice;
-            u.rate = Number(storage.get("friday_rate")) || 1.05;
-            u.pitch = Number(storage.get("friday_pitch")) || 1;
+            u.rate = tempo;
+            u.pitch = hoehe;
             u.volume = Math.min(1, Math.max(0.05, Number(storage.get("friday_lautstaerke")) || 1));
             u.onstart = () => { gestartet = true; irgendwasGehoert = true; window.FridayFace?.talk(true); };
             // Mund im Takt der gesprochenen Wörter bewegen
@@ -606,7 +617,7 @@
             u.onerror = (e) => { fehler = e?.error || "fehler"; if (fehler !== "interrupted" && fehler !== "canceled") diag.schritt(`Stimme: Fehler „${fehler}“${fehler === "not-allowed" ? " – einmal tippen" : ""}`, "bad"); ende(); };
             speechSynthesis.speak(u);
           });
-          if (nr !== sprechNr) break; // absichtlich gestoppt ("Friday", Stopp, Tippen)
+          if (nr !== sprechNr) break planSchleife; // absichtlich gestoppt ("Friday", Stopp, Tippen)
           // v1.191.1: Stimme ist gar nicht erst angegangen (iPhone: Ton gesperrt oder Stimme hängt).
           // Einmal mit frischer Stimme neu versuchen, sonst ehrlich melden und beim nächsten Tippen nachholen.
           if (!gestartet && fehler !== "interrupted" && fehler !== "canceled") {
@@ -618,10 +629,10 @@
               continue;
             }
             if (!irgendwasGehoert) stimmeGesperrt(text);
-            break;
+            break planSchleife;
           }
-          if (zeitUm) { try { speechSynthesis.cancel(); } catch { /* egal */ } break; } // hing: nicht noch mal von vorn
-          const erwartetMs = (teil.length / 14) * 1000 / (Number(storage.get("friday_rate")) || 1.05);
+          if (zeitUm) { try { speechSynthesis.cancel(); } catch { /* egal */ } break planSchleife; } // hing: nicht noch mal von vorn
+          const erwartetMs = (teil.length / 14) * 1000 / tempo;
           const zuFrueh = fehler === "interrupted" || fehler === "canceled"
             || (bisZeichen > 0 && bisZeichen < teil.length - 25)
             || (bisZeichen === 0 && teil.length > 60 && Date.now() - t0 < erwartetMs * 0.5);
@@ -635,6 +646,9 @@
           rest = teil.slice(ab).trim();
           if (rest.length < 3) break;
           await new Promise((r) => setTimeout(r, 250));
+        }
+        // Kunstpause / Luft nach dem Stück (v6.3.0)
+        if (stueck.pause > 0 && nr === sprechNr) await new Promise((r) => setTimeout(r, stueck.pause));
         }
       }
     } catch { /* still */ } finally {
@@ -920,7 +934,7 @@
         window.FridayRing?.melde("auftrag", null);
       } catch (e) { diag.schritt(`Fehler beim Anzeigen: ${e?.message || e}`, "bad"); busy = false; }
       // Die Werkstatt erzählt selbst, was sie baut (Einleitung, jedes Bauteil, Fazit): nicht doppelt reden.
-      if (!data.actions?.includes("werkstatt")) await say(answer);
+      if (!data.actions?.includes("werkstatt")) await say(answer === data.answer && data.sprechen ? data.sprechen : answer, { stimmung: data.stimmung });
       clearSpeaking();
       // Carlas Lernecke (v1.108.0): erst begrüßen bzw. ansagen, dann öffnet sich die Lernecke und hört selbst zu.
       const lernA = aktion("lernen");
@@ -1031,6 +1045,11 @@
   }
   bindFlag("set-mouth", "friday_mouth", true);
   bindFlag("set-vollbild", "friday_vollbild", false);
+  bindFlag("set-lebendig", "friday_lebendig", true); // v6.3.0 Persönlichkeit in der Stimme
+  // Probe: einmal durch alle Stimmungen, damit Boss hört, wie Friday je nach Lage klingt.
+  $("voice-stimmungen")?.addEventListener("click", () => {
+    say("[warm] Hallo Boss, schön, dass du da bist. [witzig] Zwölf Grad und Nieselregen … [pause] perfektes Wetter, um drinnen genial zu sein. [frech] Schon wieder Pizza? [lacht] Na gut, ich sag nichts. [begeistert] Das Update ist durch, alles läuft! [ernst] Aber wenn es ernst wird, zum Beispiel bei einer Unwetterwarnung, spreche ich ruhig und klar. Ohne Witze.", { stimmung: "warm" });
+  });
   // Einmalig umstellen (v1.118.1): Gesprächsmodus aus, damit Friday nur noch auf "Friday" hört.
   if (storage.get("friday_nur_weckwort") !== "1") {
     // Je zweimal setzen: Nur eine echte Änderung (alter Wert vorhanden) nimmt der Mac-Abgleich mit,

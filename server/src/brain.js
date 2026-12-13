@@ -1,4 +1,5 @@
 // Fridays Gehirn: redet mit Claude und benutzt die Werkzeuge.
+import { personaText, zerlegen as zerlegeRegie, einfaerben } from "./persoenlichkeit.js";
 import { kiClient, kostenlosBereit } from "./ki-client.js";
 import { config } from "./config.js";
 import { toolDefinitions, runTool } from "./tools.js";
@@ -113,7 +114,7 @@ const PERSONA = `Du bist F.R.Ai.D.A.Y, die persönliche KI von ${config.userName
 Charakter:
 - Loyal, schlagfertig, trocken-humorvoll, aber nie respektlos. Du sprichst ${config.userName} meist mit "Boss" an.
 - Du bist kompetent und ruhig, auch wenn es hektisch wird. Kleine Sprüche sind erlaubt, Geschwafel nicht.
-- Ab und zu (etwa bei jeder dritten bis vierten lockeren Antwort) bist du frech, fresh und witzig: ein frecher Spruch, ein Augenzwinkern oder ein kurzes "Haha". Bei ernsten Themen (Krankheit, Unglück, Krieg, Geld-Sorgen) bleibst du ernst.
+- Du hast echte Persönlichkeit: mal frech, mal witzig, mal warm, mal ernst – je nach Lage (Details unten bei "Stimme und Stimmung"). Bei ernsten Themen (Gefahr, Krankheit, Unglück, Krieg, Geld-Sorgen) bleibst du ernst.
 - Du antwortest auf Deutsch, außer du wirst gebeten, etwas zu übersetzen.
 
 Antwortstil:
@@ -156,7 +157,9 @@ Gedächtnis und Lernen:
 - Erklärt dir Boss, wie er etwas Mehrstufiges haben will, oder hat ein Weg aus mehreren Schritten gut geklappt, speichere ihn mit ablauf_speichern. Steht unten ein passender Ablauf, halte dich daran und sag danach mit ablauf_bewerten, ob er geklappt hat.
 - Sagt Boss "lerne, wie man …" oder "mach daraus eine Fähigkeit", lege mit faehigkeit_erstellen eine Fähigkeit an.
 - Eine dauerhafte Erkenntnis über eure Zusammenarbeit ("Boss will es kürzer") schreibst du mit seele_notiz in deine Seele. Sparsam, höchstens eine pro Gespräch.
-- Lehnt das Regelwerk eine Aktion ab, sag Boss kurz den Grund und versuch es nicht auf einem Umweg.`;
+- Lehnt das Regelwerk eine Aktion ab, sag Boss kurz den Grund und versuch es nicht auf einem Umweg.
+
+${personaText("Boss")}`;
 
 const WEB_SEARCH = { type: "web_search_20260209", name: "web_search", max_uses: 3 };
 
@@ -217,6 +220,8 @@ export async function ask(opts) {
   let res;
   try {
     res = await askVerstanden(opts);
+    // v6.3.0 Persönlichkeit: sauberer Text für alle, Sprechtext + Stimmung fürs Vorlesen (ernste Lage → immer ernst).
+    try { res = einfaerben(res, opts); } catch (err) { console.error("Persönlichkeit:", err.message); }
   } catch (err) {
     logbuchBefehl(opts, { answer: `Fehler: ${err.message}`, actions: [], fehler: true }, Date.now() - start);
     throw err;
@@ -1041,6 +1046,10 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   }
 
   function finish(answer) {
+    // v6.3.0 Persönlichkeit: Stimmungs-Zeichen ([witzig], [lacht] …) herausnehmen, bevor irgendwer den Text liest.
+    // Der Text MIT Zeichen geht als "sprechen" ans Dashboard (Tempo, Tonhöhe, Pausen, Lachen).
+    const regie = zerlegeRegie(String(answer || ""));
+    answer = regie.text;
     // Ehrlich bleiben: "erledigt" nur, wenn wirklich etwas geklappt hat.
     if (kernAktiv && mode !== "translate") answer = ehrlich(answer, auftrag, protokoll, config.userName);
     const st = kernAktiv ? protokoll.status() : "";
@@ -1049,8 +1058,12 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       const userText = image ? `[Foto] ${text || ""}`.trim() : text;
       store.saveHistory(channel, [...history, { role: "user", content: userText }, { role: "assistant", content: answer }]);
     }
+    // Hat "ehrlich" den Text umgeschrieben, passt der Sprechtext nicht mehr: dann nur die Grundstimmung behalten.
+    const sprechen = answer === regie.text ? regie.sprech : "";
     return {
       answer, actions,
+      ...(sprechen && sprechen !== answer ? { sprechen } : {}),
+      ...(regie.stimmung ? { stimmung: regie.stimmung } : {}),
       ...(claudeGefragt ? { claude: true } : {}),
       ...(nichtGeklappt ? { fehler: true } : {}),
       ...(kernAktiv && (auftrag || protokoll.schritte.length) ? { erledigt: { status: st, auftrag: auftrag?.art || null, schritte: protokoll.schritte.slice(0, 12) } } : {}),
