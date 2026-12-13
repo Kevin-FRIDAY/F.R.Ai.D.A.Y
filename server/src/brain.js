@@ -47,7 +47,8 @@ import { quickCommand as zentraleQuick } from "./zentrale.js";
 import { quickCommand as modiQuick } from "./modi.js";
 import { quickCommand as spielQuick } from "./spiele.js";
 import { quickCommand as marktplusQuick } from "./marktplus.js";
-import { quickCommand as tradenQuick } from "./traden.js";
+import { quickCommand as tradenQuick, berichtCommand as tradenBericht } from "./traden.js";
+import { revxMarktBericht } from "./revolut-x-bot.js";
 import { quickCommand as routenQuick } from "./routen.js";
 import { quickCommand as fokusQuick } from "./globus-fokus.js";
 import { quickCommand as amtsdokQuick } from "./amtsdokumente.js";
@@ -771,6 +772,8 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   if (mode !== "translate" && !image && text) {
     try {
       const a = archivQuick(text);
+      const tb = await tradenBericht(text, revxMarktBericht); // v6.4.0: "wie läuft das Traden?"
+      if (tb) { actions.push(...tb.actions); return finish(tb.answer); }
       const tq = tradenQuick(text);
       if (tq) { actions.push(...tq.actions); return finish(tq.answer); }
       if (a) { actions.push(...a.actions); return finish(a.answer); }
