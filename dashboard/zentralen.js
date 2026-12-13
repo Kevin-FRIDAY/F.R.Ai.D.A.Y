@@ -7,7 +7,7 @@
 // wechselt im selben Fenster zur anderen Funktion.
 //
 //   📷 KAMERA-ZENTRALE      Kamera · Friday Vision · Kamera-Wache · Fotos
-//   🛠 WERKSTATT-ZENTRALE   3D-Werkstatt · Haus · Auto-Studio · 3D-Engine · Bibliothek · Webseiten · Spiele · Video-Studio
+//   🛠 WERKSTATT-ZENTRALE   3D-Werkstatt · Haus · Auto-Studio · Zerlegen · 3D-Engine · Bibliothek · Webseiten · Spiele · Video-Studio
 //
 // Neuer Reiter (z. B. später die Haushalts-Gesichtserkennung): einfach einen Eintrag in REITER der
 // passenden Zentrale ergänzen ({ id, icon, name, kurz, hinweis, sel, auf, zu? }).
@@ -204,7 +204,14 @@ html.${id}-offen, html.${id}-offen body { overflow: hidden; } /* Seite darunter 
   // ---------- 🛠 Werkstatt-Zentrale ----------
   const W = () => window.FridayWerkstatt;
   const S = () => window.FridayStudio;
+  // v6.2.0: Zerlegen ist ein eigener Reiter – im Labor oder direkt am Modell auf dem Tisch.
+  const zerlegtGerade = () => sichtbar($("#zerlegelabor")) || Boolean($("#werkstatt")?.classList.contains("zg-an")) || Boolean($("#autostudio")?.classList.contains("zg-an"));
+  const zerlegenZu = () => {
+    W()?.zerlegenEnde?.(); S()?.zerlegenEnde?.();
+    if (sichtbar($("#zerlegelabor"))) window.FridayZerlege?.close?.();
+  };
   const unterZu = () => {
+    zerlegenZu();
     if (S()?.autoOffen) S().schliessen?.();
     if (sichtbar($("#engine3d"))) klick("#engine3d-close") || $("#engine3d").classList.add("hidden");
     if (sichtbar($("#werkstatt-quellen"))) klick("#werkstatt-quellen-close") || $("#werkstatt-quellen").classList.add("hidden");
@@ -218,17 +225,26 @@ html.${id}-offen, html.${id}-offen body { overflow: hidden; } /* Seite darunter 
         // Liegt noch ein Haus auf dem Tisch, gehen die Vorlagen auf: dort wählst du, was als Nächstes gebaut wird.
         auf: () => { werkstattAuf(); unterZu(); if (sichtbar($("#werkstatt-haus")) && $("#werkstatt-vorlagen")?.classList.contains("hidden")) klick("#werkstatt-beispiel"); } },
       { id: "haus", icon: "🏠", name: "Haus", kurz: "Haus", hinweis: "Häuser mit Grundriss, Etagen und Leitungen", sel: "#werkstatt", beobachte: ["#werkstatt-haus", "#werkstatt-vorlagen"],
-        erkenne: () => sichtbar($("#werkstatt-haus")) && !sichtbar($("#werkstatt-vorlagen")) && !S()?.autoOffen && !sichtbar($("#engine3d")) && !sichtbar($("#werkstatt-quellen")),
+        erkenne: () => sichtbar($("#werkstatt-haus")) && !sichtbar($("#werkstatt-vorlagen")) && !S()?.autoOffen && !sichtbar($("#engine3d")) && !sichtbar($("#werkstatt-quellen")) && !zerlegtGerade(),
         auf: () => { werkstattAuf(); unterZu(); if (!sichtbar($("#werkstatt-haus"))) W()?.bau?.("bau mir ein Einfamilienhaus"); } },
       { id: "auto", icon: "🏁", name: "Auto-Studio", kurz: "Autos", hinweis: "Autos im Studio, Modellreihen vergleichen", sel: "#werkstatt", beobachte: ["#autostudio"],
-        erkenne: () => Boolean(S()?.autoOffen),
+        erkenne: () => Boolean(S()?.autoOffen) && !zerlegtGerade(),
         auf: () => { werkstattAuf(); unterZu(); if (!S()?.auf?.()) W()?.bau?.("BMW M Modellreihe"); } },
+      { id: "zerlegen", icon: "🔧", name: "Zerlegen", kurz: "Zerlegen", hinweis: "Was auf dem Tisch steht in seine Teile zerlegen, sonst das Zerlege-Labor (V8, Triebwerk, Getriebe …)", sel: "#werkstatt", beobachte: ["#zerlegelabor", "#autostudio"],
+        erkenne: zerlegtGerade,
+        auf: () => {
+          werkstattAuf();
+          if (zerlegtGerade()) return;
+          if (S()?.autoOffen && S().zerlegen?.()) return;
+          if (!S()?.autoOffen && W()?.hatModell && W().zerlegen?.()) return;
+          window.FridayZerlege?.open?.();
+        } },
       { id: "engine", icon: "⚙", name: "3D-Engine", kurz: "Engine", hinweis: "Projekte und Rechen-Programme", sel: "#werkstatt", beobachte: ["#engine3d"],
         erkenne: () => sichtbar($("#engine3d")),
-        auf: () => { werkstattAuf(); if (S()?.autoOffen) S().schliessen?.(); if (!sichtbar($("#engine3d"))) klick("#engine3d-open"); } },
+        auf: () => { werkstattAuf(); zerlegenZu(); if (S()?.autoOffen) S().schliessen?.(); if (!sichtbar($("#engine3d"))) klick("#engine3d-open"); } },
       { id: "bib", icon: "◈", name: "Bibliothek", kurz: "Bibliothek", hinweis: "Echte 3D-Modelle und Datenquellen", sel: "#werkstatt", beobachte: ["#werkstatt-quellen"],
         erkenne: () => sichtbar($("#werkstatt-quellen")),
-        auf: () => { werkstattAuf(); if (S()?.autoOffen) S().schliessen?.(); if (!sichtbar($("#werkstatt-quellen"))) klick("#werkstatt-quellen-open"); } },
+        auf: () => { werkstattAuf(); zerlegenZu(); if (S()?.autoOffen) S().schliessen?.(); if (!sichtbar($("#werkstatt-quellen"))) klick("#werkstatt-quellen-open"); } },
       { id: "web", icon: "🌐", name: "Webseiten", kurz: "Web", hinweis: "Webseiten bauen, Angebot und Preis", sel: "#webseiten",
         auf: () => { if (!sichtbar($("#webseiten"))) window.FridayWebseiten?.open?.(); } },
       { id: "spiele", icon: "🎮", name: "Spiele", kurz: "Spiele", hinweis: "Friday programmiert Spiele live", sel: "#spiele",

@@ -683,9 +683,12 @@ export function modell(id) {
 
 export function quickCommand(text) {
   if (!text || !istZerlegeBefehl(text)) return null;
-  const id = findeModell(text) || "sportwagen-v8";
+  const genannt = findeModell(text);
+  const id = genannt || "sportwagen-v8";
   const m = modell(id);
-  return { answer: `Zerlege-Labor auf, ${boss()}. ${m.name} mit ${m.anzahl} Teilen.`, actions: [`zerlegen:${id}:${encodeURIComponent(String(text).slice(0, 200))}`] };
+  // v6.2.0: Ohne genanntes Labor-Modell („zerleg das“) zerlegt das Dashboard, was gerade auf dem Tisch steht.
+  const labor = genannt || /zerlege ?-?labor|teile ?-?labor/.test(norm(text));
+  return { answer: labor ? `Zerlege-Labor auf, ${boss()}. ${m.name} mit ${m.anzahl} Teilen.` : `Ich nehme es auseinander, ${boss()}.`, actions: [`zerlegen:${id}:${encodeURIComponent(String(text).slice(0, 200))}`] };
 }
 
 export function zerlegeRouten(app) {
