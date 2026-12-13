@@ -18,6 +18,7 @@ Vorlage für die Notiz: [VORLAGE.md](VORLAGE.md)
 | [osiris](osiris/NOTIZ.md) | Osiris-Lagekarte (externer Link) | v5.9.0 (12.12.2026) |
 | [welt-zentrale-reiter](welt-zentrale-reiter/NOTIZ.md) | Reiter-Leiste Welt-Zentrale, Überwachungs-Zentrale, Geo-Karte, Kontrollzentrum, Dossier-Reiter | v5.9.0 (12.12.2026) |
 | [gebiets-wache](gebiets-wache/NOTIZ.md) | Gebiets-Wache (Gebiete beobachten, Alarm) | v5.9.0 (12.12.2026) |
+| [welt-kacheln](welt-kacheln/NOTIZ.md) | Menü-Kacheln Welt-Runde, Satelliten & ISS, Schiffe, Flugzeuge (laufen jetzt per Sprache im Weltgeschehen) | v6.1.0 (13.12.2026) |
 
 ## Schon früher entfernt (vor diesem Ordner)
 

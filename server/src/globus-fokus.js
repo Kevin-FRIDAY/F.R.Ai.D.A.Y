@@ -137,16 +137,22 @@ async function vergleich(t, kanal) {
 // ---------------------------------------------------------------- Ebenen (nur eine Ebene, keine Nachrichten)
 const ZEIG = /^(bitte )?(zeig|zeige|öffne|oeffne|mach|schalt(e)?|blend(e)?)( mir| uns)?( mal)?( bitte)?( jetzt)?( die| alle| das)? /;
 const SAT_ISS = /\bsatelliten?\b.*\b(iss|raumstation)\b|\b(iss|raumstation)\b.*\bsatelliten?\b/;
+// v6.1.0 – Kevin: „Zeig mir die ISS“ → nur die ISS mit Infos und die übrigen Satelliten, keine anderen Ebenen.
+const NUR_ISS = /\b(iss|internationale raumstation)\b/;
+const ISS_NORAD = 25544;
 
 async function ebene(t) {
   if (!ZEIG.test(t) && !/^(die |alle )?(erdbeben|beben|waldbrände|waldbraende|feuer|brände|braende|vulkane|unwetter|stürme|stuerme)( an| zeigen| bitte)?$/.test(t)) return null;
-  if (SAT_ISS.test(t)) {
+  if (SAT_ISS.test(t) || (NUR_ISS.test(t) && !/(überfl|ueberfl|sehen kann|sichtbar)/.test(t))) {
     const [sat, iss] = await Promise.all([satellitenZahlen().catch(() => null), getISS().catch(() => null)]);
     const teile = [];
-    if (iss) teile.push(`Die ISS fliegt gerade in ${z(Math.round(iss.hoehe_km))} Kilometern Höhe über ${iss.ueber || "der Erde"}, mit ${z(Math.round(iss.geschwindigkeit_kmh / 100) * 100)} Kilometern pro Stunde.`);
-    else teile.push("Die ISS-Position bekomme ich gerade nicht.");
-    if (sat) teile.push(`Dazu zeige ich dir alle ${z(sat.anzahl)} öffentlich gelisteten aktiven Satelliten. Die Bahndaten sind vom ${new Date(sat.stand || Date.now()).toLocaleDateString("de-DE")}.`);
-    return { answer: teile.join(" "), actions: ["weltgeschehen", "fokus:satelliten", "satelliten", "iss_marker"] };
+    if (iss) teile.push(`Hier ist die ISS. Sie fliegt gerade in ${z(Math.round(iss.hoehe_km))} Kilometern Höhe über der ${iss.ueber || "Erde"}, mit ${z(Math.round(iss.geschwindigkeit_kmh / 100) * 100)} Kilometern pro Stunde. Einmal um die Erde braucht sie etwa 92 Minuten.`);
+    else teile.push(sat ? "Hier ist die ISS. Ihre Live-Position bekomme ich gerade nicht, die Bahn rechne ich aus den Bahndaten." : "Die ISS-Position bekomme ich gerade nicht.");
+    if (sat) teile.push(`Drumherum siehst du alle ${z(sat.anzahl)} öffentlich gelisteten aktiven Satelliten, sonst nichts. Die Bahndaten sind vom ${new Date(sat.stand || Date.now()).toLocaleDateString("de-DE")}.`);
+    // Mit Bahndaten: ISS im Globus auswählen (Steckbrief) und alle Satelliten zeigen.
+    // Ohne Bahndaten: nur die Live-Karte der ISS (wheretheiss.at).
+    const actions = sat ? ["weltgeschehen", "fokus:satelliten", `satellit:${ISS_NORAD}`, "sat_alle"] : ["weltgeschehen", "fokus:satelliten", "iss_marker"];
+    return { answer: teile.join(" "), actions };
   }
   if (/\b(erdbeben|beben)\b/.test(t)) {
     const q = await getQuakes().catch(() => null);

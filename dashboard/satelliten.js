@@ -623,5 +623,11 @@
       return true;
     },
     anzahl: () => sats.length,
+    // v6.1.0: „Zeig mir die ISS“ → alle Gruppen sichtbar, aber nur für diesmal (Kevins gespeicherter Filter bleibt).
+    alle(versuch = 0) {
+      if (!gruppen.length) { if (versuch < 20) setTimeout(() => window.FridaySatelliten.alle(versuch + 1), 600); return; }
+      aktiv = new Set(gruppen.map((g) => g.id));
+      baueFilter(); zeichneBald();
+    },
   };
 })();

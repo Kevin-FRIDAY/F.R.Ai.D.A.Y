@@ -243,3 +243,25 @@ test("Übersetzer: nur Fremdsprachiges, Zwischenspeicher, Deutsch bleibt", async
   assert.equal(aufrufe, 1, "zweites Mal aus dem Zwischenspeicher");
   A.setzeUebersetzer(null);
 });
+
+// v6.1.0 – Kevin: „Zeig mir die ISS“ → nur ISS mit Steckbrief und die übrigen Satelliten, keine anderen Ebenen.
+test("ISS per Sprache: ISS auswählen, alle Satelliten, nur Satelliten-Ebene; Überflüge bleiben beim Himmel", async () => {
+  const l1 = "1 25544U 98067A   26346.50000000  .00016717  00000-0  10270-3 0  9005";
+  const l2 = "2 25544  51.6400 208.9163 0006317  69.9862  25.2906 15.50000000123456";
+  fs.writeFileSync(path.join(process.env.FRIDAY_DATA_DIR, "satelliten-katalog.json"), JSON.stringify({ stand: new Date().toISOString(), sats: [[25544, "ISS (ZARYA)", "station", l1, l2]] }));
+  const alt = globalThis.fetch;
+  globalThis.fetch = async (u) => {
+    if (String(u).includes("wheretheiss.at")) return new Response(JSON.stringify({ latitude: 48.1, longitude: 11.5, altitude: 418, velocity: 27580, visibility: "daylight" }));
+    throw new Error("offline");
+  };
+  try {
+    for (const satz of ["Friday, zeig mir die ISS", "zeig mir die Internationale Raumstation", "zeig mir die Satelliten und die ISS"]) {
+      const r = await F.quickCommand(satz, "test-iss");
+      assert.ok(r, satz);
+      assert.deepEqual(r.actions, ["weltgeschehen", "fokus:satelliten", "satellit:25544", "sat_alle"], satz);
+      assert.match(r.answer, /418 Kilometern Höhe über der Tagseite der Erde/);
+      assert.match(r.answer, /sonst nichts/);
+    }
+    assert.equal(await F.quickCommand("zeig mir die ISS Überflüge", "test-iss"), null);
+  } finally { globalThis.fetch = alt; }
+});
