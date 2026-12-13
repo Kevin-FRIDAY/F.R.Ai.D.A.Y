@@ -20,6 +20,7 @@ Vorlage für die Notiz: [VORLAGE.md](VORLAGE.md)
 | [gebiets-wache](gebiets-wache/NOTIZ.md) | Gebiets-Wache (Gebiete beobachten, Alarm) | v5.9.0 (12.12.2026) |
 | [welt-kacheln](welt-kacheln/NOTIZ.md) | Menü-Kacheln Welt-Runde, Satelliten & ISS, Schiffe, Flugzeuge (laufen jetzt per Sprache im Weltgeschehen) | v6.1.0 (13.12.2026) |
 | [bau-kacheln](bau-kacheln/NOTIZ.md) | Menü-Kacheln Auto-Studio, Sportwagen bauen, Flugzeug bauen, Zerlege-Labor, 3D-Engine (CAD) (laufen jetzt per Sprache in der Werkstatt-Zentrale) | v6.2.0 (13.12.2026) |
+| [traden-preisalarme-ki](traden-preisalarme-ki/NOTIZ.md) | Traden-Reiter Preis-Alarme und KI-Analyse | v6.6.0 (13.12.2026) |
 
 ## Schon früher entfernt (vor diesem Ordner)
 

@@ -1315,8 +1315,6 @@
       <button type="button" data-markt-tab="kurse" role="tab">Kurse <em id="mx-n-kurse"></em></button>
       <button type="button" data-markt-tab="verlauf" role="tab">Verlauf <em id="mx-n-verlauf"></em></button>
       <button type="button" data-markt-tab="strategie" role="tab">Strategie-Labor</button>
-      <button type="button" data-markt-tab="wache" role="tab">Preis-Alarme</button>
-      <button type="button" data-markt-tab="ki" role="tab">KI-Analyse</button>
     </nav>
     <div class="mx-body">
       <section class="mx-pane on" data-markt-pane="uebersicht">
@@ -1408,61 +1406,42 @@
           <div id="mx-bt-result" class="mx-suite-result">Noch kein Backtest ausgeführt. Bitte historische Schlusskurse einfügen.</div>
         </article>
       </section>
-      <section class="mx-pane" data-markt-pane="wache">
-        <article class="mx-karte mx-suite-card">
-          <h2>PREIS-ALARME · REGELN</h2><p>Lege Preisgrenzen an und prüfe sie mit dem Live-Kurs. Veraltete Kurse lösen keine Meldung aus. (Die automatische Markt-Wache bleibt in der Übersicht.)</p>
-          <div class="mx-suite-form">
-            <label>Symbol<input id="mx-rule-symbol" value="BTC-USD"></label>
-            <label>Bedingung<select id="mx-rule-op"><option value="above">Kurs über</option><option value="below">Kurs unter</option><option value="changePctAbove">Tagesänderung mindestens (%)</option></select></label>
-            <label>Schwelle<input id="mx-rule-value" type="number" min="0.000001" step="any" value="60000"></label>
-          </div>
-          <button type="button" class="mx-suite-primary" id="mx-rule-add">Regel speichern</button>
-          <div id="mx-rule-list" class="mx-suite-list">Keine Regeln.</div>
-          <h3>REGELN PRÜFEN</h3>
-          <div class="mx-suite-form">
-            <label>Symbol<input id="mx-rule-check-symbol" value="BTC-USD"></label>
-            <label>Kurs (leer = Live-Kurs)<input id="mx-rule-check-price" type="number" min="0.000001" step="any" placeholder="live"></label>
-            <label>Tagesänderung (%)<input id="mx-rule-check-change" type="number" step="any" placeholder="live"></label>
-          </div>
-          <button type="button" class="mx-suite-primary" id="mx-rule-check">Regeln prüfen</button>
-          <div id="mx-rule-message" class="mx-suite-result">Ohne eingetragenen Kurs holt Friday den Live-Kurs aus dem Markt-Radar.</div>
-          <div id="mx-rule-alerts" class="mx-suite-list"></div>
-        </article>
-      </section>
-      <section class="mx-pane" data-markt-pane="ki">
-        <article class="mx-karte mx-suite-card">
-          <h2>KI-ANALYSE · LOKALER MODELL-VERGLEICH</h2>
-          <p>Nutzt Fridays Ollama-Einstellung (lokal auf dem Mac oder Ollama Cloud). Kein Handelssignal, keine Anlageberatung.</p>
-          <div id="mx-ollama-status" class="mx-suite-result">Prüfe Ollama-Verbindung …</div>
-          <div id="mx-ollama-models" class="mx-suite-models">Modellliste wird geladen …</div>
-          <label class="mx-suite-wide">Markt / Asset<input id="mx-ai-asset" value="BTC-USD" maxlength="40"></label>
-          <label class="mx-suite-wide">Historische Schlusskurse, kommagetrennt<input id="mx-ai-closes" placeholder="z. B. 100, 102, 101, 105, 107"></label>
-          <div class="mx-suite-knoepfe"><button type="button" class="mx-suite-refresh" id="mx-ai-laden">Kurse laden</button><button type="button" class="mx-suite-primary" id="mx-ai-run">Modelle vergleichen</button></div>
-          <div id="mx-ai-result" class="mx-suite-result">Noch keine Analyse.</div>
-        </article>
-      </section>
     </div>
   </section>
 
   <!-- Separater Menüpunkt: Handelsbudget und Handelssteuerung -->
-  <section id="handelsbudget" class="handelsbudget hidden" aria-label="Handelsbudget">
+  <section id="handelsbudget" class="handelsbudget hb-neu hidden" aria-label="Handelsbudget">
     <header class="handelsbudget-top">
-      <div><div class="markt-title">FRIDAY · HANDELSBUDGET</div><p class="markt-control-note">Hier stellst du das Einsatzlimit und den Verluststopp ein. Die Marktübersicht bleibt davon getrennt.</p></div>
-      <button id="handelsbudget-x" class="ghost small" title="Schließen" aria-label="Handelsbudget schließen">✕</button>
+      <div class="hb-titel">
+        <small>FRIDAY · TRADEN</small>
+        <h2>Handelsbudget</h2>
+        <p class="markt-control-note">Einsatzlimit, Risiko und Verluststopp für echte Aufträge in Revolut X.</p>
+      </div>
+      <span id="hb-zustand" class="hb-zustand aus">○ HANDEL AUS</span>
+      <button id="handelsbudget-x" class="ghost small hb-zu" title="Schließen" aria-label="Handelsbudget schließen">✕</button>
     </header>
-    <aside class="markt-controls">
+    <aside class="markt-controls hb-panel">
         <div class="markt-controls-head"><small>STEUERUNG</small><b>Einsatzlimit für echte Aufträge</b></div>
-        <label>Maximales Einsatzlimit (€)<input id="markt-budget" type="number" min="5" max="100000" step="1" value="20"></label>
-        <label>Autostopp bei Verlust (€)<input id="markt-verlust" type="number" min="1" max="20" step="1" value="10"></label>
-        <label>Risiko pro Kauf (%)<input id="markt-risiko" type="number" min="0.5" max="5" step="0.5" value="1.5"></label>
-        <label>Höchstens je Position (% vom Budget)<input id="markt-anteil" type="number" min="10" max="50" step="5" value="25"></label>
+        <div class="hb-regler">
+          <label class="hb-feld"><span class="hb-name">Einsatzlimit</span><span class="hb-wert"><input id="markt-budget" type="number" min="5" max="100000" step="1" value="20" inputmode="decimal"><em>€</em></span><span class="hb-hilfe">Obergrenze für alle Käufe</span></label>
+          <label class="hb-feld"><span class="hb-name">Autostopp bei Verlust</span><span class="hb-wert"><input id="markt-verlust" type="number" min="1" max="20" step="1" value="10" inputmode="decimal"><em>€</em></span><span class="hb-hilfe">Ab hier hält Friday alles an</span></label>
+          <label class="hb-feld"><span class="hb-name">Risiko pro Kauf</span><span class="hb-wert"><input id="markt-risiko" type="number" min="0.5" max="5" step="0.5" value="1.5" inputmode="decimal"><em>%</em></span><span class="hb-hilfe">Verlust, wenn der Stopp greift</span></label>
+          <label class="hb-feld"><span class="hb-name">Höchstens je Position</span><span class="hb-wert"><input id="markt-anteil" type="number" min="10" max="50" step="5" value="25" inputmode="decimal"><em>%</em></span><span class="hb-hilfe">vom Einsatzlimit</span></label>
+        </div>
+        <div class="hb-rechnung" aria-live="polite">
+          <div><small>MAX. JE KAUF</small><b id="hb-einsatz">–</b></div>
+          <div><small>VERLUST BEIM STOPP</small><b id="hb-stopp">–</b></div>
+          <div><small>AUTOSTOPP</small><b id="hb-auto">–</b></div>
+        </div>
         <p id="markt-einsatz-info" class="markt-einsatz-info" aria-live="polite"></p>
         <div id="markt-bestaetigen" class="markt-bestaetigen hidden" role="alertdialog" aria-live="assertive"></div>
         <button id="markt-budget-save" class="chip">Budget speichern</button>
-        <button id="markt-start" class="markt-start">Autohandel starten</button>
-        <button id="markt-stop" class="markt-stop">⏹ Not-Stopp · Handel pausieren</button>
+        <div class="hb-knoepfe">
+          <button id="markt-start" class="markt-start">▶ Autohandel starten</button>
+          <button id="markt-stop" class="markt-stop">⏹ Not-Stopp</button>
+        </div>
         <p id="markt-live-message" class="markt-live-message" aria-live="polite">Lade Status …</p>
-        <p class="markt-control-note">Das Einsatzlimit ist nur die Obergrenze für Fridays Aufträge, kein Kontostand. Der echte Kontostand wird direkt von Revolut X geladen. Friday prüft aktive EUR-Kryptopaare; der Not-Stopp verhindert neue Aufträge, offene Positionen bleiben bestehen.</p>
+        <p class="markt-control-note hb-fuss">Das Einsatzlimit ist nur die Obergrenze für Fridays Aufträge, kein Kontostand. Der echte Kontostand kommt direkt aus Revolut X. Der Not-Stopp verhindert neue Aufträge, offene Positionen bleiben bestehen.</p>
       </aside>
   </section>
 

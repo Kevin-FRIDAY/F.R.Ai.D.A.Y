@@ -1,0 +1,38 @@
+<!-- Reiter-Knöpfe (in .mx-tabs nach Strategie-Labor) -->
+      <button type="button" data-markt-tab="wache" role="tab">Preis-Alarme</button>
+      <button type="button" data-markt-tab="ki" role="tab">KI-Analyse</button>
+
+<!-- Reiter-Inhalte (nach data-markt-pane="strategie") -->
+      <section class="mx-pane" data-markt-pane="wache">
+        <article class="mx-karte mx-suite-card">
+          <h2>PREIS-ALARME · REGELN</h2><p>Lege Preisgrenzen an und prüfe sie mit dem Live-Kurs. Veraltete Kurse lösen keine Meldung aus. (Die automatische Markt-Wache bleibt in der Übersicht.)</p>
+          <div class="mx-suite-form">
+            <label>Symbol<input id="mx-rule-symbol" value="BTC-USD"></label>
+            <label>Bedingung<select id="mx-rule-op"><option value="above">Kurs über</option><option value="below">Kurs unter</option><option value="changePctAbove">Tagesänderung mindestens (%)</option></select></label>
+            <label>Schwelle<input id="mx-rule-value" type="number" min="0.000001" step="any" value="60000"></label>
+          </div>
+          <button type="button" class="mx-suite-primary" id="mx-rule-add">Regel speichern</button>
+          <div id="mx-rule-list" class="mx-suite-list">Keine Regeln.</div>
+          <h3>REGELN PRÜFEN</h3>
+          <div class="mx-suite-form">
+            <label>Symbol<input id="mx-rule-check-symbol" value="BTC-USD"></label>
+            <label>Kurs (leer = Live-Kurs)<input id="mx-rule-check-price" type="number" min="0.000001" step="any" placeholder="live"></label>
+            <label>Tagesänderung (%)<input id="mx-rule-check-change" type="number" step="any" placeholder="live"></label>
+          </div>
+          <button type="button" class="mx-suite-primary" id="mx-rule-check">Regeln prüfen</button>
+          <div id="mx-rule-message" class="mx-suite-result">Ohne eingetragenen Kurs holt Friday den Live-Kurs aus dem Markt-Radar.</div>
+          <div id="mx-rule-alerts" class="mx-suite-list"></div>
+        </article>
+      </section>
+      <section class="mx-pane" data-markt-pane="ki">
+        <article class="mx-karte mx-suite-card">
+          <h2>KI-ANALYSE · LOKALER MODELL-VERGLEICH</h2>
+          <p>Nutzt Fridays Ollama-Einstellung (lokal auf dem Mac oder Ollama Cloud). Kein Handelssignal, keine Anlageberatung.</p>
+          <div id="mx-ollama-status" class="mx-suite-result">Prüfe Ollama-Verbindung …</div>
+          <div id="mx-ollama-models" class="mx-suite-models">Modellliste wird geladen …</div>
+          <label class="mx-suite-wide">Markt / Asset<input id="mx-ai-asset" value="BTC-USD" maxlength="40"></label>
+          <label class="mx-suite-wide">Historische Schlusskurse, kommagetrennt<input id="mx-ai-closes" placeholder="z. B. 100, 102, 101, 105, 107"></label>
+          <div class="mx-suite-knoepfe"><button type="button" class="mx-suite-refresh" id="mx-ai-laden">Kurse laden</button><button type="button" class="mx-suite-primary" id="mx-ai-run">Modelle vergleichen</button></div>
+          <div id="mx-ai-result" class="mx-suite-result">Noch keine Analyse.</div>
+        </article>
+      </section>

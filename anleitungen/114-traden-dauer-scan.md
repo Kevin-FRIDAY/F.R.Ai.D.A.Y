@@ -59,3 +59,11 @@ Was bleibt (Schutz bei kleinen Münzen):
 
 Ehrlich: Kleine Münzen schwanken stärker und können schneller fallen. Mehr Auswahl heißt nicht sicher mehr Gewinn.
 Paare in Dollar oder anderen Währungen kauft Friday nicht, weil dein Budget in Euro ist.
+
+## v6.6.0: Neues Handelsbudget-Fenster
+
+Das Fenster „Handelsbudget“ sieht jetzt moderner aus: Glas-Karte, große Zahlenfelder und oben ein Status-Chip (grün = läuft, weiß = pausiert, rot = aus).
+
+Die Zeile **Max. je Kauf / Verlust beim Stopp / Autostopp** rechnet live mit, während du tippst. Ist der Autostopp kleiner als ein einzelner Stopp-Verlust, wird er gelb.
+
+Die Reiter „Preis-Alarme“ und „KI-Analyse“ sind raus. Sie liegen gesichert in `extras/ausgebaut/traden-preisalarme-ki`.
