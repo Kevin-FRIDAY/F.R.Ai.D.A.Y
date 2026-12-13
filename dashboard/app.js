@@ -2135,7 +2135,7 @@
     ohr.befehlTimer = setTimeout(befehlAbgelaufen, ms);
     gespraechPille();
   }
-  // v6.5.1 (Kevin): Die Restzeit-Anzeige unten („Ich höre weiter · 24 s“) ist weg. Friday hört trotzdem
+  // v6.5.2 (Kevin): Die Restzeit-Anzeige unten („Ich höre weiter · 24 s“) ist weg. Friday hört trotzdem
   // genauso lange weiter wie eingestellt – nur ohne sichtbaren Countdown. Hier wird nur noch eine evtl.
   // alte Anzeige entfernt.
   function gespraechPille() {
