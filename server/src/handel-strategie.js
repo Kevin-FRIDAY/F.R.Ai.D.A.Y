@@ -24,7 +24,10 @@ export const RISIKO_GRENZEN = [0.005, 0.05];  // 0,5 % … 5 % Risiko pro Kauf
 export const ANTEIL_GRENZEN = [0.10, 0.50];   // 10 % … 50 % des Budgets je Position
 export const MAX_BUDGET_EUR = 100000;          // technische Obergrenze für das Handelsbudget
 export const MIN_AUFTRAG_EUR = 2;
-export const MIN_VOLUME_EUR = 25000;
+// v6.5.0 (Kevin: das ganze Revolut-X-Sortiment nutzen): 10.000 € statt 25.000 € Tagesumsatz. Schutz bleibt über
+// Spread < 0,3 %, Schwankungs-Grenze und die Einsatz-Grenze von höchstens 0,5 % des Tagesumsatzes (ANTEIL_AM_UMSATZ).
+export const MIN_VOLUME_EUR = 10000;
+export const ANTEIL_AM_UMSATZ = 0.005;
 export const MAX_TAG_PROZENT = 15;      // schon über 15 % gestiegen → zu spät, nicht hinterherkaufen
 export const MAX_STUNDE = 0.05;         // über 5 % in 1 Std. → Strohfeuer-Gefahr
 export const MAX_VOLA = 0.03;           // mehr als 3 %/Std. Schwankung → zu wild für einen sinnvollen Stopp

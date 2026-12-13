@@ -133,3 +133,13 @@ test("Größere Einsätze: Risiko und Höchstanteil einstellbar, aber in festen 
   assert.equal(positionsGroesse({ ...basis, risiko: 0.005, maxAnteil: 0.5 }), 1515.15); // wenig Risiko → kleiner Einsatz
   assert.equal(positionsGroesse({ ...basis, risiko: 0.5, maxAnteil: 0.99 }), 5000);  // zu hohe Werte werden auf 5 % / 50 % begrenzt
 });
+
+test("v6.5.0: ganzes Sortiment – kleinere Münzen ab 10.000 € Umsatz, Spread-Grenze bleibt", async () => {
+  const { bewerteEinstieg, MIN_VOLUME_EUR, ANTEIL_AM_UMSATZ } = await import("./handel-strategie.js");
+  assert.equal(MIN_VOLUME_EUR, 10000); assert.equal(ANTEIL_AM_UMSATZ, 0.005);
+  const now = 1e12, hist = Array.from({ length: 40 }, (_, i) => ({ at: now - (40 - i) * 5 * 60000, mid: 1 + i * 0.0004 }));
+  const q = (vol, spread) => ({ symbol: "KLEIN-EUR", mid: 1.016, bid: 1.016 * (1 - spread / 2), ask: 1.016 * (1 + spread / 2), day: 2, quoteVolume24h: vol });
+  assert.notEqual(bewerteEinstieg({ q: q(15000, 0.001), hist, now }).grundNein, "zu wenig Umsatz");
+  assert.equal(bewerteEinstieg({ q: q(5000, 0.001), hist, now }).grundNein, "zu wenig Umsatz");
+  assert.equal(bewerteEinstieg({ q: q(15000, 0.01), hist, now }).grundNein, "Spread zu groß");
+});

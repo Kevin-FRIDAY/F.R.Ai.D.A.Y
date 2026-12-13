@@ -304,7 +304,9 @@
     const frisch = alterSek != null && alterSek < 180;
     $("mx-scan").classList.toggle("aktiv", frisch);
     $("mx-scan-status").textContent = frisch ? `läuft · ${sc.maerkte || l.stimmung?.maerkte || 0} Märkte` : sc.letzte ? "wartet auf Kurse" : "startet …";
-    $("mx-scan-info").textContent = sc.letzte ? `Letzter Scan ${alterSek < 60 ? `vor ${alterSek} Sek.` : seit(sc.letzte)} · jede ${sc.taktSek || 60} Sek. · ${Number(sc.heute || 0).toLocaleString("de-DE")} Scans heute` : "Friday prüft jede Minute alle EUR-Kryptomärkte – auch wenn der Autohandel aus ist.";
+    const so = last?.sortiment;
+    const sortiment = so ? ` · Sortiment ${so.maerkte} Märkte, ${so.mitVerlauf} mit Verlauf, ${so.genugUmsatz} mit genug Umsatz` : "";
+    $("mx-scan-info").textContent = sc.letzte ? `Letzter Scan ${alterSek < 60 ? `vor ${alterSek} Sek.` : seit(sc.letzte)} · jede ${sc.taktSek || 60} Sek. · ${Number(sc.heute || 0).toLocaleString("de-DE")} Scans heute${sortiment}` : "Friday prüft jede Minute alle EUR-Kryptomärkte – auch wenn der Autohandel aus ist.";
 
     // Marktstimmung
     const st = l.stimmung || {};
