@@ -178,9 +178,12 @@
   // ---------- Übersicht ----------
   function render(b, konten) {
     last = b;
-    const active = Boolean(b.an), pending = b.pending;
+    // v6.4.0: Während ein Auftrag gerade gesendet wird (ein paar Sekunden), ist pending kurz gesetzt. Das ist normal
+    // und keine Warnung. Erst wenn er nach 90 Sek. noch offen ist, muss Kevin in Revolut X nachsehen.
+    const laeuft = Boolean(b.pending) && Date.now() - Number(b.pending.seit || 0) < 90000;
+    const active = Boolean(b.an), pending = laeuft ? null : b.pending;
     const state = $("markt-live-state");
-    state.textContent = active ? "● HANDEL LÄUFT" : pending ? "! AUFTRAG PRÜFEN" : "○ PAUSIERT";
+    state.textContent = laeuft ? "◌ AUFTRAG LÄUFT" : active ? "● HANDEL LÄUFT" : pending ? "! AUFTRAG PRÜFEN" : "○ PAUSIERT";
     state.className = `mx-state ${active ? "on" : pending ? "warn" : ""}`;
 
     // Handelsbudget-Fenster (eigener Menüpunkt) mit aktuellen Werten füllen
