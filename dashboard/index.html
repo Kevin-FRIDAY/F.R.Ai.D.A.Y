@@ -1324,17 +1324,14 @@
         <div id="markt-live-stats" class="mx-kpis"></div>
         <p id="mx-meldung" class="mx-meldung" aria-live="polite">Friday lädt die Märkte …</p>
         <!-- v6.4.0: Dauer-Scan + Friday erzählt, was sie sieht, rechnet und als Nächstes tut -->
-        <article class="mx-karte mx-erzaehlt" id="mx-erzaehlt">
+        <!-- v6.4.1: Kevin will den Erzähl-Text nicht dauernd sehen – Friday erzählt nur auf Knopfdruck oder per Sprache -->
+        <div class="mx-scanleiste" id="mx-erzaehlt">
           <div class="mx-scan" id="mx-scan" title="Friday scannt den Markt dauerhaft, auch wenn der Autohandel aus ist">
             <div class="mx-radar" aria-hidden="true"><i></i></div>
             <div class="mx-scan-text"><small>DAUER-SCAN</small><b id="mx-scan-status">startet …</b><span id="mx-scan-info"></span></div>
           </div>
-          <div class="mx-erzaehlt-text">
-            <div class="mx-karte-kopf"><h3>FRIDAY ERZÄHLT</h3><button type="button" id="mx-vorlesen" class="mx-knopf" title="Friday liest die Lage vor">🔊 Vorlesen</button></div>
-            <p id="mx-erzaehlung">Friday sammelt gerade die Kurse …</p>
-            <small class="mx-tipp">Tipp: Sag „Friday, wie läuft das Traden?“</small>
-          </div>
-        </article>
+          <button type="button" id="mx-vorlesen" class="mx-knopf" title="Friday erzählt dir, was am Markt los ist und was sie vorhat">🔊 Erzähl mir vom Markt</button>
+        </div>
         <div class="mx-raster">
           <article class="mx-karte mx-chartkarte">
             <div class="mx-karte-kopf"><h3>LIVE-VERLAUF</h3><div id="mx-chart-wahl" class="mx-chips"></div></div>

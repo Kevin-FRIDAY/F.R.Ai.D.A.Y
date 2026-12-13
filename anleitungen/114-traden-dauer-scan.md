@@ -9,8 +9,8 @@ Gekauft und verkauft wird weiterhin nur, wenn du den Autohandel im Fenster **Bud
 | Bereich | Was er zeigt |
 |---|---|
 | **Dauer-Scan** | Drehendes Radar = Scan läuft. Wann der letzte Scan war und wie viele es heute waren. |
-| **Friday erzählt** | Die Lage in ein paar Sätzen. Knopf **🔊 Vorlesen** liest sie vor. |
-| **Live-Verlauf** | Kurs der letzten 4 Stunden, sofort gefüllt. Bei gehaltenen Münzen mit Linien für Kauf, Stopp und Ziel. |
+| **🔊 Erzähl mir vom Markt** | Friday erzählt dir die Lage (seit v6.4.1 nur noch auf Knopfdruck oder per Sprache, kein Text mehr im Fenster). |
+| **Live-Verlauf** | Kurs der letzten 4 Stunden, sofort gefüllt. Linie grün, wo es steigt, rot, wo es fällt. Ein Scan-Strahl läuft dauernd darüber. Bei gehaltenen Münzen mit Linien für Kauf, Stopp und Ziel. |
 | **Offene Positionen** | Pro Position ein Balken von Stopp (links, rot) bis Ziel (rechts, grün) und der Plan, was Friday tut. |
 | **Marktstimmung** | Wie viele Märkte steigen und fallen, mittlere Änderung über 24 Std. und 1 Std. |
 | **Bewegungen** | Die 5 größten Gewinner, Verlierer und die schnellsten in der letzten Stunde. |
@@ -33,3 +33,11 @@ Friday liest dann die Lage vor und öffnet das Fenster Traden.
 
 Das Lagebild beschreibt, was gerade ist, und was Friday nach ihren festen Regeln tun würde.
 Es ist **keine Vorhersage und keine Anlageberatung**. Kryptokurse können jederzeit drehen.
+
+## Status oben rechts (v6.4.1)
+
+- **Grün „Handel läuft“** – Friday handelt.
+- **Weiß „Pausiert“** – Friday hat selbst angehalten (z. B. Auftrag prüfen, Budget).
+- **Rot „Handel aus“** – gestoppt oder Echtgeldhandel gesperrt.
+
+Limit und Verluststopp siehst du, wenn du mit der Maus auf den Status gehst.

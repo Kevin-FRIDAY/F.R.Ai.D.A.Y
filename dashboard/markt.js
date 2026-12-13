@@ -75,8 +75,14 @@
     grad.addColorStop(0, up ? "rgba(77,255,166,.28)" : "rgba(255,93,108,.28)"); grad.addColorStop(1, "rgba(0,0,0,0)");
     g.beginPath(); vals.forEach((v, i) => (i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v))));
     g.lineTo(x(vals.length - 1), H); g.lineTo(x(0), H); g.closePath(); g.fillStyle = grad; g.fill();
-    g.beginPath(); vals.forEach((v, i) => (i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v))));
-    g.strokeStyle = farbe; g.lineWidth = 2; g.shadowColor = farbe; g.shadowBlur = 8; g.stroke(); g.shadowBlur = 0;
+    // v6.4.1 (Kevin): jedes Stück der Linie grün, wenn es steigt, rot, wenn es fällt
+    g.lineWidth = 2; g.lineCap = "round"; g.shadowBlur = 6;
+    for (let i = 1; i < vals.length; i++) {
+      const f = vals[i] >= vals[i - 1] ? "#4dffa6" : "#ff5d6c";
+      g.strokeStyle = f; g.shadowColor = f;
+      g.beginPath(); g.moveTo(x(i - 1), y(vals[i - 1])); g.lineTo(x(i), y(vals[i])); g.stroke();
+    }
+    g.shadowBlur = 0;
     g.fillStyle = farbe; g.beginPath(); g.arc(x(vals.length - 1), y(vals.at(-1)), 3.5, 0, Math.PI * 2); g.fill();
     const diff = (vals.at(-1) / vals[0] - 1) * 100;
     const min = Math.max(1, Math.round((pts.at(-1).at - pts[0].at) / 60000));
@@ -183,8 +189,11 @@
     const laeuft = Boolean(b.pending) && Date.now() - Number(b.pending.seit || 0) < 90000;
     const active = Boolean(b.an), pending = laeuft ? null : b.pending;
     const state = $("markt-live-state");
-    state.textContent = laeuft ? "◌ AUFTRAG LÄUFT" : active ? "● HANDEL LÄUFT" : pending ? "! AUFTRAG PRÜFEN" : "○ PAUSIERT";
-    state.className = `mx-state ${active ? "on" : pending ? "warn" : ""}`;
+    // v6.4.1 (Kevin): grün = läuft, weiß = pausiert (Friday hat selbst angehalten, z. B. Prüfung/Budget), rot = aus/gestoppt
+    const pausiert = !active && (Boolean(pending) || /pausiert/i.test(String(b.meldung || "")) && !/gesperrt|Gestoppt/i.test(String(b.meldung || "")));
+    state.textContent = laeuft ? "◌ AUFTRAG LÄUFT" : active ? "● HANDEL LÄUFT" : pending ? "! AUFTRAG PRÜFEN" : pausiert ? "‖ PAUSIERT" : "○ HANDEL AUS";
+    state.className = `mx-state ${laeuft || active ? "on" : pending ? "warn" : pausiert ? "pause" : "aus"}`;
+    state.title = `Limit ${euro(b.budget)} € · Verluststopp ${euro(b.verlustLimit)} €${b.meldung ? ` · ${b.meldung}` : ""}`;
 
     // Handelsbudget-Fenster (eigener Menüpunkt) mit aktuellen Werten füllen
     if ($("markt-budget") && document.activeElement !== $("markt-budget")) $("markt-budget").value = b.budget;
@@ -237,7 +246,6 @@
       <div class="mx-kpi"><small>KONTOSTAND</small><b>${kontoWert}</b><span>${kontoKlein}</span></div>
       <div class="mx-kpi"><small>IN POSITIONEN</small><b>${euro(wertSumme)} €</b><span>${positions.length} offen · Einsatz ${euro(einsatzSumme)} €</span></div>
       <div class="mx-kpi"><small>ERGEBNIS OFFEN</small><b class="${positions.length ? cls(pnlSumme) : ""}">${positions.length ? `${pnlSumme >= 0 ? "+" : "−"}${euro(Math.abs(pnlSumme))} €` : "–"}</b><span>${positions.length && einsatzSumme ? pct(pnlSumme / einsatzSumme * 100) : "keine offene Position"}</span></div>
-      <div class="mx-kpi"><small>HANDEL</small><b class="${active ? "pos" : pending ? "neg" : ""}">${active ? "Läuft" : pending ? "Prüfen!" : "Pausiert"}</b><span>Limit ${euro(b.budget)} € · Stopp ${euro(b.verlustLimit)} €</span></div>
       <div class="mx-kpi mx-guthaben"><small>GUTHABEN · GEWINNE ZUR SEITE GELEGT</small><b class="${Number(b.guthaben) > 0 ? "pos" : ""}">${euro(Number(b.guthaben || 0))} €</b><span>Wird nicht wieder eingesetzt${Number(b.ausgezahlt) > 0 ? ` · bisher ausgezahlt ${euro(Number(b.ausgezahlt))} €` : ""}</span>${Number(b.guthaben) > 0 ? `<button type="button" id="mx-auszahlen" class="mx-knopf">Ausgezahlt eintragen</button>` : ""}</div>`;
 
     // Warnung / Meldung
@@ -297,7 +305,6 @@
     $("mx-scan").classList.toggle("aktiv", frisch);
     $("mx-scan-status").textContent = frisch ? `läuft · ${sc.maerkte || l.stimmung?.maerkte || 0} Märkte` : sc.letzte ? "wartet auf Kurse" : "startet …";
     $("mx-scan-info").textContent = sc.letzte ? `Letzter Scan ${alterSek < 60 ? `vor ${alterSek} Sek.` : seit(sc.letzte)} · jede ${sc.taktSek || 60} Sek. · ${Number(sc.heute || 0).toLocaleString("de-DE")} Scans heute` : "Friday prüft jede Minute alle EUR-Kryptomärkte – auch wenn der Autohandel aus ist.";
-    $("mx-erzaehlung").textContent = l.text || "";
 
     // Marktstimmung
     const st = l.stimmung || {};
