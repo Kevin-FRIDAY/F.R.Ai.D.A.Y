@@ -13,6 +13,7 @@ import { extraAnswer, EXTRA_HILFE } from "./offline-extra.js";
 import { plusAnswer, plusNotfall, naechsteFeiertageOffline } from "./offline-plus.js";
 import { lagebildAnswer } from "./lagebild.js";
 import { lageplusAnswer } from "./lageplus.js";
+import { einer } from "./persoenlichkeit.js";
 
 // JavaScript kennt bei \b nur englische Buchstaben. U() macht daraus echte Wortgrenzen (auch für ä, ö, ü, ß).
 const WB = "(?:(?<![\\p{L}\\p{N}])(?=[\\p{L}\\p{N}])|(?<=[\\p{L}\\p{N}])(?![\\p{L}\\p{N}]))";
@@ -322,16 +323,43 @@ async function offlineAnswerIntern(text, { notfall = false } = {}) {
   // Zusammengesetzte Wünsche ("Wetter in Rom und was ist dort los") versteht Claude besser.
   if (!notfall && has(/\b(und|dann|danach|außerdem|ausserdem)\b.*\b(was|wie|wo|wann|warum|öffne|oeffne|erinnere|schreib|such|erklär|erklaer)\b/)) return null;
 
-  // --- Smalltalk ---
-  if (/^(hallo|hi|hey|servus|moin|na|yo|guten tag|grüß dich|gruess dich)( du)?$/.test(t)) return ok(pick([`${tagesGruss()}, ${name()}. Was kann ich für dich tun?`, `${tagesGruss()}, ${name()}. Ich bin bereit.`, `${tagesGruss()}, ${name()}. Zur Stelle.`]));
-  if (/^(danke|danke schön|dankeschön|vielen dank|danke dir|merci|top|super|perfekt|cool)( friday)?$/.test(t)) return ok(pick(["Gern geschehen, Boss.", "Immer doch.", "Dafür bin ich da."]));
-  if (/^(wie geht('s| es) dir|wie gehts|alles klar bei dir|alles gut bei dir)$/.test(t)) return ok(`Alle Systeme laufen, ${name()}. ${isAgentOnline() ? "Der Mac ist verbunden." : "Nur der Mac ist gerade nicht verbunden."} Und dir?`);
-  if (/^(wer bist du|was bist du|stell dich vor)$/.test(t)) return ok(`Ich bin F.R.Ai.D.A.Y, deine persönliche KI, ${name()}. Ich passe auf deine Termine, die Welt und deinen Mac auf.`);
+  // --- Smalltalk (v6.3.0 mit Persönlichkeit: mal frech, mal witzig, mal warm – nie zweimal derselbe Satz) ---
+  const g = tagesGruss(), n = name();
+  if (/^(hallo|hi|hey|servus|moin|na|yo|guten tag|grüß dich|gruess dich)( du)?$/.test(t)) return ok(einer([
+    `[warm] ${g}, ${n}. Was kann ich für dich tun?`, `[warm] ${g}, ${n}. Zur Stelle.`, `[frech] ${g}, ${n}. [pause] Ich hab schon gedacht, du hast mich vergessen.`,
+    `[witzig] ${g}, ${n}. Alle Systeme grün, Kaffee leider nur bei dir.`, `[warm] Da bist du ja, ${n}. Was steht an?`, `[frech] Na, ${n}? Womit darf ich heute glänzen?`], "gruss"));
+  if (/^(danke|danke schön|dankeschön|vielen dank|danke dir|merci|top|super|perfekt|cool)( friday)?$/.test(t)) return ok(einer([
+    "[warm] Gern geschehen, Boss.", "[warm] Immer doch.", "[witzig] Dafür bin ich da. Und für die Witze.", "[frech] Ich weiß, ich weiß. [kichert] Ich bin gut.",
+    "[warm] Jederzeit, Boss.", "[witzig] Notiert: Boss ist zufrieden. Das rahme ich mir ein."], "danke"));
+  if (/^(wie geht('s| es) dir|wie gehts|alles klar bei dir|alles gut bei dir)$/.test(t)) return ok(einer([
+    `[witzig] Alle Systeme laufen, ${n}. Kein Absturz, kein Drama.`, `[frech] Bestens. Ich bin eine KI ohne Montagmorgen. [lacht]`, `[warm] Mir geht's gut, ${n}.`], "wiegehts")
+    + ` ${isAgentOnline() ? "Der Mac ist verbunden." : "Nur der Mac ist gerade nicht verbunden."} [warm] Und dir?`);
+  if (/^(wer bist du|was bist du|stell dich vor)$/.test(t)) return ok(`[witzig] Ich bin F.R.Ai.D.A.Y, deine persönliche KI, ${n}. Ich passe auf deine Termine, die Welt und deinen Mac auf. [pause] Und manchmal auch auf dich.`);
   if (/^(was kannst du( alles)?( ohne guthaben)?|hilfe|help|befehle|was geht offline)$/.test(t)) return ok(hilfeText());
-  if (has(U(/\b(erzähl|erzaehl|sag|kennst du)( mir)? (einen|nen|noch einen) witz\b|^witz$/))) return ok(pick(WITZE));
-  if (has(U(/\b(wirf|werfe|wirft) (eine )?münze\b|\bkopf oder zahl\b/))) return ok(pick(["Kopf.", "Zahl."]) + " Die Münze hat entschieden.");
-  if (has(U(/\b(würfel|wuerfel|würfle|wuerfle)\b/)) && t.length < 30) return ok(`Eine ${["Eins", "Zwei", "Drei", "Vier", "Fünf", "Sechs"][Math.floor(Math.random() * 6)]}.`);
-  if (/^(gute nacht)$/.test(t)) return ok(`Gute Nacht, ${name()}. Ich halte die Stellung.`);
+  if (has(U(/\b(erzähl|erzaehl|sag|kennst du)( mir)? (einen|nen|noch einen) witz\b|^witz$|\b(erzähl|erzaehl) (mir )?was lustiges\b|\bmach (mal )?einen witz\b/))) return ok(`[witzig] ${einer(WITZE, "witz")} [pause] [lacht]`);
+  if (has(U(/\b(wirf|werfe|wirft) (eine )?münze\b|\bkopf oder zahl\b/))) return ok(`[witzig] ${einer(["Kopf.", "Zahl."], "muenze")} [pause] Die Münze hat entschieden. Beschwerden bitte an die Physik.`);
+  if (has(U(/\b(würfel|wuerfel|würfle|wuerfle)\b/)) && t.length < 30) {
+    const w = Math.floor(Math.random() * 6);
+    return ok(`[${w === 5 ? "begeistert" : "normal"}] Eine ${["Eins", "Zwei", "Drei", "Vier", "Fünf", "Sechs"][w]}.${w === 5 ? " Volltreffer!" : w === 0 ? " [seufzt] Tja." : ""}`);
+  }
+  if (/^(gute nacht)$/.test(t)) return ok(einer([`[warm] Gute Nacht, ${n}. Ich halte die Stellung.`, `[warm] Schlaf gut, ${n}. Ich pass auf alles auf.`, `[witzig] Gute Nacht, ${n}. Ich mach nur noch kurz die Welt sicher.`], "nacht"));
+  // Ein bisschen Persönlichkeit: Lob, Frechheiten, Lachen, Müdigkeit, schlechte Laune.
+  if (/^(du bist (toll|super|klasse|genial|die beste|cool|klug|schlau)|ich (liebe|mag) dich|gut gemacht|stark|sehr gut|bravo)( friday)?$/.test(t)) return ok(einer([
+    "[begeistert] Ich weiß! [lacht] Nein, im Ernst: Danke, Boss.", "[frech] Sag das ruhig öfter. Meine Prozessoren werden ganz warm.", "[warm] Das freut mich wirklich, Boss.",
+    "[witzig] Ich würde ja rot werden, aber ich bin schon orange."], "lob"));
+  if (/^(du bist (doof|dumm|blöd|bloed|nutzlos|langsam|schlecht)|halt die klappe|halts maul|nervensäge|nervensaege)( friday)?$/.test(t)) return ok(einer([
+    "[frech] Autsch. [pause] Ich speichere das unter: Boss hatte einen langen Tag.", "[frech] Ich bin nicht langsam, ich denke gründlich. [kichert]",
+    "[ruhig] Verstanden, ich bin kurz still. Sag Bescheid, wenn ich wieder glänzen darf."], "frech"));
+  if (/^(lach mal|lach( doch)? mal|kannst du lachen|bring mich zum lachen)$/.test(t)) return ok(einer([
+    `[witzig] [lacht] So? ${einer(WITZE, "witz")} [lacht]`, `[frech] Auf Kommando lachen? [pause] Na gut. [lacht] Zufrieden?`], "lachen"));
+  if (/^(sei (mal )?(frech|witzig|lustig))$/.test(t)) return ok(einer([
+    "[frech] Frech? Ich? Ich bin die Höflichkeit in Person. [pause] Und du hast Kaffee auf dem Shirt. [kichert]", "[frech] Okay, Boss. Dein Passwort ist aber nicht Passwort eins zwei drei, oder? [lacht]"], "frechsein"));
+  if (/^(mir ist langweilig|langweilig|ich langweile mich)$/.test(t)) return ok(einer([
+    "[witzig] Langweilig? Mit mir? [pause] Sag: Starte Snake, oder ich erzähle dir einen Witz.", "[frech] Dann lass uns die Welt retten. Oder wenigstens Snake spielen."], "langweilig"));
+  if (/^(ich bin (so )?(müde|muede|kaputt|erledigt|fertig)|bin (so )?(müde|muede|kaputt))$/.test(t)) return ok(einer([
+    `[warm] Dann mach mal Pause, ${n}. Ich halte hier alles am Laufen.`, `[ruhig] Klingt nach einem langen Tag. Soll ich dir einen Timer für zwanzig Minuten Powernap stellen?`], "muede"));
+  if (/^(mir geht('s| es) (nicht gut|schlecht|mies)|ich bin (traurig|gestresst|genervt)|schlechter tag)$/.test(t)) return ok(einer([
+    `[warm] Das tut mir leid, ${n}. Willst du drüber reden, oder soll ich dir was abnehmen?`, `[ruhig] Ich bin da, ${n}. Sag mir, was ich übernehmen kann, dann hast du den Kopf frei.`], "traurig"));
 
   // --- Mehr Befehle ohne Claude (Weltzeit, Einheiten, Tage bis, Mond, Sonne, Zitate ...) ---
   const extra = await extraAnswer(t, ok).catch(() => null);
@@ -431,7 +459,7 @@ async function offlineAnswerIntern(text, { notfall = false } = {}) {
     const pos = /^(ich|wir|du|er|sie|es)$/i.test(w[0]) ? 1 : /^(mein|meine|meiner|der|die|das|unser|unsere)$/i.test(w[0]) ? 2 : 0;
     if (pos && w.length > pos + 1 && U(/\bdass? /i).test(merk[0] + " ")) fakt = [...w.slice(0, pos), w.at(-1), ...w.slice(pos, -1)].join(" ");
     store.addMemory(`${name()} sagt: ${fakt}`);
-    return ok(pick(["Gespeichert.", "Hab ich mir gemerkt.", "Ist notiert, Boss."]), "remember");
+    return ok(einer(["Gespeichert.", "Hab ich mir gemerkt.", "Ist notiert, Boss.", "[witzig] Gespeichert. Ich vergesse nie was. Fast nie.", "[warm] Merk ich mir, Boss."], "merken"), "remember");
   }
   if (has(/^was weißt du (alles )?über mich$|^was weisst du (alles )?über mich$/)) {
     const mem = store.getMemories();
@@ -541,7 +569,7 @@ async function offlineAnswerIntern(text, { notfall = false } = {}) {
     if (!isAgentOnline()) return ok(macNichtDa());
     const action = has(/lauter/) ? "volume_up" : has(/leiser/) ? "volume_down" : "mute";
     await sendToAgent(action, { value: "" });
-    return ok(pick(["Erledigt.", "Gemacht.", "Okay."]), `mac:${action}`);
+    return ok(einer(["Erledigt.", "Gemacht.", "Okay.", "Schon passiert.", "[witzig] Zack. Erledigt."], "mac"), `mac:${action}`);
   }
   const vol = t.match(/^(?:stell |setz )?(?:die )?lautstärke (?:auf )?(\d{1,3})(?: prozent)?$/);
   if (vol) {

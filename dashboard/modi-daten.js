@@ -97,15 +97,12 @@
       id: "bau", name: "Bau", farbe: "#ffb347",
       kurz: "Maschinen, Fahrzeuge & Prototypen konstruieren",
       text: "Friday baut Autos, Flugzeuge, Schiffe und Maschinen als 3D-Modell, zerlegt sie und rechnet nach.",
-      sag: ["Friday, bau mir einen Sportwagen", "Öffne die Werkstatt-Zentrale", "Zeig mir die BMW-M-Modelle", "Zerleg den Motor", "Explosionsansicht vom Triebwerk"],
+      // v6.2.0: Auto-Studio, Sportwagen, Flugzeug, Zerlege-Labor und 3D-Engine sind keine eigenen Kacheln mehr (Kevins Wunsch) –
+      // alles läuft per Sprache in der Werkstatt-Zentrale. Alte Kacheln: extras/ausgebaut/bau-kacheln/.
+      sag: ["Friday, bau mir eine Wohnung mit 80 Quadratmetern", "Bau mir einen Sportwagen", "Zeig mir die BMW-M-Modelle", "Bau mir ein Flugzeug", "Bau mir eine Turbine", "Zerleg das", "Explosionsansicht vom Triebwerk", "Öffne die 3D-Engine"],
       f: [
-        ["Werkstatt-Zentrale", "3D, Haus, Autos, Engine, Webseiten, Spiele, Video in einem Fenster", "fn:FridayWerkstattZentrale.zeige|\"bau3d\""],
+        ["Werkstatt-Zentrale", "Alles per Sprache: Haus, Wohnung, Autos, Flugzeuge, Zerlegen, Turbine & CAD", "fn:FridayWerkstattZentrale.zeige|\"bau3d\""],
         ["Werkstatt (3D)", "3D-Modelle bauen", "#werkstatt-open"],
-        ["Auto-Studio", "Modellreihen wie BMW M, AMG, RS", "bau:BMW M Modellreihe"],
-        ["Sportwagen bauen", "Vorlage, ohne Guthaben", "bau:bau mir einen Sportwagen"],
-        ["Flugzeug bauen", "Vorlage, ohne Guthaben", "bau:bau mir ein Flugzeug"],
-        ["Zerlege-Labor", "Explosionsansicht, Innenleben", "fn:FridayZerlege.open"],
-        ["3D-Engine (CAD)", "Bauplan für CAD-Programme", "fn:FridayEngine3d.open"],
       ],
       bald: ["Stückliste mit Einkaufsliste", "3D-Druck direkt starten"],
     },
