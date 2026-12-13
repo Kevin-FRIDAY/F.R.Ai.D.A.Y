@@ -16,8 +16,10 @@
   const EDGE = { struktur: 0.22, raeume: 0.18, moebel: 0.5 };
   let ambient, sun, himmel, boden, umgebung = null, modellObj = null, modellId = "";
   let renderer, scene, camera, root, grid, raf = 0, plan = null, built = [], running = 0;
+  let wartend = [], innenLicht = null, himmelVorher = null; // v6.0.0: Möbel großer Häuser erst bei Bedarf bauen; Licht im Rundgang
   let solid = (() => { try { return localStorage.getItem("friday_werkstatt_massiv") === "1"; } catch { return false; } })();
   let innen = null; const blickPunkt = new THREE.Vector3(); // v2.6.2: Rundgang (Ich-Perspektive im Raum)
+  let zerleger = null, zgDist = 0, zgZeit = 0, zgSchilder = []; // v6.0.0: Zerlegen direkt in der Werkstatt (dashboard/zerleger.js)
   let zoomMax = 80, yaw = 0.7, pitch = 0.42, dist = 9, target = new THREE.Vector3(0, 0.8, 0), autoSpin = true;
 
   // ---------- Szene ----------
@@ -120,6 +122,72 @@
     return new THREE.MeshPhysicalMaterial({ color: lin(hex), metalness: 0.45, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.1 });
   }
 
+  // ---------- v6.0.0: echte Innenraum-Materialien (Haus: Massiv + Rundgang) ----------
+  // Matte Oberflächen (Putz, Parkett, Fliesen, Stoff) statt Lack – sonst spiegeln Wände den Himmel.
+  const MATS = {
+    putz: { c: 0xf1ede6, r: 0.92 }, fassade: { c: 0xe8e4dc, r: 0.88 }, beton: { c: 0xa9a7a2, r: 0.9 }, decke: { c: 0xf7f5f1, r: 0.95 },
+    parkett: { c: 0xc69563, r: 0.55, tex: "parkett" }, fliesen: { c: 0xdfe1e2, r: 0.35, tex: "fliesen" }, fliesen_wand: { c: 0xf4f5f5, r: 0.25, tex: "fliesen" },
+    estrich: { c: 0x9b9a95, r: 0.85 }, stein: { c: 0xc9c4bb, r: 0.6 }, dach: { c: 0x3b3f45, r: 0.8 }, solar: { c: 0x102246, r: 0.18, m: 0.5, env: 1.2 },
+    rahmen: { c: 0x3a3e44, r: 0.45, m: 0.3 }, lack: { c: 0xf5f4f1, r: 0.38 }, fuge: { c: 0x8f949a, r: 0.6 }, sockel: { c: 0x2b2d31, r: 0.7 },
+    fensterglas: { c: 0xbfd8e6, r: 0.03, glas: 0.22 }, spiegel: { c: 0xdfe7ee, r: 0.02, m: 1, env: 1.6 }, wasser: { c: 0x8fc6dc, r: 0.05, glas: 0.6 },
+    stoff: { c: 0x6c7077, r: 1 }, stoff_hell: { c: 0x8a8e95, r: 1 }, stoff_blau: { c: 0x3f5675, r: 1 }, kissen: { c: 0xebe5da, r: 1 }, kissen_akzent: { c: 0xd9773a, r: 1 }, bettwaesche: { c: 0xf4f1ea, r: 0.95 },
+    teppich: { c: 0x8c8379, r: 1 }, teppich_hell: { c: 0xd6cfc2, r: 1 }, karton: { c: 0xb08a5a, r: 0.95 },
+    holz_hell: { c: 0xc99c6b, r: 0.6, tex: "holz" }, holz_dunkel: { c: 0x5e4029, r: 0.55, tex: "holz" },
+    metall_schwarz: { c: 0x1f2124, r: 0.45, m: 0.6 }, chrom: { c: 0xe6eaee, r: 0.12, m: 1, env: 1.2 }, edelstahl: { c: 0xb9bec4, r: 0.28, m: 1 },
+    keramik: { c: 0xfafafa, r: 0.12, env: 0.8 }, keramik_matt: { c: 0xece8e1, r: 0.7 }, arbeitsplatte: { c: 0x2c2e31, r: 0.3 }, glaskeramik: { c: 0x0c0d10, r: 0.08, env: 1 },
+    tv: { c: 0x07080a, r: 0.06, env: 1 }, pflanze: { c: 0x3d7a3a, r: 0.9 }, lampenschirm: { c: 0xf3e6c8, r: 1, e: 0xffd9a0, ei: 0.6 }, licht: { c: 0xfff3dc, r: 1, e: 0xfff0d6, ei: 1.4 },
+    buch_rot: { c: 0x8e2f2a, r: 0.8 }, buch_blau: { c: 0x2c4a73, r: 0.8 }, buch_gruen: { c: 0x3d5e3a, r: 0.8 }, buch_beige: { c: 0xcbb994, r: 0.8 },
+  };
+  const matCache = new Map(), texCache = new Map();
+  function musterTextur(art) {
+    if (texCache.has(art)) return texCache.get(art);
+    const c = document.createElement("canvas"); c.width = c.height = 256;
+    const g = c.getContext("2d");
+    if (art === "parkett") { // Dielen 1 m × 20 cm, versetzt, leicht unterschiedlich
+      for (let k = 0; k < 5; k++) for (let j = -1; j < 3; j++) {
+        const v = 0.86 + ((k * 7 + j * 3) % 5) * 0.035;
+        g.fillStyle = `rgb(${Math.round(255 * v)},${Math.round(236 * v)},${Math.round(214 * v)})`;
+        const x = (j * 128 + (k % 2) * 64 + k * 23) % 256;
+        g.fillRect(x, k * 51.2, 128, 51.2); g.fillRect(x - 256, k * 51.2, 128, 51.2);
+      }
+      g.strokeStyle = "rgba(60,38,20,.35)"; g.lineWidth = 1.2;
+      for (let k = 0; k <= 5; k++) { g.beginPath(); g.moveTo(0, k * 51.2); g.lineTo(256, k * 51.2); g.stroke(); }
+      for (let k = 0; k < 5; k++) for (let j = 0; j < 3; j++) { const x = (j * 128 + (k % 2) * 64 + k * 23) % 256; g.beginPath(); g.moveTo(x, k * 51.2); g.lineTo(x, k * 51.2 + 51.2); g.stroke(); }
+      g.globalAlpha = 0.07; for (let i = 0; i < 260; i++) { g.fillStyle = i % 2 ? "#3a2412" : "#fff"; g.fillRect(Math.random() * 256, Math.random() * 256, 30 + Math.random() * 60, 1); }
+    } else if (art === "fliesen") { // 50 × 50 cm mit Fugen
+      g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
+      g.fillStyle = "rgba(0,0,0,.03)"; g.fillRect(0, 0, 128, 128); g.fillRect(128, 128, 128, 128);
+      g.fillStyle = "#b9bcbf"; for (const k of [0, 128]) { g.fillRect(k, 0, 3, 256); g.fillRect(0, k, 256, 3); }
+    } else { // Holzmaserung
+      g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
+      g.globalAlpha = 0.12; for (let i = 0; i < 90; i++) { g.fillStyle = "#4a2c14"; const y = Math.random() * 256; g.fillRect(0, y, 256, 1 + Math.random() * 2); }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+    texCache.set(art, t);
+    return t;
+  }
+  function innenMaterial(name) {
+    if (matCache.has(name)) return matCache.get(name);
+    const d = MATS[name];
+    if (!d) return null;
+    const opt = { color: lin(d.c), roughness: d.r ?? 0.8, metalness: d.m ?? 0, envMapIntensity: d.env ?? 0.35 };
+    if (d.tex) opt.map = musterTextur(d.tex);
+    if (d.e) { opt.emissive = lin(d.e); opt.emissiveIntensity = d.ei ?? 1; }
+    if (d.glas) Object.assign(opt, { transparent: true, opacity: d.glas, depthWrite: false, side: THREE.DoubleSide });
+    const m = d.glas ? new THREE.MeshPhysicalMaterial({ ...opt, clearcoat: 1 }) : new THREE.MeshStandardMaterial(opt);
+    matCache.set(name, m);
+    return m;
+  }
+  // Muster in echter Größe (1 Kachel = 1 m): UVs der Box mit ihren Maßen strecken.
+  function uvInMetern(geo, [sx, sy, sz]) {
+    const uv = geo.attributes.uv; if (!uv) return;
+    const flach = sy < Math.min(sx, sz);
+    const [ku, kv] = flach ? [sx, sz] : [Math.max(sx, sz), sy];
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * ku, uv.getY(i) * kv);
+    uv.needsUpdate = true;
+  }
+
   function resize() {
     if (!renderer) return;
     const c = renderer.domElement, w = c.clientWidth || 800, h = c.clientHeight || 500;
@@ -154,7 +222,7 @@
   function loop(t) {
     raf = requestAnimationFrame(loop);
     if (box.classList.contains("zl-an")) return; // Zerlege-Labor liegt darüber – hier nichts rechnen
-    if (autoSpin) yaw += 0.0025;
+    if (autoSpin) yaw += zerleger ? 0.0012 : 0.0025;
     // Nebel mit dem Abstand mitziehen, sonst verschwinden große Modelle (Häuser) im Dunst.
     if (innen) {
       // v2.6.2 Rundgang: Kamera in Augenhöhe im Raum, sanft zum Ziel gleiten.
@@ -168,6 +236,8 @@
       camera.position.set(target.x + dist * Math.cos(pitch) * Math.cos(yaw), target.y + dist * Math.sin(pitch), target.z + dist * Math.cos(pitch) * Math.sin(yaw));
       camera.lookAt(target);
     }
+    // v6.0.0: beim Zerlegen bewegt der Zerleger die Teile – hier nichts überschreiben
+    if (zerleger) { const dt = zgZeit ? Math.min(0.1, (t - zgZeit) / 1000) : 0.016; zgZeit = t; zerleger.update(dt); renderer.render(scene, camera); return; }
     // Teile fahren beim Erscheinen von unten ein und leuchten kurz auf.
     for (const b of built) {
       const k = Math.max(0, Math.min(1, (t - b.born) / 700)); // noch nicht "geborene" Teile bleiben winzig (sonst riesig/negativ skaliert)
@@ -235,13 +305,15 @@
 
     const group = new THREE.Group();
     const glass = p.farbe === "glas";
-    const fill = new THREE.Mesh(geo, solid
+    const innenMat = p.mat && solid ? innenMaterial(p.mat) : null;
+    if (innenMat?.map && p.form === "box") uvInMetern(geo, p.groesse.map((g) => Math.max(0.005, g)));
+    const fill = new THREE.Mesh(geo, innenMat ? innenMat : solid
       ? echtesMaterial(p.farbe, hex)
       : new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: p.form === "rohr" || p.form === "kugel" ? 0.85 : glass ? 0.08 : (ALPHA[p.ebene] ?? 0.14), depthWrite: false, blending: THREE.AdditiveBlending }));
     group.add(fill);
-    if (solid) { fill.castShadow = p.farbe !== "glas"; fill.receiveShadow = true; }
+    if (solid) { fill.castShadow = p.farbe !== "glas" && !innenMat?.transparent && p.mat !== "licht" && p.mat !== "decke"; fill.receiveShadow = true; }
     let edge = null;
-    if (p.form !== "rohr" && p.form !== "kugel" && !(solid && !haus)) { // Massiv: keine Drahtkanten, sieht echter aus
+    if (p.form !== "rohr" && p.form !== "kugel" && !(solid && !haus) && !innenMat) { // Massiv: keine Drahtkanten, sieht echter aus
       // Schwarze Teile im Hologramm sonst unsichtbar: Kanten in hellem Graphit.
       const kante = !solid && p.farbe === "schwarz" ? 0x8c97a8 : hex;
       edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo, p.form === "profil" || p.form === "flaeche" ? 32 : 25), new THREE.LineBasicMaterial({ color: kante, transparent: true, opacity: 1 }));
@@ -308,7 +380,15 @@
     return geo;
   }
 
+  // v6.0.0: In großen Häusern (viele Wohnungen) kommen Möbel, Türen und Lampen erst dazu, wenn man eine
+  // Etage wählt oder hineingeht – sonst wären es Tausende Teile und das iPhone ruckelt.
+  const grossesHaus = () => haus && haus.etagen.reduce((s, e) => s + Math.max(1, e.wohnungen?.length || 0), 0) > 4;
   function addParts(teile, t0, status = "") {
+    if (grossesHaus()) {
+      const sofort = [];
+      for (const p of teile) (p.detail ? wartend.push({ p, status }) : sofort.push(p));
+      teile = sofort;
+    }
     const gap = Math.min(18, 1500 / Math.max(1, teile.length)); // große Bauabschnitte schneller einblenden
     teile.forEach((p, i) => {
       const part = makePart(p);
@@ -496,7 +576,8 @@
     let job = entry;
     const neu = !entry.erweiterung || !plan;
     if (neu) {
-      root.clear(); built = []; autoSpin = true;
+      zerlegenEnde();
+      root.clear(); built = []; wartend = []; autoSpin = true;
       if (innen) rundgangAus({ still: true });
       plan = { titel: "", kennzahlen: [], schritte: [] };
       setupHaus(entry.plan?.haus || null);
@@ -526,6 +607,7 @@
         return;
       }
     }
+    if (neu && !entry.plan?.studio) window.FridayStudio?.schliessen?.(); // v6.0.0: Auto-Studio lag sonst über dem neuen Bau
     let gezeigt = 0, angesagt = false, fehlversuche = 0, planNr = entry.planNr || 1, geladenId = "";
     if (neu) { modellObj = null; modellId = ""; plan.modell = null; }
     const t0 = Date.now();
@@ -535,7 +617,7 @@
       // Plan wurde auf dem Server neu gesetzt (z. B. Vorlage statt leerem Entwurf): von vorn aufbauen.
       if ((job.planNr || 1) !== planNr) {
         planNr = job.planNr || 1;
-        if (neu) { root.clear(); built = []; plan.schritte = []; if (modellObj && job.plan?.modell?.id === modellId) { root.add(modellObj); built.push({ obj: modellObj, edge: null, edgeBase: 0, y: 0, base: modellObj.scale.clone(), born: 0, src: { form: "modell", name: job.plan.modell.name }, status: "Echtes 3D-Modell" }); } else { modellObj = null; geladenId = ""; } }
+        if (neu) { root.clear(); built = []; wartend = []; plan.schritte = []; if (modellObj && job.plan?.modell?.id === modellId) { root.add(modellObj); built.push({ obj: modellObj, edge: null, edgeBase: 0, y: 0, base: modellObj.scale.clone(), born: 0, src: { form: "modell", name: job.plan.modell.name }, status: "Echtes 3D-Modell" }); } else { modellObj = null; geladenId = ""; } }
         gezeigt = 0;
       }
       const p = job.plan || {};
@@ -603,7 +685,8 @@
 
   function rebuildMaterials() {
     if (!plan) return;
-    root.clear(); built = [];
+    zerlegenEnde();
+    root.clear(); built = []; wartend = [];
     if (modellObj) { modellStil(modellObj); root.add(modellObj); built.push({ obj: modellObj, edge: null, edgeBase: 0, y: 0, base: modellObj.scale.clone(), born: 0, src: { form: "modell", name: plan.modell?.name || "3D-Modell" }, status: "Echtes 3D-Modell" }); }
     plan.schritte.forEach((s) => addParts(s.teile, performance.now() - 2000, s.status));
     if (haus) addDimensions();
@@ -615,6 +698,9 @@
     wunsch = String(wunsch || "").trim();
     if (!wunsch) return;
     // v1.143.0: "zerleg den Motor", "Explosionsansicht" → Zerlege-Labor (nur wenn freigegeben bzw. in Eve)
+    // v6.0.0: steht schon ein Modell da (z. B. der Bugatti), wird DAS zerlegt – das Labor nur für seine eigenen Modelle
+    if (zerleger && zerleger.befehl(wunsch)) return;
+    if (/zerleg|auseinander|explosion/i.test(wunsch) && !window.FridayZerlege?.eigenesModell?.(wunsch) && zerlegen(wunsch)) return;
     if (window.FridayZerlege?.passt(wunsch)) { window.FridayZerlege.befehl(wunsch); return; }
     const erweitern = !neu && $("werkstatt-extend").checked && plan;
     running++;
@@ -638,6 +724,7 @@
     $("werkstatt-info")?.classList.add("hidden");
   }
   function antippen(e) {
+    if (zerleger) { zerleger.tippen(e); return; }
     if (!renderer || !built.length) return;
     const r = renderer.domElement.getBoundingClientRect();
     const m = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -678,6 +765,7 @@
     raf = requestAnimationFrame(loop);
   }
   function close() {
+    zerlegenEnde();
     box.classList.add("hidden");
     infoAus();
     cancelAnimationFrame(raf);
@@ -820,6 +908,14 @@
   // Sichtbarkeit je Teil: Ebene an/aus, gewählte Etage, Raum-Beschriftungen nur in der Einzel-Etage.
   function applyHaus() {
     if (!root) return;
+    if (haus && wartend.length && etageSel !== "alle") {
+      const jetzt = wartend.filter((w) => w.p.etage === etageSel);
+      if (jetzt.length) {
+        wartend = wartend.filter((w) => w.p.etage !== etageSel);
+        const t0 = performance.now() - 2000;
+        for (const { p, status } of jetzt) { const part = makePart(p); if (!part) continue; root.add(part.obj); built.push({ edgeBase: 0.35, ...part, y: part.obj.position.y, base: part.obj.scale.clone(), born: t0, src: p, status }); }
+      }
+    }
     const planes = schnittOn ? [clip] : null;
     for (const b of built) {
       const s = b.src;
@@ -829,6 +925,8 @@
         if (etageSel === "alle") { if (s.nurEtage) vis = false; }
         else if (s.etage !== undefined && s.etage !== etageSel) vis = false;
         if (innen && s.form === "text") vis = false; // Rundgang: keine Schilder mitten im Blick
+        if (innen && s.ebene && !["struktur", "raeume", "moebel"].includes(s.ebene)) vis = false; // Rundgang: Leitungen liegen im Estrich/in der Wand
+        if (s.nurInnen && !innen) vis = false; // Decke: nur von innen, sonst sieht man von oben nicht hinein
       }
       b.obj.visible = vis;
       b.obj.traverse((o) => { if (o.material && o.material.clippingPlanes !== planes) { o.material.clippingPlanes = planes; o.material.needsUpdate = true; } });
@@ -943,10 +1041,32 @@
     const vz = achse === "z" ? (cz >= 0 ? 1 : -1) : 0, vx = achse === "x" ? (cx >= 0 ? 1 : -1) : 0;
     const halb = (achse === "z" ? lz : lx) / 2;
     const zurueck = Math.max(0, halb - 0.45); // 45 cm vor der Wand stehen
+    // v6.0.0: aus der Ecke schräg durch den Raum schauen – so sieht man Möbel, Fenster und zwei Wände.
+    const quer = (achse === "z" ? lx : lz) / 2, seit = Math.max(0, quer - 0.5);
+    const px = achse === "z" ? cx - seit : cx - vx * zurueck, pz = achse === "z" ? cz - vz * zurueck : cz - seit;
+    const zx = achse === "z" ? cx + quer * 0.35 : cx + vx * halb, zz = achse === "z" ? cz + vz * halb : cz + quer * 0.35;
     return {
-      pos: new THREE.Vector3(cx - vx * zurueck, e.y + 1.6, cz - vz * zurueck),
-      blick: Math.atan2(vz, vx),
+      pos: new THREE.Vector3(px, e.y + 1.6, pz),
+      blick: Math.atan2(zz - pz, zx - px),
     };
+  }
+  // Tageslicht von draußen (heller Himmel) + warmes Deckenlicht im Raum.
+  function raumLicht(e, r) {
+    if (!e) {
+      if (innenLicht) { scene.remove(innenLicht); innenLicht = null; }
+      grid.visible = true;
+      if (himmelVorher) { scene.background = himmelVorher.bg; scene.fog.color.copy(himmelVorher.fog); ambient.intensity = himmelVorher.amb; himmelVorher = null; }
+      return;
+    }
+    if (!himmelVorher) himmelVorher = { bg: scene.background, fog: scene.fog.color.clone(), amb: ambient.intensity };
+    grid.visible = false; // Gitter liegt unter dem Haus und schimmert sonst durch die Fenster
+    scene.background = new THREE.Color(0xb9d2e6);
+    scene.fog.color.set(0xb9d2e6);
+    ambient.intensity = 0.32;
+    if (!innenLicht) { innenLicht = new THREE.PointLight(0xffe7c4, 0.9, 14, 1.2); scene.add(innenLicht); }
+    const [x0, z0, x1, z1] = r.rect;
+    innenLicht.position.set((x0 + x1) / 2, e.y + 2.35, (z0 + z1) / 2);
+    innenLicht.distance = Math.max(8, Math.hypot(x1 - x0, z1 - z0) * 2.2);
   }
   function rundgang({ etage = 0, raum = 0 } = {}) {
     if (!haus) return false;
@@ -955,9 +1075,10 @@
     if (!r?.rect) return false;
     const b = raumBlick(e, r);
     const erst = !innen;
-    // "Massiv" spiegelt den Himmel in den Wänden – von innen sieht man dann nichts. Im Rundgang darum Hologramm.
-    if (erst && solid) { massivVorher = true; solid = false; const sw = $("werkstatt-solid"); if (sw) sw.checked = false; stil(); rebuildMaterials(); } else if (erst) massivVorher = false;
+    // v6.0.0: Von innen immer echt (Putz, Parkett, Möbel, Licht) – nicht mehr als Hologramm.
     innen = { pos: erst ? b.pos.clone() : innen.pos, ziel: b.pos, blick: b.blick, neigung: -0.12 };
+    if (erst && !solid) { massivVorher = true; solid = true; stil(); rebuildMaterials(); } else if (erst) massivVorher = false;
+    raumLicht(e, r);
     autoSpin = false;
     if (camera.fov !== 72) { camera.fov = 72; camera.updateProjectionMatrix(); }
     if (schnittOn) { schnittOn = false; const sc = $("wh-schnitt"); if (sc) sc.checked = false; }
@@ -973,10 +1094,11 @@
   function rundgangAus({ still = false } = {}) {
     if (!innen) return;
     innen = null;
+    raumLicht(null);
     camera.fov = 45; camera.updateProjectionMatrix();
     box.classList.remove("im-rundgang");
     rundgangLeiste(false);
-    if (massivVorher) { massivVorher = false; solid = true; const sw = $("werkstatt-solid"); if (sw) sw.checked = true; stil(); if (!still) rebuildMaterials(); }
+    if (massivVorher) { massivVorher = false; solid = false; stil(); if (!still) rebuildMaterials(); }
     if (still) return;
     applyHaus();
     pitch = 0.42; yaw = 0.7; focusEtage();
@@ -1067,8 +1189,50 @@
       else setCaption("Parametrischer Friday-Bauplan exportiert.");
     });
   }
+  // ---------- v6.0.0: Zerlegen – jedes Modell in der Werkstatt (echte 3D-Modelle und Fridays eigene) ----------
+  function zerlegenEnde() {
+    if (!zerleger) return;
+    const z = zerleger; zerleger = null;
+    z.ende();
+  }
+  function zerlegen(befehl = "") {
+    if (!renderer || !plan || !built.length) return false;
+    if (zerleger) { if (befehl) zerleger.befehl(befehl); return true; }
+    if (innen) rundgangAus({ still: true });
+    infoAus();
+    // Fertig "geborene" Teile: Endlage setzen, damit der Zerleger von der richtigen Stelle aus rechnet
+    for (const b of built) { b.obj.scale.copy(b.base); b.obj.position.y = b.y; }
+    const echt = modellObj && built.some((b) => b.obj === modellObj);
+    const vorgabe = echt ? null : built.filter((b) => b.src.form !== "text" && b.obj.visible).map((b) => ({
+      objekt: b.obj, name: b.src.name || formName(b.src), gruppe: b.status || "",
+      info: [b.src.info || b.src.beschreibung || "", masse(b.src).replace(/<[^>]+>/g, "")].filter(Boolean).join(" · "),
+    }));
+    const z = window.FridayZerleger?.starte({
+      wurzel: echt ? modellObj : root, host: box, canvas: renderer.domElement, kamera: () => camera,
+      vorgabe, name: plan.titel || plan.modell?.name || "", meldung: setCaption,
+      nachTeilen: () => { if (echt) modellStil(modellObj); },
+      labor: window.FridayZerlege && !haus ? () => { zerlegenEnde(); window.FridayZerlege.open(); } : null,
+      beenden: () => zerlegenEnde(),
+      amEnde: () => { zgSchilder.forEach((o) => { o.visible = true; }); zgSchilder = []; box.classList.remove("zg-an"); dist = zgDist || dist; $("werkstatt-zerlegen")?.classList.remove("on"); },
+    });
+    if (!z) return true; // Meldung kam schon ("ein einziges Stück")
+    zerleger = z; zgZeit = 0;
+    // Beschriftungen bleiben sonst mitten in der Luft stehen → beim Zerlegen ausblenden
+    zgSchilder = built.filter((b) => b.src.form === "text" && b.obj.visible).map((b) => b.obj);
+    zgSchilder.forEach((o) => { o.visible = false; });
+    box.classList.add("zg-an");
+    $("werkstatt-zerlegen")?.classList.add("on");
+    zgDist = dist; dist = Math.min(zoomMax, dist * 1.7); autoSpin = true;
+    if (befehl) z.befehl(befehl);
+    return true;
+  }
+
   // Wenn Friday im Chat etwas gebaut hat: Werkstatt öffnen und abspielen.
   window.FridayWerkstatt = {
+    zerlegen,
+    zerlegenEnde,
+    get zerlegt() { return Boolean(zerleger); },
+    get hatModell() { return Boolean(plan && built.length && !box.classList.contains("hidden")); },
     async showLatest() {
       try {
         const r = await (await api("/api/werkstatt/latest")).json();

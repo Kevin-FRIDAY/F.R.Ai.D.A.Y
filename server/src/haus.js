@@ -5,6 +5,8 @@
 // WICHTIG: Das ist ein schematischer Entwurf zum Anschauen – kein genehmigungsfähiger Bauplan,
 // keine Statik und keine TGA-Planung (Technische Gebäudeausrüstung).
 
+import { etageInnen, sanitaerTeil } from "./haus-innen.js";
+
 const GH = 3.0; // Geschosshöhe (Fußboden bis Fußboden)
 const DECKE = 0.25; // Deckenstärke
 const LICHT = GH - DECKE; // lichte Raumhöhe 2,75 m
@@ -377,53 +379,6 @@ function anWand(r, e, t, tiefe) {
 }
 const entlangX = (e) => e === "z0" || e === "z1";
 
-// Gegenstand an einer Wand: Breite entlang der Wand, Tiefe von der Wand weg.
-function wandBox(r, e, t, breite, tiefe, hoehe, y0, farbe, ebene, etage, yMitte = null) {
-  const [x, z] = anWand(r, e, t, tiefe / 2 + 0.07);
-  const g = entlangX(e) ? [breite, hoehe, tiefe] : [tiefe, hoehe, breite];
-  return box([x, yMitte ?? y0 + hoehe / 2, z], g, farbe, ebene, etage);
-}
-
-function moebel(raum, y0, etage, schacht) {
-  const [x0, z0, x1, z1] = raum.r, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  const M = (pos, g) => box([pos[0], y0 + g[1] / 2, pos[1]], g, "grau", "moebel", etage);
-  const out = [];
-  const lang = w >= d; // längere Seite
-  switch (raum.typ) {
-    case "wohnen":
-      out.push(M([x0 + w * 0.32, z1 - 0.65], lang ? [2.4, 0.8, 0.95] : [0.95, 0.8, 2.4])); // Sofa
-      out.push(M([x0 + w * 0.32, z1 - 1.9], [1.1, 0.4, 0.6])); // Couchtisch
-      out.push(M([x0 + w * 0.32, z0 + 0.35], [1.8, 0.5, 0.4])); // TV-Board
-      if (raum.name.includes("Essen")) out.push(M([x0 + w * 0.78, cz], [0.9, 0.75, 1.6])); // Esstisch
-      break;
-    case "essen":
-      out.push(M([cx, cz], [1.8, 0.75, 0.9]));
-      out.push(M([cx, cz - 0.75], [1.6, 0.45, 0.4]), M([cx, cz + 0.75], [1.6, 0.45, 0.4])); // Bänke
-      break;
-    case "schlafen":
-      out.push(M([x0 + 0.38, cz], [0.6, 2.2, Math.min(2.4, d - 1)])); // Schrank
-      out.push(M([x0 + 0.7 + (w - 0.7) / 2, z1 - 1.15], [1.8, 0.5, 2.0])); // Doppelbett
-      break;
-    case "kind":
-      out.push(M([x0 + 0.55, z0 + 1.15], [0.9, 0.45, 2.0])); // Bett
-      out.push(M([x1 - 0.42, cz + 0.4], [0.7, 0.75, 1.4])); // Schreibtisch
-      out.push(M([cx, z1 - 0.25], [Math.min(1.6, w - 1.4), 1.9, 0.35])); // Regal
-      break;
-    case "flur":
-      out.push(M(lang ? [cx, z0 + 0.25] : [x0 + 0.25, cz], lang ? [1.2, 1.8, 0.35] : [0.35, 1.8, 1.2])); // Garderobe
-      break;
-    case "garderobe":
-      out.push(M([cx, z0 + 0.25], [Math.min(2, w - 0.4), 2.0, 0.4]));
-      break;
-    case "abstell":
-      out.push(M(lang ? [cx, z1 - 0.25] : [x1 - 0.25, cz], lang ? [Math.min(2, w - 0.3), 1.9, 0.4] : [0.4, 1.9, Math.min(2, d - 0.3)])); // Regal
-      break;
-    default:
-      break;
-  }
-  return out;
-}
-
 // Sanitär- und Küchen-Anschlüsse an der Wand, die dem Schacht am nächsten ist.
 function anschluesse(raum, schacht) {
   const e = nearestEdge(raum.r, schacht);
@@ -448,20 +403,6 @@ function anschluesse(raum, schacht) {
     list.push({ was: "wt", t: clamp(nah + dir * 1.3), kw: true, ww: true, aw: true, h: 0.85 });
   }
   return { e, list };
-}
-
-function objektTeil(raum, e, o, y0, etage) {
-  const R = raum.r;
-  switch (o.was) {
-    case "zeile": return [wandBox(R, e, o.t, o.breite, 0.6, 0.9, y0, "weiss", "moebel", etage), wandBox(R, e, o.t, o.breite, 0.35, 0.7, y0, "weiss", "moebel", etage, y0 + 1.85)];
-    case "kuehl": return [wandBox(R, e, o.t, 0.6, 0.62, 1.85, y0, "weiss", "moebel", etage)];
-    case "spuele": return [];
-    case "wc": return [wandBox(R, e, o.t, 0.4, 0.6, 0.42, y0, "weiss", "moebel", etage)];
-    case "wt": return [wandBox(R, e, o.t, 0.6, 0.45, 0.15, y0, "weiss", "moebel", etage, y0 + 0.82)];
-    case "wanne": return [wandBox(R, e, o.t, 1.7, 0.75, 0.55, y0, "weiss", "moebel", etage)];
-    case "dusche": return [wandBox(R, e, o.t, 0.9, 0.9, 0.05, y0, "glas", "moebel", etage)];
-    default: return [];
-  }
 }
 
 // Fußbodenheizung: Schlange im Raum, beginnt am Heizkreisverteiler.
@@ -513,34 +454,6 @@ export function buildHouse(p) {
   const OFF = { kaltwasser: [-0.1, 0], warmwasser: [-0.03, 0], hvl: [0.04, 0], hrl: [0.11, 0], abwasser: [0, 0.2] };
   const riserPt = (s, k) => [s[0] + OFF[k][0], s[1] + OFF[k][1]];
 
-  // ---- Wände aus Räumen erzeugen ----
-  function waende(rects, y0, etage) {
-    const out = [];
-    const yM = y0 + LICHT / 2;
-    // Außenwände
-    out.push(box([0, yM, -T / 2 + AW / 2], [B, LICHT, AW], "cyan", "struktur", etage));
-    out.push(box([0, yM, T / 2 - AW / 2], [B, LICHT, AW], "cyan", "struktur", etage));
-    out.push(box([-B / 2 + AW / 2, yM, 0], [AW, LICHT, T - 2 * AW], "cyan", "struktur", etage));
-    out.push(box([B / 2 - AW / 2, yM, 0], [AW, LICHT, T - 2 * AW], "cyan", "struktur", etage));
-    const innen = (v, lim) => Math.abs(v - lim) > 0.05;
-    for (const [x0, z0, x1, z1] of rects) {
-      if (innen(x1, B / 2)) out.push(box([x1, yM, (z0 + z1) / 2], [IW, LICHT, z1 - z0], "cyan", "struktur", etage));
-      if (innen(z1, T / 2)) out.push(box([(x0 + x1) / 2, yM, z1], [x1 - x0, LICHT, IW], "cyan", "struktur", etage));
-    }
-    return out;
-  }
-  // Fenster in den Außenwänden je Raum.
-  function fenster(raum, y0, etage) {
-    const [x0, z0, x1, z1] = raum.r, out = [];
-    if (raum.typ === "abstell" || raum.typ === "garderobe") return out;
-    const yF = y0 + 0.9 + 0.7;
-    const fw = (l) => Math.min(raum.typ === "wohnen" ? 3.6 : 1.8, l * 0.6);
-    if (Math.abs(z0 + T / 2) < 0.05) out.push(box([(x0 + x1) / 2, yF, -T / 2 + 0.02], [fw(x1 - x0), 1.4, 0.06], "glas", "struktur", etage));
-    if (Math.abs(z1 - T / 2) < 0.05) out.push(box([(x0 + x1) / 2, yF, T / 2 - 0.02], [fw(x1 - x0), 1.4, 0.06], "glas", "struktur", etage));
-    if (Math.abs(x0 + B / 2) < 0.05) out.push(box([-B / 2 + 0.02, yF, (z0 + z1) / 2], [0.06, 1.4, fw(z1 - z0)], "glas", "struktur", etage));
-    if (Math.abs(x1 - B / 2) < 0.05) out.push(box([B / 2 - 0.02, yF, (z0 + z1) / 2], [0.06, 1.4, fw(z1 - z0)], "glas", "struktur", etage));
-    return out;
-  }
   const flaeche = (r) => r1(Math.max(0, (r[2] - r[0] - IW) * (r[3] - r[1] - IW)));
 
   // ---- Keller ----
@@ -558,10 +471,9 @@ export function buildHouse(p) {
       }
     });
     kerne.forEach((k, i) => kRaeume.push({ name: i === 0 ? "Technik & Hausanschluss" : "Treppenhaus", typ: i === 0 ? "technik" : "treppenhaus", r: [k.x0, -T / 2, k.x1, T / 2] }));
-    teileKeller.push(...waende(kRaeume.map((r) => r.r), y0, -1));
+    teileKeller.push(...etageInnen({ raeume: kRaeume.map((r) => ({ ...r, whg: null })), B, T, y0, etage: -1, hoehe: LICHT, AW, IW, eg: false, efh, ohneKern, keller: true }));
     for (const raum of kRaeume) {
       const [x0, z0, x1, z1] = raum.r;
-      teileKeller.push(box([(x0 + x1) / 2, y0 + 0.01, (z0 + z1) / 2], [x1 - x0 - 0.15, 0.02, z1 - z0 - 0.15], raum.typ === "technik" ? "orange" : "weiss", "raeume", -1));
       teileKeller.push(text([(x0 + x1) / 2, y0 + 1.3, (z0 + z1) / 2], `${raum.name} · ${fmt(flaeche(raum.r))} m²`, "weiss", "raeume", -1, { nurEtage: true }));
     }
     teileKeller.push(text([0, y0 + 2.2, -T / 2 - 0.6], "Keller · Stahlbeton WU", "cyan", "struktur", -1));
@@ -573,12 +485,12 @@ export function buildHouse(p) {
     const y0 = i * GH;
     const out = etagenTeile[i];
     out.push(box([0, y0 - DECKE / 2, 0], [B, DECKE, T], "cyan", "struktur", i)); // Decke/Boden
-    const alleRects = [], etagenRaeume = [], wohnungen = [];
+    const innenRaeume = [], etagenRaeume = [], wohnungen = [];
 
     // Treppenhäuser (MFH)
     for (const k of kerne) {
       const kr = [k.x0, -T / 2, k.x1, T / 2];
-      alleRects.push(kr);
+      innenRaeume.push({ name: "Treppenhaus", typ: "treppenhaus", r: kr, whg: null });
       const zl = (v) => -T / 2 + v;
       out.push(lauf([k.x0 + 1.3, y0, zl(4.4)], [k.x0 + 1.3, y0 + GH / 2, zl(1.4)], 2.0, "struktur", i));
       out.push(lauf([k.x0 + 3.5, y0 + GH / 2, zl(1.4)], [k.x0 + 3.5, y0 + GH, zl(4.4)], 2.0, "struktur", i));
@@ -601,7 +513,6 @@ export function buildHouse(p) {
       out.push(box([k.x0 + 1.4, y0 + 1.02, zl(7.43)], [1.35, 2.05, 0.08], "chrom", "struktur", i)); // Schachttür
       out.push(box([k.x0 + 2.28, y0 + 1.12, zl(7.35)], [0.12, 0.22, 0.06], "gelb", "raeume", i)); // Rufknopf
       out.push(box([k.x0 + 4.1, y0 + LICHT / 2, zl(10.1)], [0.8, LICHT, 0.8], "gelb", "struktur", i)); // Elektroschacht
-      out.push(box([(k.x0 + k.x1) / 2, y0 + 1.6, -T / 2 + 0.02], [1.6, 2.2, 0.06], "glas", "struktur", i)); // Treppenhausfenster
       out.push(box([(k.x0 + k.x1) / 2, y0 + 0.01, 0], [MFH_KERN - 0.15, 0.02, T - 0.15], "grau", "raeume", i));
       out.push(text([(k.x0 + k.x1) / 2, y0 + 2.2, zl(6)], "Treppenhaus · Aufzug mit Fahrkorb", "weiss", "raeume", i, { nurEtage: true }));
       etagenRaeume.push({ name: "Treppenhaus", typ: "treppenhaus", flaeche: flaeche(kr), rect: kr.map(r1) });
@@ -616,20 +527,17 @@ export function buildHouse(p) {
       if (!efh) { whgNr += 1; whgName = `Whg ${i + 1}.${si + 1}`; }
       let whgFlaeche = 0;
       for (const raum of raeume) {
-        alleRects.push(raum.r);
+        innenRaeume.push({ name: raum.name, typ: raum.typ, r: raum.r, whg: si });
         const [x0, z0, x1, z1] = raum.r, f = flaeche(raum.r);
         whgFlaeche += f;
-        out.push(box([(x0 + x1) / 2, y0 + 0.01, (z0 + z1) / 2], [x1 - x0 - 0.15, 0.02, z1 - z0 - 0.15], nass.has(raum.typ) ? "glas" : "weiss", "raeume", i));
         out.push(text([(x0 + x1) / 2, y0 + 1.2, (z0 + z1) / 2], `${raum.name} ${fmt(f)} m²`, "weiss", "raeume", i, { nurEtage: true }));
-        out.push(...fenster(raum, y0, i));
-        out.push(...moebel(raum, y0, i, schacht));
         etagenRaeume.push({ name: raum.name, typ: raum.typ, flaeche: f, rect: raum.r.map(r1), whg: whgName || (efh ? "Haus" : null) });
 
         // Sanitär-Gegenstände + Wasser/Abwasser
         if (nass.has(raum.typ)) {
           const { e, list } = anschluesse(raum, schacht);
           for (const o of list) {
-            out.push(...objektTeil(raum, e, o, y0, i));
+            out.push(...sanitaerTeil(raum, e, o, y0, i));
             if (!o.kw && !o.ww && !o.aw) continue;
             const [fx, fz] = anWand(raum.r, e, o.t, 0.12);
             if (o.kw) { const s = riserPt(schacht, "kaltwasser"); add("kaltwasser", rohr([[s[0], y0 + 0.3, s[1]], [fx, y0 + 0.3, s[1]], [fx, y0 + 0.3, fz], [fx, y0 + o.h, fz]], 0.04, "blau", "kaltwasser", i)); }
@@ -676,7 +584,7 @@ export function buildHouse(p) {
       }
     });
 
-    out.unshift(...waende(alleRects, y0, i));
+    out.unshift(...etageInnen({ raeume: innenRaeume, B, T, y0, etage: i, hoehe: LICHT, AW, IW, eg: i === 0, efh, ohneKern }));
     hausEtagen.push({ nr: i, name: etagenName(i), kurz: etagenKurz(i), y: y0, raeume: etagenRaeume, wohnungen, schaechte: schachtVon.map((s) => s.map(r1)) });
   }
   if (efh) {
@@ -850,6 +758,10 @@ export function buildHouse(p) {
   schritte.push({ status: "Abwasser", sagen: "Abwasser in Braun: Fallleitungen im Schacht, unten die Grundleitung zum Kanal, oben über Dach entlüftet.", teile: [...L.abwasser, ...tl.abwasser] });
   schritte.push({ status: "Heizung", sagen: `Heizung in Orange: Luft-Wärmepumpe mit etwa ${heizlast} Kilowatt, Pufferspeicher, dann Fußbodenheizung in jedem Raum. Rund ${fmt(laenge.heizung, 0)} Meter Heizrohr.`, teile: [...L.heizung, ...tl.heizung] });
   schritte.push({ status: "Strom", sagen: `Strom in Gelb: Zählerschrank mit ${anzahlWhg + (ohneKern ? 0 : 1)} ${anzahlWhg + (ohneKern ? 0 : 1) === 1 ? "Zähler" : "Zählern"}, Steigleitungen und eine Unterverteilung pro ${ohneKern ? "Etage" : "Wohnung"}, ${stromkreise} Deckenauslässe.`, teile: [...L.strom, ...tl.strom] });
+
+  // v6.0.0: echte Materialien für "Massiv" und den Rundgang (Hologramm-Farben bleiben)
+  const echt = (teile, dach) => { for (const t of teile) { if (t.mat || t.form === "text") continue; if (dach) t.mat = t.farbe === "blau" ? "solar" : t.drehung ? "dach" : "fassade"; else if (t.farbe === "cyan") t.mat = t.ebene === "struktur" && t.groesse && t.groesse[1] <= 0.3 && t.groesse[0] > 3 ? "fassade" : "beton"; else if (t.farbe === "chrom" && t.ebene === "struktur") t.mat = "stein"; } };
+  echt(teileKeller); etagenTeile.forEach((t) => echt(t)); echt(teileDach, true);
 
   const plan = {
     titel,

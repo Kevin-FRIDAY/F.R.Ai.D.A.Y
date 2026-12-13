@@ -179,14 +179,14 @@ function planStudio(text, treffer) {
   Object.assign(job, { plan, status: "fertig", ohneClaude: true, studio: true });
   eintragen({ bereich: "werkstatt", titel: `Auto-Studio: ${plan.titel}`, details: `Wunsch: ${text}${eckdaten(plan)}` });
   if (treffer.art === "modell") {
-    const suche = `${treffer.marke.marke} ${treffer.modell.name}`;
+    const suche = `${treffer.marke.marke} ${treffer.modell.name}${treffer.gen ? ` ${treffer.gen.code}` : ""}`; // v6.0.0: "BMW M5 E34" sucht das richtige Auto
     const lokal = findeLokal(suche);
-    if (lokal) plan.studio.datei = modellInfo(lokal, treffer.modell.laenge);
+    if (lokal) plan.studio.datei = modellInfo(lokal, treffer.gen?.laenge || treffer.modell.laenge);
     else if (sketchfabToken()) {
       job.status = "baut";
       plan.studio.wartet = true;
       holeModell(suche, { art: erkenneArt(suche) || "sportwagen", titel: suche })
-        .then((m) => { if (m) plan.studio.datei = modellInfo(m, treffer.modell.laenge); })
+        .then((m) => { if (m) plan.studio.datei = modellInfo(m, treffer.gen?.laenge || treffer.modell.laenge); })
         .catch(() => {})
         .finally(() => { plan.studio.wartet = false; job.status = "fertig"; job.planNr += 1; });
     }

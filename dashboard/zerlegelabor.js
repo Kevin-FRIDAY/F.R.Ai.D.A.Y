@@ -55,18 +55,18 @@
 
   const st = document.createElement("style");
   st.textContent = `
-.zerlegelabor { position: absolute; inset: 0; z-index: 22; background: radial-gradient(ellipse at 50% 35%, #1a1f27 0%, #0b0e13 60%, #06080b 100%); color: #f3f5f8; overflow: hidden; font-family: var(--font-body, system-ui, -apple-system, sans-serif); --zl: var(--cyan, #ff8a1e); }
+.zerlegelabor { position: absolute; inset: 0; z-index: 22; background: radial-gradient(ellipse at 50% 58%, #0b2030 0%, #050c14 45%, #02060b 100%); color: #f3f5f8; overflow: hidden; font-family: var(--font-body, system-ui, -apple-system, sans-serif); --zl: var(--cyan, #ff8a1e); }
 .zerlegelabor.hidden { display: none; }
 .zl-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .zl-canvas.greift { cursor: grabbing; }
 .zl-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 12px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; background: linear-gradient(180deg, rgba(5,7,10,.85), rgba(5,7,10,0)); z-index: 2; }
-.zl-brand { font: 700 12px/1 var(--font-head, ui-monospace, monospace); letter-spacing: .2em; color: var(--zl); white-space: nowrap; text-shadow: 0 0 12px color-mix(in srgb, var(--zl) 60%, transparent); }
+.zl-brand { font: 600 13px/1 ui-monospace, Menlo, monospace; letter-spacing: .22em; color: #4fd8ff; white-space: nowrap; text-shadow: 0 0 10px #4fd8ff; }
 .zl-modelle { flex: 1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .zl-modelle::-webkit-scrollbar { display: none; }
 .zl-modelle button { flex: none; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 13px; color: #e9edf2; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); cursor: pointer; white-space: nowrap; }
 .zl-modelle button.on { color: #120800; background: linear-gradient(135deg, var(--zl), color-mix(in srgb, var(--zl) 55%, #fff)); border-color: var(--zl); box-shadow: 0 0 16px color-mix(in srgb, var(--zl) 45%, transparent); font-weight: 700; }
 .zl-x { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.4); color: #fff; font-size: 16px; cursor: pointer; }
-.zl-side { position: absolute; left: 14px; top: 64px; width: 270px; max-height: calc(100% - 160px); overflow-y: auto; padding: 12px 14px; border-radius: 16px; background: rgba(8,11,15,.72); border: 1px solid color-mix(in srgb, var(--zl) 30%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 2; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.zl-side { position: absolute; left: 14px; top: 76px; width: 270px; max-height: calc(100% - 170px); overflow-y: auto; padding: 12px 14px; border-radius: 12px; background: linear-gradient(180deg, rgba(10,14,22,.82), rgba(4,7,12,.88)); border: 1.5px solid var(--zl); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 2; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 .zl-side summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 15px; }
 .zl-side summary::-webkit-details-marker { display: none; }
 .zl-side summary::after { content: "▾"; margin-left: auto; opacity: .6; }
@@ -400,11 +400,18 @@
     scene.add(sun, sun.target);
     const rim = new THREE.DirectionalLight(0xffa860, 0.5); rim.position.set(-6, 3, -5); scene.add(rim);
     floor = new THREE.Group();
-    const boden = new THREE.Mesh(new THREE.CircleGeometry(1, 72), new THREE.MeshStandardMaterial({ color: lin("#101318"), metalness: 0, roughness: 0.72, envMapIntensity: 0.25 }));
+    // v6.0.0: Bühne wie die 3D-Werkstatt (Bugatti-Look): dunkel, Neon-Gitter bis zum Horizont, weicher Schatten
+    const boden = new THREE.Mesh(new THREE.CircleGeometry(4, 72), new THREE.ShadowMaterial({ opacity: 0.5 }));
     boden.rotation.x = -Math.PI / 2; boden.receiveShadow = true; floor.add(boden);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 96), new THREE.MeshBasicMaterial({ color: 0xff8a1e, transparent: true, opacity: 0.55 }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 96), new THREE.MeshBasicMaterial({ color: 0x4fd8ff, transparent: true, opacity: 0.25, toneMapped: false }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.001; floor.add(ring); floor.userData.ring = ring;
-    const gitter = new THREE.PolarGridHelper(1, 16, 6, 64, 0x3a3f46, 0x23272d); gitter.position.y = 0.0015; gitter.material.transparent = true; gitter.material.opacity = 0.5; floor.add(gitter);
+    // Gitter als Textur-Fläche (Linien-Gitter wurde auf manchen Grafikchips nicht gezeichnet)
+    const gc = document.createElement("canvas"); gc.width = gc.height = 128;
+    const gg = gc.getContext("2d"); gg.strokeStyle = "rgba(79,216,255,0.9)"; gg.lineWidth = 3; gg.strokeRect(0, 0, 128, 128);
+    const gtex = new THREE.CanvasTexture(gc); gtex.wrapS = gtex.wrapT = THREE.RepeatWrapping; gtex.repeat.set(80, 80); gtex.anisotropy = 8;
+    const gitter = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshBasicMaterial({ map: gtex, transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false }));
+    gitter.rotation.x = -Math.PI / 2; gitter.position.y = 0.002; gitter.renderOrder = 1; scene.add(gitter); floor.userData.gitter = gitter; // 1 m Raster wie die 3D-Werkstatt
+    scene.fog = new THREE.Fog(0x02060b, 6, 30);
     scene.add(floor);
     root = new THREE.Group(); scene.add(root);
     steuerung();
@@ -473,6 +480,8 @@
     // Boden, Licht und Kamera an die Größe anpassen
     const R = Math.max(sz.x, sz.z) * 1.6 + 0.5;
     floor.scale.setScalar(R);
+    floor.userData.gitter.scale.setScalar(Math.max(1, R / 12));
+    if (scene.fog) { scene.fog.near = R * 2.2; scene.fog.far = R * 7.5; } // Gitter läuft weich in den Horizont aus
     const s = Math.max(sz.x, sz.z, sz.y) * 1.2 + 0.5;
     sun.position.set(mitte.x + s * 0.8, s * 1.6 + root.position.y, mitte.z + s * 0.6);
     sun.target.position.set(mitte.x, root.position.y, mitte.z);
@@ -867,7 +876,13 @@
   q(".zl-x").addEventListener("click", schliessen);
   // Schließt jemand die ganze Werkstatt, stoppt auch das Labor.
   new MutationObserver(() => { if (offen && host.classList.contains("hidden")) schliessen(); }).observe(host, { attributes: true, attributeFilter: ["class"] });
-  $("werkstatt-zerlegen")?.addEventListener("click", () => oeffnen());
+  // v6.0.0: steht in der Werkstatt schon ein Modell (z. B. der Bugatti), wird DAS zerlegt. Sonst das Labor.
+  $("werkstatt-zerlegen")?.addEventListener("click", () => {
+    const w = window.FridayWerkstatt;
+    if (w?.zerlegt) { w.zerlegenEnde(); return; }
+    if (w?.hatModell && w.zerlegen()) return;
+    oeffnen();
+  });
   document.addEventListener("keydown", (e) => { if (offen && e.key === "Escape" && !e.target.closest?.("input")) { e.stopPropagation(); auswahl ? infoZu() : schliessen(); } }, true);
 
   window.FridayZerlege = {
@@ -875,6 +890,8 @@
     close: schliessen,
     befehl: async (t) => { if (!offen) return oeffnen({ befehl: t }); return befehl(t); },
     /** Gehört dieser Werkstatt-Wunsch ins Labor? ("zerleg den Motor", "Explosionsansicht vom Triebwerk") */
+    /** Nennt der Wunsch eins der Labor-Modelle (V8, Triebwerk, Getriebe, PC …) – nicht bloß "das Auto"? */
+    eigenesModell: (t) => { const x = norm(t); return MODELL_WORTE.some(([id, re]) => id !== "sportwagen-v8" && re.test(x)) || /\b(motor|kolben|kurbelwelle|getriebe|akku)\b.*\b(raus|heraus|ausbauen)\b/.test(x); },
     passt: (t) => darf() && /zerleg|auseinander ?(nehmen|bauen)|explosionsansicht|von innen|innenleben/i.test(String(t || "")),
   };
 })();
