@@ -2135,30 +2135,11 @@
     ohr.befehlTimer = setTimeout(befehlAbgelaufen, ms);
     gespraechPille();
   }
-  // Sichtbare Restzeit unten: „Ich höre weiter · 24 s · „Danke“ beendet“
-  let pille = null, pilleTimer = null;
+  // v6.5.2 (Kevin): Die Restzeit-Anzeige unten („Ich höre weiter · 24 s“) ist weg. Friday hört trotzdem
+  // genauso lange weiter wie eingestellt – nur ohne sichtbaren Countdown. Hier wird nur noch eine evtl.
+  // alte Anzeige entfernt.
   function gespraechPille() {
-    const an = ohr.modus === "befehl" && ohr.befehl.folge && !ohr.befehl.frage && gespraechDauer() > 0;
-    if (!an) { if (pille) pille.hidden = true; clearInterval(pilleTimer); pilleTimer = null; return; }
-    if (!pille) {
-      pille = document.createElement("div");
-      pille.id = "gespraech-pille";
-      pille.setAttribute("role", "status");
-      pille.innerHTML = '<span class="gp-punkt" aria-hidden="true"></span><span class="gp-text">Ich höre weiter</span><b class="gp-zeit"></b><span class="gp-tipp">„Danke“ beendet</span><button type="button" class="gp-x" aria-label="Gespräch beenden">✕</button><i class="gp-balken" aria-hidden="true"></i>';
-      pille.querySelector(".gp-x").addEventListener("click", () => { befehlEnde(); });
-      document.body.appendChild(pille);
-    }
-    pille.hidden = false;
-    const gesamt = Math.max(1000, ohr.befehlBis - Date.now());
-    const tick = () => {
-      const rest = Math.max(0, ohr.befehlBis - Date.now());
-      if (ohr.modus !== "befehl" || !rest) { gespraechPille(); return; }
-      pille.querySelector(".gp-zeit").textContent = `${Math.ceil(rest / 1000)} s`;
-      pille.querySelector(".gp-balken").style.width = `${Math.min(100, (rest / gesamt) * 100)}%`;
-    };
-    tick();
-    clearInterval(pilleTimer);
-    pilleTimer = setInterval(tick, 250);
+    document.getElementById("gespraech-pille")?.remove();
   }
   // v1.134.0 Whisper (hoeren.js): Befehl aufnehmen und auf dem Mac verstehen lassen.
   async function whisperBefehl({ folge = false, frage = false } = {}) {
