@@ -413,3 +413,10 @@ html.perf-fluessig #markt.mx .mx-scan.aktiv .mx-radar i { animation: none; }
   transform: translateX(-100%); animation: mx-strahl 4s linear infinite; will-change: transform; }
 @keyframes mx-strahl { to { transform: translateX(0); } }
 #markt.mx.hidden .mx-chart-box::after { animation: none; }
+
+/* v6.5.1: Bestätigung großer Einsätze direkt im Budget-Fenster */
+#handelsbudget .markt-bestaetigen { border: 1px solid rgba(255, 90, 90, .7); border-radius: 12px; padding: 12px 14px; background: rgba(120, 20, 20, .35); color: #fff; font-size: 13px; line-height: 1.45; }
+#handelsbudget .markt-bestaetigen.hidden { display: none; }
+#handelsbudget .markt-bestaetigen p { margin: 0 0 10px; }
+#handelsbudget .markt-bestaetigen-knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
+#handelsbudget .markt-bestaetigen-knoepfe button { flex: 1 1 140px; min-height: 40px; }
