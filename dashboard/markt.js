@@ -29,7 +29,7 @@
   };
 
   const lines = Object.create(null);
-  let poll = null, busy = false, last = null, tab = "uebersicht", sortBy = "d24", chartSym = "";
+  let poll = null, busy = false, last = null, tab = "uebersicht", sortBy = "d24", chartSym = "", chartGewaehlt = "";
 
   // ---------- Reiter ----------
   function zeigeTab(name) {
@@ -46,8 +46,8 @@
     if (!last) return [];
     const pos = (last.positions || []).map((p) => p.symbol);
     const best = (last.analysen || []).find((x) => x.eligible)?.symbol;
-    const top = (last.kurse || []).slice().sort((a, b) => Number(b.quoteVolume24h || 0) - Number(a.quoteVolume24h || 0))[0]?.symbol;
-    return [...new Set([...pos, best, top].filter(Boolean))].slice(0, 4);
+    const top = (last.kurse || []).slice().sort((a, b) => Number(b.quoteVolume24h || 0) - Number(a.quoteVolume24h || 0)).slice(0, 3).map((k) => k.symbol);
+    return [...new Set([...pos, best, ...top].filter(Boolean))].slice(0, 6);
   }
 
   function chart() {
@@ -63,11 +63,13 @@
     g.strokeStyle = "rgba(255,170,90,.08)"; g.lineWidth = 1;
     for (let i = 1; i < 4; i++) { const y = Math.round(H * i / 4) + .5; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
     if (pts.length < 2) {
-      info.innerHTML = chartSym ? `<b>${escapeHtml(kurz(chartSym))}</b><span>Verlauf wird aufgebaut … (alle 15 Sek. ein Punkt)</span>` : "";
+      info.innerHTML = chartSym ? `<b>${escapeHtml(kurz(chartSym))}</b><span>Verlauf wird aufgebaut … (Friday scannt jede Minute)</span>` : "";
       return;
     }
     const vals = pts.map((p) => p.mid), lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || hi * 0.001 || 1;
-    const pad = 14, x = (i) => pad + i * (W - pad * 2) / (vals.length - 1), y = (v) => pad + (H - pad * 2) * (1 - (v - lo) / span);
+    // v6.4.0: x-Achse nach Zeit (Server-Verlauf der letzten 4 Std. + Live-Punkte alle 15 Sek.)
+    const t0 = pts[0].at, tSpan = Math.max(1, pts.at(-1).at - t0);
+    const pad = 14, x = (i) => pad + (pts[i].at - t0) / tSpan * (W - pad * 2), y = (v) => pad + (H - pad * 2) * (1 - (v - lo) / span);
     const up = vals.at(-1) >= vals[0], farbe = up ? "#4dffa6" : "#ff5d6c";
     const grad = g.createLinearGradient(0, 0, 0, H);
     grad.addColorStop(0, up ? "rgba(77,255,166,.28)" : "rgba(255,93,108,.28)"); grad.addColorStop(1, "rgba(0,0,0,0)");
@@ -78,11 +80,22 @@
     g.fillStyle = farbe; g.beginPath(); g.arc(x(vals.length - 1), y(vals.at(-1)), 3.5, 0, Math.PI * 2); g.fill();
     const diff = (vals.at(-1) / vals[0] - 1) * 100;
     const min = Math.max(1, Math.round((pts.at(-1).at - pts[0].at) / 60000));
-    info.innerHTML = `<b>${escapeHtml(kurz(chartSym))} · ${kurs(vals.at(-1))} €</b><span class="${cls(diff)}">${pct(diff)} in ${min} Min.</span><small>Hoch ${kurs(hi)} € · Tief ${kurs(lo)} €</small>`;
+    const dauer = min >= 90 ? `${de(min / 60, 1, 1)} Std.` : `${min} Min.`;
+    info.innerHTML = `<b>${escapeHtml(kurz(chartSym))} · ${kurs(vals.at(-1))} €</b><span class="${cls(diff)}">${pct(diff)} in ${dauer}</span><small>Hoch ${kurs(hi)} € · Tief ${kurs(lo)} €</small>`;
+    // Stopp- und Ziel-Linie, wenn Friday diese Münze hält
+    const pos = (last?.positions || []).find((p) => p.symbol === chartSym);
+    for (const [wert, farbe, name] of pos ? [[Number(pos.stopKurs), "#ff5d6c", "Stopp"], [Number(pos.zielKurs), "#4dffa6", "Ziel"], [Number(pos.einstieg), "#ffcc4d", "Kauf"]] : []) {
+      if (!(wert > 0) || wert < lo - span * 0.6 || wert > hi + span * 0.6) continue;
+      const yy = Math.max(4, Math.min(H - 4, y(wert)));
+      g.setLineDash([5, 5]); g.strokeStyle = farbe; g.globalAlpha = .7; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(pad, yy); g.lineTo(W - pad, yy); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+      g.fillStyle = farbe; g.font = "10px ui-monospace, Menlo, monospace"; g.fillText(`${name} ${kurs(wert)} €`, pad + 4, yy - 4);
+    }
   }
 
   function chartWahl() {
-    const liste = chartKandidaten();
+    // v6.4.0: Eine angetippte Münze bleibt in der Auswahl (früher sprang die Grafik nach 15 Sek. zurück)
+    const liste = [...new Set([chartGewaehlt, ...chartKandidaten()].filter(Boolean))].slice(0, 6);
     if (!liste.includes(chartSym)) chartSym = liste[0] || "";
     $("mx-chart-wahl").innerHTML = liste.map((s) => `<button type="button" data-sym="${escapeHtml(s)}" class="${s === chartSym ? "on" : ""}">${escapeHtml(kurz(s))}</button>`).join("");
   }
@@ -125,9 +138,8 @@
   // Tipp auf einen Markt: im Live-Verlauf anzeigen
   $("markt-live-quotes").addEventListener("click", (e) => {
     const b = e.target.closest("[data-sym]"); if (!b) return;
-    chartSym = b.dataset.sym;
-    const liste = chartKandidaten();
-    $("mx-chart-wahl").innerHTML = [...new Set([chartSym, ...liste])].slice(0, 4).map((s) => `<button type="button" data-sym="${escapeHtml(s)}" class="${s === chartSym ? "on" : ""}">${escapeHtml(kurz(s))}</button>`).join("");
+    chartSym = chartGewaehlt = b.dataset.sym;
+    chartWahl();
     zeigeTab("uebersicht");
   });
 
@@ -185,10 +197,17 @@
       ? "Auftrag in Revolut X prüfen. Friday versucht ihn nicht erneut."
       : (b.meldung || (active ? "Friday beobachtet den Markt." : "Autohandel pausiert."));
 
+    // v6.4.0: Kursverlauf der letzten 4 Std. vom Server übernehmen (Grafik ist beim Öffnen sofort gefüllt)
+    for (const [sym, hist] of Object.entries(b.verlaeufe || {})) {
+      const server = (hist || []).filter((p) => p.mid > 0).map((p) => ({ at: Number(p.at), mid: Number(p.mid) }));
+      if (!server.length) continue;
+      const lastAt = server.at(-1).at;
+      lines[sym] = [...server, ...(lines[sym] || []).filter((p) => p.at > lastAt)].slice(-300);
+    }
     // Live-Punkte sammeln
     for (const q of b.kurse || []) {
       const mid = Number(q.mid || 0);
-      if (mid > 0) { (lines[q.symbol] ||= []).push({ at: Date.now(), mid }); lines[q.symbol] = lines[q.symbol].slice(-240); }
+      if (mid > 0) { (lines[q.symbol] ||= []).push({ at: Date.now(), mid }); lines[q.symbol] = lines[q.symbol].slice(-300); }
     }
 
     // Kennzahlen
@@ -231,6 +250,7 @@
         <div class="mx-pos-kopf"><b>${escapeHtml(kurz(p.symbol))}</b><span class="mx-pnl ${cls(pnl)}">${pnl >= 0 ? "+" : "−"}${euro(Math.abs(pnl))} €<small>${pct(pnlPct)}</small></span></div>
         <div class="mx-pos-wert">${euro(wert)} €</div>
         <div class="mx-pos-info"><span>${qty(p.menge)} ${escapeHtml(kurz(p.symbol))}</span><span>Einstieg ${kurs(p.einstieg)} € → ${q ? kurs(jetzt) + " €" : "lädt …"}</span><span>${seit(p.seit || Date.now())}</span></div>
+        ${(() => { const pl = (b.lage?.positionen || []).find((x) => x.symbol === p.symbol); return pl ? `<div class="mx-pos-bahn" title="Wo der Kurs zwischen Stopp (links) und Ziel (rechts) steht"><i style="left:${Math.round(pl.lage * 100)}%"></i></div><p class="mx-pos-plan">${escapeHtml(pl.plan)}</p>` : ""; })()}
         ${p.stopKurs ? `<div class="mx-pos-grenzen"><span class="neg" title="Fällt der Kurs hierhin, verkauft Friday (Verlust begrenzt bzw. Gewinn gesichert)">${Number(p.stopKurs) > Number(p.einstieg) ? "🔒 Gewinn gesichert ab" : "⛔ Stopp"} ${kurs(p.stopKurs)} €</span><span class="pos" title="Hier verkauft Friday mit Gewinn">🎯 Ziel ${kurs(p.zielKurs)} €</span></div>` : ""}
       </div>`).join("") : `<div class="mx-leer gross">Keine offene Position.<small>Friday wartet auf ein passendes Signal.</small></div>`;
 
@@ -259,8 +279,89 @@
     renderStrategie(b);
 
     $("mx-n-kurse").textContent = (b.kurse || []).length ? String(b.kurse.length) : "";
+    renderLage(b.lage);
     chartWahl(); chart(); renderKurse(); renderVerlauf();
   }
+
+  // ---------- v6.4.0: Dauer-Scan, Friday erzählt, Stimmung, Bewegungen, Gründe, Pläne ----------
+  let bewegWahl = "gewinner";
+  const zeitKurz = (t) => new Date(t).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  function renderLage(l) {
+    if (!l) return;
+    const sc = l.scan || {};
+    const alterSek = sc.letzte ? Math.round((Date.now() - sc.letzte) / 1000) : null;
+    const frisch = alterSek != null && alterSek < 180;
+    $("mx-scan").classList.toggle("aktiv", frisch);
+    $("mx-scan-status").textContent = frisch ? `läuft · ${sc.maerkte || l.stimmung?.maerkte || 0} Märkte` : sc.letzte ? "wartet auf Kurse" : "startet …";
+    $("mx-scan-info").textContent = sc.letzte ? `Letzter Scan ${alterSek < 60 ? `vor ${alterSek} Sek.` : seit(sc.letzte)} · jede ${sc.taktSek || 60} Sek. · ${Number(sc.heute || 0).toLocaleString("de-DE")} Scans heute` : "Friday prüft jede Minute alle EUR-Kryptomärkte – auch wenn der Autohandel aus ist.";
+    $("mx-erzaehlung").textContent = l.text || "";
+
+    // Marktstimmung
+    const st = l.stimmung || {};
+    const anteil = st.anteilSteigend == null ? 0.5 : st.anteilSteigend;
+    $("mx-stimmung-wort").textContent = st.wort ? st.wort.toUpperCase() : "";
+    $("mx-stimmung-wort").className = `mx-zahl ${st.stufe > 0 ? "pos" : st.stufe < 0 ? "neg" : ""}`;
+    $("mx-stimmung").innerHTML = st.maerkte ? `
+      <div class="mx-balken" title="Anteil steigender Märkte (24 Std.)"><i class="hoch" style="width:${Math.round(anteil * 100)}%"></i><i class="runter" style="width:${Math.round((st.fallend / Math.max(1, st.maerkte)) * 100)}%"></i></div>
+      <div class="mx-stimmung-zahlen">
+        <div><small>STEIGEN (24 STD.)</small><b class="pos">${st.steigend}</b></div>
+        <div><small>FALLEN (24 STD.)</small><b class="neg">${st.fallend}</b></div>
+        <div><small>MITTEL 24 STD.</small><b class="${cls(st.median24)}">${pct(st.median24)}</b></div>
+        <div><small>MITTEL 1 STD.</small><b class="${cls(st.median1h)}">${pct(st.median1h, 2)}</b></div>
+        <div><small>STEIGEN / FALLEN (1 STD.)</small><b><span class="pos">${st.steigend1h}</span> / <span class="neg">${st.fallend1h}</span></b></div>
+        <div><small>KAUF-SCHWELLE</small><b>+${de(l.regeln?.schwelleProzent || 0.3, 2, 2)} % / Std.</b></div>
+      </div>
+      <p class="mx-klein">Mittel = Median über ${st.maerkte} Märkte, damit einzelne Ausreißer das Bild nicht verzerren.</p>` : '<div class="mx-leer">Noch keine Kurse.</div>';
+
+    // Bewegungen
+    const liste = l[bewegWahl] || [];
+    $("mx-bewegungen").innerHTML = liste.length ? liste.map((x, i) => `<button type="button" class="mx-li" data-sym="${escapeHtml(x.symbol)}">
+      <span class="mx-rang">${i + 1}</span><b>${escapeHtml(kurz(x.symbol))}</b><span class="mx-li-kurs">${kurs(x.kurs)} €</span><em class="${cls(x.wert)}">${pct(x.wert)}</em></button>`).join("")
+      : `<div class="mx-leer">${bewegWahl === "schwung" ? "Für 1 Std. braucht Friday noch etwas Kursverlauf." : "Noch keine Daten."}</div>`;
+
+    // Gründe
+    const gr = l.gruende || [], max = Math.max(1, ...gr.map((g) => g.anzahl));
+    $("mx-gruende").innerHTML = gr.length ? gr.slice(0, 7).map((g) => `<div class="mx-grund" title="${escapeHtml(g.erklaerung)}">
+      <div class="mx-grund-kopf"><b>${escapeHtml(g.grund)}</b><span>${g.anzahl}</span></div>
+      <div class="mx-grund-balken"><i style="width:${Math.round(g.anzahl / max * 100)}%"></i></div>
+      <small>${escapeHtml(g.erklaerung)}</small></div>`).join("") : '<div class="mx-leer">Alle geprüften Märkte erfüllen die Regeln – oder es fehlen noch Kurse.</div>';
+
+    // Kandidaten + knapp dran
+    const kand = l.kandidaten || [], knapp = l.knapp || [];
+    $("mx-kandidaten").innerHTML = (kand.length ? kand.map((k) => `<button type="button" class="mx-li kandidat" data-sym="${escapeHtml(k.symbol)}">
+        <span class="mx-rang">✓</span><b>${escapeHtml(kurz(k.symbol))}</b><span class="mx-li-kurs">1 Std. <em class="${cls(k.change1h)}">${pct((k.change1h || 0) * 100)}</em></span>
+        <small>Stopp −${de((k.stopAbstand || 0) * 100, 1, 1)} % · Ziel +${de((k.zielAbstand || 0) * 100, 1, 1)} %${k.vola != null ? ` · Schwankung ${de(k.vola * 100, 2, 2)} %/Std.` : ""}</small></button>`).join("")
+      : '<div class="mx-leer">Gerade erfüllt kein Markt alle Kaufregeln.</div>')
+      + (knapp.length ? `<h4 class="mx-unter">KNAPP DRAN – DARUM NOCH NICHT</h4>` + knapp.map((k) => `<button type="button" class="mx-li" data-sym="${escapeHtml(k.symbol)}">
+        <span class="mx-rang">·</span><b>${escapeHtml(kurz(k.symbol))}</b><span class="mx-li-kurs">1 Std. <em class="${cls(k.change1h)}">${pct((k.change1h || 0) * 100)}</em></span>
+        <small>${escapeHtml(k.grund)}${k.erklaerung ? ` – ${escapeHtml(k.erklaerung)}` : ""}</small></button>`).join("") : "");
+
+    // Nächste Schritte + Protokoll
+    $("mx-naechstes").innerHTML = (l.naechstes || []).map((t) => `<li>${escapeHtml(t)}</li>`).join("");
+    const ev = l.ereignisse || [];
+    $("mx-n-ereignisse").textContent = ev.length ? String(ev.length) : "";
+    const ico = { kandidat: "✓", weg: "–", hoch: "▲", runter: "▼" };
+    $("mx-ereignisse").innerHTML = ev.length ? ev.slice(0, 12).map((e) => `<li class="${escapeHtml(e.art)}"><time>${zeitKurz(e.zeit)}</time><i>${ico[e.art] || "◆"}</i><span>${escapeHtml(e.text)}</span></li>`).join("")
+      : '<li class="leer">Noch keine besonderen Ereignisse. Friday meldet hier neue Kauf-Kandidaten und starke Sprünge (über 4 % in einer Stunde).</li>';
+  }
+  $("mx-beweg-wahl").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-beweg]"); if (!b) return;
+    bewegWahl = b.dataset.beweg;
+    $("mx-beweg-wahl").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    renderLage(last?.lage);
+  });
+  // Tipp auf eine Münze in den Listen → im Live-Verlauf zeigen
+  for (const id of ["mx-bewegungen", "mx-kandidaten"]) $(id).addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sym]"); if (!b) return;
+    chartSym = chartGewaehlt = b.dataset.sym;
+    chartWahl(); chart();
+    $("markt-live-chart").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  $("mx-vorlesen").addEventListener("click", () => {
+    const l = last?.lage; if (!l?.text) return;
+    const t = `${l.text}${l.naechstes?.[0] ? ` Als Nächstes: ${l.naechstes[0]}` : ""}`;
+    try { if (window.Friday?.say) window.Friday.say(t); else if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(t); u.lang = "de-DE"; speechSynthesis.cancel(); speechSynthesis.speak(u); } } catch { /* Vorlesen nicht möglich */ }
+  });
 
   async function refresh() {
     try {

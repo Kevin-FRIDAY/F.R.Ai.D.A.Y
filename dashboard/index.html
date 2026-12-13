@@ -1321,6 +1321,18 @@
         <div id="mx-warnung" class="mx-warnung" hidden></div>
         <div id="markt-live-stats" class="mx-kpis"></div>
         <p id="mx-meldung" class="mx-meldung" aria-live="polite">Friday lädt die Märkte …</p>
+        <!-- v6.4.0: Dauer-Scan + Friday erzählt, was sie sieht, rechnet und als Nächstes tut -->
+        <article class="mx-karte mx-erzaehlt" id="mx-erzaehlt">
+          <div class="mx-scan" id="mx-scan" title="Friday scannt den Markt dauerhaft, auch wenn der Autohandel aus ist">
+            <div class="mx-radar" aria-hidden="true"><i></i></div>
+            <div class="mx-scan-text"><small>DAUER-SCAN</small><b id="mx-scan-status">startet …</b><span id="mx-scan-info"></span></div>
+          </div>
+          <div class="mx-erzaehlt-text">
+            <div class="mx-karte-kopf"><h3>FRIDAY ERZÄHLT</h3><button type="button" id="mx-vorlesen" class="mx-knopf" title="Friday liest die Lage vor">🔊 Vorlesen</button></div>
+            <p id="mx-erzaehlung">Friday sammelt gerade die Kurse …</p>
+            <small class="mx-tipp">Tipp: Sag „Friday, wie läuft das Traden?“</small>
+          </div>
+        </article>
         <div class="mx-raster">
           <article class="mx-karte mx-chartkarte">
             <div class="mx-karte-kopf"><h3>LIVE-VERLAUF</h3><div id="mx-chart-wahl" class="mx-chips"></div></div>
@@ -1331,6 +1343,32 @@
             <div class="mx-karte-kopf"><h3>OFFENE POSITIONEN</h3><span id="mx-n-pos" class="mx-zahl"></span></div>
             <div id="markt-live-position" class="mx-positionen"></div>
             <div id="mx-pos-summe" class="mx-summe" hidden></div>
+          </article>
+        </div>
+        <div class="mx-raster3">
+          <article class="mx-karte">
+            <div class="mx-karte-kopf"><h3>MARKTSTIMMUNG</h3><span id="mx-stimmung-wort" class="mx-zahl"></span></div>
+            <div id="mx-stimmung" class="mx-stimmung"></div>
+          </article>
+          <article class="mx-karte">
+            <div class="mx-karte-kopf"><h3>BEWEGUNGEN</h3><div id="mx-beweg-wahl" class="mx-chips"><button type="button" data-beweg="gewinner" class="on">Gewinner</button><button type="button" data-beweg="verlierer">Verlierer</button><button type="button" data-beweg="schwung">1 Std.</button></div></div>
+            <div id="mx-bewegungen" class="mx-liste"></div>
+          </article>
+          <article class="mx-karte">
+            <div class="mx-karte-kopf"><h3>WARUM (NOCH) KEIN KAUF</h3></div>
+            <div id="mx-gruende" class="mx-gruende"></div>
+          </article>
+        </div>
+        <div class="mx-raster">
+          <article class="mx-karte">
+            <div class="mx-karte-kopf"><h3>KAUF-KANDIDATEN &amp; KNAPP DRAN</h3></div>
+            <div id="mx-kandidaten" class="mx-liste"></div>
+          </article>
+          <article class="mx-karte">
+            <div class="mx-karte-kopf"><h3>WAS FRIDAY ALS NÄCHSTES TUT</h3></div>
+            <ul id="mx-naechstes" class="mx-naechstes"></ul>
+            <div class="mx-karte-kopf"><h3>SCAN-PROTOKOLL</h3><span id="mx-n-ereignisse" class="mx-zahl"></span></div>
+            <ul id="mx-ereignisse" class="mx-ereignisse"></ul>
           </article>
         </div>
       </section>

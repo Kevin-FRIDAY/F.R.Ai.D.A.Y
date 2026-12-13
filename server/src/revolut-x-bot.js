@@ -8,6 +8,8 @@ import { bewerteEinstieg, positionsGroesse, neuePosition, uebernehmePosition, pr
 // v5.10.0: Friday lernt aus jedem abgeschlossenen Trade (kleine Schritte, feste Leitplanken, abschaltbar).
 import { normalisiere as lernNormalisiere, lerneAusTrade, lernDatensatz, anpassungFuer, zuruecksetzen as lernZuruecksetzen, lernUebersicht, ausAltenTrades, FELD_NAMEN, wertText } from "./handel-lernen.js";
 import { eintragen as logbuchEintrag } from "./logbuch.js";
+// v6.4.0: Dauer-Scan mit Lagebild – Friday erklärt, was sie sieht, rechnet und als Nächstes tut.
+import { lagebild, findeEreignisse } from "./markt-lage.js";
 
 // Real-money orders are fail-closed. Enable only after separate security review and explicit server-side configuration.
 // v1.203.0: Der Schalter steht in server/.env. Früher wurde nur process.env gelesen, die .env-Datei aber nie
@@ -20,6 +22,9 @@ const MAX_OPEN_POSITIONS = 7; // v1.202.0: auf Kevins Wunsch 7 statt 5 gleichzei
 const MAX_POSITION_SHARE = MAX_ANTEIL; // v5.8.0: 25 % statt 40 % je Position → mehr Streuung, Einsatz zusätzlich nach Risiko
 const FEE_RESERVE_EUR = 1;
 const TRADE_INTERVAL_MS = 60000;
+// v6.4.0: Kevin will, dass Friday den Markt PERMANENT scannt – auch wenn der Autohandel aus ist. Früher alle 5 Min., jetzt jede Minute
+// (nur öffentliche Kurse, keine Aufträge). Der Kursverlauf für die Regeln wird weiterhin nur alle 4 Min. gespeichert.
+const SCAN_INTERVAL_MS = 60000;
 const DEFAULT = { an: false, budget: 20, verlustLimit: 10, risiko: RISIKO_PRO_TRADE, maxAnteil: MAX_ANTEIL, startKapital: 0, einsatz: 0, positions: [], position: null, pending: null, beobachtungen: {}, trades: [], letzteAktion: 0, meldung: "Ausgeschaltet" };
 let state = load();
 let timer = null;
@@ -310,15 +315,55 @@ async function observeMarket() {
       recordObservations(qs, now);
       state.analysen = analysiere(qs, now);
       state.scanZeit = now;
+      nachScan(qs.length, now);
       save();
       hydrateHistory(qs);
     }
   } catch { /* Public market outages do not place orders or change trading state. */ }
   finally { observeLaeuft = false; }
 }
+// v6.4.0: Zähler für den Dauer-Scan und Ereignisse (neuer Kaufkandidat, starke Bewegung). Höchstens ein Scan pro 50 Sek.
+// gezählt, weil Beobachtung und Handelsrunde beide jede Minute laufen können.
+function nachScan(anzahlMaerkte, now = Date.now()) {
+  const sc = state.scan || {};
+  if (now - Number(sc.letzte || 0) < 50000) return;
+  const tag = new Date(now).toISOString().slice(0, 10);
+  state.scan = { seit: sc.seit || now, anzahl: Number(sc.anzahl || 0) + 1, heute: sc.tag === tag ? Number(sc.heute || 0) + 1 : 1, tag, letzte: now, maerkte: anzahlMaerkte, taktSek: SCAN_INTERVAL_MS / 1000 };
+  try {
+    const r = findeEreignisse(state.analysen || [], state.scanMerker || {}, now);
+    state.scanMerker = r.merker;
+    if (r.ereignisse.length) {
+      state.ereignisse = [...(state.ereignisse || []), ...r.ereignisse].slice(-60);
+      for (const e of r.ereignisse) if (e.art === "hoch" || e.art === "runter") logbuchEintrag({ bereich: "markt", titel: `Markt-Scan: ${e.text}`, details: "Friday beobachtet nur, das ist keine Kaufentscheidung.", quelle: "markt-scan" });
+    }
+  } catch (e) { console.log("Markt-Scan: Ereignisse übersprungen", String(e?.message || e).slice(0, 120)); }
+}
+// v6.4.0: Kursverlauf der letzten 4 Std. für die Grafik (sonst war sie beim Öffnen leer und baute sich erst langsam auf).
+function verlaeufe() {
+  const pos = state.positions.map((p) => p.symbol);
+  const kand = (state.analysen || []).filter((a) => a.eligible).slice(0, 4).map((a) => a.symbol);
+  const top = [...(state.kurse || [])].sort((a, b) => Number(b.quoteVolume24h || 0) - Number(a.quoteVolume24h || 0)).slice(0, 4).map((k) => k.symbol);
+  const out = {};
+  for (const sym of [...new Set([...pos, ...kand, ...top])].slice(0, 10)) {
+    const h = state.beobachtungen[sym] || [];
+    if (h.length) out[sym] = h.map((x) => ({ at: x.at, mid: x.mid }));
+  }
+  return out;
+}
+function marktLage() {
+  return lagebild({ kurse: state.kurse || [], analysen: state.analysen || [], positions: state.positions.map(mitGrenzen), an: state.an, pending: state.pending,
+    budget: state.budget, einsatz: state.einsatz, trades: state.trades, lernen: lernUebersicht(state.lernen), eintrittsschwelle: eintrittsschwelle(),
+    scan: state.scan || {}, ereignisse: state.ereignisse || [] });
+}
+// v6.4.0: Fridays Markt-Bericht zum Vorlesen ("Friday, wie läuft der Markt?"). Holt bei Bedarf frische Kurse.
+export async function revxMarktBericht() {
+  // höchstens 4 Sek. auf frische Kurse warten, damit Friday nicht lange stumm bleibt
+  if (!state.scanZeit || Date.now() - state.scanZeit > 3 * 60000) await Promise.race([observeMarket(), new Promise((r) => setTimeout(r, 4000))]);
+  return marktLage();
+}
 function scheduleObservation() {
   if (observationTimer) return;
-  observationTimer = setInterval(observeMarket, 5 * 60000);
+  observationTimer = setInterval(observeMarket, SCAN_INTERVAL_MS);
   observationTimer.unref?.();
   observeMarket();
 }
@@ -360,6 +405,7 @@ async function tick() {
     state.kurse = qs.map((q) => ({ ...q, change24h: q.day, zeit: now }));
     recordObservations(qs, now);
     state.analysen = analysiere(qs, now);
+    state.scanZeit = now; nachScan(qs.length, now);
     const stopAt = Math.max(0, state.startKapital - state.verlustLimit);
     if (state.positions.length && portfolioValue(qs) <= stopAt) {
       state.meldung = "Verlustgrenze erreicht; offene Positionen werden geschlossen …"; save();
@@ -463,7 +509,9 @@ export function revxBotStatus() {
     kennzahlen: kennzahlen(state.trades),
     risiko: risiko(), maxAnteil: anteil(), maxBudget: MAX_BUDGET_EUR, risikoGrenzen: RISIKO_GRENZEN, anteilGrenzen: ANTEIL_GRENZEN,
     strategie: { risikoProTrade: risiko(), maxAnteil: anteil(), gebuehr: GEBUEHR, zeitlimitStd: ZEITLIMIT_MS / 3600000, maxPositionen: MAX_OPEN_POSITIONS },
-    strategieTest: state.strategieTest || null
+    strategieTest: state.strategieTest || null,
+    // v6.4.0: Dauer-Scan, Lagebild und Erklärungen für die Übersicht
+    lage: marktLage(), verlaeufe: verlaeufe()
   };
 }
 // v5.8.0: Stopp- und Zielkurs für die Anzeige (ältere Positionen bekommen Grenzen ab dem heutigen Kurs).
