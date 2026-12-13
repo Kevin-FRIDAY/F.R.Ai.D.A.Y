@@ -373,7 +373,8 @@ export function quickCommand(text) {
   if (!t || !/(schiff|tanker|frachter|fähre|faehre|yacht|jacht|segelboot|fischkutter|kreuzfahrt|schlepper)/.test(t)) return null;
   const zeig = /\b(zeig|zeige|zeigen|öffne|oeffne|finde|such|suche|wo ist|wo sind)\b/.test(t);
   if (!config.aisKey && (zeig || /wie ?viele/.test(t))) {
-    return { answer: "Für Live-Schiffe brauche ich einen kostenlosen Schlüssel von aisstream.io. Trag ihn als AISSTREAM_API_KEY in die .env ein.", actions: ["weltgeschehen"] };
+    // v6.1.0: auch ohne Schlüssel nur die Schiffs-Ebene (keine Nachrichten, keine anderen Ebenen).
+    return { answer: "Für Live-Schiffe brauche ich einen kostenlosen Schlüssel von aisstream.io. Trag ihn als AISSTREAM_API_KEY in die .env ein.", actions: ["weltgeschehen", "fokus:schiffe"] };
   }
   if (/\bwie ?viele\b/.test(t) && /schiff/.test(t)) {
     const z = shipsZahlen();

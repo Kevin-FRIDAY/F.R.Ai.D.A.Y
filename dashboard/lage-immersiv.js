@@ -290,6 +290,9 @@
     // Auch per Sprache/Befehl startbar, wenn das Weltgeschehen noch zu ist.
     if (!lageOffen()) { window.FridayLage?.open?.({ stumm: true }); if (!lageOffen()) return; }
     if (window.FridayWelttour?.aktiv?.()) window.FridayWelttour.stopp();
+    // v6.1.0 – Kevin: Welt-Runde zeigt nur die Brennpunkte und liest vor, keine Schiffe/Flugzeuge/Satelliten daneben.
+    try { window.FridayFokus?.nurNachrichten?.(); } catch { /* Fokus optional */ }
+    document.documentElement.classList.add("li-runde"); // blendet das ISS-Symbol aus (Stil in globus-fokus.js)
     baue();
     if (!root) return;
     an = true;
@@ -311,6 +314,7 @@
 
   function aus() {
     an = false;
+    document.documentElement.classList.remove("li-runde");
     lauf += 1;
     direktWunsch = false;
     // v4.9.0: Das Vollbild gehört zum offenen Globus – die Runde endet, das Vollbild bleibt,

@@ -64,7 +64,7 @@
     try { if (window.FridayWelttour?.aktiv?.()) window.FridayWelttour.stopp(true); } catch { /* egal */ }
   }
 
-  function ebeneZeigen(id, { ohneNachrichten = true } = {}) {
+  function ebeneZeigen(id, { ohneNachrichten = true, ganzeWelt = true } = {}) {
     const e = EBENEN[id];
     if (!e) return;
     oeffneGlobus();
@@ -72,14 +72,41 @@
     ueberwachungAus({ still: true });
     dokZu();
     fokusAktiv = id;
+    fokusKlasse(id);
     panelsZu(id);
     // Nach lage-ebenen.js (120 ms): alles andere aus, nur diese Ebene an.
     setTimeout(() => {
       const ziel = new Set(e.ids);
       for (const b of schalter()) setze(b, ziel.has(b.id));
-      window.FridayGlobus?.welt?.();
+      // v6.1.0: Bei einem bestimmten Ziel (z. B. ISS) fliegt Friday selbst hin – dann nicht auf die ganze Welt zurück.
+      if (ganzeWelt) window.FridayGlobus?.welt?.();
     }, 220);
     zeigeChip(`Fokus: ${e.name} · keine Nachrichten`);
+  }
+
+  // v6.1.0: Fokus-Ebene → auch Brennpunkt-Routen, Krisenpunkte und (außer bei Satelliten) das ISS-Symbol ausblenden.
+  function fokusKlasse(id) {
+    const h = document.documentElement;
+    h.classList.toggle("gf-fokus", Boolean(id));
+    h.classList.toggle("gf-fokus-sat", id === "satelliten");
+  }
+
+  // Kevin schaltet selbst eine Ebene um → Fokus vorbei, Routen/Krisenpunkte wieder normal.
+  document.addEventListener("change", (e) => {
+    if (!e.isTrusted || !fokusAktiv || fokusAktiv === "ueberwachung" || !e.target?.closest?.("#lage-legend")) return;
+    fokusAktiv = null; fokusKlasse(null); versteckeChip();
+  });
+
+  // v6.1.0 – Kevin: „Zeig mir, was in der Welt passiert“ → nur Brennpunkte und Nachrichten, sonst nichts.
+  // Alle Ebenen aus (wird NICHT gemerkt), Steckbrief-Leisten zu, Fokus-Chip weg.
+  function nurNachrichten() {
+    ueberwachungAus({ still: true });
+    dokZu();
+    versteckeChip();
+    fokusAktiv = null;
+    fokusKlasse(null);
+    panelsZu();
+    setTimeout(() => { for (const b of schalter()) setze(b, false); }, 220);
   }
 
   // ======================================================================= Überwachung
@@ -111,6 +138,7 @@
     nachrichtenAus();
     dokZu();
     fokusAktiv = "ueberwachung";
+    fokusKlasse(null);
     versteckeChip();
     setTimeout(() => { for (const b of schalter()) setze(b, false); }, 220);
     rahmen();
@@ -551,7 +579,7 @@
       if (d.endsWith("immer")) uebersetzeSeite({ still: true }); else originalZeigen();
       return;
     }
-    if (acts.includes("fokus:aus")) { ueberwachungAus(); versteckeChip(); fokusAktiv = null; return; }
+    if (acts.includes("fokus:aus")) { ueberwachungAus(); versteckeChip(); fokusAktiv = null; fokusKlasse(null); return; }
     if (acts.includes("fokus:ueberwachung")) return void ueberwachungStart();
     const ort = finde("fokus:ort:");
     if (ort) return void ortZeigen(ort.slice(10));
@@ -559,8 +587,15 @@
     if (v) return void vergleich(v.slice(16));
     const land = finde("fokus:land:");
     if (land) return void landZeigen(land.slice(11));
-    if (acts.includes("welttour")) { ueberwachungAus(); dokZu(); versteckeChip(); fokusAktiv = null; return; }
-    for (const [re, id] of ERKENNE) if (acts.some((a) => re.test(a))) { ebeneZeigen(id); if (acts.includes("iss_marker")) window.FridayLageImmersiv?.iss?.(); return; }
+    if (acts.includes("welttour")) return void nurNachrichten();
+    for (const [re, id] of ERKENNE) {
+      if (!acts.some((a) => re.test(a))) continue;
+      ebeneZeigen(id, { ganzeWelt: !acts.some((a) => /^(satellit|schiff|flugzeug):/.test(a)) });
+      // v6.1.0: „Zeig mir die ISS“ → ISS mit Steckbrief UND alle anderen Satelliten (Gruppen-Filter nur für diesmal auf alle).
+      if (acts.includes("sat_alle")) window.FridaySatelliten?.alle?.();
+      if (acts.includes("iss_marker")) window.FridayLageImmersiv?.iss?.();
+      return;
+    }
   });
 
   // ======================================================================= Akten zu einem Ort (v5.9.1)
@@ -595,11 +630,12 @@
   }
 
   // Globus zu → alles abräumen.
-  if (lageEl) new MutationObserver(() => { if (!lageOffen()) { ueberwachungAus(); dokZu(); versteckeChip(); fokusAktiv = null; } }).observe(lageEl, { attributes: true, attributeFilter: ["class"] });
+  if (lageEl) new MutationObserver(() => { if (!lageOffen()) { ueberwachungAus(); dokZu(); versteckeChip(); fokusAktiv = null; fokusKlasse(null); } }).observe(lageEl, { attributes: true, attributeFilter: ["class"] });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (dok || ortPanel)) { if (dok) dokZu(); else { ortPanel?.remove(); ortPanel = null; } } });
 
   window.FridayFokus = Object.freeze({
     ebene: (id) => ebeneZeigen(id),
+    nurNachrichten: () => nurNachrichten(), // v6.1.0: für die Welt-Runde (lage-immersiv.js)
     ueberwachung: () => { ueberwachungStart(); sprich("Von mir versteckt sich niemand. Was soll ich dir zeigen?"); },
     dokumente: () => katalogZeigen(),
     get aktiv() { return fokusAktiv; },
@@ -613,6 +649,11 @@
   background: rgba(8,6,4,.72); border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 55%, transparent);
   box-shadow: 0 0 18px color-mix(in srgb, var(--cyan, #ff8a1e) 25%, transparent); pointer-events: none; }
 #gf-chip[hidden] { display: none; }
+/* v6.1.0: Fokus-Ebene zeigt NUR diese Ebene – keine Brennpunkt-Routen/Krisenpunkte, ISS-Symbol nur bei Satelliten.
+   Welt-Runde: nur Brennpunkte und Nachrichten, kein ISS-Symbol. */
+html.gf-fokus #lage-routes, html.gf-fokus #lage-hotspots, html.gf-fokus #lage-alarm,
+html.gf-fokus:not(.gf-fokus-sat) #lage-iss, html.gf-fokus:not(.gf-fokus-sat) #lage-isstrail,
+html.li-runde #lage-iss, html.li-runde #lage-isstrail { display: none; }
 #gf-chip .gf-punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan, #ff8a1e); box-shadow: 0 0 10px var(--cyan, #ff8a1e); }
 #gf-uew { position: absolute; inset: 10px; z-index: 8; pointer-events: none; }
 #gf-uew .gf-ecke { position: absolute; width: 46px; height: 46px; border: 2px solid var(--cyan, #ff8a1e); filter: drop-shadow(0 0 6px var(--cyan, #ff8a1e)); }

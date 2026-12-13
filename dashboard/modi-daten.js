@@ -113,13 +113,11 @@
       id: "welt", name: "Welt", farbe: "#2ee6d0",
       kurz: "Weltgeschehen, Globus & Live-Daten",
       text: "Globus mit Ländern, Nachrichten, Satelliten, Schiffen und Flugzeugen – nur öffentliche Quellen.",
-      sag: ["Friday, zeig mir das Weltgeschehen", "Was passiert in der Welt?", "Zeig mir die Schiffe", "Zeig mir Satelliten und die ISS"],
+      // v6.1.0: Welt-Runde, Satelliten & ISS, Schiffe und Flugzeuge sind keine eigenen Kacheln mehr (Kevins Wunsch) –
+      // sie laufen nur noch per Sprache im Weltgeschehen. Alte Kacheln: extras/ausgebaut/welt-kacheln/.
+      sag: ["Friday, zeig mir was in der Welt passiert", "Zeig mir die ISS", "Zeig mir die Schiffe", "Zeig mir die Flugzeuge", "Zeig mir die Erdbeben"],
       f: [
-        ["Weltgeschehen", "Der eine Globus: Länder, Nachrichten, Ebenen", "#lage-btn"],
-        ["Welt-Runde", "Friday fliegt die Brennpunkte ab und liest vor", "fn:FridayWelttour.start"],
-        ["Satelliten & ISS", "Nur diese Ebene im Globus, ohne Nachrichten", "fn:FridayFokus.ebene|\"satelliten\""],
-        ["Schiffe", "Nur diese Ebene im Globus, ohne Nachrichten", "fn:FridayFokus.ebene|\"schiffe\""],
-        ["Flugzeuge", "Nur diese Ebene im Globus, ohne Nachrichten", "fn:FridayFokus.ebene|\"flugzeuge\""],
+        ["Weltgeschehen", "Globus per Sprache: Welt-Runde, ISS, Schiffe, Flugzeuge", "#lage-btn"],
         ["Überwachung", "Orte im Globus: Satellitenbild, Vergleich, Beschreibung", "fn:FridayFokus.ueberwachung"],
         ["Öffentliche Daten", "Offene Datenquellen", "#oeffentlich-open"],
         ["Live-Sport", "Spiele & Ergebnisse live", "#sport-open"],
