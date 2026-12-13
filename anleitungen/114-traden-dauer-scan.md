@@ -41,3 +41,21 @@ Es ist **keine Vorhersage und keine Anlageberatung**. Kryptokurse können jederz
 - **Rot „Handel aus“** – gestoppt oder Echtgeldhandel gesperrt.
 
 Limit und Verluststopp siehst du, wenn du mit der Maus auf den Status gehst.
+
+## Ganzes Revolut-X-Sortiment (v6.5.0)
+
+Friday prüft **alle Euro-Kryptopaare**, die Revolut X anbietet (eine feste Liste gab es nie).
+Dass sie oft dieselben wenigen Münzen gekauft hat, lag an zwei Dingen, die jetzt geändert sind:
+
+1. Den Kursverlauf holte sie nur für Münzen mit viel Umsatz. Kleine Münzen hingen stundenlang bei
+   „noch zu wenig Kursverlauf“. Jetzt lädt sie den Verlauf für **alle** Paare.
+2. Mindest-Tagesumsatz jetzt **10.000 €** statt 25.000 €.
+
+Was bleibt (Schutz bei kleinen Münzen):
+- Spread unter 0,3 %, sonst kein Kauf.
+- Zu wilde Münzen (über 3 %/Std. Schwankung) werden nicht gekauft.
+- Ein Kauf ist höchstens **0,5 % des Tagesumsatzes** der Münze groß.
+- Budget, Risiko pro Kauf, Höchstanteil, Verlustgrenze, 7 Positionen und 10 Trades am Tag bleiben gleich.
+
+Ehrlich: Kleine Münzen schwanken stärker und können schneller fallen. Mehr Auswahl heißt nicht sicher mehr Gewinn.
+Paare in Dollar oder anderen Währungen kauft Friday nicht, weil dein Budget in Euro ist.
