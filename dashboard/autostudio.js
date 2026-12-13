@@ -279,8 +279,8 @@
     return g;
   }
 
-  // ---------- Studio: heller Raum, Spiegelboden, weiche Lichter ----------
-  const BODEN = "#e8eaed";
+  // ---------- Studio: v6.0.0 dunkle Bühne wie die 3D-Werkstatt (Bugatti-Look): Gitterboden, Spiegelung, Neon-Schein ----------
+  const BODEN = "#070b11";
   function verlaufTextur(stops, w = 4, h = 256, radial = false) {
     const c = document.createElement("canvas"); c.width = radial ? h : w; c.height = h;
     const g = c.getContext("2d");
@@ -314,18 +314,18 @@
     const scene = new THREE.Scene();
     const foto = window.FridayFoto;
     // v1.175.0: echtes Studio-Licht (HDR-Aufnahme + Softboxen), sonst die alte selbst gerechnete Umgebung
-    scene.environment = foto ? foto.umgebung(renderer, { hell: true, fertig: (t) => { scene.environment = t; } }) : studioUmgebung(renderer);
+    scene.environment = foto ? foto.umgebung(renderer, { hell: false, fertig: (t) => { scene.environment = t; } }) : studioUmgebung(renderer);
     if (mitHintergrund) {
-      scene.background = verlaufTextur([[0, "#d3d6da"], [0.3, "#e2e4e7"], [0.45, BODEN], [1, BODEN]]);
-      scene.fog = new THREE.Fog(BODEN, 16, 40);
+      scene.background = verlaufTextur([[0, "#02060b"], [0.32, "#06101b"], [0.47, "#0b1a28"], [0.5, BODEN], [1, BODEN]]);
+      scene.fog = new THREE.Fog(BODEN, 14, 38);
     }
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xb9bcc2, 0.55));
+    scene.add(new THREE.HemisphereLight(0xdfeaff, 0x1a222c, 0.5));
     const sonne = new THREE.DirectionalLight(0xffffff, 0.9); sonne.position.set(2, 8, -3); scene.add(sonne);
     // Spiegelboden: halbdurchsichtige Fläche über dem gespiegelten Auto; zur Kamera hin deckender (Spiegelung blendet aus).
     // Oben im Verlauf = Kameraseite (−z): dort deckend, unter dem Auto durchsichtiger (kräftige Spiegelung).
     // Stufen in Metern ab Automitte (z), Fläche 400 × 400 m, damit nirgends eine Kante zu sehen ist.
-    const T = 400, stufe = (z, a) => [(z + T / 2) / T, `rgba(232,234,237,${a})`];
-    const bodenTex = verlaufTextur([[0, "rgba(232,234,237,1)"], stufe(-7.2, 0.97), stufe(-4, 0.72), stufe(-2, 0.6), stufe(0, 0.56), stufe(2, 0.8), stufe(4, 0.97), [1, "rgba(232,234,237,1)"]], 4, 4096);
+    const T = 400, stufe = (z, a) => [(z + T / 2) / T, `rgba(7,11,17,${a})`];
+    const bodenTex = verlaufTextur([[0, "rgba(7,11,17,1)"], stufe(-7.2, 0.97), stufe(-4, 0.78), stufe(-2, 0.66), stufe(0, 0.62), stufe(2, 0.84), stufe(4, 0.97), [1, "rgba(7,11,17,1)"]], 4, 4096);
     const boden = new THREE.Mesh(new THREE.PlaneGeometry(T, T), new THREE.MeshBasicMaterial({ map: bodenTex, transparent: true, depthWrite: false, fog: true, toneMapped: false }));
     boden.rotation.x = -Math.PI / 2; boden.renderOrder = 1; scene.add(boden);
     const schatten = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: verlaufTextur([[0, "rgba(0,0,0,0.55)"], [0.55, "rgba(0,0,0,0.25)"], [1, "rgba(0,0,0,0)"]], 4, 256, true), transparent: true, depthWrite: false, toneMapped: false }));
@@ -333,9 +333,20 @@
     // v1.175.0: echter Kontaktschatten (dunkel unter den Reifen, weich nach außen) statt nur einem runden Fleck
     const kontakt = foto ? foto.kontaktSchatten(renderer, { schichten: [{ hoehe: 0.22, weich: 1, dunkel: 1.1 }, { hoehe: 1.2, weich: 5, dunkel: 0.42 }] }) : null;
     if (kontakt) { scene.add(kontakt.gruppe); schatten.material.opacity = 0.35; }
-    return { scene, renderer, boden, schatten, kontakt, auto: null, spiegel: null };
+    // Gitterboden + Neon-Schein unter dem Auto wie in der 3D-Werkstatt
+    // als Textur-Fläche: Linien-Gitter fehlten auf manchen Grafikchips in Blickrichtung
+    const gc = document.createElement("canvas"); gc.width = gc.height = 128;
+    const gg = gc.getContext("2d"); gg.strokeStyle = "rgba(79,216,255,0.9)"; gg.lineWidth = 3; gg.strokeRect(0, 0, 128, 128);
+    const gtex = new THREE.CanvasTexture(gc); gtex.wrapS = gtex.wrapT = THREE.RepeatWrapping; gtex.repeat.set(80, 80); gtex.anisotropy = 8;
+    const gitter = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshBasicMaterial({ map: gtex, transparent: true, opacity: 0.28, depthWrite: false, toneMapped: false }));
+    gitter.rotation.x = -Math.PI / 2; gitter.position.y = 0.003; gitter.renderOrder = 3;
+    scene.add(gitter);
+    const schein = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: verlaufTextur([[0, "rgba(79,216,255,0.42)"], [0.45, "rgba(79,216,255,0.12)"], [1, "rgba(79,216,255,0)"]], 4, 256, true), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    schein.rotation.x = -Math.PI / 2; schein.position.y = 0.005; schein.renderOrder = 4; scene.add(schein);
+    return { scene, renderer, boden, schatten, kontakt, gitter, schein, auto: null, spiegel: null };
   }
   function setzeAuto(b, auto) {
+    if (b === buehneLive) zerlegenEnde();
     if (b.auto) { b.scene.remove(b.auto); if (b.auto !== auto) entsorge(b.auto); }
     b.auto = auto;
     b.scene.add(auto);
@@ -343,6 +354,7 @@
     b.kontakt?.rechne(b.scene, auto);
     const { L, B } = auto.userData.masse;
     b.schatten.scale.set(L * 1.12, B * 1.35, 1);
+    b.schein?.scale.set(L * 2.2, L * 1.6, 1);
     // Boden-Verlauf: Mitte des Autos bei v = 0.5 → Fläche so legen, dass der deckende Teil zur Kamera (−z) zeigt.
     b.boden.position.set(0, 0, 0);
   }
@@ -389,6 +401,7 @@
         <button type="button" data-ansicht="hinten" class="as-knopf">Schräg hinten</button>
         <button type="button" data-ansicht="drehen" class="as-knopf">360°</button>
         <button type="button" id="as-reihe-knopf" class="as-knopf as-haupt">Modellreihe</button>
+        <button type="button" id="as-zerlegen" class="as-knopf" title="Auto in seine Teile zerlegen">🔧 Zerlegen</button>
         <button type="button" id="as-foto" class="as-knopf">📸 Bild</button>
       </div>
     </div>
@@ -413,9 +426,9 @@
     cam = new THREE.PerspectiveCamera(26, 1, 0.1, 200);
     let zug = null;
     const c = renderer.domElement;
-    c.addEventListener("pointerdown", (e) => { zug = { x: e.clientX, y: e.clientY, yaw: ansicht.yaw, pitch: ansicht.pitch }; c.setPointerCapture(e.pointerId); ansicht.drehen = false; knopfAn(null); });
-    c.addEventListener("pointermove", (e) => { if (!zug) return; ansicht.yaw = zug.yaw + (e.clientX - zug.x) * 0.006; ansicht.pitch = clamp(zug.pitch + (e.clientY - zug.y) * 0.003, 0.0, 0.7); });
-    c.addEventListener("pointerup", () => { zug = null; });
+    c.addEventListener("pointerdown", (e) => { zug = { x: e.clientX, y: e.clientY, yaw: ansicht.yaw, pitch: ansicht.pitch }; c.setPointerCapture(e.pointerId); });
+    c.addEventListener("pointermove", (e) => { if (!zug) return; if (Math.hypot(e.clientX - zug.x, e.clientY - zug.y) >= 6) { ansicht.drehen = false; knopfAn(null); } ansicht.yaw = zug.yaw + (e.clientX - zug.x) * 0.006; ansicht.pitch = clamp(zug.pitch + (e.clientY - zug.y) * 0.003, 0.0, zerleger ? 1.2 : 0.7); });
+    c.addEventListener("pointerup", (e) => { if (zug && zerleger && Math.hypot(e.clientX - zug.x, e.clientY - zug.y) < 6) zerleger.tippen(e); zug = null; });
     window.addEventListener("resize", groesse);
   }
   function groesse() {
@@ -424,13 +437,14 @@
     renderer.setSize(w, h, false);
     cam.aspect = w / h; cam.updateProjectionMatrix();
   }
-  function schleife() {
+  function schleife(t) {
     raf = requestAnimationFrame(schleife);
     if (!buehneLive?.auto) return;
-    if (ansicht.drehen) ansicht.yaw += 0.004;
+    if (ansicht.drehen) ansicht.yaw += zerleger ? 0.002 : 0.004;
+    if (zerleger) { const dt = zgZeit ? Math.min(0.1, (t - zgZeit) / 1000) : 0.016; zgZeit = t; zerleger.update(dt); }
     const schmal = cam.aspect < 1.1;
-    // Handy (hochkant): Auto etwas kleiner, Platz für die Datenkarte darüber
-    kameraSetzen(cam, buehneLive.auto.userData.masse, ansicht.yaw, ansicht.pitch, cam.aspect, schmal ? 1.08 : 1.5);
+    // Handy (hochkant): Auto etwas kleiner, Platz für die Datenkarte darüber; zerlegt braucht es mehr Platz
+    kameraSetzen(cam, buehneLive.auto.userData.masse, ansicht.yaw, ansicht.pitch, cam.aspect, (schmal ? 1.08 : 1.5) * (zerleger ? 1.9 : 1));
     if (schmal) { cam.position.y += 0.35; cam.lookAt(0, buehneLive.auto.userData.masse.H * 0.75, 0); }
     renderer.render(buehneLive.scene, cam);
   }
@@ -450,6 +464,7 @@
     $("as-karte").innerHTML = `<div class="as-marke">${akzent(marke)}<span>${escapeHtml(marke.titel)}</span></div>
       <h2 class="as-name">${escapeHtml(modell.name)}</h2>${modell.zusatz ? `<div class="as-zusatz">${escapeHtml(modell.zusatz)}</div>` : ""}
       <ul class="as-daten">${datenZeilen(modell)}</ul>
+      ${modell.genHinweis ? `<div class="as-gen">${escapeHtml(modell.genHinweis)}</div>` : ""}
       <div class="as-hinweis">Herstellerangaben, gerundet · je nach Ausstattung</div>
       <div id="as-echt" class="as-quelle"></div>`;
     echtHinweis();
@@ -492,6 +507,18 @@
     k.disabled = false;
     if (r?.ok) echtHolen(); else echtHinweis(r?.error || "Der Schlüssel hat nicht geklappt.");
   });
+  // v6.0.0: Daten der passenden Generation (M5 E34 statt aktuellem M5), Liste kommt vom Server (generationen).
+  function mitGeneration(modell, gen) {
+    if (!gen) return modell;
+    return { ...modell, name: gen.name || modell.name, motor: gen.motor, ps: gen.ps, null100: gen.null100, spitze: gen.spitze, laenge: gen.laenge, zusatz: `${gen.code} · ${gen.von}–${gen.bis > 2090 ? "heute" : gen.bis}`, genHinweis: gen.hinweis || "", gen: gen.code };
+  }
+  function generationZu(modell, text) {
+    const t = ` ${String(text || "").toLowerCase().replace(/[_()[\],.-]+/g, " ")} `;
+    const jahr = Number((t.match(/\b(19[5-9]\d|20[0-3]\d)\b/) || [])[1] || 0);
+    return (modell.generationen || []).find((g) => (g.codes || [g.code]).some((c) => t.includes(` ${c.toLowerCase()} `)) || (jahr && jahr >= g.von && jahr <= g.bis)) || null;
+  }
+  // Sieht der Modellname nach einer anderen Generation aus, die Friday nicht kennt? ("E21", "1972", "W124")
+  const fremdeGeneration = (text) => /\b([efg]\d{2}|w\d{3}|b\d|c\d|19[5-9]\d|200\d|201\d)\b/i.test(String(text || ""));
   const reiheVon = (marke) => (marke.modelle || []).filter((m) => m.inReihe !== false);
 
   function zeigeModell(marke, modell, farbe, wartet = false) {
@@ -504,7 +531,7 @@
   }
 
   // ---------- Modellreihe (wie die TikTok-Bilder) ----------
-  const FOTO_H = 600;
+  const FOTO_H = 600, SCHRIFT = "#f2f5f8"; // v6.0.0: helle Schrift auf dunkler Bühne
   let fotoRenderer = null, fotoBuehne = null, fotoCam = null;
   const bildCache = new Map();
   function fotoInit() {
@@ -516,7 +543,8 @@
     fotoRenderer.outputEncoding = THREE.sRGBEncoding;
     fotoRenderer.toneMapping = THREE.ACESFilmicToneMapping;
     fotoBuehne = buehne(fotoRenderer, false);
-    fotoBuehne.scene.background = new THREE.Color(BODEN); // gleiche Farbe wie das Blatt → nahtlos
+    fotoBuehne.scene.background = new THREE.Color(BODEN).convertSRGBToLinear(); // gleiche Farbe wie das Blatt → nahtlos
+    fotoBuehne.gitter.visible = false; // Gitter endet sonst hart am Bildrand
     fotoCam = new THREE.PerspectiveCamera(16, 1200 / FOTO_H, 0.1, 200);
   }
   // Ein Foto des Autos (Seitenansicht) als Bild-URL. Alle Autos einer Reihe im selben Maßstab (größtes = Bildbreite).
@@ -572,7 +600,7 @@
   function lade(url) { return new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = url; }); }
   function hintergrund(g, w, h) {
     const gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, "#d9dce1"); gr.addColorStop(0.12, BODEN); gr.addColorStop(1, BODEN);
+    gr.addColorStop(0, "#0b1a28"); gr.addColorStop(0.12, BODEN); gr.addColorStop(1, BODEN);
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
   }
   function akzentMalen(g, farben, x, y, hoch) {
@@ -589,11 +617,11 @@
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const g = c.getContext("2d");
     hintergrund(g, W, H);
-    g.fillStyle = marke.schrift || "#111";
+    g.fillStyle = SCHRIFT;
     g.font = "italic 900 84px system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif";
     const tw = g.measureText(marke.titel).width;
     const aw = akzentMalen(g, marke.akzent, (W - tw) / 2 - 90, 92, 62);
-    g.fillStyle = marke.schrift || "#111";
+    g.fillStyle = SCHRIFT;
     g.fillText(marke.titel, (W - tw) / 2 - 90 + aw, 150);
     const top = 220, zeile = (H - top - 60) / liste.length;
     const maxL = Math.max(...liste.map((m) => m.laenge));
@@ -602,7 +630,7 @@
       const img = await lade(fotoVon(m, m.farbe, maxL));
       const bw = 700, bh = bw * (FOTO_H / 1200);
       g.drawImage(img, W - bw - 10, y + zeile * 0.5 - bh * 0.62, bw, bh);
-      g.fillStyle = marke.schrift || "#111";
+      g.fillStyle = SCHRIFT;
       g.font = "italic 900 50px system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif";
       const a = akzentMalen(g, marke.akzent, 36, y + zeile * 0.18, 40);
       let name = m.name;
@@ -615,7 +643,7 @@
         g.fillText(t, 40, y + zeile * 0.18 + 78 + k * 31);
       });
     }
-    g.font = "500 18px system-ui, sans-serif"; g.fillStyle = "#6b7078";
+    g.font = "500 18px system-ui, sans-serif"; g.fillStyle = "#8a95a3";
     g.fillText("F.R.Ai.D.A.Y Auto-Studio · Herstellerangaben, gerundet", 36, H - 28);
     return c;
   }
@@ -642,7 +670,7 @@
       const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
       const g = c.getContext("2d"); g.drawImage(img, 0, 0);
       const k = img.width / 1200, { marke, modell } = aktuell;
-      g.fillStyle = marke.schrift || "#111";
+      g.fillStyle = SCHRIFT;
       const a = akzentMalen(g, marke.akzent, 40 * k, 40 * k, 46 * k);
       g.font = `italic 900 ${54 * k}px system-ui, -apple-system, Arial, sans-serif`; g.fillText(modell.name, 40 * k + a, 84 * k);
       g.font = `500 ${24 * k}px system-ui, -apple-system, Arial, sans-serif`;
@@ -650,6 +678,73 @@
       speichern(c, dateiname(`${marke.titel}-${modell.name}`));
     });
   });
+
+  // ---------- v6.0.0: Zerlegen (Fridays Auto und echte 3D-Modelle, dashboard/zerleger.js) ----------
+  let zerleger = null, zgZeit = 0, zgVorher = null;
+  function zerlegenEnde() {
+    if (!zerleger) return;
+    const z = zerleger; zerleger = null;
+    z.ende();
+  }
+  function zerlegen(befehl = "") {
+    if (!buehneLive?.auto || !window.FridayZerleger) return false;
+    if (zerleger) { if (befehl) zerleger.befehl(befehl); else zerlegenEnde(); return true; }
+    const b = buehneLive;
+    const z = window.FridayZerleger.starte({
+      wurzel: b.auto, host: el, canvas: renderer.domElement, kamera: () => cam,
+      name: aktuell ? `${aktuell.marke.titel} ${aktuell.modell.name}` : "",
+      vorgabe: aktuell?.echt ? null : fridayTeile(b.auto),
+      meldung: (t) => meldung(t),
+      beenden: () => zerlegenEnde(),
+      amEnde: () => {
+        el.classList.remove("zg-an"); $("as-zerlegen").classList.remove("on");
+        if (b.spiegel) b.spiegel.visible = true; if (b.kontakt) b.kontakt.gruppe.visible = true; b.schatten.visible = true;
+        if (zgVorher) Object.assign(ansicht, zgVorher);
+      },
+    });
+    if (!z) return true;
+    zerleger = z; zgZeit = 0;
+    zgVorher = { yaw: ansicht.yaw, pitch: ansicht.pitch, drehen: ansicht.drehen };
+    Object.assign(ansicht, { yaw: 0.65, pitch: 0.32, drehen: true }); knopfAn("drehen");
+    if (b.spiegel) b.spiegel.visible = false; if (b.kontakt) b.kontakt.gruppe.visible = false; b.schatten.visible = false;
+    el.classList.add("zg-an"); $("as-zerlegen").classList.add("on");
+    if (befehl) z.befehl(befehl);
+    return true;
+  }
+  // Fridays eigenes Auto: Teile benennen (Karosserie, Scheiben, Räder …) – die Netze selbst haben keine Namen.
+  // Front zeigt nach +x, links (Kameraseite) ist −z.
+  function fridayTeile(auto) {
+    const [unterbau, aufbau] = auto.children;
+    if (!unterbau?.isMesh || !aufbau?.isMesh) return null;
+    const [lack, matt, trim] = unterbau.material;
+    const L = auto.userData.masse?.L || 4.6, H = auto.userData.masse?.H || 1.4;
+    const seite = (o) => (o.position.z < -0.05 ? " links" : o.position.z > 0.05 ? " rechts" : "");
+    const karosserie = { objekte: [unterbau], art: "karosserie", name: "Karosserie", gruppe: "" };
+    const liste = [karosserie, { objekt: aufbau, art: "scheibe", name: "Dach, Säulen & Scheiben" }];
+    for (const o of auto.children.slice(2)) {
+      const m = o.material;
+      if (o.isGroup || o.type === "Group") { liste.push({ objekt: o, art: "rad", name: `Rad ${o.position.x > 0 ? "vorne" : "hinten"}${seite(o)}` }); continue; }
+      if (!o.isMesh) continue;
+      if (o.geometry?.type === "CircleGeometry" && m === matt) { karosserie.objekte.push(o); continue; } // Radhäuser bleiben an der Karosserie
+      if (m === lack) liste.push({ objekt: o, art: "spiegel", name: `Außenspiegel${seite(o)}` });
+      else if (m?.emissive && m.emissive.r + m.emissive.g + m.emissive.b > 0.3 && m.emissiveIntensity > 0.5) liste.push({ objekt: o, art: "licht", name: o.position.x > 0 ? `Tagfahrlicht${seite(o)}` : `Rückleuchte${seite(o)}` });
+      else if (m?.metalness === 1 && m.roughness < 0.2) liste.push({ objekt: o, art: "auspuff", name: "Endrohr" });
+      else if (m === matt) liste.push({ objekt: o, art: "fluegel", name: "Diffusor" });
+      else if (m === trim && o.position.y > H * 0.8) liste.push({ objekt: o, art: "fluegel", name: "Heckflügel" });
+      else if (m === trim && Math.abs(o.position.z) < 0.05 && o.position.x > L * 0.4) liste.push({ objekt: o, art: "grill", name: "Kühlergrill / Lufteinlass" });
+      else if (m === trim) liste.push({ objekt: o, art: "tuer", name: `Türgriff / Spiegelfuß${seite(o)}` });
+      else liste.push({ objekt: o, art: o.position.x > 0 ? "licht" : "teil", name: o.position.x > 0 ? `Scheinwerfer${seite(o)}` : "Reserverad" });
+    }
+    return liste;
+  }
+  let meldT = 0;
+  function meldung(t) {
+    let m = el.querySelector(".as-meldung");
+    if (!m) { m = document.createElement("div"); m.className = "as-meldung"; el.appendChild(m); }
+    m.textContent = t; m.classList.remove("aus");
+    clearTimeout(meldT); meldT = setTimeout(() => m.classList.add("aus"), 5000);
+  }
+  $("as-zerlegen").addEventListener("click", () => zerlegen());
 
   // ---------- Bedienung ----------
   el.addEventListener("click", (e) => {
@@ -685,6 +780,7 @@
     cancelAnimationFrame(raf); raf = requestAnimationFrame(schleife);
   }
   function schliessen() {
+    zerlegenEnde();
     el.classList.add("hidden");
     $("as-reihe").classList.add("hidden");
     cancelAnimationFrame(raf);
@@ -705,7 +801,8 @@
       zeigeModell(marke, start, farbe || start.farbe);
       zeigeReihe(marke);
     } else {
-      const m = marke.modelle.find((x) => x.id === studio.modell) || marke.modelle[0];
+      const m0 = marke.modelle.find((x) => x.id === studio.modell) || marke.modelle[0];
+      const m = mitGeneration(m0, studio.gen ? (m0.generationen || []).find((g) => g.code === studio.gen) : null);
       zeigeModell(marke, m, farbe || m.farbe, wartet);
     }
     return true;
@@ -750,6 +847,11 @@
       }
       wrap.userData.masse = { L: size.x, H: size.y, B: size.z };
       setzeAuto(buehneLive, wrap);
+      // v6.0.0: Daten an die Generation des echten Modells anpassen (z. B. "BMW M5 (E34)" → 340 PS statt 727)
+      const basis = aktuell.marke.modelle?.find((x) => x.id === aktuell.modell.id) || aktuell.modell;
+      const gen = generationZu(basis, datei.name);
+      if (gen && gen.code !== aktuell.modell.gen) { aktuell.modell = mitGeneration(basis, gen); zeigeKarte(); }
+      else if (!gen && !aktuell.modell.gen && fremdeGeneration(datei.name)) { aktuell.modell = { ...aktuell.modell, genHinweis: "Achtung: Das 3D-Modell zeigt eine ältere Generation – die Werte gelten für das aktuelle Modell." }; zeigeKarte(); }
       aktuell.echt = datei;
       el.classList.add("ist-echt");
       el.classList.toggle("kein-lack", !aktuell.lackTeile?.length);
@@ -769,6 +871,6 @@
   // Gemeinsamer Name mit dem Schnitt-Team (schnitt.js): zusammenführen statt überschreiben.
   // v3.10.0 (Werkstatt-Zentrale): zuletzt gezeigtes Auto wieder aufmachen; false, wenn noch keins da war.
   const auf = () => { if (!aktuell) return false; oeffnen(); return true; };
-  window.FridayStudio = Object.assign(window.FridayStudio || {}, { zeige, schliessen, baueAuto, echt, auf });
+  window.FridayStudio = Object.assign(window.FridayStudio || {}, { zeige, schliessen, baueAuto, echt, auf, zerlegen, zerlegenEnde });
   Object.defineProperty(window.FridayStudio, "autoOffen", { get: () => !el.classList.contains("hidden"), configurable: true });
 })();

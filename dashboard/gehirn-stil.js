@@ -282,6 +282,8 @@ body.diag-aus .side-diag-panel { display: none !important; }
     { sel: ".markt-top", b: "welt" },
     { sel: ".werkstatt-top", b: "erschaffen", oeko: true },
     { sel: ".ws-top", b: "erschaffen", oeko: true },
+    { sel: ".as-top", b: "erschaffen", oeko: true }, // v6.0.0: Auto-Studio + Zerlege-Labor im Werkstatt-Look
+    { sel: ".zl-top", b: "erschaffen", oeko: true },
     { sel: ".vision-top", b: "friday" },
     { sel: ".camera-top", b: "friday" },
     { sel: ".sat-top", b: "friday" },
