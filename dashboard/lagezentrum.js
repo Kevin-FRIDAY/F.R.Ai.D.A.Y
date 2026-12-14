@@ -303,7 +303,14 @@
       landGroup.addEventListener("click", (e) => {
         if (dragMoved) return; // echter Ziehvorgang, kein Klick
         const id = e.target.getAttribute?.("data-id");
+        // v6.8.0: Tippen ins schon gewählte Land → Steckbrief der Stelle (See, Berg, Stadt, Firma …)
+        if (id && id === selected) return void stelleGetippt(e, { landId: id });
         if (id && countries.some((c) => c.id === id)) select(id);
+      });
+      // v6.8.0: Tippen aufs Meer → Steckbrief (Ozean, Meer, Insel)
+      svg.addEventListener("click", (e) => {
+        if (dragMoved || (e.target !== sphereNode && e.target !== gratNode && e.target !== svg)) return;
+        stelleGetippt(e, { meer: true });
       });
       // Mit der Maus/Finger drehen.
       enableDrag(svg);
@@ -321,6 +328,19 @@
       for (let y = 0; y <= H; y += 40) g.append(el("line", { x1: 0, y1: y, x2: W, y2: y }));
       svg.replaceChildren(g, el("g", { id: "lage-quakes" }), el("g", { id: "lage-markers" }));
     }
+  }
+
+  // v6.8.0 Welt-Steckbrief: getippte Stelle (Bildschirm → Länge/Breite) an steckbrief.js melden.
+  function stelleGetippt(e, extra = {}) {
+    const svgEl = $("lage-map");
+    if (!projection || !svgEl?.getScreenCTM) return;
+    const pt = svgEl.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const p = pt.matrixTransform(svgEl.getScreenCTM().inverse());
+    const ll = projection.invert?.([p.x, p.y]);
+    if (!ll || !Number.isFinite(ll[0]) || !Number.isFinite(ll[1])) return;
+    if (d3geo && d3geo.geoDistance(ll, [-projection.rotate()[0], -projection.rotate()[1]]) > Math.PI / 2) return; // Rückseite
+    const zoom = Math.max(2, Math.min(9, 2 + Math.log2(projection.scale() / baseScale)));
+    dispatchEvent(new CustomEvent("friday-stelle", { detail: { lat: ll[1], lon: ll[0], zoom, quelle: "globus", ...extra } }));
   }
 
   function el(tag, attrs = {}) {
@@ -885,6 +905,17 @@
         try { detailStil = localStorage.getItem("friday_lage_detailstil") || "sat"; } catch { /* egal */ }
         detailStilSetzen(detailStil);
         window.FridayLagebild?.detailKarte?.(detailMap);
+        // v6.8.0: Alles auf der Detailkarte antippbar → Steckbrief (See, Berg, Fluss, Stadt, Firma …)
+        detailMap.on("click", (ev) => {
+          const ziel = ev.originalEvent?.target;
+          if (ziel?.classList?.contains("leaflet-interactive") || ziel?.closest?.(".leaflet-marker-icon")) return; // Ebenen-Punkte haben eigene Karten
+          const ll = ev.latlng.wrap();
+          dispatchEvent(new CustomEvent("friday-stelle", { detail: { lat: ll.lat, lon: ll.lng, zoom: detailMap.getZoom(), quelle: "karte" } }));
+        });
+        detailMap.on("moveend", () => {
+          const c = detailMap.getCenter().wrap();
+          dispatchEvent(new CustomEvent("friday-blick", { detail: { lat: c.lat, lon: c.lng, zoom: detailMap.getZoom() } }));
+        });
       }
       detailMap.invalidateSize();
       if (detailUmriss) { detailMap.removeLayer(detailUmriss); detailUmriss = null; }

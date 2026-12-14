@@ -587,7 +587,7 @@ export async function quickCommand(text) {
     return { answer: "Hier sind alle Märkte.", actions: ["marktplus:"] };
   }
   const prog = /prognose|vorhersage|wohin geht|wie geht es weiter|wird .* steigen|wird .* fallen/.test(t);
-  const ana = /analys|wie steht|wie läuft|wie entwickelt|wo steht|kurs (von|vom|der|des)|was macht (der|die|das)/.test(t);
+  const ana = /analys|wie steht|wie läuft|wie entwickelt|wo steht|kurs (von|vom|der|des)|was macht (der|die|das)(?! (firma|unternehmen|konzern)\b)/.test(t); // v6.8.0: „was macht die Firma X“ → Welt-Steckbrief
   const wach = /^(beobachte|überwache|bewache|pass auf)/.test(t) && /markt|aktie|kurs|index/.test(t);
   if (!prog && !ana && !wach) return null;
   const m = findeMarkt(text);

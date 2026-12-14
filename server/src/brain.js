@@ -51,6 +51,7 @@ import { quickCommand as tradenQuick, berichtCommand as tradenBericht } from "./
 import { revxMarktBericht } from "./revolut-x-bot.js";
 import { quickCommand as routenQuick } from "./routen.js";
 import { quickCommand as fokusQuick } from "./globus-fokus.js";
+import { quickCommand as steckbriefQuick } from "./steckbrief.js";
 import { quickCommand as amtsdokQuick } from "./amtsdokumente.js";
 import { quickCommand as zentralenQuick } from "./zentralen.js";
 import { quickCommand as helferQuick } from "./helfer.js";
@@ -466,6 +467,17 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (mp) { actions.push(...mp.actions); return finish(mp.answer); }
     } catch (err) {
       console.error("Markt-Radar Plus:", err.message);
+    }
+  }
+
+  // Welt-Steckbrief (v6.8.0): „Was ist das für ein See?“, „Wie tief ist der Bodensee?“, „Was macht die Firma Siemens?“,
+  // „Steckbrief Zugspitze“ – Wikidata/Wikipedia/OpenStreetMap ohne Claude. Vor der Überwachung, die sonst jede Antwort als Ort liest.
+  if (mode !== "translate" && !image && text) {
+    try {
+      const sb = await steckbriefQuick(text);
+      if (sb) { actions.push(...sb.actions); return finish(sb.answer); }
+    } catch (err) {
+      console.error("Steckbrief:", err.message);
     }
   }
 
