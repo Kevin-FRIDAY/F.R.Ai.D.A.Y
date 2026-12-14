@@ -6,7 +6,7 @@ import { config } from "./config.js";
 import { recordUsage, isCreditError, markEmpty, brainModel, SPAR_MODELL, getEnergie } from "./energie.js";
 import { getSettings } from "./einstellungen.js";
 import { isHausWunsch, isHausBefehl, planHouse } from "./haus.js";
-import { erkenneArt, erkenneFarbe, baueVorlage, istVorlagenBefehl, masseAusKennzahlen } from "./bauvorlagen.js";
+import { erkenneArt, erkenneFarbe, baueVorlage, istVorlagenBefehl, masseAusKennzahlen, typVorlage, baueTyp } from "./bauvorlagen.js";
 import { findeLokal, holeModell, sketchfabToken, suchwort, startmodell } from "./modelle.js";
 import { findeAuto, istStudioBefehl, studioPlan } from "./autostudio.js";
 import { planKonstruktion } from "./konstruktion.js";
@@ -169,6 +169,15 @@ function planVorlage(text, art, opt = {}, grund = "") {
   return { ok: true, ...job };
 }
 
+function planTyp(text, typ, opt = {}, hinweis = "") {
+  const plan = baueTyp(typ, { farbe: opt.farbe });
+  const job = neuerJob(text, false);
+  Object.assign(job, { plan, status: "fertig", ohneClaude: true, vorlage: typ.art, ...(hinweis ? { hinweis } : {}) });
+  cadAufMac(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
+  eintragen({ bereich: "werkstatt", titel: `Typ-Vorlage gebaut: ${plan.titel}`, details: `Wunsch: ${text}${eckdaten(plan)}` });
+  return { ok: true, ...job };
+}
+
 // v1.136.0 Auto-Studio: Autos aus Fridays Datenbank (server/src/autostudio.js) im hellen Studio.
 // Einzelnes Auto: gibt es ein echtes 3D-Modell (eigene Bibliothek oder Sketchfab-Schlüssel), zeigt das Studio
 // zuerst Fridays eigenes Modell und tauscht es gegen das echte, sobald es geladen ist.
@@ -180,7 +189,7 @@ function planStudio(text, treffer) {
   eintragen({ bereich: "werkstatt", titel: `Auto-Studio: ${plan.titel}`, details: `Wunsch: ${text}${eckdaten(plan)}` });
   if (treffer.art === "modell") {
     const suche = `${treffer.marke.marke} ${treffer.modell.name}${treffer.gen ? ` ${treffer.gen.code}` : ""}`; // v6.0.0: "BMW M5 E34" sucht das richtige Auto
-    const lokal = findeLokal(suche);
+    const lokal = findeLokal(suche, { art: erkenneArt(suche) || "sportwagen" });
     if (lokal) plan.studio.datei = modellInfo(lokal, treffer.gen?.laenge || treffer.modell.laenge);
     else if (sketchfabToken()) {
       job.status = "baut";
@@ -224,7 +233,9 @@ export function quickCommand(text) {
     const r = startBuild(String(text).trim().slice(0, 1000));
     return { answer: "Einen Moment, Chef.", actions: ["werkstatt"], titel: r.plan?.titel || "Konstruktion" };
   }
-  if (!istVorlagenBefehl(text)) return null;
+  // v6.7.0: „bau mir eine Boeing 747-400 / einen ICE 4“ → echtes Modell oder Typ-Vorlage mit echten Maßen, ohne Claude.
+  const typBefehl = /^(hey |ok |okay )?(friday[ ,]+)?(bitte )?(kannst du( mir)? )?(bau|baue|entwirf|entwerfe|zeichne|konstruier|konstruiere|erstell|erstelle|zeig|zeige)\b/i.test(String(text).trim()) && typVorlage(text);
+  if (!istVorlagenBefehl(text) && !typBefehl) return null;
   const r = startBuild(String(text).trim().slice(0, 1000)); // echtes Modell, falls vorhanden – sonst Vorlage
   if (!r.ok) return null;
   return { answer: "Einen Moment, Chef.", actions: ["werkstatt"], titel: r.plan?.titel || "" };
@@ -328,12 +339,15 @@ export function startBuild(wunsch, basis = null) {
   const optAusText = { farbe: erkenneFarbe(text), elektro: /elektro|e-auto|tesla|taycan|e-tron|\bid\.? ?[3-7]\b/i.test(text) };
   // v1.125.0: Echte 3D-Modelle zuerst – aus der eigenen Bibliothek oder (mit Schlüssel) frisch von Sketchfab.
   if (!basis) {
-    const lokal = findeLokal(text);
+    const lokal = findeLokal(text, { art });
     if (lokal) return planModell(text, lokal, art);
     if (sketchfabToken()) return planSketchfab(text, art, optAusText);
   }
   // Ein schlichtes "bau mir einen Kampfjet" braucht kein Claude: die Vorlage ist sofort da.
   if (!basis && istVorlagenBefehl(text)) return planVorlage(text, art, optAusText);
+  // v6.7.0: bekannter Typ (Boeing 747-400, A380, ICE 4 …) → Typ-Vorlage mit echten Maßen statt Claude-Skizze.
+  const typ = !basis && typVorlage(text);
+  if (typ) return planTyp(text, typ, optAusText);
   if (!config.anthropicKey && !ersatzBereit()) {
     if (!basis && art) return planVorlage(text, art, optAusText, "Ohne Claude-Schlüssel: Fridays Vorlage.");
     return { ok: false, error: "Ohne Claude-Schlüssel kann die Werkstatt nichts entwerfen." };
@@ -460,6 +474,14 @@ function planSketchfab(text, art, opt) {
     }
     // Nichts Passendes gefunden: wie bisher Vorlage oder Claude-Entwurf.
     job.phase = "";
+    const typ = typVorlage(text);
+    if (typ) {
+      const plan = baueTyp(typ, { farbe: opt?.farbe });
+      if (info?.einleitung) plan.einleitung = info.einleitung;
+      Object.assign(job, { plan, status: "fertig", ohneClaude: true, vorlage: typ.art, hinweis: "Kein passendes echtes 3D-Modell gefunden – Friday baut den Typ mit den echten Maßen." });
+      job.planNr += 1;
+      return;
+    }
     if (art && istVorlagenBefehl(text)) {
       const v = baueVorlage(art, opt);
       Object.assign(job, { plan: v, status: "fertig", ohneClaude: true, vorlage: art, hinweis: "Kein passendes echtes Modell gefunden – Friday zeigt ihre Vorlage." });
@@ -530,7 +552,49 @@ async function bauen(job, basis) {
     if (!basis && vorlageEinsetzen(job)) return;
     throw new Error(basis ? "Die Ergänzung kam ohne Bauteile zurück. Versuch es bitte noch einmal." : "Der Bauplan war leer. Sag mir genauer, was ich bauen soll (z. B. Auto, Flugzeug, Schiff).");
   }
+  if (!basis) raederErgaenzen(job);
   job.status = "fertig";
+}
+
+// v6.7.0 – Kevin: „Der Audi A4 kam ohne Räder.“ Claude lässt bei Straßenfahrzeugen manchmal die Räder weg.
+// Dann setzt Friday sie selbst: 4 Räder (Motorrad 2, LKW/Bus 6) an die Unterkante, passend zu Länge und Breite.
+const RAD_FAHRZEUG = new Set(["sportwagen", "limousine", "suv", "lkw", "bus", "motorrad"]);
+const RAD_NAME = /\b(rad|räder|raeder|reifen|felge|wheel|tire|tyre|rim)\b|rad\b|reifen/i;
+export function raederErgaenzen(job) {
+  const art = erkenneArt(`${job.wunsch} ${job.plan?.titel || ""}`);
+  if (!RAD_FAHRZEUG.has(art)) return false;
+  const teile = (job.plan?.schritte || []).flatMap((x) => x.teile || []);
+  if (!teile.length || teile.some((t) => RAD_NAME.test(String(t.name || "")))) return false;
+  let x0 = Infinity, x1 = -Infinity, z1 = 0, y0 = Infinity;
+  for (const t of teile) {
+    const p = Array.isArray(t.pos) ? t.pos : [0, 0, 0];
+    const g = Array.isArray(t.groesse) ? t.groesse : t.radius ? [t.radius * 2, t.radius * 2, t.radius * 2] : [0, 0, 0];
+    const pts = t.form === "profil" && Array.isArray(t.punkte2d) ? t.punkte2d.map(([x, y]) => [x, y]) : [[p[0] - g[0] / 2, p[1] - g[1] / 2], [p[0] + g[0] / 2, p[1] + g[1] / 2]];
+    for (const [x, y] of pts) { if (Number.isFinite(x)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } if (Number.isFinite(y)) y0 = Math.min(y0, y); }
+    const breite = t.form === "profil" ? (Number(t.breite) || 0) / 2 : Math.abs(p[2] || 0) + (g[2] || 0) / 2;
+    if (Number.isFinite(breite)) z1 = Math.max(z1, breite);
+  }
+  if (!Number.isFinite(x0) || x1 - x0 < 1) return false;
+  const L = x1 - x0;
+  const r = art === "lkw" || art === "bus" ? 0.5 : art === "motorrad" ? 0.31 : art === "suv" ? 0.37 : 0.34;
+  const breit = art === "motorrad" ? 0.12 : art === "lkw" || art === "bus" ? 0.32 : 0.24;
+  const zr = art === "motorrad" ? 0 : Math.max(0.6, (z1 || 0.92) - breit / 2 - 0.02);
+  const achsen = art === "motorrad" ? [x1 - 0.12 * L - r * 0.5, x0 + 0.1 * L + r * 0.5]
+    : art === "lkw" || art === "bus" ? [x1 - 0.13 * L, x0 + 0.22 * L, x0 + 0.12 * L]
+      : [x1 - 0.17 * L - r * 0.3, x0 + 0.17 * L + r * 0.3];
+  const neu = [];
+  achsen.forEach((x, i) => {
+    const seiten = art === "motorrad" ? [0] : [zr, -zr];
+    const wo = i === 0 ? "vorne" : "hinten";
+    for (const z of seiten) {
+      const s = art === "motorrad" ? "" : z > 0 ? " rechts" : " links";
+      neu.push({ name: `Rad ${wo}${s}`, form: "zylinder", pos: [x, r, z].map((v) => Math.round(v * 1000) / 1000), radius: r, hoehe: breit, achse: "z", farbe: "schwarz" });
+      neu.push({ name: `Felge ${wo}${s}`, form: "zylinder", pos: [x, r, z + (art === "motorrad" ? 0 : Math.sign(z) * 0.01)].map((v) => Math.round(v * 1000) / 1000), radius: r * 0.62, hoehe: breit + 0.02, achse: "z", farbe: "chrom" });
+    }
+  });
+  job.plan.schritte.push({ status: "Räder", sagen: "Zum Schluss die Räder mit Felgen. Die hatte der Entwurf vergessen, ich habe sie ergänzt.", teile: neu });
+  job.raederErgaenzt = true;
+  return true;
 }
 
 // v2.6.1 Rettung für Wohnungen/Häuser: Fridays Haus-Generator statt "Der Bauplan war leer."
@@ -548,6 +612,15 @@ function hausEinsetzen(job) {
 // Rettung: passende Vorlage einsetzen, Claudes Angaben (Titel, Steckbrief, Kennzahlen, Einleitung) behalten.
 function vorlageEinsetzen(job) {
   const p = job.plan;
+  const typ = typVorlage(`${job.wunsch} ${p.titel || ""}`);
+  if (typ) {
+    job.plan = { ...baueTyp(typ, { farbe: erkenneFarbe(job.wunsch) }), ...(p.einleitung ? { einleitung: p.einleitung } : {}) };
+    job.vorlage = typ.art;
+    job.planNr = (job.planNr || 1) + 1;
+    job.hinweis = "Claudes Entwurf kam ohne Bauteile – Friday hat den Typ mit den echten Maßen gebaut.";
+    job.status = "fertig";
+    return true;
+  }
   const art = erkenneArt(`${job.wunsch} ${p.titel || ""} ${p.steckbrief?.typ || ""}`)
     || erkenneArt(`${p.steckbrief?.kurz || ""} ${p.einleitung || ""}`); // v1.133.0: auch Claudes Beschreibung lesen
   if (!art) return false;

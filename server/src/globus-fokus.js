@@ -37,6 +37,10 @@ const ENDE = /^(überwachung|ueberwachung)( beenden| aus| stopp| stoppen| ende)$
 const NEIN = /^(nein|nee|nö|nichts|nix|danke|nein danke|das wars|das war's|das war es|das reicht|fertig|abbrechen|schluss|ende|gar nichts)( danke| boss| friday)*$/;
 // Was sicher kein Ort ist (Friday-Befehle), damit die Überwachung keine normalen Befehle wegschnappt.
 const KEIN_ORT = /\b(mein|meine|meinen|meinem|meiner|dokument|dokumente|akten?|gesetz|grundgesetz|werkstatt|einstellungen|menü|menue|archiv|fenster|modus|kamera|logbuch|datenbank|lexikon|playlist|spiel|wecker|timer|route|navigation|wetter|uhr|uhrzeit|musik|licht|nachrichten|weltgeschehen|welt|schiffe?|flugzeuge?|satelliten?|iss|erdbeben|feuer|vulkane?|unwetter|live.?kameras?|modi|was in der)\b/;
+// v6.7.0 – Kevin: „Friday sagt immer, OpenStreetMap hat das nicht gefunden, ich soll die Stadt nochmal sagen.“
+// Ursache: Nach „Starte Überwachung“ galt 15 Minuten lang JEDER kurze Satz als Ortsname („bau mir einen ICE 4“,
+// „näher ran“, „wie spät ist es“) und ging an OpenStreetMap. Befehle, Fragen und Füllsätze sind jetzt kein Ort mehr.
+const BEFEHL = /^(bau|baue|bauen|mach|mache|öffne|oeffne|schließ|schliess|schließe|starte?|stopp|stoppe|spiel|spiele|ruf|rufe|schreib|schreibe|erzähl|erzaehl|erzähle|sag|sage|wie|was|warum|wieso|weshalb|wer|wem|wen|wann|welche[rsmn]?|ich|du|wir|er|sie|es|kannst|könntest|koenntest|kann|hast|habe|bist|ist|gib|nimm|lies|schalt|schalte|stell|stelle|dreh|drehe|vergrößer\w*|vergroesser\w*|verkleiner\w*|zoom|mehr|weniger|noch|nochmal|lauter|leiser|näher|naeher|weiter|zurück|zurueck|danke|ja|jo|jep|nö|okay|ok|gut|super|cool|toll|perfekt|halt|warte|moment|hallo|hey|hi|guten|gute|tschüss|tschuess|bitte|merk|merke|erinner\w*|such|suche|finde?|kauf|kaufe|bestell\w*|schick|schicke|send|sende|lösch\w*|loesch\w*|aktualisier\w*|update|rechne|übersetz\w*|uebersetz\w*)\b|\b(bauen|zerlegen|zerleg|baue|bau mir|modell|vorlage|hologramm|boeing|airbus|ice ?\d|wohnung|auto|flugzeug)\b/;
 const VERGLEICH = /\b(wie (sah|hat) (es|das) (da |dort )?(vor|früher|frueher)|vergleich(sbild)?|früher|frueher|vorher|davor|älteres bild|aelteres bild)\b/;
 const ZEIT = /vor (einem|einer|\d+|zwei|drei|vier|fünf|fuenf|sechs|zehn) ?(tag|tagen|woche|wochen|monat|monaten|jahr|jahren)\b/;
 const ZAHL = { einem: 1, einer: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, fuenf: 5, sechs: 6, zehn: 10 };
@@ -55,7 +59,7 @@ function ortAus(t) {
     .replace(/^(?:das land |den staat |die stadt |den ort )/, "")
     .replace(/ (?:bitte|mal|an|zeigen|ansehen|anschauen|von oben|aus der luft|aus dem all)$/, "")
     .trim();
-  if (!kurz || kurz.length < 2 || kurz.split(" ").length > 6 || KEIN_ORT.test(kurz)) return null;
+  if (!kurz || kurz.length < 2 || kurz.split(" ").length > 6 || KEIN_ORT.test(kurz) || BEFEHL.test(kurz)) return null;
   if (!/^[\p{L}\d .'’&-]{2,60}$/u.test(kurz)) return null;
   return kurz;
 }
@@ -79,7 +83,8 @@ const BEKANNT = [
 ];
 export const eindeutig = (roh) => { const k = String(roh).toLowerCase().trim(); for (const [re, q] of BEKANNT) if (re.test(k)) return q; return roh; };
 
-async function zeigeOrt(anfrage, kanal, { warteMs = 9000 } = {}) {
+const ORT_VERB = /^(?:(?:ja|gerne|ok|okay|also|dann) )*(?:zeig|zeige|geh|gehe|flieg|fliege|bring|schau|schaue|guck|zoom|überwach|ueberwach|überwache|ueberwache|beobachte)\b|^(?:wo ist|wo liegt|was ist mit)\b/;
+async function zeigeOrt(anfrage, kanal, { warteMs = 9000, ausdruecklich = true } = {}) {
   const roh = anfrage.replace(/^(?:der|den|dem|die|das) /, "");
   const land = findeLand(roh);
   if (land) {
@@ -95,8 +100,12 @@ async function zeigeOrt(anfrage, kanal, { warteMs = 9000 } = {}) {
   const job = starteJob(eindeutig(roh), { sprechen: true });
   const fertig = await Promise.race([job.promise, new Promise((r) => setTimeout(() => r(undefined), warteMs))]);
   if (job.status === "fehler") {
+    // Nur ein nackter Satz ohne „zeig mir …“ und nichts auf der Karte? Dann war es wohl kein Ort → andere Befehle ran.
+    if (!ausdruecklich && job.code === 404) return null;
     zustand.set(kanal, { bis: Date.now() + UEW_MS, ort: zustand.get(kanal)?.ort || null });
-    return { answer: job.code === 403 ? job.fehler : `${job.fehler} Sag den Ort nochmal anders, zum Beispiel mit Stadt dazu.`, actions: ["zuhoeren"] };
+    if (job.code === 403) return { answer: job.fehler, actions: ["zuhoeren"] };
+    if (job.code === 503) return { answer: job.fehler, actions: [] };
+    return { answer: `${job.fehler} Sag mir bitte das Land dazu, zum Beispiel „Paris in Frankreich“.`, actions: ["zuhoeren"] };
   }
   if (!fertig) {
     zustand.set(kanal, { bis: Date.now() + UEW_MS, ort: null, jobId: job.id });
@@ -238,7 +247,10 @@ export async function quickCommand(text, channel = "web") {
   if (eb) return eb;
   if (aktiv) {
     const ort = ortAus(t);
-    if (ort) return mitAktenHinweis(await zeigeOrt(ort, channel), ort, channel);
+    if (ort) {
+      const r = await zeigeOrt(ort, channel, { ausdruecklich: ORT_VERB.test(t) });
+      if (r) return mitAktenHinweis(r, ort, channel);
+    }
   }
   // Außerhalb der Überwachung: „zeig mir den Flughafen BER“, „Dossier über …“ → ebenfalls im Globus (früher Reiter „Dossier“).
   const w = erkenneWunsch(text);

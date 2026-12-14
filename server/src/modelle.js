@@ -144,12 +144,74 @@ function treffer(q, name) {
   return cov * 0.75 + prec * 0.25;
 }
 
+// v6.7.0 – Kevin: „ICE 4“ zeigte ein Eis („Ice Cream“). Ein Treffer muss jetzt wirklich passen:
+//  1) Kennungen (Zahlen wie 4, 747, 400, A4 → „a“+„4“) müssen ALLE im Modellnamen oder den Schlagwörtern stehen.
+//  2) Zur erkannten Art (Zug, Flugzeug, Auto …) muss ein passendes Wort oder die passende Sketchfab-Kategorie da sein.
+//  3) Essen, Figuren, Tiere, Spielzeug usw. fliegen bei Fahrzeugen ganz raus.
+export const tokens = (t) => norm(ohneAkzent(t)).replace(/([a-z])(\d)/g, "$1 $2").replace(/(\d)([a-z])/g, "$1 $2").split(" ").filter(Boolean);
+const STOPP = new Set(["db", "der", "die", "das", "the", "of", "and", "baureihe", "br", "typ", "modell", "model", "version", "serie", "series"]);
+export function kennungenPassen(q, name, tags = []) {
+  const qt = tokens(q).filter((w) => /^\d+$/.test(w));
+  if (!qt.length) return true;
+  const nt = new Set([...tokens(name), ...tags.flatMap((x) => tokens(x))]);
+  return qt.every((w) => nt.has(w));
+}
+const ART_WORT = {
+  zug: /\b(train|trains|ice|tgv|locomotive|loco|railway|rail|railcar|tram|metro|subway|shinkansen|zug|bahn|eisenbahn|lokomotive|multiple unit|emu|velaro|icx|intercity|high ?speed)\b/,
+  flugzeug: /\b(aircraft|airplane|aeroplane|plane|airliner|jet|jetliner|boeing|airbus|jumbo|flugzeug|cessna|embraer|bombardier|concorde)\b/,
+  kampfjet: /\b(fighter|jet|aircraft|plane|eurofighter|typhoon|tornado|rafale|gripen|mig|sukhoi|f ?\d+|kampfjet)\b/,
+  helikopter: /\b(helicopter|heli|chopper|hubschrauber|rotorcraft|apache|blackhawk|black hawk|chinook)\b/,
+  rakete: /\b(rocket|launcher|falcon|saturn|starship|ariane|shuttle|rakete|soyuz|sls)\b/,
+  bus: /\b(bus|coach)\b/,
+  lkw: /\b(truck|lorry|tractor|semi|lkw|excavator|digger|fire ?truck)\b/,
+  motorrad: /\b(motorcycle|motorbike|bike|scooter|moped|ducati|harley|kawasaki|yamaha|honda|bmw|ktm)\b/,
+};
+const SCHIFF = /\b(ship|boat|vessel|yacht|carrier|cruise|liner|tanker|freighter|ferry|submarine|sub|sailboat|schiff|boot|titanic)\b/;
+const AUTO_WORT = /\b(car|cars|auto|sedan|coupe|wagon|avant|estate|suv|hatchback|sportscar|supercar|vehicle|convertible|roadster|limousine)\b/;
+for (const a of ["containerschiff", "kreuzfahrtschiff", "motorboot", "segelboot", "uboot"]) ART_WORT[a] = SCHIFF;
+const FREMD = /\b(food|ice ?cream|icecream|cream|cake|cupcake|donut|burger|pizza|fruit|candy|dessert|drink|cocktail|coffee|character|anime|chibi|girl|boy|woman|man|people|person|animal|cat|dog|horse|bird|fish|plush|figurine|figure|toy|lego|minecraft|roblox|cartoon|meme|emoji|logo|icon|keychain|skin|fortnite)\b/;
+const KAT_FREMD = new Set(["food-drink", "characters-creatures", "animals-pets", "people", "fashion-style", "art-abstract", "nature-plants", "music"]);
+const KAT_FAHRZEUG = new Set(["cars-vehicles", "weapons-military", "science-technology"]);
+const FAHRZEUG_ARTEN = new Set(["sportwagen", "limousine", "suv", "auto", "coupe", "kombi", "lkw", "bus", "motorrad", "zug", "flugzeug", "kampfjet", "helikopter", "containerschiff", "kreuzfahrtschiff", "motorboot", "segelboot", "uboot", "rakete"]);
+/** Passt das Modell zur gewünschten Art? (Name + Schlagwörter + Sketchfab-Kategorien) */
+export function artPasst(art, name, tags = [], kategorien = []) {
+  if (!art || !FAHRZEUG_ARTEN.has(art)) return true;
+  const text = ` ${tokens([name, ...tags].join(" ")).join(" ")} `;
+  if (FREMD.test(text) && !/\b(car|train|aircraft|airplane|ship|truck|bus)\b/.test(text)) return false;
+  if (kategorien.some((k) => KAT_FREMD.has(k))) return false;
+  const wort = ART_WORT[art] || AUTO_WORT;
+  if (wort.test(text)) return true;
+  if (!tags.length && !kategorien.length) return true; // alte Einträge ohne Schlagwörter: nur die harten Ausschlüsse
+  return kategorien.some((k) => KAT_FAHRZEUG.has(k));
+}
+// Räder gehören zum Auto: Modelle, die ausdrücklich ohne Räder kommen, nehmen wir nicht.
+const OHNE_RAEDER = /\b(no|without|ohne) (wheels?|tires?|tyres?|raeder|rader)\b|\bbody ?(only|shell)\b|\bshell only\b|\bbody ?kit\b|\bchassis only\b/;
+export const RAD_ARTEN = new Set(["sportwagen", "limousine", "suv", "auto", "coupe", "kombi", "lkw", "bus", "motorrad"]);
+
+// Ist ein (älterer) Bibliotheks-Eintrag für diese Suche glaubwürdig? Alte Downloads hatten zu lockere Treffer
+// (Begriff „ice 4“ am Modell „Ice Cream“) – die Begriffe gelten nur noch, wenn auch der Modellname passt.
+const radCache = new Map();
+function eintragPasst(q, m, art) {
+  if (!kennungenPassen(q, m.name, m.tags || [])) return false;
+  if (!artPasst(art || m.art, m.name, m.tags || [], m.kategorien || [])) return false;
+  if (RAD_ARTEN.has(art || m.art)) {
+    if (OHNE_RAEDER.test(norm(m.name))) return false;
+    // Ältere Downloads wurden nie auf Räder geprüft → einmal die Datei ansehen (Ergebnis merken).
+    if (!m.geprueft) {
+      if (!radCache.has(m.id)) { let ok = true; try { ok = hatRaeder(fs.readFileSync(dateiVon(m))); } catch { /* Datei fehlt: liste() filtert */ } radCache.set(m.id, ok); }
+      if (!radCache.get(m.id)) return false;
+    }
+  }
+  return true;
+}
+
 // Passendes Modell aus der eigenen Bibliothek.
-export function findeLokal(text) {
+export function findeLokal(text, { art } = {}) {
   const q = suchwort(text);
   if (!q) return null;
   let best = null, score = 0;
   for (const m of liste()) {
+    if (m.quelle === "Sketchfab" && !eintragPasst(q, m, art)) continue;
     for (const n of [m.name, ...(m.begriffe || [])]) {
       const s = Math.max(treffer(q, n), passt(q, n));
       if (s > score) { best = m; score = s; }
@@ -204,15 +266,24 @@ const AUTO_ARTEN = new Set(["sportwagen", "limousine", "suv", "auto", "coupe", "
 
 export async function sucheSketchfab(text, { art } = {}) {
   const q0 = suchwort(text);
-  const q = englisch(q0) || q0;
+  let q = englisch(q0) || q0;
   if (!q) return [];
+  // v6.7.0: Art-Wort dazu („ice 4“ → „ice 4 train“), damit Sketchfab im richtigen Bereich sucht.
+  const ART_EN = { zug: "train", flugzeug: "aircraft", kampfjet: "fighter jet", helikopter: "helicopter", rakete: "rocket", bus: "bus", lkw: "truck", motorrad: "motorcycle", containerschiff: "ship", kreuzfahrtschiff: "cruise ship", motorboot: "boat", segelboot: "sailboat", uboot: "submarine" };
+  if (ART_EN[art] && !(ART_WORT[art] || AUTO_WORT).test(` ${q} `.replace(/\bice\b/, ""))) q = `${q} ${ART_EN[art]}`;
   const url = `https://api.sketchfab.com/v3/search?type=models&downloadable=true&count=24&q=${encodeURIComponent(q)}`;
   const r = await holeJson(url, { timeout: 15000 });
   if (!r.ok) return [];
   const kandidaten = (r.data?.results || []).map((m) => {
     const glb = m.archives?.glb;
     const name = String(m.name || "");
+    const tags = (m.tags || []).map((x) => String(x?.name || x?.slug || x || "")).filter(Boolean).slice(0, 40);
+    const kategorien = (m.categories || []).map((x) => String(x?.slug || x?.name || x || "").toLowerCase()).filter(Boolean);
     let s = Math.max(treffer(q, name), treffer(q0, name));
+    // v6.7.0: harte Prüfungen – sonst wird aus „ICE 4“ ein Eis
+    if (!kennungenPassen(q0, name, tags)) s -= 2;
+    if (!artPasst(art, name, tags, kategorien)) s -= 2;
+    if (RAD_ARTEN.has(art) && OHNE_RAEDER.test(norm(`${name} ${m.description || ""}`))) s -= 2;
     if (TEILE.test(name)) s -= 0.6;
     if (!glb || !glb.size || glb.size > MAX_BYTES) s -= 2;
     if ((m.faceCount || 0) > MAX_FACES) s -= 0.5;
@@ -223,9 +294,10 @@ export async function sucheSketchfab(text, { art } = {}) {
     if (/^(cc0|cc ?by(?! ?-?nc)(?! ?-?nd)|cc attribution$)/i.test(String((m.license && (m.license.label || m.license)) || "").trim())) s += 0.05; // frei auch für Weitergabe
     if ((glb?.size || 0) > 30e6) s -= 0.1; // große Dateien laden auf dem iPhone lange
     s += Math.min(0.25, Math.log10(1 + (m.likeCount || 0)) / 12);
-    return { uid: m.uid, name, autor: m.user?.displayName || m.user?.username || "", lizenz: (m.license && (m.license.label || m.license)) || "", link: m.viewerUrl, groesse: glb?.size || 0, faces: m.faceCount || 0, score: s, art };
+    return { uid: m.uid, name, autor: m.user?.displayName || m.user?.username || "", lizenz: (m.license && (m.license.label || m.license)) || "", link: m.viewerUrl, groesse: glb?.size || 0, faces: m.faceCount || 0, score: s, art, tags: tags.slice(0, 15), kategorien };
   });
-  return kandidaten.filter((k) => k.score > 0.3).sort((a, b) => b.score - a.score);
+  // v6.7.0: Schwelle hoch (vorher 0,3 – da reichte „Ice“ aus „Ice Cream“ für „ICE 4“).
+  return kandidaten.filter((k) => k.score >= 0.55).sort((a, b) => b.score - a.score);
 }
 
 async function herunterladen(k, token) {
@@ -238,9 +310,30 @@ async function herunterladen(k, token) {
   const buf = Buffer.from(await res.arrayBuffer());
   if (buf.length > MAX_BYTES * 1.2 || buf.subarray(0, 4).toString() !== "glTF") return null;
   fs.mkdirSync(MODELLE_DIR, { recursive: true });
-  const m = { id: sicher(`sf-${k.uid}`), name: k.name, autor: k.autor, lizenz: k.lizenz, link: k.link, quelle: "Sketchfab", art: k.art || null, geladen: new Date().toISOString() };
+  if (RAD_ARTEN.has(k.art) && !hatRaeder(buf)) return null; // v6.7.0: Auto ohne Räder (z. B. Audi A4) → nächstes Modell
+  const m = { id: sicher(`sf-${k.uid}`), name: k.name, autor: k.autor, lizenz: k.lizenz, link: k.link, quelle: "Sketchfab", art: k.art || null, tags: k.tags || [], kategorien: k.kategorien || [], geprueft: 2, geladen: new Date().toISOString() };
   fs.writeFileSync(dateiVon(m), buf);
   return m;
+}
+
+/**
+ * v6.7.0: Hat ein Fahrzeug-Modell Räder? Liest die Namen im GLB (Knoten, Netze, Materialien).
+ * Heißt irgendwas wheel/tire/rim/reifen/felge → ja. Sind die Namen nichtssagend („Object_12“), lässt sich nichts
+ * sagen → ja (nicht wegwerfen). Gibt es viele sprechende Namen, aber kein einziges Rad → nein.
+ */
+export function hatRaeder(buf) {
+  try {
+    if (buf.subarray(0, 4).toString() !== "glTF") return true;
+    const len = buf.readUInt32LE(12);
+    const json = JSON.parse(buf.subarray(20, 20 + len).toString("utf8"));
+    const namen = [...(json.nodes || []), ...(json.meshes || []), ...(json.materials || [])].map((x) => String(x?.name || "")).filter(Boolean);
+    const alle = namen.join(" ").toLowerCase();
+    if (/wheel|tire|tyre|rim\b|rims\b|reifen|felge|\brad\b|räder|raeder|rueda|roue|ruota|pneu|gomma/.test(alle)) return true;
+    const sprechend = namen.filter((n) => !/^(object|mesh|node|material|mat|primitive|root|scene|group|gltf|sketchfab|rootnode|defaultmaterial|lambert|blinn|phong|standard|polysurface|pcube|pcylinder|cylinder|cube|plane|sphere|box|circle|torus|geometry|model|untitled)?[\s_.:-]*\d*([\s_.:-]*\d+)*$/i.test(n.trim()));
+    return sprechend.length < 6;
+  } catch {
+    return true;
+  }
 }
 
 /** Sucht auf Sketchfab und lädt das beste Modell in die Bibliothek. Liefert den Eintrag oder null. */
@@ -309,7 +402,7 @@ export async function autoModell(suche, laenge = null) {
   const q = String(suche || "").trim().slice(0, 120);
   if (!q) return { ok: false, grund: "nichts-gefunden", text: "Welches Auto?" };
   const info = (m) => ({ id: m.id, name: m.name, autor: m.autor || "", lizenz: m.lizenz || "", link: m.link || "", quelle: m.quelle || "", laenge });
-  const lokal = findeLokal(q);
+  const lokal = findeLokal(q, { art: "sportwagen" });
   if (lokal && lokal.id !== "khronos-carconcept") return { ok: true, datei: info(lokal) };
   if (!sketchfabToken()) return { ok: false, grund: "kein-schluessel", text: "Für echte 3D-Modelle braucht Friday einmalig einen kostenlosen Sketchfab-Schlüssel." };
   try {

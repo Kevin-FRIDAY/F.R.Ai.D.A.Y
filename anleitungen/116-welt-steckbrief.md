@@ -1,4 +1,4 @@
-# 115 · Alles auf der Welt antippen: Steckbrief für Seen, Berge, Flüsse, Städte, Firmen (ab v6.8.0)
+# 116 · Alles auf der Welt antippen: Steckbrief für Seen, Berge, Flüsse, Städte, Firmen (ab v6.8.0)
 
 Im **Weltgeschehen** kannst du jetzt fast alles antippen. Friday schaut nach, was an der Stelle liegt,
 und zeigt rechts (iPhone: unten) einen **Steckbrief** mit Foto, den wichtigsten Zahlen, einem kurzen Text

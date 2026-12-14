@@ -15,6 +15,7 @@ import crypto from "node:crypto";
 import { DATA_DIR } from "./config.js";
 import { PROFILE, ALLGEMEIN, erkenneTyp, typAusWort, typAusEndung } from "./dossier/typen.js";
 import * as Q from "./dossier/quellen.js";
+import { istTestModus } from "./dossier/netz.js";
 import { bildKatalog, holeBild, bildAdresse, BILD_QUELLEN } from "./dossier/bilder.js";
 import { fehlendeAngaben, vergleiche, qualitaet, bericht, sprechtext, aenderungen } from "./dossier/analyse.js";
 import { alsMarkdown, alsHtml, alsGeoJson } from "./dossier/export.js";
@@ -82,15 +83,31 @@ export async function findeObjekt(w, notiz = () => {}) {
     try { oa = await Q.ourairportsFinde({ code: w.code }); notiz("ourairports", oa ? "ok" : "leer"); } catch (e) { notiz("ourairports", "fehler", e.message); }
   }
   const versuche = [...new Set([oa?.flughafen?.name, w.anfrage, w.profil ? w.name : null].filter((x) => x && x.length >= 2))];
-  let beste = null, bestP = -1, nomZeit = null;
+  let beste = null, bestP = -1, nomZeit = null, netzFehler = 0, antworten = 0, letzterFehler = "";
   notiz("nominatim", "läuft", "Ort in OpenStreetMap suchen");
+  // v6.7.0 – Kevin: „Friday sagt oft, OpenStreetMap habe die Stadt nicht gefunden.“ Ursache: ein Netzfehler
+  // (Nominatim drosselt, 429/503, Zeitüberschreitung) wurde wie „nicht gefunden“ behandelt. Jetzt: einmal
+  // nachfassen, dann Photon (gleiche OSM-Daten, verzeiht Hörfehler), und ein echter Ausfall wird ehrlich gemeldet.
+  const sucheMit = async (fn, v) => {
+    for (let versuch = 0; versuch < 2; versuch++) {
+      try { const r = await fn(v); antworten += 1; return r; } catch (e) {
+        netzFehler += 1; letzterFehler = e.message;
+        if (versuch === 0 && (!e.status || e.status === 429 || e.status >= 500)) { await new Promise((ok) => setTimeout(ok, istTestModus() ? 0 : 1500)); continue; }
+        return null;
+      }
+    }
+    return null;
+  };
   for (const v of versuche) {
-    try {
-      const r = await Q.nominatimSuche(v);
-      nomZeit = r.zeit;
-      for (const t of r.treffer) { const p = punktzahl(t, w, oa); if (p > bestP) { bestP = p; beste = t; } }
-      if (beste && (bestP >= 30 || !w.profil)) break;
-    } catch (e) { notiz("nominatim", "fehler", e.message); }
+    const r = await sucheMit(Q.nominatimSuche, v);
+    if (!r) { notiz("nominatim", "fehler", letzterFehler); continue; }
+    nomZeit = r.zeit;
+    for (const t of r.treffer) { const p = punktzahl(t, w, oa); if (p > bestP) { bestP = p; beste = t; } }
+    if (beste && (bestP >= 30 || !w.profil)) break;
+  }
+  if (!beste && !oa) {
+    const r = await sucheMit(Q.photonSuche, w.anfrage);
+    for (const t of r?.treffer || []) { const p = punktzahl(t, w, oa); if (p > bestP) { bestP = p; beste = t; } }
   }
   let qid = beste?.extratags?.wikidata || null;
   if (!beste && !oa) {
@@ -103,8 +120,9 @@ export async function findeObjekt(w, notiz = () => {}) {
           if (e.koordinaten) { qid = t.id; return { quelle: "wikidata", lat: e.koordinaten.lat, lon: e.koordinaten.lon, name: e.label, qid, wd: e, nominatim: null, oa: null, nomZeit }; }
         } catch (err) { if (err.verboten) throw err; }
       }
-    } catch (e) { if (e.verboten) throw e; }
+    } catch (e) { if (e.verboten) throw e; netzFehler += 1; }
     notiz("nominatim", "leer");
+    if (!antworten && netzFehler) throw Object.assign(new Error(`OpenStreetMap antwortet gerade nicht (${letzterFehler || "keine Verbindung"}). Das liegt nicht an dir, ich versuche es gleich noch einmal.`), { status: 503 });
     return null;
   }
   if (beste) {
@@ -203,7 +221,7 @@ export async function erstelle(anfrage, { fortschritt = () => {}, vorher = null 
 
   const fund = vorher?.ort ? { quelle: vorher.ort.quelle, lat: vorher.ort.lat, lon: vorher.ort.lon, name: vorher.name, qid: vorher.ort.wikidata, nominatim: vorher.ort.osm ? { osm_type: vorher.ort.osm.typ, osm_id: vorher.ort.osm.id, extratags: {} } : null, oa: null }
     : await findeObjekt(w, notiz);
-  if (!fund) throw Object.assign(new Error(`Zu „${w.anfrage}“ habe ich in OpenStreetMap und Wikidata nichts Eindeutiges gefunden.`), { status: 404 });
+  if (!fund) throw Object.assign(new Error(`„${w.anfrage}“ finde ich auf keiner Karte.`), { status: 404 });
 
   const quellen = [];
   const quelleEintrag = (id, status, extra = {}) => { const i = quellen.findIndex((x) => x.id === id); const e = { id, ...Q.QUELLEN_INFO[id], status, zeit: extra.zeit || jetzt(), ...extra }; if (i >= 0) quellen[i] = e; else quellen.push(e); };
