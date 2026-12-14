@@ -80,6 +80,7 @@ import { dossierRouten, starteDossierWache } from "./dossier.js";
 import { waybackRouten } from "./wayback.js";
 import { amtsdokumenteRouten } from "./amtsdokumente.js";
 import { globusFokusRouten } from "./globus-fokus.js";
+import { steckbriefRouten } from "./steckbrief.js";
 import { appsRouten } from "./appzentrale.js";
 import { zerlegeRouten } from "./teilebank.js";
 import { sportRouten } from "./sport.js";
@@ -559,6 +560,7 @@ dossierRouten(app, asyncRoute);
 waybackRouten(app, asyncRoute);
 amtsdokumenteRouten(app, asyncRoute);
 globusFokusRouten(app, asyncRoute);
+steckbriefRouten(app, asyncRoute);
 starteDossierWache();
 app.get("/api/lage-alarm", asyncRoute(async (req, res) => res.json(await getAlarm())));
 // Fernseher (Samsung-TV im WLAN)
