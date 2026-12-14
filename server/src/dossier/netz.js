@@ -17,6 +17,7 @@ let fetchFn = (...a) => globalThis.fetch(...a);
 let cacheAn = true;
 let testModus = false;
 /** Nur für Tests: eigenes fetch einsetzen und Zwischenspeicher aus. */
+export const istTestModus = () => testModus;
 export function setzeFetch(fn, { cache = false } = {}) { fetchFn = fn || ((...a) => globalThis.fetch(...a)); cacheAn = fn ? cache : true; testModus = Boolean(fn); }
 
 const hash = (s) => crypto.createHash("sha1").update(s).digest("hex");
