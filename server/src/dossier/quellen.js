@@ -27,6 +27,23 @@ export async function nominatimSuche(text, { limit = 6 } = {}) {
   const r = await hole(url, { maxAlterMs: 7 * DAY });
   return { treffer: Array.isArray(r.daten) ? r.daten : [], zeit: r.zeit };
 }
+// v6.7.0: Photon (komoot, ebenfalls OpenStreetMap-Daten) verzeiht Tipp- und Hörfehler besser als Nominatim.
+// Ergebnis im Nominatim-Format, damit der Rest (Details, Fläche, Typ) gleich bleibt.
+export async function photonSuche(text, { limit = 5 } = {}) {
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(text)}&limit=${limit}&lang=de`;
+  const r = await hole(url, { maxAlterMs: 7 * DAY, timeout: 10000 });
+  const typ = { N: "node", W: "way", R: "relation" };
+  const treffer = (r.daten?.features || []).filter((f) => Array.isArray(f?.geometry?.coordinates)).map((f) => {
+    const p = f.properties || {};
+    return {
+      lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], name: p.name || text,
+      osm_type: typ[p.osm_type] || null, osm_id: p.osm_id || null, category: p.osm_key || "", type: p.osm_value || "",
+      importance: ["city", "town", "country", "state"].includes(p.osm_value) ? 0.6 : ["village", "suburb", "county"].includes(p.osm_value) ? 0.4 : 0.2,
+      extratags: {}, namedetails: { name: p.name }, address: { country: p.country, state: p.state, city: p.city }, quelle: "photon",
+    };
+  });
+  return { treffer, zeit: r.zeit };
+}
 export async function nominatimDetails(osmTyp, osmId) {
   const k = { node: "N", way: "W", relation: "R" }[osmTyp] || String(osmTyp).charAt(0).toUpperCase();
   const url = `${NOM}/lookup?format=jsonv2&osm_ids=${k}${Number(osmId)}&extratags=1&namedetails=1&addressdetails=1&polygon_geojson=1&polygon_threshold=0.0003&accept-language=de`;

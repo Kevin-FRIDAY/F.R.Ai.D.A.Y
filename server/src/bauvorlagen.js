@@ -326,17 +326,21 @@ function motorrad(o) {
 // ---------- Zug (Hochgeschwindigkeitszug) ----------
 function zug(o) {
   const f = o.farbe || "weiss", B = o.breite || 2.95, H = o.hoehe || 3.9;
-  const kopf = 20, wagen = 24.8, n = 2, L = o.laenge || kopf + n * (wagen + 0.6);
+  // v6.7.0: Typ-Vorlagen (ICE 4 …) geben Kopf-/Wagenlänge, Nasenlänge und die gezeigten Wagen vor.
+  const kopf = o.kopf || 20, wagen = o.wagen || 24.8, n = o.gezeigt || 2, nase = o.nase || 6.5;
+  const L = kopf + n * (wagen + 0.6);
   const x0 = L / 2;
-  const form = [profil("Triebkopf", [[x0, 0.95], [x0 - 0.4, 1.5], [x0 - 3.5, 3.0], [x0 - 6.5, H], [x0 - kopf, H], [x0 - kopf, 0.9]], B, f, { rundung: 0.1 }),
-    box("Frontscheibe", [x0 - 3.6, 3.1, 0], [2.2, 0.04, B * 0.75], "glas", [0, 0, 22]),
+  const kopfName = o.triebkopf === false ? "Endwagen mit Führerstand" : "Triebkopf";
+  const form = [profil(kopfName, [[x0, 0.95], [x0 - 0.4, 1.5], [x0 - nase * 0.54, H * 0.77], [x0 - nase, H], [x0 - kopf, H], [x0 - kopf, 0.9]], B, f, { rundung: 0.1 }),
+    box("Frontscheibe", [x0 - nase * 0.55, H * 0.8, 0], [nase * 0.34, 0.04, B * 0.75], "glas", [0, 0, 22]),
+    ...(o.triebkopf === false ? paare(box("Fensterband Endwagen", [x0 - nase - (kopf - nase) / 2, H * 0.65, B / 2 + 0.005], [kopf - nase - 1.5, 0.75, 0.02], "glas")) : []),
     box("Zierstreifen Triebkopf", [x0 - kopf / 2 - 1, 1.3, B / 2 + 0.005], [kopf - 2, 0.2, 0.02], "rot"),
     box("Zierstreifen links", [x0 - kopf / 2 - 1, 1.3, -B / 2 - 0.005], [kopf - 2, 0.2, 0.02], "rot")];
   const wagenTeile = [];
   for (let i = 0; i < n; i++) {
     const mx = x0 - kopf - 0.6 - wagen / 2 - i * (wagen + 0.6);
     wagenTeile.push(profil(`Mittelwagen ${i + 1}`, [[mx + wagen / 2, 0.9], [mx + wagen / 2, H - 0.25], [mx + wagen / 2 - 0.4, H], [mx - wagen / 2 + 0.4, H], [mx - wagen / 2, H - 0.25], [mx - wagen / 2, 0.9]], B, f, { rundung: 0.1 }));
-    wagenTeile.push(...paare(box(`Fensterband Wagen ${i + 1}`, [mx, 2.55, B / 2 + 0.005], [wagen - 3, 0.75, 0.02], "glas")));
+    wagenTeile.push(...paare(box(`Fensterband Wagen ${i + 1}`, [mx, H * 0.65, B / 2 + 0.005], [wagen - 3, 0.75, 0.02], "glas")));
     wagenTeile.push(...paare(box(`Zierstreifen Wagen ${i + 1}`, [mx, 1.3, B / 2 + 0.005], [wagen - 1, 0.2, 0.02], "rot")));
     wagenTeile.push(box(`Übergang ${i + 1}`, [mx + wagen / 2 + 0.3, 2.2, 0], [0.6, 2.4, 1.4], "schwarz"));
   }
@@ -348,19 +352,25 @@ function zug(o) {
     for (const dx of [-1.25, 1.25]) fahrwerk.push(...paare(zyl(`Rad ${i + 1}`, [x + dx, 0.46, 0.72], 0.46, 0.14, "z", "chrom")));
   });
   fahrwerk.push(...paare(rohr("Schiene", [[x0 + 5, 0.03, 0.72], [-x0 - 5, 0.03, 0.72]], 0.07, "grau")));
+  // Stromabnehmer: beim Triebkopf vorne, beim verteilten Antrieb (ICE 3/4) auf dem ersten Mittelwagen.
+  const sx = o.triebkopf === false ? x0 - kopf - 0.6 - wagen / 2 : x0 - 12;
   const technik = [
-    rohr("Stromabnehmer", [[x0 - 12, H, 0], [x0 - 13.2, H + 1.0, 0], [x0 - 12.2, H + 1.6, 0]], 0.06, "gelb"),
-    box("Schleifleiste", [x0 - 12.2, H + 1.62, 0], [0.3, 0.05, 1.9], "gelb"),
-    box("Transformator", [x0 - 11, 0.65, 0], [3.5, 0.6, 1.8], "orange"),
-    box("Stromrichter", [x0 - 15, 2.0, 0], [3, 1.6, 1.4], "gelb"),
+    rohr("Stromabnehmer", [[sx, H, 0], [sx - 1.2, H + 1.0, 0], [sx - 0.2, H + 1.6, 0]], 0.06, "gelb"),
+    box("Schleifleiste", [sx - 0.2, H + 1.62, 0], [0.3, 0.05, 1.9], "gelb"),
+    box("Transformator", [sx + 1, 0.65, 0], [3.5, 0.6, 1.8], "orange"),
+    box("Stromrichter", [sx - 3, o.triebkopf === false ? 0.65 : 2.0, o.triebkopf === false ? 0 : 0], o.triebkopf === false ? [3, 0.6, 1.6] : [3, 1.6, 1.4], "gelb"),
     ...dgs.slice(0, 2).map((x, i) => zyl(`Fahrmotor ${i + 1}`, [x, 0.55, 0], 0.3, 0.9, "z", "orange")),
-    box("Führerstand", [x0 - 4.8, 2.3, 0], [1.2, 0.8, B * 0.8], "schwarz"),
+    box("Führerstand", [x0 - nase * 0.74, H * 0.6, 0], [1.2, 0.8, B * 0.8], "schwarz"),
   ];
+  const zl = o.zuglaenge || (o.laenge > L + 1 ? o.laenge : 0);
+  if (zl) o = { ...o, zuglaenge: zl };
+  const ganz = o.zuglaenge && o.zuglaenge > L + 1;
   return {
-    titel: "Hochgeschwindigkeitszug", typ: "Schienenfahrzeug · Triebkopf + Mittelwagen", masse: { Länge: L, Breite: B, Höhe: H },
+    titel: "Hochgeschwindigkeitszug", typ: "Schienenfahrzeug · Triebkopf + Mittelwagen",
+    masse: ganz ? { "Zuglänge (echt)": o.zuglaenge, "Gezeigter Ausschnitt": L, Breite: B, Höhe: H } : { Länge: L, Breite: B, Höhe: H },
     schritte: [
-      { status: "Triebkopf", sagen: "Zuerst der Triebkopf mit der spitzen, windschnittigen Nase.", teile: form },
-      { status: "Wagen", sagen: `Jetzt ${n} Mittelwagen mit Fensterbändern. Zusammen ist der Zug ${Math.round(L)} Meter lang.`, teile: wagenTeile },
+      { status: o.triebkopf === false ? "Endwagen" : "Triebkopf", sagen: o.triebkopf === false ? "Zuerst der Endwagen mit Führerstand und der langen, windschnittigen Nase. Einen Triebkopf gibt es hier nicht, die Antriebe sind unter dem ganzen Zug verteilt." : "Zuerst der Triebkopf mit der spitzen, windschnittigen Nase.", teile: form },
+      { status: "Wagen", sagen: ganz ? `Jetzt ${n} Mittelwagen mit Fensterbändern. Der echte Zug ist ${Math.round(o.zuglaenge)} Meter lang, ich zeige dir den vorderen Teil.` : `Jetzt ${n} Mittelwagen mit Fensterbändern. Zusammen ist der Zug ${Math.round(L)} Meter lang.`, teile: wagenTeile },
       { status: "Drehgestelle", sagen: "Dann die Drehgestelle mit den Radsätzen auf den Schienen.", teile: fahrwerk },
       { status: "Technik", sagen: "Zum Schluss die Technik: Stromabnehmer auf dem Dach, Transformator, Stromrichter und Fahrmotoren.", teile: technik },
     ],
@@ -370,7 +380,9 @@ function zug(o) {
 // ---------- Verkehrsflugzeug ----------
 function flugzeug(o) {
   const L = o.laenge || 37.6, S = o.spannweite || o.breite || 35.8, H = o.hoehe || 11.8, f = o.farbe || "weiss";
-  const k = L / 37.6, R = 1.98 * k, yC = 1.6 * k + R;
+  // v6.7.0: Typ-Vorlagen geben Rumpfdurchmesser, Pfeilung, Triebwerkszahl und Oberdeck (Buckel/Doppelstock) vor.
+  const k = L / 37.6, R = o.rumpfD ? o.rumpfD / 2 : 1.98 * k, yC = 1.6 * k + R;
+  const nTw = o.triebwerke === 4 ? 4 : 2, pfeil = o.pfeilung || 25;
   const rumpfVorne = 0.36 * L, rumpfHinten = -0.26 * L;
   const rumpf = [
     zyl("Rumpf", [(rumpfVorne + rumpfHinten) / 2, yC, 0], R, rumpfVorne - rumpfHinten, "x", f),
@@ -381,7 +393,7 @@ function flugzeug(o) {
     ...paare(box("Fensterreihe", [0.04 * L, yC + 0.25 * R, R * 0.985], [0.55 * L, 0.28 * k, 0.03], "glas")),
     ...paare(box("Tür vorne", [rumpfVorne - 1.5 * k, yC, R * 0.99], [0.9 * k, 1.9 * k, 0.03], "grau")),
   ];
-  const sw = Math.tan((25 * Math.PI) / 180);
+  const sw = Math.tan((pfeil * Math.PI) / 180);
   const halb = S / 2, wy = yC - 0.6 * R, lr = 0.1 * L, cr = 0.19 * L, ct = 0.045 * L;
   const fluegel = paare(
     flaeche("Tragfläche", [[lr, R * 0.7], [lr - (halb - R) * sw, halb], [lr - (halb - R) * sw - ct, halb], [lr - cr, R * 0.7]], 0.45 * k, [0, wy, 0], f, [-5, 0, 0]),
@@ -390,13 +402,29 @@ function flugzeug(o) {
   const ht = rumpfHinten - 0.17 * L;
   fluegel.push(...paare(flaeche("Höhenleitwerk", [[ht + 2.5 * k, R * 0.3], [ht - 1.5 * k, 6.1 * k], [ht - 3.0 * k, 6.1 * k], [ht - 1.8 * k, R * 0.3]], 0.25 * k, [0, yC + 0.2 * R, 0], f, [-5, 0, 0])));
   fluegel.push(profil("Seitenleitwerk", [[rumpfHinten - 0.1 * L, yC + 0.6 * R], [rumpfHinten - 0.2 * L, H - 0.2], [rumpfHinten - 0.235 * L, H], [rumpfHinten - 0.25 * L, yC + 0.9 * R]], 0.35 * k, f));
-  const ez = 0.32 * halb, ex = lr - (ez - R) * sw + 1.2 * k, ey = wy + ez * 0.087 - 1.35 * k;
-  const triebwerke = paare(
-    zyl("Triebwerk", [ex, ey, ez], 1.0 * k, 4.4 * k, "x", "grau", 0.8 * k),
-    zyl("Fan", [ex + 2.15 * k, ey, ez], 0.92 * k, 0.08, "x", "chrom"),
-    kugel("Spinner", [ex + 2.2 * k, ey, ez], 0.28 * k, "chrom"),
-    box("Pylon", [ex - 1.0 * k, ey + 0.9 * k, ez], [3.2 * k, 0.8 * k, 0.35 * k], f),
-  );
+  // Triebwerksgröße am Rumpf orientiert (nicht an der Länge), sonst wird ein Jumbo-Triebwerk riesig.
+  const tk = o.twD ? o.twD / 2 : 1.0 * k;
+  const triebwerkPaar = (ez, nr) => {
+    const ex = lr - (ez - R) * sw + 1.2 * tk, ey = wy + ez * 0.087 - 1.35 * tk;
+    const n = nr ? ` ${nr}` : "";
+    return paare(
+      zyl(`Triebwerk${n}`, [ex, ey, ez], tk, 4.4 * tk, "x", "grau", 0.8 * tk),
+      zyl(`Fan${n}`, [ex + 2.15 * tk, ey, ez], 0.92 * tk, 0.08, "x", "chrom"),
+      kugel(`Spinner${n}`, [ex + 2.2 * tk, ey, ez], 0.28 * tk, "chrom"),
+      box(`Pylon${n}`, [ex - 1.0 * tk, ey + 0.9 * tk, ez], [3.2 * tk, 0.8 * tk, 0.35 * tk], f),
+    );
+  };
+  const triebwerke = nTw === 4 ? [...triebwerkPaar(0.36 * halb, "innen"), ...triebwerkPaar(0.64 * halb, "außen")] : triebwerkPaar(0.32 * halb);
+  // Oberdeck: Buckel (Boeing 747) oder durchgehend zweistöckig (Airbus A380)
+  if (o.oberdeck) {
+    const ende = o.oberdeck >= 0.95 ? rumpfHinten + 0.02 * L : rumpfVorne - o.oberdeck * (rumpfVorne - rumpfHinten);
+    const vorne = rumpfVorne - (o.oberdeck >= 0.95 ? 0.02 * L : 0.01 * L);
+    const rO = o.oberdeck >= 0.95 ? R * 0.92 : R * 0.62, yO = yC + R - rO * (o.oberdeck >= 0.95 ? 0.55 : 0.35);
+    rumpf.push(zyl("Oberdeck", [(vorne + ende) / 2, yO, 0], rO, vorne - ende, "x", f));
+    rumpf.push(kugel("Oberdeck Bug", [vorne, yO - rO * 0.1, 0], rO, f, [1.6, 1, 1]));
+    if (o.oberdeck < 0.95) rumpf.push(zyl("Oberdeck Übergang", [ende - 0.06 * L, yO - rO * 0.25, 0], rO * 0.25, 0.12 * L, "x", f, rO));
+    rumpf.push(...paare(box("Fensterreihe Oberdeck", [(vorne + ende) / 2 - 0.01 * L, yO + rO * 0.2, rO * 0.97], [(vorne - ende) * 0.8, 0.26 * k, 0.03], "glas")));
+  }
   const fahrwerk = [
     rohr("Bugfahrwerk", [[rumpfVorne - 1.2 * k, yC - R, 0], [rumpfVorne - 1.2 * k, 0.4 * k, 0]], 0.18 * k, "grau"),
     ...paare(zyl("Bugrad", [rumpfVorne - 1.2 * k, 0.38 * k, 0.25 * k], 0.38 * k, 0.25 * k, "z", "schwarz")),
@@ -414,11 +442,11 @@ function flugzeug(o) {
     box("Hilfsturbine (APU)", [rumpfHinten - 0.22 * L, yC + 0.25 * R, 0], [1.4 * k, 0.6 * k, 0.6 * k], "gelb"),
   ];
   return {
-    titel: "Verkehrsflugzeug", typ: "Verkehrsflugzeug · Mittelstrecke", masse: { Länge: L, Spannweite: S, Höhe: H },
+    titel: "Verkehrsflugzeug", typ: o.typText || "Verkehrsflugzeug · Mittelstrecke", masse: { Länge: L, Spannweite: S, Höhe: H },
     schritte: [
       { status: "Rumpf", sagen: `Zuerst der Rumpf: ${sprich(L)} Meter lang, mit Cockpit vorne und der Fensterreihe für die Passagiere.`, teile: rumpf },
       { status: "Tragflächen & Leitwerk", sagen: `Jetzt die gepfeilten Tragflächen mit ${sprich(S)} Metern Spannweite, dazu Höhen- und Seitenleitwerk.`, teile: fluegel },
-      { status: "Triebwerke", sagen: "Dann die zwei Mantelstrom-Triebwerke unter den Flügeln. Der große Fan vorne erzeugt den meisten Schub.", teile: triebwerke },
+      { status: "Triebwerke", sagen: `Dann die ${nTw === 4 ? "vier" : "zwei"} Mantelstrom-Triebwerke unter den Flügeln. Der große Fan vorne erzeugt den meisten Schub.`, teile: triebwerke },
       { status: "Fahrwerk", sagen: "Das Fahrwerk: Bugrad vorne, zwei Hauptfahrwerke unter dem Rumpf.", teile: fahrwerk },
       { status: "Innen & Tanks", sagen: "Zum Schluss das Innere: Kabine mit Sitzreihen, Frachtraum unten, und der Treibstoff steckt in den Flügeln.", teile: innen },
     ],
@@ -783,6 +811,54 @@ function rakete(o) {
   };
 }
 
+// ---------- v6.7.0: Typ-Vorlagen mit echten Maßen ----------
+// Kevin: „Boeing 747-400“ kam als Mittelstrecken-Flieger mit 37,6 m. Jetzt kennt Friday die wichtigen Typen
+// mit Herstellermaßen (Länge, Spannweite, Höhe, Rumpfdurchmesser), Triebwerkszahl und Oberdeck.
+// Reihenfolge zählt: genauere Muster zuerst (747-8 vor 747).
+const F = (muster, titel, typText, kurz, erstflug, laenge, spannweite, hoehe, rumpfD, extra = {}) => ({ art: "flugzeug", muster, titel, typText, kurz, erstflug, opt: { laenge, spannweite, hoehe, rumpfD, ...extra } });
+const JUMBO = { triebwerke: 4, pfeilung: 37.5, twD: 2.5 };
+export const TYPEN = [
+  F(/\b747 ?-? ?8\b|747-?8i/, "Boeing 747-8", "Verkehrsflugzeug · Langstrecke, vierstrahlig (Jumbo-Jet)", "Längste Version des Jumbo-Jets mit verlängertem Oberdeck.", "2010", 76.3, 68.4, 19.4, 6.5, { ...JUMBO, oberdeck: 0.34 }),
+  F(/\b747 ?-? ?400\b|\b744\b/, "Boeing 747-400", "Verkehrsflugzeug · Langstrecke, vierstrahlig (Jumbo-Jet)", "Der klassische Jumbo-Jet mit dem Buckel (Oberdeck) vorne, vier Triebwerken und Winglets.", "1988", 70.6, 64.4, 19.4, 6.5, { ...JUMBO, oberdeck: 0.3 }),
+  F(/\b747\b|\bjumbo/, "Boeing 747", "Verkehrsflugzeug · Langstrecke, vierstrahlig (Jumbo-Jet)", "Der Jumbo-Jet: Oberdeck vorne als Buckel, vier Triebwerke.", "1969", 70.6, 59.6, 19.3, 6.5, { ...JUMBO, oberdeck: 0.22 }),
+  F(/\ba ?380\b/, "Airbus A380-800", "Verkehrsflugzeug · Langstrecke, vierstrahlig, durchgehend zweistöckig", "Das größte Passagierflugzeug: zwei volle Passagierdecks über die ganze Länge.", "2005", 72.7, 79.8, 24.1, 7.1, { triebwerke: 4, pfeilung: 33.5, twD: 3.0, oberdeck: 1 }),
+  F(/\ba ?340 ?-? ?600\b|\ba ?340\b/, "Airbus A340-600", "Verkehrsflugzeug · Langstrecke, vierstrahlig", "Langer Vierstrahler für sehr lange Strecken.", "2001", 75.4, 63.5, 17.2, 5.64, { triebwerke: 4, pfeilung: 31, twD: 2.3 }),
+  F(/\b777 ?-? ?(300|9|x|300 ?er)\b|\b77w\b/, "Boeing 777-300ER", "Verkehrsflugzeug · Langstrecke, zweistrahlig", "Großraumflugzeug mit den größten Triebwerken im Liniendienst.", "2003", 73.9, 64.8, 18.5, 6.2, { pfeilung: 31.6, twD: 3.4 }),
+  F(/\b777\b|triple ?seven/, "Boeing 777-200", "Verkehrsflugzeug · Langstrecke, zweistrahlig", "Zweistrahliges Großraumflugzeug.", "1994", 63.7, 60.9, 18.5, 6.2, { pfeilung: 31.6, twD: 3.2 }),
+  F(/\b787 ?-? ?9\b/, "Boeing 787-9 Dreamliner", "Verkehrsflugzeug · Langstrecke, zweistrahlig", "Rumpf größtenteils aus Kohlefaser, große Fenster.", "2013", 62.8, 60.1, 17.0, 5.77, { pfeilung: 32, twD: 2.9 }),
+  F(/\b787\b|dreamliner/, "Boeing 787-8 Dreamliner", "Verkehrsflugzeug · Langstrecke, zweistrahlig", "Rumpf größtenteils aus Kohlefaser, große Fenster.", "2009", 56.7, 60.1, 16.9, 5.77, { pfeilung: 32, twD: 2.9 }),
+  F(/\b767\b/, "Boeing 767-300", "Verkehrsflugzeug · Mittel- und Langstrecke, zweistrahlig", "Zweistrahliges Großraumflugzeug.", "1986", 54.9, 47.6, 15.8, 5.03, { pfeilung: 31.5, twD: 2.6 }),
+  F(/\b757\b/, "Boeing 757-200", "Verkehrsflugzeug · Mittelstrecke, zweistrahlig", "Schmalrumpf mit langem Rumpf und hohem Fahrwerk.", "1982", 47.3, 38.1, 13.6, 3.76, { twD: 2.2 }),
+  F(/\b737 ?max\b|\bmax ?8\b/, "Boeing 737 MAX 8", "Verkehrsflugzeug · Kurz- und Mittelstrecke, zweistrahlig", "Neueste 737-Generation mit größeren Triebwerken.", "2016", 39.5, 35.9, 12.3, 3.76, { twD: 1.9 }),
+  F(/\b737\b/, "Boeing 737-800", "Verkehrsflugzeug · Kurz- und Mittelstrecke, zweistrahlig", "Meistgebaute Verkehrsflugzeug-Familie der Welt.", "1997", 39.5, 35.8, 12.5, 3.76, { twD: 1.75 }),
+  F(/\ba ?350\b/, "Airbus A350-900", "Verkehrsflugzeug · Langstrecke, zweistrahlig", "Moderner Langstrecken-Zweistrahler aus viel Kohlefaser.", "2013", 66.8, 64.75, 17.05, 5.96, { pfeilung: 31.9, twD: 3.0 }),
+  F(/\ba ?330\b/, "Airbus A330-300", "Verkehrsflugzeug · Langstrecke, zweistrahlig", "Zweistrahliges Großraumflugzeug.", "1992", 63.7, 60.3, 16.8, 5.64, { pfeilung: 30, twD: 2.7 }),
+  F(/\ba ?321\b/, "Airbus A321", "Verkehrsflugzeug · Kurz- und Mittelstrecke, zweistrahlig", "Die lange Version der A320-Familie.", "1993", 44.5, 35.8, 11.8, 3.95),
+  F(/\ba ?320\b/, "Airbus A320", "Verkehrsflugzeug · Kurz- und Mittelstrecke, zweistrahlig", "Erstes Verkehrsflugzeug mit digitaler Fly-by-Wire-Steuerung.", "1987", 37.6, 35.8, 11.8, 3.95),
+  // Züge: Quelle Deutsche Bahn / Siemens. Gezeigt wird der vordere Teil (Endwagen + Mittelwagen), die echte Zuglänge steht dabei.
+  { art: "zug", muster: /\bice ?4\b|\b412\b/, titel: "ICE 4 (Baureihe 412)", typText: "Hochgeschwindigkeitszug · Siemens/Deutsche Bahn, Triebzug mit verteilten Antrieben", kurz: "Kein Triebkopf: die Antriebe sitzen unter mehreren Wagen. 12-teilig 346 m lang, bis 265 km/h.", erstflug: "seit 2017", opt: { breite: 2.852, hoehe: 4.111, kopf: 29.1, wagen: 28.75, gezeigt: 2, nase: 9, triebkopf: false, zuglaenge: 346 } },
+  { art: "zug", muster: /\bice ?3\b|\bvelaro\b|\b40[37]\b/, titel: "ICE 3", typText: "Hochgeschwindigkeitszug · Siemens/Deutsche Bahn, Triebzug mit verteilten Antrieben", kurz: "8-teilig, rund 200 m lang, bis 330 km/h (im Betrieb 300 km/h).", erstflug: "seit 2000", opt: { breite: 2.95, hoehe: 3.89, kopf: 25.8, wagen: 24.8, gezeigt: 2, nase: 8, triebkopf: false, zuglaenge: 200 } },
+  { art: "zug", muster: /\bice ?1\b|\b401\b/, titel: "ICE 1 (Baureihe 401)", typText: "Hochgeschwindigkeitszug · zwei Triebköpfe mit Mittelwagen", kurz: "Der erste ICE: vorne und hinten je ein Triebkopf, dazwischen die Mittelwagen.", erstflug: "seit 1991", opt: { breite: 3.07, hoehe: 3.84, kopf: 20.6, wagen: 26.4, gezeigt: 2, nase: 6.5, zuglaenge: 358 } },
+];
+/** Bekannter Typ im Text? → { art, opt, titel, steckbrief } (echte Maße, ohne Claude). */
+export function typVorlage(text) {
+  const t = String(text || "").toLowerCase();
+  for (const ty of TYPEN) {
+    if (!ty.muster.test(t)) continue;
+    if (ty.art === "zug" && !/\bice\b|\bvelaro\b|\bbaureihe\b|\bzug\b|\bbr\b/.test(t)) continue; // „412“ allein ist kein Zug
+    return ty;
+  }
+  return null;
+}
+export function baueTyp(ty, { farbe } = {}) {
+  const plan = baueVorlage(ty.art, { ...ty.opt, farbe: farbe || undefined, titel: ty.titel });
+  plan.steckbrief = { typ: ty.typText, baujahr: ty.erstflug ? (/^\d{4}$/.test(ty.erstflug) ? `Erstflug ${ty.erstflug}` : ty.erstflug) : "–", preis: "–", kurz: `${ty.kurz} Maße nach Herstellerangaben.` };
+  plan.einleitung = `Sehr gern, Chef. Hier ist ${ty.titel}, mit den echten Maßen.`;
+  if (ty.opt.triebwerke) plan.kennzahlen.splice(plan.kennzahlen.length - 1, 0, { label: "Triebwerke", wert: String(ty.opt.triebwerke) });
+  plan.typ = ty.titel;
+  return plan;
+}
+
 // ---------- Erkennen ----------
 const ARTEN = {
   sportwagen: { bau: (o) => auto("sportwagen", o), wort: "Sportwagen" },
@@ -894,12 +970,16 @@ function plausibel(art, roh) {
  * @param {string} art  Schlüssel aus VORLAGEN
  * @param {object} opt  { farbe, laenge, breite, hoehe, radstand, spannweite, rotor, elektro, titel }
  */
+const TYP_OPTIONEN = ["rumpfD", "triebwerke", "pfeilung", "twD", "oberdeck", "typText", "kopf", "wagen", "gezeigt", "nase", "triebkopf", "zuglaenge"];
 export function baueVorlage(art, opt = {}) {
   if (!ARTEN[art]) return null;
   const o = { ...plausibel(art, opt), farbe: opt.farbe || undefined, elektro: Boolean(opt.elektro) };
+  for (const k of TYP_OPTIONEN) if (opt[k] !== undefined) o[k] = opt[k];
+  if (art === "zug" && opt.breite) o.breite = opt.breite;
+  if (art === "zug" && opt.hoehe) o.hoehe = opt.hoehe;
   const v = ARTEN[art].bau(o);
   const teile = v.schritte.reduce((n, s) => n + s.teile.length, 0);
-  const kennzahlen = Object.entries(v.masse).map(([label, wert]) => ({ label, wert: `${fmt(wert, wert < 20 ? 2 : 1)} m` }));
+  const kennzahlen = Object.entries(v.masse).map(([label, wert]) => ({ label, wert: `${fmt(wert, wert < 20 ? (wert < 5 ? 3 : 2) : 1)} m` }));
   kennzahlen.push({ label: "Bauteile", wert: String(teile) });
   const titel = opt.titel || v.titel;
   return {
