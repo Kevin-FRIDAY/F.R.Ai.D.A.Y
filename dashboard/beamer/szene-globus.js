@@ -88,6 +88,7 @@
         <div style="position:absolute;top:4%;left:0;right:0;text-align:center;letter-spacing:.5em;font-size:clamp(28px,5vw,84px);font-weight:700;color:${ORANGE};text-shadow:0 0 18px ${ORANGE}">WELT</div>
         <div data-uhr style="position:absolute;top:calc(4% + clamp(34px,6vw,100px));left:0;right:0;text-align:center;letter-spacing:.3em;font-size:clamp(14px,1.6vw,28px);color:${TUERKIS};opacity:.85"></div>
         <div data-ort style="position:absolute;bottom:6%;left:0;right:0;text-align:center;letter-spacing:.25em;font-size:clamp(22px,3.4vw,60px);font-weight:700;color:#fff;text-shadow:0 0 16px ${TUERKIS}"></div>
+        <div data-zeile style="position:absolute;bottom:calc(6% + clamp(30px,4.4vw,78px));left:8%;right:8%;text-align:center;font-size:clamp(16px,2vw,36px);line-height:1.3;color:#ffd9b0;text-shadow:0 0 12px ${ORANGE};font-family:system-ui,sans-serif"></div>
         <div data-hinweis style="position:absolute;bottom:2%;right:2%;font-size:clamp(11px,1vw,16px);color:#7f8a99"></div>`;
 
       if (!THREE) {
@@ -183,8 +184,11 @@
 
       let ziel = null; // { dreh, neigung }
       const ortEl = ueber.querySelector("[data-ort]");
+      const zeileEl = ueber.querySelector("[data-zeile]");
       function setzeOrt(d) {
         const o = d && d.ort;
+        // v6.10.0: Folgt der Beamer der Welt-Runde, steht die aktuelle Schlagzeile groß unter dem Land.
+        zeileEl.textContent = o && o.schlagzeile ? String(o.schlagzeile).slice(0, 180) : "";
         const lat = Number(o && o.lat), lon = Number(o && o.lon);
         if (o && Number.isFinite(lat) && Number.isFinite(lon)) {
           const p = punkt(THREE, lat, lon, R);
@@ -198,7 +202,7 @@
           let delta = a - jetzt;
           delta = ((delta + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
           ziel = { dreh: jetzt + delta, neigung: Math.max(-1.1, Math.min(1.1, Math.atan2(p.y, Math.hypot(p.x, p.z)))) };
-          ortEl.textContent = String(o.titel || o.name || "").toUpperCase();
+          ortEl.textContent = ((o.flagge && !/^https?:/.test(o.flagge) ? o.flagge + " " : "") + String(o.titel || o.name || "")).toUpperCase();
         } else {
           marke.visible = false;
           ziel = null;

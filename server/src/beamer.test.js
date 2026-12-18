@@ -210,3 +210,114 @@ test("Start mit gespeicherter beamer.json stürzt nicht ab", async () => {
   assert.equal(z.kalibrierung.drehen, true);
   assert.deepEqual(z.kalibrierung.ecken[0], [0.1, 0]);
 });
+
+// ---------------------------------------------------------------- v6.10.0 Automatik
+test("„Zeig mir das in groß“ und Varianten werden erkannt", () => {
+  for (const t of ["Friday, zeig mir das in groß", "mach das groß", "zeig das als Hologramm", "in groß", "Hologramm an", "zeig das an der Wand", "zeig mir das ganz groß"]) {
+    assert.equal(aktion(t), "gross", t);
+  }
+  assert.deepEqual(parseBeamerBefehl("zeig mir den Globus in groß"), { szene: "globus", folgen: true });
+  assert.equal(parseBeamerBefehl("zeig mir Japan in groß")?.ort, "Japan");
+  // Kein Beamer gemeint
+  for (const t of ["größer", "zeig mir Großbritannien", "zoom rein", "was ist groß", "zeig mir das große Haus"]) {
+    assert.equal(parseBeamerBefehl(t), null, t);
+  }
+});
+
+test("Welt-Runde → „in groß“: Friday öffnet die Seite selbst, Wand folgt der Runde", async () => {
+  _reset();
+  const aufrufe = [];
+  B._setzeAgent(async (action, params) => { aufrufe.push([action, params.value]); return { ok: true, geoeffnet: true, browser: "Chrome" }; });
+  await B.merkeKontext(["weltgeschehen", "welttour"]);
+  // Noch nicht „in groß“: die Runde meldet sich, die Wand bleibt, wie sie ist.
+  assert.deepEqual(B.folge({ name: "USA", lat: 38, lon: -97, titel: "Erste Meldung" }), { ok: true, folgen: false });
+  assert.equal(zustand().szene, "kern");
+
+  const r = await quickCommand("zeig mir das in groß", "web");
+  assert.equal(zustand().szene, "globus");
+  assert.equal(zustand().folgen, true);
+  assert.match(r.answer, /automatisch/);
+  assert.match(r.answer, /öffne die Beamer-Seite/);
+  assert.equal(aufrufe.length, 1);
+  assert.equal(aufrufe[0][0], "beamer_oeffnen");
+  const code = aufrufe[0][1].match(/^http:\/\/127\.0\.0\.1:\d+\/beamer\.html#c=([a-f0-9]{32})$/)?.[1];
+  assert.ok(code, aufrufe[0][1]);
+  assert.ok(!r.actions.includes("beamer"), "Fenster nicht nötig, wenn die Seite selbst aufgeht");
+
+  // Einmal-Code: genau einmal gültig
+  assert.equal(B.codeEinloesen(code), true);
+  assert.equal(B.codeEinloesen(code), false);
+  assert.equal(B.codeEinloesen("falsch"), false);
+
+  // Ab jetzt folgt die Wand jeder Station
+  const seq = zustand().seq;
+  assert.deepEqual(B.folge({ name: "China", flag: "🇨🇳", lat: 35, lon: 103, titel: "Meldung aus China" }), { ok: true, folgen: true });
+  const z = zustand();
+  assert.equal(z.szene, "globus");
+  assert.equal(z.ort.name, "China");
+  assert.equal(z.ort.schlagzeile, "Meldung aus China");
+  assert.ok(z.seq > seq);
+  // Dieselbe Meldung doppelt: kein neues Bild
+  B.folge({ name: "China", flag: "🇨🇳", lat: 35, lon: 103, titel: "Meldung aus China" });
+  assert.equal(zustand().seq, z.seq);
+
+  // „Beamer aus“ beendet das Mitgehen
+  await quickCommand("Beamer aus", "web");
+  assert.equal(zustand().folgen, false);
+  assert.equal(B.folge({ name: "Indien", lat: 20, lon: 78 }).folgen, false);
+  assert.equal(zustand().szene, "schwarz");
+});
+
+test("Kein zweiter Bildschirm: ehrliche Antwort + Beamer-Fenster als Hilfe", async () => {
+  _reset();
+  B._setzeAgent(async () => ({ ok: true, geoeffnet: false, grund: "kein_zweiter_bildschirm", bildschirme: 1 }));
+  const r = await quickCommand("zeig mir das in groß", "web");
+  assert.match(r.answer, /keinen Beamer/);
+  assert.match(r.answer, /nicht Spiegeln/);
+  assert.ok(r.actions.includes("beamer"));
+});
+
+test("Seite schon offen: kein zweites Öffnen; Wand folgt einem Land", async () => {
+  _reset();
+  let n = 0;
+  B._setzeAgent(async () => { n++; return { ok: true, geoeffnet: true }; });
+  B._seiteGesehen();
+  await quickCommand("mach das groß", "web");
+  assert.equal(n, 0);
+  await B.merkeKontext(["land_info", "land:392"]); // Japan
+  // ohne Netz bleibt nur der Name, aber die Wand zeigt das Land
+  assert.equal(zustand().szene, "ort");
+  assert.match(zustand().ort.titel, /Japan/);
+});
+
+test("Öffnen wird nicht im Sekundentakt wiederholt", async () => {
+  _reset();
+  let n = 0;
+  B._setzeAgent(async () => { n++; return { ok: true, geoeffnet: true }; });
+  assert.equal(await B.aufBeamerOeffnen(3000), "offen");
+  assert.equal(await B.aufBeamerOeffnen(3000), "gerade");
+  assert.equal(n, 1);
+});
+
+test("Anmelden mit Einmal-Code nur von diesem Mac", async () => {
+  _reset();
+  const routen = {};
+  B.beamerAnmeldeRoute({ post: (p, fn) => { routen[p] = fn; } }, () => "tok.en.x");
+  const antwort = () => { const r = { code: 200, body: null, status(c) { r.code = c; return r; }, json(b) { r.body = b; return r; } }; return r; };
+  let code = "";
+  B._setzeAgent(async (a, p) => { code = p.value.split("#c=")[1]; return { ok: true, geoeffnet: true }; });
+  await B.aufBeamerOeffnen(3000);
+  // von außen (Tailscale/Weiterleitung) → nein
+  let res = antwort();
+  routen["/api/beamer/anmelden"]({ socket: { remoteAddress: "100.64.0.5" }, headers: {}, body: { code } }, res);
+  assert.equal(res.code, 403);
+  res = antwort();
+  routen["/api/beamer/anmelden"]({ socket: { remoteAddress: "127.0.0.1" }, headers: { "x-forwarded-for": "1.2.3.4" }, body: { code } }, res);
+  assert.equal(res.code, 403);
+  res = antwort();
+  routen["/api/beamer/anmelden"]({ socket: { remoteAddress: "127.0.0.1" }, headers: {}, body: { code } }, res);
+  assert.deepEqual(res.body, { token: "tok.en.x" });
+  res = antwort();
+  routen["/api/beamer/anmelden"]({ socket: { remoteAddress: "127.0.0.1" }, headers: {}, body: { code } }, res);
+  assert.equal(res.code, 401);
+});

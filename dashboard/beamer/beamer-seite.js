@@ -5,6 +5,18 @@
   const $ = (id) => document.getElementById(id);
   const NAMEN = { kern: "Kern", kopf: "Friday", schwarz: "Schwarz", globus: "Globus", modell: "Modell", ort: "Ort", uhr: "Uhr", testbild: "Testbild" };
 
+  // v6.10.0: Öffnet Friday die Seite selbst auf dem Beamer (eigenes Chrome-Profil ohne Anmeldung), kommt ein
+  // Einmal-Code mit (#c=…, 2 Minuten gültig). Den tauscht die Seite gegen eine Anmeldung und lädt sich ohne Code neu.
+  const code = (location.hash.match(/^#c=([a-f0-9]{16,64})$/) || [])[1];
+  if (code) {
+    fetch("/api/beamer/anmelden", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d && d.token) { try { localStorage.setItem("friday_token", d.token); } catch { /* kein Speicher */ } } })
+      .catch(() => {})
+      .finally(() => location.replace(location.pathname + "?auto=1"));
+    return;
+  }
+
   let token = null;
   try { token = localStorage.getItem("friday_token"); } catch { /* kein Speicher */ }
   const zeigeLogin = () => { $("login").classList.remove("aus"); };
@@ -148,7 +160,8 @@
   }
   // Hinweis „aufs Beamer-Fenster ziehen“: nur am Anfang. Nach 20 s oder dem ersten Klick/Tastendruck weg,
   // damit er auch ohne Vollbild (z. B. Safari-Fenster) nicht dauerhaft mitten an der Wand steht.
-  var hinweisGesehen = false; // var: hinweisPruefen() kann schon vorher laufen
+  // Von Friday selbst im Vollbild geöffnet (?auto=1): kein „Zieh mich auf den Beamer“-Hinweis.
+  var hinweisGesehen = /[?&]auto=1\b/.test(location.search); // var: hinweisPruefen() kann schon vorher laufen
   setTimeout(() => { hinweisGesehen = true; hinweisPruefen(); }, 20000);
   ["pointerdown", "keydown"].forEach((ev) => document.addEventListener(ev, () => { hinweisGesehen = true; hinweisPruefen(); }, { once: true }));
   function hinweisPruefen() { $("vollbild-hinweis").classList.toggle("aus", hinweisGesehen || istVoll() || Boolean(editor)); }

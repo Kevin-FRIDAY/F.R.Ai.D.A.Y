@@ -15,6 +15,7 @@
   const NAME = Object.fromEntries(SZENEN.map(([id, , n]) => [id, n]));
   NAME.ort = "Ort";
   const SAG = [
+    "„Zeig mir was in der Welt passiert“ und dann „Zeig mir das in groß“: die Wand geht ab jetzt automatisch mit",
     "„Friday, zeig mir Berlin an der Wand“",
     "„Wirf Japan auf den Beamer“",
     "„Zeig den Globus an der Wand“",
@@ -79,7 +80,8 @@
             <li><b>Mit Kabel:</b> Beamer per HDMI an den Mac stecken. Hat dein Mac nur USB-C, brauchst du einen Adapter USB-C → HDMI.</li>
             <li><b>Ohne Kabel (AirPlay):</b> Am Mac oben rechts das Kontrollzentrum öffnen → „Bildschirmsynchronisierung“ → deinen Beamer oder dein Apple TV wählen → „Als separaten Bildschirm verwenden“.</li>
             <li>Systemeinstellungen → Bildschirme: Der Beamer soll ein <b>eigener</b> Bildschirm sein, also <b>nicht</b> „Synchronisieren“.</li>
-            <li>Hier oben auf „Beamer-Seite öffnen“ tippen. Geht das Fenster auf dem Mac-Bildschirm auf, zieh es auf den Beamer und drück <b>F</b> für Vollbild.</li>
+            <li>Fertig. Sag „Zeig mir das in groß“: Friday öffnet die Beamer-Seite selbst im Vollbild auf dem Beamer (am besten mit Google Chrome auf dem Mac).</li>
+            <li>Klappt das nicht, hier oben auf „Beamer-Seite öffnen“ tippen, das Fenster auf den Beamer ziehen und <b>F</b> drücken.</li>
           </ol>
         </details>
       </div>
@@ -132,6 +134,12 @@
   async function oeffneSeite() {
     const hinweis = $("#bm-hinweis");
     hinweis.textContent = "";
+    // v6.10.0: Zuerst öffnet Friday die Seite selbst auf dem Beamer (Mac-Helfer, Vollbild, ohne Anmelden).
+    try {
+      const r = await json("/api/beamer/oeffnen", { body: {} });
+      if (["offen", "schon", "gerade"].includes(r?.status)) { hinweis.textContent = r.status === "schon" ? "Die Beamer-Seite läuft schon an der Wand." : "Ich öffne die Beamer-Seite gerade auf dem Beamer (Vollbild)."; return; }
+      if (r?.status === "kein_bildschirm") hinweis.textContent = "Ich sehe keinen Beamer am Mac. Ist er angeschlossen und nicht auf „Synchronisieren“ gestellt?";
+    } catch { /* weiter mit dem Fenster hier */ }
     if (typeof window.getScreenDetails === "function") {
       try {
         const d = await window.getScreenDetails();
