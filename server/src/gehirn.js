@@ -102,7 +102,7 @@ export function gehirnStand({ agentOnline = false, version = "" } = {}) {
   const tempo = getSettings().tempo;
 
   // Was Friday gerade tut (Analyse → Verarbeitung → Entscheidung → Aktion)
-  const auftraege = ["web", "telegram", "shortcut", "siri"].map((k) => auftragStand(k)).filter(Boolean);
+  const auftraege = ["web", "telegram", "shortcut", "siri", "uhr"].map((k) => auftragStand(k)).filter(Boolean);
   const auftrag = auftraege.sort((a, b) => b.aktualisiert - a.aktualisiert)[0] || null;
   const PHASE = { verstehen: 0, arbeiten: 1, erstellen: 2, fertig: 3, fehler: 3 };
   const aktiv = auftrag && !["fertig", "fehler"].includes(auftrag.schritt) && jetzt - auftrag.aktualisiert < 120e3;

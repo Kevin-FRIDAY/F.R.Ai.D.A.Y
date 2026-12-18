@@ -52,6 +52,6 @@ export function quickCommand(text, channel = "web") {
   if (!t || t.length > 70) return null;
   const b = BEFEHLE.find((x) => x.re.test(t));
   if (!b) return null;
-  if (channel !== "web") return null; // Telegram, Siri & Co. haben kein Fenster
+  if (channel !== "web" && channel !== "uhr") return null; // Telegram, Siri & Co. haben kein Fenster
   return { answer: pick(b.sag), actions: [b.aktion] };
 }

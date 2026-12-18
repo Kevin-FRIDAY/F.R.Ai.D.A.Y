@@ -451,7 +451,7 @@ export function quickCommand(text, kanal = "web") {
 
 function antwortStart(r, kanal, wasStatt) {
   if (r.laeuftSchon) return { answer: "Ich programmiere gerade schon ein Spiel, Boss. Schau zu, gleich ist es fertig.", actions: [`spiel_bauen:${r.jobId}`] };
-  const web = kanal === "web";
+  const web = kanal === "web" || kanal === "uhr";
   const wo = web ? "Schau zu, wie ich programmiere. Sobald der Code steht, startet das Spiel." : "Öffne gleich das Dashboard, dort liegt es in der Spiele-Werkstatt.";
   const answer = r.quelle === "claude"
     ? `${wasStatt || "Ich programmiere dir das Spiel"}, Boss. ${wo}`

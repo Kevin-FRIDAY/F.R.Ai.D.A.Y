@@ -671,9 +671,12 @@
   // ---------- Senden ----------
   async function send(text, opts = {}) {
     text = (text || "").trim();
-    if ((!text && !pendingImage) || busy) { if (busy && text) diag.schritt(`Nicht gesendet, Friday ist noch beschäftigt: „${text}“`, "warn"); return; }
+    if ((!text && !pendingImage) || busy) { if (busy && text) diag.schritt(`Nicht gesendet, Friday ist noch beschäftigt: „${text}“`, "warn"); return false; }
+    // v6.10.0 Apple Watch: Der Auftrag ist schon erledigt (opts.vonUhr = Antwort vom Mac), hier nur noch zeigen.
+    const vonUhr = opts.vonUhr && typeof opts.vonUhr === "object" ? opts.vonUhr : null;
+    if (vonUhr) pendingImage = null;
     // "System Check" / "System Status": lokal prüfen (ohne Guthaben)
-    if (/^system\s*[- ]?\s*(check|status|pr[üu]fung|test)$/i.test(text)) {
+    if (!vonUhr && /^system\s*[- ]?\s*(check|status|pr[üu]fung|test)$/i.test(text)) {
       addMessage("user", text);
       clearPhoto();
       if (window.openSysCheck) window.openSysCheck();
@@ -681,7 +684,7 @@
       return;
     }
     // v1.154.0: "Friday, was siehst du?" / "scann das" aus jedem Menü → Friday Vision (Kamera geht von selbst auf).
-    if (!pendingImage && window.FridayVision?.artDerFrage) {
+    if (!vonUhr && !pendingImage && window.FridayVision?.artDerFrage) {
       const art = window.FridayVision.artDerFrage(text);
       if (art) {
         diag.schritt(`Kamera-Frage (${art}): „${text}“`);
@@ -697,7 +700,7 @@
     window.FridayAuftrag?.start();
     befehlEnde(); // getippt statt gesprochen
     const meinAuftrag = ++auftragNr;
-    addMessage("user", pendingImage ? `📷 ${text}` : text);
+    addMessage("user", vonUhr ? `⌚ ${text}` : pendingImage ? `📷 ${text}` : text);
     setState("Denkt nach", "thinking");
     const body = { text, image: pendingImage || undefined };
     // Routen: Standort mitschicken, wenn im Routen-Fenster erlaubt ("wie lange brauche ich nach …" ab hier).
@@ -709,18 +712,22 @@
     }
     clearPhoto();
     const t0 = Date.now();
-    diag.schritt(`Gesendet an den Mac: „${text}“`);
+    diag.schritt(vonUhr ? `Von der Apple Watch: „${text}“` : `Gesendet an den Mac: „${text}“`);
     // Hängt die Verbindung (Tailscale, WLAN), nicht ewig "Denkt nach" zeigen.
     const abbruch = new AbortController();
     const langsam = setTimeout(() => diag.schritt("Noch keine Antwort vom Mac (15 s) …", "warn"), 15000);
     const zuLang = setTimeout(() => abbruch.abort(), 120000);
     try {
       let res;
-      try { res = await api("/api/chat", { method: "POST", body: JSON.stringify(body), signal: abbruch.signal }); }
-      finally { clearTimeout(langsam); clearTimeout(zuLang); }
+      if (vonUhr) { res = { ok: true, status: 200 }; clearTimeout(langsam); clearTimeout(zuLang); }
+      else {
+        try { res = await api("/api/chat", { method: "POST", body: JSON.stringify(body), signal: abbruch.signal }); }
+        finally { clearTimeout(langsam); clearTimeout(zuLang); }
+      }
       const sek = ((Date.now() - t0) / 1000).toFixed(1).replace(".", ",");
       let data;
-      try { data = await res.json(); } catch { throw new Error(`Mac antwortet mit Status ${res.status}`); }
+      if (vonUhr) data = vonUhr;
+      else { try { data = await res.json(); } catch { throw new Error(`Mac antwortet mit Status ${res.status}`); } }
       diag.schritt(`Antwort nach ${sek} s${data.error ? " – Fehler: " + data.error : ""}${data.answer ? ": „" + String(data.answer).slice(0, 60) + "“" : ""}${data.actions?.length ? " · Aktionen: " + data.actions.filter((a) => typeof a === "string").join(", ") : ""}`, data.error || !res.ok ? "bad" : "ok");
       if (meinAuftrag !== auftragNr) { diag.schritt("Antwort verworfen (vorher „Stopp“ gehört)", "warn"); return; } // "Friday, stopp" während sie nachdachte
       // Lernecke: Begrüßung macht das Fenster selbst (es weiß, ob Carla oder Kevin da ist), darum hier ohne Text.
@@ -741,7 +748,9 @@
         }
         // Nur vorlesen: Bei erfolgreicher Antwort und aktivem Vorlesen keinen Text zeigen.
         const voiceOn = $("voice-toggle").checked && "speechSynthesis" in window;
-        if (data.answer && voiceOn) addSpeaking();
+        // Von der Uhr: Die Uhr hat schon kurz geantwortet, hier steht die ganze Antwort zum Nachlesen.
+        if (vonUhr) { if (answer) addMessage("friday", answer); }
+        else if (data.answer && voiceOn) addSpeaking();
         else if (answer) addMessage("friday", answer);
         busy = false;
         if (data.actions?.some((a) => a === "set_reminder")) { refreshReminders(); window.FridayHud?.refresh(); }
@@ -949,14 +958,14 @@
         window.FridayRing?.melde("auftrag", null);
       } catch (e) { diag.schritt(`Fehler beim Anzeigen: ${e?.message || e}`, "bad"); busy = false; }
       // Die Werkstatt erzählt selbst, was sie baut (Einleitung, jedes Bauteil, Fazit): nicht doppelt reden.
-      if (!data.actions?.includes("werkstatt")) await say(answer === data.answer && data.sprechen ? data.sprechen : answer, { stimmung: data.stimmung });
+      if (!data.actions?.includes("werkstatt") && !vonUhr) await say(answer === data.answer && data.sprechen ? data.sprechen : answer, { stimmung: data.stimmung });
       clearSpeaking();
       // Carlas Lernecke (v1.108.0): erst begrüßen bzw. ansagen, dann öffnet sich die Lernecke und hört selbst zu.
       const lernA = aktion("lernen");
       if (lernA) window.FridayLernen?.open({ modus: lernA.split(":")[1] || "start", suche: lernA.split(":").slice(2).join(" "), stimme: Boolean(opts.stimme) });
       // Friday hat eine Frage gestellt ("Welches Land?"): gleich zuhören, ohne Knopfdruck.
       // Gesprächsmodus: Kam der Befehl per Stimme, hört Friday danach weiter zu, ohne "Friday" davor.
-      const weiter = ohr.modus !== "befehl" && !ohr.wartend && !unterbrochenEben() && !lernA && !window.FridayLernen?.offen() && (hat("zuhoeren") || (opts.stimme && (gespraechAn() || gespraechDauer() > 0) && data.answer));
+      const weiter = !vonUhr && ohr.modus !== "befehl" && !ohr.wartend && !unterbrochenEben() && !lernA && !window.FridayLernen?.offen() && (hat("zuhoeren") || (opts.stimme && (gespraechAn() || gespraechDauer() > 0) && data.answer));
       if (weiter && (Recognition || window.FridayHoeren?.soll()) && !callActive && !window.FridayDokumente?.offen()) {
         setTimeout(() => { if (!busy && !speaking) listenOnce({ folge: true, frage: hat("zuhoeren") }); }, 150);
       }
@@ -977,6 +986,7 @@
       const naechster = ohr.wartend; ohr.wartend = "";
       if (naechster) setTimeout(() => send(naechster, { stimme: true }), 50);
     }
+    return true;
   }
 
   $("chat-form")?.addEventListener("submit", (e) => {
@@ -987,7 +997,7 @@
   });
 
   // Für das Lagezentrum (lagezentrum.js).
-  window.Friday = Object.assign(window.Friday || {}, { api, say, send, escapeHtml, sprichtGerade: () => speaking, relTime, refreshStatus: () => refreshStatus(), neueAnmeldung: (t) => { if (typeof t === "string" && t.split(".").length === 3) { token = t; storage.set("friday_token", t); } } });
+  window.Friday = Object.assign(window.Friday || {}, { api, say, send, escapeHtml, sprichtGerade: () => speaking, beschaeftigt: () => busy, relTime, refreshStatus: () => refreshStatus(), neueAnmeldung: (t) => { if (typeof t === "string" && t.split(".").length === 3) { token = t; storage.set("friday_token", t); } } });
 
   // ---------- Seitenleiste: Einstellungen & Gehirn ----------
   const openSheet = (id) => $(id)?.classList.remove("hidden");
