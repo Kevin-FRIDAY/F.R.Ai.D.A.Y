@@ -81,6 +81,7 @@ import { waybackRouten } from "./wayback.js";
 import { amtsdokumenteRouten } from "./amtsdokumente.js";
 import { globusFokusRouten } from "./globus-fokus.js";
 import { steckbriefRouten } from "./steckbrief.js";
+import { beamerRouten } from "./beamer.js";
 import { appsRouten } from "./appzentrale.js";
 import { zerlegeRouten } from "./teilebank.js";
 import { sportRouten } from "./sport.js";
@@ -561,6 +562,7 @@ waybackRouten(app, asyncRoute);
 amtsdokumenteRouten(app, asyncRoute);
 globusFokusRouten(app, asyncRoute);
 steckbriefRouten(app, asyncRoute);
+beamerRouten(app, asyncRoute); // v6.9.0 Beamer-Modus (/beamer.html)
 starteDossierWache();
 app.get("/api/lage-alarm", asyncRoute(async (req, res) => res.json(await getAlarm())));
 // Fernseher (Samsung-TV im WLAN)
