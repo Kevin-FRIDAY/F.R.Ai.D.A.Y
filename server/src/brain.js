@@ -12,6 +12,7 @@ import { quickCommand as weckrufQuick, fertigWunsch } from "./weckruf.js";
 import { quick as dateiQuick } from "./dateisuche.js";
 import { notifyAll } from "./notify.js";
 import { quickCommand as tvQuick } from "./fernseher.js";
+import { quickCommand as beamerQuick, merkeKontext as beamerMerke } from "./beamer.js";
 import { quickCommand as dienstQuick, dienstKurzinfo } from "./dienste.js";
 import { offlineAnswer, notfallText } from "./offline.js";
 import { quickCommand as hausQuick, getLatestBuild as letzterBau } from "./werkstatt.js";
@@ -229,6 +230,8 @@ export async function ask(opts) {
     throw err;
   }
   logbuchBefehl(opts, res, Date.now() - start);
+  // v6.10.0 Beamer: merken, was Friday gerade zeigt („zeig mir das in groß“); folgt die Wand, zieht sie mit.
+  if (res?.actions?.length) beamerMerke(res.actions).catch((err) => console.error("Beamer folgen:", err.message));
   const dauer = Date.now() - start;
   const kanal = opts?.channel || "web";
   // Bestellt ("ruf mich an, wenn …") oder ein langer Auftrag (über 3 Min.), während Boss weg ist.
@@ -392,6 +395,17 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (kf) { actions.push(...kf.actions); return finish(kf.answer); }
     } catch (err) {
       console.error("Kennenlernen:", err.message);
+    }
+  }
+
+  // Beamer-Modus (v6.9.0): „zeig mir Berlin an der Wand“, „Globus auf den Beamer“, „Beamer aus“, „Beamer kalibrieren“ – ohne Claude.
+  // Greift nur, wenn Wand/Leinwand/Beamer/Projektor vorkommt; „zeig mir Berlin“ allein bleibt bei den anderen Modulen.
+  if (mode !== "translate" && !image && text) {
+    try {
+      const bm = await beamerQuick(text, channel);
+      if (bm) { actions.push(...bm.actions); return finish(bm.answer); }
+    } catch (err) {
+      console.error("Beamer:", err.message);
     }
   }
 

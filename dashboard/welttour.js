@@ -63,6 +63,7 @@
 
   function zeige(i) {
     const s = tour.stationen[i];
+    api("/api/beamer/folge", { method: "POST", body: JSON.stringify({ name: s.name, flag: s.flag || "", lat: s.lat, lon: s.lon, titel: s.schlagzeilen?.[0]?.titel || "" }) }).catch(() => {}); // v6.10.0 Beamer folgt
     $("wt-punkte").innerHTML = tour.stationen.map((x, k) => `<button type="button" class="wt-punkt${k === i ? " an" : ""}${k < i ? " fertig" : ""}" data-i="${k}" title="${esc(x.name)}">${esc(x.flag || "●")}</button>`).join("");
     $("wt-land").innerHTML = `<b>${esc(s.flag)} ${esc(s.name)}</b> <small>${esc(s.rolle)} · ${i + 1} von ${tour.stationen.length}</small>`;
     $("wt-news").innerHTML = s.schlagzeilen.length
