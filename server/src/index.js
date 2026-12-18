@@ -95,6 +95,7 @@ import { speicherStart, speicherBericht, aufraeumen as speicherAufraeumen } from
 import * as produkt from "./produkt.js";
 import { listBackups, createBackup, startRestore, getRestoreStatus, backupDir } from "./backup.js";
 import { ereignisRouten } from "./ereignisbus.js";
+import * as uhr from "./uhr.js";
 import { cockpitRouten } from "./cockpit.js";
 import { agentenleitungRouten } from "./agentenleitung.js";
 import { weltRouten, weltStart } from "./weltintelligenz.js";
@@ -167,11 +168,24 @@ app.post("/api/login", (req, res) => {
 });
 
 // Für Siri-Kurzbefehle, Apple Watch und CarPlay: antwortet mit reinem Text.
+// v7.0.0 Apple Watch: mit "quelle": "uhr" redet man nur an der Uhr, alles Sichtbare erscheint am Handy/Mac.
 app.post("/api/siri", requireShortcutOrAuth, asyncRoute(async (req, res) => {
   const text = String(req.body?.text || "").slice(0, 4000);
   if (!text.trim()) return res.type("text/plain").send("Ich habe dich nicht verstanden, Boss.");
-  const { answer } = await ask({ text, channel: "siri" });
-  res.type("text/plain").send(answer);
+  const vonUhr = String(req.body?.quelle || req.query?.quelle || "").toLowerCase() === "uhr";
+  if (!vonUhr) {
+    const { answer } = await ask({ text, channel: "siri" });
+    return res.type("text/plain").send(answer);
+  }
+  const { ziel, text: auftrag } = uhr.zielAusText(text);
+  const bildschirm = uhr.hatBildschirm(ziel);
+  // Mit offenem Friday denkt sie wie im Dashboard (Fenster, Globus …), sonst wie Siri (reiner Text).
+  const ergebnis = await ask({ text: auftrag || text, channel: bildschirm ? "uhr" : "siri" });
+  const geraete = uhr.verbundeneGeraete();
+  const weg = await uhr.weitergeben({ frage: auftrag || text, res: ergebnis, ziel });
+  const zeigt = uhr.zeigtWas(ergebnis);
+  const sichtbar = bildschirm || weg.macGeoeffnet;
+  res.type("text/plain").send(uhr.uhrAnsage(ergebnis.answer, { zeigt, bildschirm: sichtbar, ziel: weg.macGeoeffnet && !bildschirm ? "mac" : ziel, geraete }));
 }));
 
 app.post("/api/health", requireShortcutOrAuth, (req, res) => {
@@ -891,6 +905,7 @@ jarvisRouten(app, asyncRoute);
 
 // Mark XII (v1.178.0): Ereignis-Bus (Live-Strom) und Gehirn-Cockpit (KI-Schwarm, Labor, Tests, Warnungen, System, Freigaben).
 ereignisRouten(app);
+uhr.uhrRouten(app);
 cockpitRouten(app, asyncRoute);
 agentenleitungRouten(app, asyncRoute);
 weltRouten(app, asyncRoute);

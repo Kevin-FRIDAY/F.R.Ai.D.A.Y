@@ -174,7 +174,7 @@ Mac verbunden: ${isoAgentText()}.
 ${dienstKurzinfo()}
 ${profilKurzinfo()}
 ${kennenlernen.kontext()}
-${duFormFrei() ? 'Nachrichten an andere (anrufe): Schreib den Text so, wie Boss ihn dem Empfänger selbst sagen würde, direkt in der Du-Form. "Sag meiner Frau, dass ich sie liebe" → Text "Ich liebe dich.", nicht "Ich liebe sie."\n' : ""}Kanal: ${extra.channel || "web"}.
+${duFormFrei() ? 'Nachrichten an andere (anrufe): Schreib den Text so, wie Boss ihn dem Empfänger selbst sagen würde, direkt in der Du-Form. "Sag meiner Frau, dass ich sie liebe" → Text "Ich liebe dich.", nicht "Ich liebe sie."\n' : ""}Kanal: ${extra.channel === "uhr" ? "uhr (Apple Watch: Boss hört nur zu, antworte in höchstens zwei kurzen Sätzen; Fenster, Bilder und Karten erscheinen auf seinem Handy oder Mac)" : extra.channel || "web"}.
 
 ${kernKontext(extra.frage || "")}
 
@@ -207,7 +207,7 @@ function isoAgentText() {
  * Stellt Friday eine Frage.
  * @param {object} opts
  * @param {string} opts.text - Was der Nutzer sagt
- * @param {string} [opts.channel] - web | telegram | siri | briefing
+ * @param {string} [opts.channel] - web | telegram | siri | uhr | briefing
  * @param {{data: string, mediaType: string}} [opts.image] - optionales Foto (base64)
  * @param {string} [opts.mode] - normal | translate
  * @param {string} [opts.targetLang]

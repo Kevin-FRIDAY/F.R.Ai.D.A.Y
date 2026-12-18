@@ -56,7 +56,7 @@ export async function lageErkennen() {
   lageCache = { zeit: jetzt, wert };
   return wert;
 }
-const kanalName = (k) => ({ web: "Dashboard", telegram: "Telegram", siri: "Siri/Kurzbefehl", automation: "Automation", briefing: "Briefing" }[k] || k || "Dashboard");
+const kanalName = (k) => ({ web: "Dashboard", telegram: "Telegram", siri: "Siri/Kurzbefehl", uhr: "Apple Watch", automation: "Automation", briefing: "Briefing" }[k] || k || "Dashboard");
 
 /** Eine Zeile für Fridays Kontext (synchron, aus dem Zwischenspeicher). */
 export function zeile() {

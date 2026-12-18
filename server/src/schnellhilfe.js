@@ -42,7 +42,7 @@ export async function quickCommand(text, channel = "web") {
 
   // Welt-Alarm: im Dashboard spielt das Lagezentrum das Briefing selbst ab und spricht dazu.
   if (ALARM.test(t)) {
-    if (channel === "web") return { answer: "", actions: ["welt_alarm"] };
+    if (channel === "web" || channel === "uhr") return { answer: "", actions: ["welt_alarm"] };
     try {
       const { getAlarm } = await import("./lagezentrum.js");
       const d = await getAlarm();
