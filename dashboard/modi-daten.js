@@ -162,6 +162,7 @@
         ["Zuhause-Steuerung", "Räume, Szenen, Energie", "ck:zuhause"],
         ["Alexa", "Licht & Echo-Geräte", "#alexa-open"],
         ["Fernseher", "Samsung-TV-Fernbedienung", "#tv-open"],
+        ["Beamer", "Bild an die Wand werfen", "#beamer-open"],
         ["Kühlschrank", "Vorrat & Rezepte", "#kuehl-open"],
         ["Kaufberater", "Lohnt sich das?", "#kauf-open"],
         ["Familien-Pinnwand", "Listen für alle", "wl:familie"],

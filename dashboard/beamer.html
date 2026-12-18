@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#000000">
+  <title>Friday Beamer</title>
+  <link rel="stylesheet" href="beamer/beamer.css">
+</head>
+<body>
+  <!-- Beamer-Modus (v6.9.0): diese Seite läuft im Vollbild auf dem Beamer (zweiter Bildschirm am Mac).
+       Friday sagt per Sprache, was an der Wand zu sehen ist. -->
+  <div id="buehne"><div id="inhalt"></div><div id="kal-ebene"></div></div>
+  <div id="status-ecke" aria-live="polite"></div>
+  <div id="vollbild-hinweis" class="aus">
+    <div class="vh-box">
+      <div class="vh-titel">📽 Friday Beamer</div>
+      <p>Zieh dieses Fenster auf den Beamer<br>und drück <kbd>F</kbd> (oder klick einmal).</p>
+      <p class="vh-klein">Taste <kbd>K</kbd> = Bild an die Wand anpassen</p>
+    </div>
+  </div>
+  <div id="login" class="aus"><p>Bitte zuerst auf diesem Gerät in Friday anmelden.<br><a href="/">Zur Anmeldung</a><br>Danach diese Seite wieder öffnen.</p></div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/GLTFLoader.js"></script>
+  <script src="beamer/kalibrierung.js"></script>
+  <script src="beamer/szene-kern.js"></script>
+  <script src="beamer/szene-kopf.js"></script>
+  <script src="beamer/szene-schwarz.js"></script>
+  <script src="beamer/szene-globus.js"></script>
+  <script src="beamer/szene-modell.js"></script>
+  <script src="beamer/szene-ort.js"></script>
+  <script src="beamer/szene-uhr.js"></script>
+  <script src="beamer/szene-testbild.js"></script>
+  <script src="beamer/beamer-seite.js"></script>
+</body>
+</html>

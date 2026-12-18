@@ -857,6 +857,7 @@
         else if (routeZiel) window.FridayRouten?.open({ ziel: decodeURIComponent(routeZiel.slice(11)) });
         else if (hat("routen")) window.FridayRouten?.open();
         // Kontrollraum (v1.135.0): "öffne den Kontrollraum", "zeig mir deine Seele", "was hast du heute ausgegeben?"
+        if (hat("beamer")) window.FridayBeamer?.open(); // v6.9.0 Beamer-Modus
         const kernA = data.actions?.find((a) => a === "kern" || (typeof a === "string" && a.startsWith("kern:")));
         if (kernA) window.FridayKern?.open({ tab: kernA.startsWith("kern:") ? kernA.slice(5) : "" });
         else if (hat("kosten_deckel")) window.FridayKern?.open({ tab: "kosten" });

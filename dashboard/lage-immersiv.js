@@ -156,6 +156,9 @@
     ladeVor(szenen[sz + 1]); // v4.6.0: Medien der nächsten Szene stehen dann sofort bereit.
     const m = szene.meldung || {};
     const text = sprechText(m.title || szene.titel, m.source);
+    // v6.10.0: Hat Kevin „zeig mir das in groß“ gesagt, geht die Beamer-Wand mit (Land + Schlagzeile). Sonst ignoriert der Server das.
+    const st = stationen[si];
+    if (st) api("/api/beamer/folge", { method: "POST", body: JSON.stringify({ name: st.name, flag: st.flag || "", lat: st.lat, lon: st.lon, titel: text }) }).catch(() => {});
     return text ? `${neuLand && szene.land ? szene.land + ". " : ""}${text}` : "";
   }
 

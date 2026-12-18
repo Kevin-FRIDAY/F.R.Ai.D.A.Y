@@ -1,0 +1,27 @@
+/* Friday Beamer-Seite (v6.9.0): schwarz = kein Licht an der Wand. */
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #ffd2a8; font-family: ui-monospace, Menlo, monospace; }
+body.zeiger-weg, body.zeiger-weg * { cursor: none !important; }
+#buehne { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; transform-origin: 0 0; overflow: hidden; background: #000; }
+#inhalt { position: absolute; inset: 0; }
+#inhalt > .szene { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; }
+#inhalt > .szene.an { opacity: 1; }
+#kal-ebene { position: absolute; inset: 0; pointer-events: none; }
+#kal-ebene.aktiv { pointer-events: auto; }
+.leer { position: absolute; inset: 0; display: grid; place-items: center; color: #555; font-size: 14px; letter-spacing: .2em; text-transform: uppercase; }
+
+#status-ecke { position: fixed; left: 18px; bottom: 16px; padding: 6px 12px; border: 1px solid rgba(255,138,30,.6); border-radius: 8px;
+  background: rgba(0,0,0,.6); color: #ff8a1e; font-size: 14px; letter-spacing: .18em; text-transform: uppercase;
+  text-shadow: 0 0 8px rgba(255,138,30,.7); opacity: 0; transition: opacity .5s; pointer-events: none; z-index: 20; }
+#status-ecke.an { opacity: 1; }
+
+#vollbild-hinweis { position: fixed; inset: 0; display: grid; place-items: center; z-index: 30; background: rgba(0,0,0,.55); cursor: pointer; }
+#vollbild-hinweis.aus, #login.aus { display: none; }
+.vh-box { text-align: center; padding: 40px 56px; border: 2px solid #ff8a1e; border-radius: 22px; background: rgba(10,6,2,.85);
+  box-shadow: 0 0 40px rgba(255,138,30,.45), inset 0 0 30px rgba(255,138,30,.12); max-width: 80vw; }
+.vh-titel { font-size: clamp(26px, 4vw, 54px); color: #ff8a1e; letter-spacing: .12em; text-shadow: 0 0 18px rgba(255,138,30,.8); margin-bottom: 14px; }
+.vh-box p { font-size: clamp(18px, 2.4vw, 34px); line-height: 1.5; margin: 10px 0; color: #ffe3c8; }
+.vh-box .vh-klein { font-size: clamp(14px, 1.4vw, 20px); color: #4fd8ff; }
+kbd { display: inline-block; padding: 0 .4em; border: 1px solid currentColor; border-radius: 6px; color: #4fd8ff; font-family: inherit; }
+
+#login { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; line-height: 1.6; font-size: 20px; z-index: 40; background: #000; }
+#login a { color: #4fd8ff; }

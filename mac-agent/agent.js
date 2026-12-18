@@ -666,6 +666,40 @@ const actions = {
     await run("open", [value]);
     return "Link geöffnet";
   },
+  // v6.10.0 Beamer: Friday-Beamer-Seite von selbst auf dem zweiten Bildschirm (Beamer) im Vollbild öffnen.
+  // Nur die eigene Friday-Seite auf diesem Mac (127.0.0.1/localhost). Chrome bevorzugt (eigenes Profil,
+  // Kiosk-Vollbild genau auf dem Beamer), sonst Safari-Fenster auf den Beamer schieben.
+  async beamer_oeffnen({ value }) {
+    if (!/^http:\/\/(127\.0\.0\.1|localhost):\d{2,5}\/beamer\.html(#c=[a-f0-9]{16,64})?$/.test(value)) throw new Error("Nur die Friday-Beamer-Seite");
+    const JXA = `ObjC.import("AppKit"); const s = $.NSScreen.screens; const h = s.objectAtIndex(0).frame.size.height; const o = [];
+      for (let i = 0; i < s.count; i++) { const f = s.objectAtIndex(i).frame; o.push({ x: f.origin.x, y: h - (f.origin.y + f.size.height), w: f.size.width, h: f.size.height }); }
+      JSON.stringify(o);`;
+    let schirme = [];
+    try { schirme = JSON.parse(await run("osascript", ["-l", "JavaScript", "-e", JXA], 8000)); } catch { /* unten */ }
+    if (schirme.length < 2) return { geoeffnet: false, grund: "kein_zweiter_bildschirm", bildschirme: schirme.length };
+    const b = schirme.slice(1).sort((a, c) => c.w * c.h - a.w * a.h)[0]; // erster Nicht-Haupt-Bildschirm (größter)
+    const chrome = ["/Applications/Google Chrome.app", path.join(HOME, "Applications/Google Chrome.app")].find((a) => fs.existsSync(a));
+    if (chrome) {
+      const profil = path.join(HOME, "Library/Application Support/Friday-Beamer-Chrome");
+      // Altes Beamer-Fenster schließen, damit nicht zwei übereinander liegen.
+      try { await run("pkill", ["-f", "Friday-Beamer-Chrome"], 4000); await new Promise((r) => setTimeout(r, 800)); } catch { /* lief nicht */ }
+      await run("open", ["-na", chrome, "--args", `--user-data-dir=${profil}`, "--no-first-run", "--no-default-browser-check",
+        `--window-position=${Math.round(b.x)},${Math.round(b.y)}`, `--window-size=${Math.round(b.w)},${Math.round(b.h)}`,
+        "--kiosk", "--autoplay-policy=no-user-gesture-required", `--app=${value}`], 15000);
+      return { geoeffnet: true, browser: "Chrome", bildschirm: `${Math.round(b.w)}×${Math.round(b.h)}` };
+    }
+    await osa(`tell application "Safari"
+  activate
+  make new document with properties {URL:(item 1 of argv)}
+  delay 1
+  set bounds of front window to {(item 2 of argv) as integer, (item 3 of argv) as integer, (item 4 of argv) as integer, (item 5 of argv) as integer}
+end tell
+try
+  delay 0.5
+  tell application "System Events" to keystroke "f" using {control down, command down}
+end try`, value, Math.round(b.x), Math.round(b.y), Math.round(b.x + b.w), Math.round(b.y + b.h));
+    return { geoeffnet: true, browser: "Safari", bildschirm: `${Math.round(b.w)}×${Math.round(b.h)}` };
+  },
   async volume_set({ value }) {
     await osa("set volume output volume (item 1 of argv as integer)", clampVolume(value));
     return `Lautstärke ${clampVolume(value)} %`;

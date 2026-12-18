@@ -81,6 +81,7 @@ import { waybackRouten } from "./wayback.js";
 import { amtsdokumenteRouten } from "./amtsdokumente.js";
 import { globusFokusRouten } from "./globus-fokus.js";
 import { steckbriefRouten } from "./steckbrief.js";
+import { beamerRouten, beamerAnmeldeRoute } from "./beamer.js";
 import { appsRouten } from "./appzentrale.js";
 import { zerlegeRouten } from "./teilebank.js";
 import { sportRouten } from "./sport.js";
@@ -250,6 +251,7 @@ app.get("/api/studio/poster/:name", (req, res) => {
 // Meine Konten: die Bank schickt den Browser nach der Anmeldung hierher zurück (nur mit einmaligem "state" gültig).
 kontenRueckrufRoute(app, asyncRoute);
 
+beamerAnmeldeRoute(app, createToken); // v6.10.0: Beamer-Seite, die Friday selbst öffnet, meldet sich mit Einmal-Code an
 app.use("/api", requireAuth);
 faceIntelligenceRouten(app);
 // v4.0.0: Haushalts-Erkennung (nur angelernte Haushaltsmitglieder mit Zustimmung, Merkmale verschlüsselt, keine Bilder).
@@ -575,6 +577,7 @@ waybackRouten(app, asyncRoute);
 amtsdokumenteRouten(app, asyncRoute);
 globusFokusRouten(app, asyncRoute);
 steckbriefRouten(app, asyncRoute);
+beamerRouten(app, asyncRoute); // v6.9.0 Beamer-Modus (/beamer.html)
 starteDossierWache();
 app.get("/api/lage-alarm", asyncRoute(async (req, res) => res.json(await getAlarm())));
 // Fernseher (Samsung-TV im WLAN)
