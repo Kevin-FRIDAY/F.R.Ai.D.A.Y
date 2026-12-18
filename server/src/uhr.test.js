@@ -1,4 +1,4 @@
-// v6.10.0: Apple Watch – Ziel aus dem Satz und kurze Ansage für die Uhr.
+// v7.0.0: Apple Watch – Ziel aus dem Satz und kurze Ansage für die Uhr.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { zielAusText, uhrAnsage, zeigtWas } from "./uhr.js";

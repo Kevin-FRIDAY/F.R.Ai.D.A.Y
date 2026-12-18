@@ -1,4 +1,4 @@
-// Friday auf der Apple Watch (v6.10.0)
+// Friday auf der Apple Watch (v7.0.0)
 //
 // Idee: An der Uhr wird nur geredet. Der Kurzbefehl "Friday" (Text diktieren → /api/siri → Text sprechen)
 // schickt den Satz mit "quelle": "uhr". Friday erledigt den Auftrag wie immer auf dem Mac, und alles,

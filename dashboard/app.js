@@ -672,7 +672,7 @@
   async function send(text, opts = {}) {
     text = (text || "").trim();
     if ((!text && !pendingImage) || busy) { if (busy && text) diag.schritt(`Nicht gesendet, Friday ist noch beschäftigt: „${text}“`, "warn"); return false; }
-    // v6.10.0 Apple Watch: Der Auftrag ist schon erledigt (opts.vonUhr = Antwort vom Mac), hier nur noch zeigen.
+    // v7.0.0 Apple Watch: Der Auftrag ist schon erledigt (opts.vonUhr = Antwort vom Mac), hier nur noch zeigen.
     const vonUhr = opts.vonUhr && typeof opts.vonUhr === "object" ? opts.vonUhr : null;
     if (vonUhr) pendingImage = null;
     // "System Check" / "System Status": lokal prüfen (ohne Guthaben)

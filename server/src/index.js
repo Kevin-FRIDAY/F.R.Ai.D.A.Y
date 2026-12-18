@@ -167,7 +167,7 @@ app.post("/api/login", (req, res) => {
 });
 
 // Für Siri-Kurzbefehle, Apple Watch und CarPlay: antwortet mit reinem Text.
-// v6.10.0 Apple Watch: mit "quelle": "uhr" redet man nur an der Uhr, alles Sichtbare erscheint am Handy/Mac.
+// v7.0.0 Apple Watch: mit "quelle": "uhr" redet man nur an der Uhr, alles Sichtbare erscheint am Handy/Mac.
 app.post("/api/siri", requireShortcutOrAuth, asyncRoute(async (req, res) => {
   const text = String(req.body?.text || "").slice(0, 4000);
   if (!text.trim()) return res.type("text/plain").send("Ich habe dich nicht verstanden, Boss.");

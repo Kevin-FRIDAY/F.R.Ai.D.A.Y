@@ -1,4 +1,4 @@
-// Friday auf der Apple Watch (v6.10.0)
+// Friday auf der Apple Watch (v7.0.0)
 // An der Uhr redet Boss nur. Was man sehen muss, zeigt dieses Dashboard (iPhone oder Mac):
 // Es hält eine Leitung zum Mac offen (/api/uhr/strom) und führt Aufträge von der Uhr hier aus,
 // ohne sie noch einmal vorzulesen (die Uhr hat schon geantwortet).

@@ -1,4 +1,4 @@
-# 118 · Friday auf der Apple Watch: an der Uhr reden, Handy oder Mac zeigt den Rest (ab v6.10.0)
+# 119 · Friday auf der Apple Watch: an der Uhr reden, Handy oder Mac zeigt den Rest (ab v7.0.0)
 
 An der Uhr sprichst du nur mit Friday. Sie antwortet kurz ins Ohr bzw. aus der Uhr (höchstens zwei Sätze).
 Alles, was man sehen muss, erscheint auf deinem **iPhone** oder **Mac**, wenn Friday dort offen ist:
