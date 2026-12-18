@@ -1708,9 +1708,36 @@
     setState("Neues Gespräch");
   });
 
+  // v7.0.0: Schlüssel direkt unter dem Knopf zeigen (vorher landete er im versteckten Chat hinter den Einstellungen).
   $("key-btn").addEventListener("click", async () => {
-    const { token: key } = await (await api("/api/shortcut-token")).json();
-    addMessage("friday", `Dein Kurzbefehl-Schlüssel (für Siri, Watch und Gesundheit):\n\n${key}\n\nNicht weitergeben, Boss.`);
+    const knopf = $("key-btn");
+    let box = $("key-box");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "key-box";
+      box.style.cssText = "flex-basis:100%;margin-top:8px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--cyan) 50%,transparent);border-radius:12px;background:rgba(255,140,30,.06);font-size:13px;line-height:1.45";
+      knopf.closest(".chips")?.after(box);
+    }
+    box.textContent = "Lade Schlüssel …";
+    try {
+      const r = await api("/api/shortcut-token");
+      const { token: key } = await r.json();
+      if (!key) throw new Error("Kein Schlüssel in der .env (SHORTCUT_TOKEN)");
+      box.innerHTML = `<div style="margin-bottom:6px">Dein Kurzbefehl-Schlüssel für Siri, Apple Watch und Gesundheit. Nicht weitergeben, Boss.</div>
+        <input id="key-feld" readonly style="width:100%;box-sizing:border-box;font:13px ui-monospace,monospace;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--text)">
+        <div style="display:flex;gap:8px;margin-top:8px"><button id="key-kopieren" class="chip" type="button">📋 Kopieren</button><button id="key-zu" class="chip" type="button">Ausblenden</button></div>`;
+      const feld = $("key-feld");
+      feld.value = key;
+      const kopieren = async () => {
+        try { await navigator.clipboard.writeText(key); $("key-kopieren").textContent = "✓ Kopiert"; }
+        catch { feld.focus(); feld.select(); feld.setSelectionRange(0, key.length); try { document.execCommand("copy"); $("key-kopieren").textContent = "✓ Kopiert"; } catch { $("key-kopieren").textContent = "Markiert – jetzt Kopieren tippen"; } }
+      };
+      $("key-kopieren").addEventListener("click", kopieren);
+      $("key-zu").addEventListener("click", () => box.remove());
+      feld.addEventListener("focus", () => feld.select());
+    } catch (err) {
+      box.textContent = `Konnte den Schlüssel nicht laden: ${err.message || err}`;
+    }
   });
 
   $("translate-toggle").addEventListener("change", (e) => {
