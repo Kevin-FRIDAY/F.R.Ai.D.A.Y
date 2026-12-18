@@ -8,7 +8,7 @@ Die eigentliche Arbeit (Mac-Befehle, Recherche, Agenten) macht Friday wie immer 
 ## Einmal einrichten (ca. 5 Minuten, am iPhone)
 
 Du brauchst:
-- deine Friday-Adresse, z. B. `https://macbook-air-von-kevin-1.tailb0e1a5.ts.net`
+- deine Friday-Adresse (die, mit der du Friday am iPhone öffnest), z. B. `https://macbook-air-von-kevin.tailb0e1a5.ts.net`
 - deinen **Kurzbefehl-Schlüssel**: in Friday unter Aktionen auf **Kurzbefehl-Schlüssel** tippen und kopieren.
 
 App **Kurzbefehle** → **+** → Name **Friday**. Dann drei Aktionen:
