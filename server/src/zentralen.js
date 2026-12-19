@@ -9,8 +9,7 @@
 //   „öffne die Haus-Werkstatt“              → werkstatt_reiter:haus
 //   „öffne die 3D-Engine“                   → werkstatt_reiter:engine
 //   „öffne die 3D-Bibliothek“               → werkstatt_reiter:bib
-//   „öffne die Ingenieur-Werkstatt“         → werkstatt_reiter:ingenieur (v7.3.0)
-//   „baue eine Hängebrücke über das Tal“    → ingenieur_auftrag:<text>  (auch „konstruiere eine Metallpresse“)
+//   „öffne die Ingenieur-Werkstatt“         → werkstatt_reiter:bau3d (v7.3.0: Brücken baut die 3D-Werkstatt selbst)
 //   „öffne die Webseiten-Werkstatt“         → werkstatt_reiter:web
 //   „öffne das Video-Studio / Schnitt-Team“ → werkstatt_reiter:video
 // Kamera-Wache, Spiele-Werkstatt und „zeig mir meine Fotos“ haben schon eigene Befehle; ihre Fenster
@@ -38,14 +37,10 @@ const BEFEHLE = [
   { re: satz("haus[- ]?werkstatt"), aktion: "werkstatt_reiter:haus", sag: ["Haus-Werkstatt ist offen, Boss.", "Ich hole das Haus auf den Tisch."] },
   { re: satz("3d[- ]?engine|3 d engine"), aktion: "werkstatt_reiter:engine", sag: ["Die 3D-Engine ist offen, Boss."] },
   { re: satz("(3d|3 d|werkstatt|modell)[- ]?bibliothek"), aktion: "werkstatt_reiter:bib", sag: ["Hier ist die Bibliothek mit echten 3D-Modellen."] },
-  { re: satz("ingenieur[- ]?werkstatt|konstruktions[- ]?werkstatt|br(ü|ue)cken[- ]?werkstatt"), aktion: "werkstatt_reiter:ingenieur", sag: ["Ingenieur-Werkstatt ist offen, Boss.", "Brücken und Maschinen, bitte sehr."] },
+  { re: satz("ingenieur[- ]?werkstatt|konstruktions[- ]?werkstatt|br(ü|ue)cken[- ]?werkstatt"), aktion: "werkstatt_reiter:bau3d", sag: ["Werkstatt ist offen, Boss. Sag mir, welche Brücke ich bauen soll.", "Bitte sehr. Hängebrücke, Bogenbrücke oder Metallpresse?"] },
   { re: satz("webseiten[- ]?werkstatt"), aktion: "werkstatt_reiter:web", sag: ["Webseiten-Werkstatt ist offen, Boss."] },
   { re: satz("video[- ]?studio|schnitt[- ]?team"), aktion: "werkstatt_reiter:video", sag: ["Das Video-Studio ist offen, Boss."] },
 ];
-
-// v7.3.0 Ingenieur-Werkstatt: Bauaufträge für Brücken und Metallpressen gehen direkt dorthin
-// („Friday, baue eine Hängebrücke über das Tal“, „konstruiere eine hydraulische Metallpresse“).
-const INGENIEUR_AUFTRAG = /^(bitte )?(bau|baue|konstruier|konstruiere|entwirf|entwerfe|plane|zeichne)( mir| uns)?( mal)?( bitte)? (eine?n? |die |das )?([a-zäöüß-]+ ){0,3}[a-zäöüß-]*(br(ü|ue)cke|metallpresse|hydraulikpresse|hydraulische presse|pressmaschine)(?![a-zäöüß])/;
 
 const pick = (l) => l[Math.floor(Math.random() * l.length)];
 
@@ -57,10 +52,6 @@ const pick = (l) => l[Math.floor(Math.random() * l.length)];
 export function quickCommand(text, channel = "web") {
   const t = norm(text);
   if (!t) return null;
-  if (t.length <= 300 && INGENIEUR_AUFTRAG.test(t) && (channel === "web" || channel === "uhr")) {
-    const auftrag = String(text).replace(/^\s*(hey |hallo |hi |ok |okay )?(friday|freitag|fraiday)[,!.]?\s*/i, "").trim().slice(0, 300);
-    return { answer: pick(["Ich entwerfe das in der Ingenieur-Werkstatt, Boss. Nur ein Entwurf, keine Statik.", "Kommt sofort auf den Tisch, Boss. Das ist ein Entwurf, keine Baufreigabe."]), actions: [`ingenieur_auftrag:${auftrag}`] };
-  }
   if (t.length > 70) return null;
   const b = BEFEHLE.find((x) => x.re.test(t));
   if (!b) return null;

@@ -4925,14 +4925,18 @@ html.li-voll #lage-immersiv .li-fuss { display: none !important; }
   .autostudio.zg-an .zg-info { bottom: calc(140px + env(safe-area-inset-bottom)); }
 }
 
-/* v7.3.0 Ingenieur-Werkstatt (Seite /ingenieur/ im eigenen Fenster, Reiter in der Werkstatt-Zentrale) */
-.ingenieur { position: fixed; inset: 0; z-index: 58; display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 14px; background: #04060a; }
-.ingenieur.hidden { display: none; }
-.ingenieur .ing-top { display: flex; align-items: center; gap: 12px; flex: none; }
-.ingenieur .ing-brand { font-weight: 800; letter-spacing: .14em; font-size: 13px; color: var(--cyan, #ff7a1a); }
-.ingenieur .ing-hinweis { flex: 1; font-size: 12px; opacity: .65; }
-.ingenieur .ing-rahmen { flex: 1; width: 100%; border: 1px solid rgba(255, 122, 26, .28); border-radius: 12px; background: #08090b; }
+/* v7.3.0 Friday baut mit Blender: Knopf unten rechts in der Werkstatt + Großansicht des Blender-Bilds */
+.werkstatt .ws-blender { position: absolute; right: 16px; bottom: 22px; z-index: 6; padding: 10px 14px; border-radius: 12px; font: inherit; font-size: 13px; font-weight: 700;
+  color: #fff; background: rgba(10, 12, 16, .78); border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 55%, transparent); cursor: default; backdrop-filter: blur(8px); }
+.werkstatt .ws-blender.hidden { display: none; }
+.werkstatt .ws-blender.bereit { cursor: pointer; background: linear-gradient(180deg, #ffad55, #ff7a1a); color: #1a0d02; box-shadow: 0 0 18px rgba(255, 138, 30, .45); }
+.werkstatt .ws-blender-bild { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 70px 24px 24px; background: rgba(2, 4, 8, .95); }
+.werkstatt .ws-blender-bild.hidden { display: none; }
+.werkstatt .ws-blender-bild figure { margin: 0; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; gap: 8px; }
+.werkstatt .ws-blender-bild img { max-width: 100%; max-height: calc(100dvh - 160px); border-radius: 12px; border: 1px solid rgba(255, 138, 30, .35); object-fit: contain; }
+.werkstatt .ws-blender-bild figcaption { font-size: 12px; opacity: .75; text-align: center; }
+.werkstatt .ws-blender-zu { position: absolute; top: 74px; right: 18px; width: 40px; height: 40px; border-radius: 50%; font-size: 16px; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); cursor: pointer; }
 @media (max-width: 900px) {
-  .ingenieur { padding: calc(10px + var(--m-safe-t, 0px)) 8px calc(8px + var(--m-safe-b, 0px)); }
-  .ingenieur .ing-hinweis { display: none; }
+  .werkstatt .ws-blender { right: 10px; bottom: auto; top: calc(108px + env(safe-area-inset-top)); padding: 8px 11px; font-size: 12px; }
+  .werkstatt .ws-blender-bild { padding: 60px 8px 8px; }
 }

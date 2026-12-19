@@ -1019,6 +1019,35 @@ end try`, value, Math.round(b.x), Math.round(b.y), Math.round(b.x + b.w), Math.r
       await fs.promises.rm(dir, { recursive: true, force: true });
     }
   },
+  // v7.3.0 Friday baut mit Blender: Werkstatt-Bauplan → Blender-Szene mit Materialien, Licht, Kamera →
+  // Bild (JPG) + GLB + .blend in ~/Friday-Archiv/Blender/<Datum>-<Titel>/. Nur JSON-Daten, kein Code aus dem Plan.
+  async blender_bau({ value }) {
+    let plan;
+    try { plan = JSON.parse(String(value || "")); } catch { throw new Error("Ungültiger Bauplan."); }
+    if (!plan || !Array.isArray(plan.schritte)) throw new Error("Der Bauplan enthält keine Bauabschnitte.");
+    const count = plan.schritte.reduce((n, s) => n + (Array.isArray(s.teile) ? s.teile.length : 0), 0);
+    if (!count || count > 3000) throw new Error("Der Bauplan muss 1 bis 3000 Bauteile enthalten.");
+    const app = ["/Applications/Blender.app", path.join(HOME, "Applications", "Blender.app")].find((a) => fs.existsSync(path.join(a, "Contents", "MacOS", "Blender")));
+    if (!app) throw new Error("Blender ist nicht installiert (Werkstatt → 3D-Engine → Blender installieren).");
+    const stempel = new Date().toISOString().slice(0, 16).replace(/[T:]/g, "-");
+    const slug = String(plan.titel || "bau").toLowerCase().replace(/[^a-z0-9äöüß]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "bau";
+    const ziel = path.join(HOME, "Friday-Archiv", "Blender", `${stempel}-${slug}`);
+    await fs.promises.mkdir(ziel, { recursive: true });
+    const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "friday-blender-"));
+    const input = path.join(dir, "plan.json");
+    try {
+      await fs.promises.writeFile(input, JSON.stringify({ titel: plan.titel, bauwerk: Boolean(plan.bauwerk), schritte: plan.schritte }), { mode: 0o600 });
+      const out = await run(path.join(app, "Contents", "MacOS", "Blender"), ["-b", "--factory-startup", "--python", path.join(here, "cad", "blender_bau.py"), "--", input, ziel], 330000);
+      const zeile = out.split("\n").reverse().find((z) => z.includes("FRIDAY_JSON"));
+      if (!zeile) throw new Error("Blender hat kein Ergebnis gemeldet.");
+      const erg = JSON.parse(zeile.slice(zeile.indexOf("FRIDAY_JSON") + 11));
+      if (!erg.ok) throw new Error(erg.error || "Blender-Bau fehlgeschlagen.");
+      const bild = erg.bild && fs.existsSync(erg.bild) ? (await fs.promises.readFile(erg.bild)).toString("base64") : null;
+      return { programm: erg.programm, engine: erg.engine, teile: erg.teile, dauer_s: erg.dauer_s, ordner: ziel, dateien: (erg.dateien || []).map((d) => ({ name: path.basename(d.pfad), format: d.format })), fehler: erg.fehler || [], bild_b64: bild };
+    } finally {
+      await fs.promises.rm(dir, { recursive: true, force: true });
+    }
+  },
   async engine3d_scan({ value }) {
     const { muster = [] } = jsonVal(value);
     const apps = e3dApps(["/Applications", path.join(HOME, "Applications"), "/Users/Shared/Epic Games"]);
