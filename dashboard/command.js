@@ -355,6 +355,31 @@
   setInterval(wetterExtra, 10 * 60 * 1000);
   new MutationObserver(() => { if (aktiv()) wetterExtra(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-design"] });
 
+  // Kräftige Farben (v7.4.0, Kevins Wunsch): Beim Standard-Orange nutzt dieses Design ein satteres Neon-Orange.
+  // Andere Akzentfarben bleiben unangetastet; beim Wechsel in ein anderes Design stellt FridayTheme die alte Farbe zurück.
+  const CC_ORANGE = [255, 118, 8];
+  let ccFarbeAn = false;
+  function farbeKraeftig() {
+    const thema = localStorage.getItem("friday_theme") || "orange";
+    const root = document.documentElement.style;
+    if (aktiv() && thema === "orange") {
+      const [r, g, b] = CC_ORANGE;
+      const hex = "#" + CC_ORANGE.map((n) => n.toString(16).padStart(2, "0")).join("");
+      if (root.getPropertyValue("--akzent-rgb").trim() === `${r}, ${g}, ${b}`) return;
+      root.setProperty("--cyan", hex); root.setProperty("--gold", hex);
+      root.setProperty("--akzent-rgb", `${r}, ${g}, ${b}`);
+      root.setProperty("--cyan-soft", `rgba(${r},${g},${b},0.14)`);
+      root.setProperty("--line", `rgba(${r},${g},${b},0.32)`);
+      ccFarbeAn = true;
+    } else if (ccFarbeAn && !aktiv()) {
+      ccFarbeAn = false;
+      window.FridayTheme?.(thema);
+    }
+  }
+  farbeKraeftig();
+  window.addEventListener("friday-theme", () => setTimeout(farbeKraeftig, 0));
+  new MutationObserver(farbeKraeftig).observe(document.documentElement, { attributes: true, attributeFilter: ["data-design"] });
+
   window.FridayCommand = { oeffne, aktiv };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();

@@ -11,12 +11,12 @@
 
 html[data-design="command"] {
   --cc-a: rgba(var(--akzent-rgb), 1);
-  --cc-kante: rgba(var(--akzent-rgb), .34);
-  --cc-kante-hell: rgba(var(--akzent-rgb), .75);
-  --cc-glas: linear-gradient(180deg, rgba(30, 18, 9, .78), rgba(11, 8, 6, .86));
+  --cc-kante: rgba(var(--akzent-rgb), .55);
+  --cc-kante-hell: rgba(var(--akzent-rgb), .95);
+  --cc-glas: linear-gradient(180deg, rgba(40, 20, 6, .8), rgba(12, 7, 3, .88));
   --cc-glas-tief: rgba(9, 6, 4, .9);
-  --cc-glow: 0 16px 36px -14px rgba(0, 0, 0, .85), 0 0 28px -6px rgba(var(--akzent-rgb), .42), inset 0 1px 0 rgba(255, 210, 160, .08), inset 0 -2px 0 rgba(var(--akzent-rgb), .95), 0 10px 24px -12px rgba(var(--akzent-rgb), 1);
-  --cc-glow-an: 0 0 0 1px rgba(var(--akzent-rgb), .55), 0 0 26px -2px rgba(var(--akzent-rgb), .55), inset 0 0 18px rgba(var(--akzent-rgb), .16);
+  --cc-glow: 0 16px 36px -14px rgba(0, 0, 0, .85), 0 0 34px -6px rgba(var(--akzent-rgb), .62), inset 0 1px 0 rgba(255, 200, 140, .14), inset 0 0 22px -8px rgba(var(--akzent-rgb), .35), inset 0 -2px 0 rgba(var(--akzent-rgb), 1), 0 12px 28px -10px rgba(var(--akzent-rgb), 1);
+  --cc-glow-an: 0 0 0 1px rgba(var(--akzent-rgb), .8), 0 0 30px -2px rgba(var(--akzent-rgb), .75), inset 0 0 22px rgba(var(--akzent-rgb), .26);
   --cc-text: #f4efe9;
   --cc-mute: rgba(236, 222, 208, .58);
   --cc-gruen: #35e07a;
@@ -31,8 +31,8 @@ html[data-design="command"] body {
 }
 html[data-design="command"] body::before {
   background:
-    radial-gradient(ellipse 50% 40% at 45% 32%, rgba(var(--akzent-rgb), .10), transparent 70%),
-    radial-gradient(ellipse 40% 30% at 0% 100%, rgba(var(--akzent-rgb), .10), transparent 70%) !important;
+    radial-gradient(ellipse 50% 40% at 45% 32%, rgba(var(--akzent-rgb), .16), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 0% 100%, rgba(var(--akzent-rgb), .16), transparent 70%) !important;
 }
 html[data-design="command"] .grid-bg, html[data-design="command"] .scanline { opacity: .25; }
 html[data-design="command"] .hud::before { display: none; }
@@ -848,3 +848,28 @@ html[data-design="command"] #cc-w-extra b { font-weight: 600; }
 html[data-design="command"] #lage-map:not(.sat-an) .lage-ocean { fill: url(#lage-ocean) !important; stroke: rgba(140, 200, 255, .75) !important; stroke-width: 1.4 !important;
   filter: drop-shadow(0 0 18px rgba(80, 160, 255, .75)) drop-shadow(0 0 40px rgba(60, 130, 255, .35)) !important; }
 html[data-design="command"] #lage-map:not(.sat-an) .lage-countries .land:not(.aktiv):not(.gut):not(.schlecht) { fill: var(--biome, #4e7a35) !important; fill-opacity: .9; stroke: rgba(255, 190, 120, .25) !important; }
+
+/* ---------- Kräftigere Farben (v7.4.0, Kevins Wunsch „Farben kräftiger“) ----------
+   Satteres Orange kommt aus command.js (--akzent-rgb 255,118,8 beim Standard-Orange).
+   Hier: Seitenleiste, Kopfleiste, Titel und Werte leuchten stärker. */
+html[data-design="command"] .nav-item.active {
+  background: linear-gradient(90deg, rgba(var(--akzent-rgb), .62), rgba(var(--akzent-rgb), .22)) !important;
+  border-color: rgba(var(--akzent-rgb), 1) !important;
+  box-shadow: 0 0 26px -2px rgba(var(--akzent-rgb), .8), inset 0 0 18px rgba(var(--akzent-rgb), .3) !important;
+}
+html[data-design="command"] .nav-item .ni { color: rgba(var(--akzent-rgb), .95); }
+html[data-design="command"] .panel h2,
+html[data-design="command"] .ka-kopf b { text-shadow: 0 0 12px rgba(var(--akzent-rgb), .35); }
+html[data-design="command"] #cc-kopf,
+html[data-design="command"] #cc-lage .ccl-kopf {
+  border-bottom-color: rgba(var(--akzent-rgb), .7) !important;
+  box-shadow: 0 1px 0 rgba(var(--akzent-rgb), .5), 0 10px 30px -14px rgba(var(--akzent-rgb), .7);
+}
+@media (min-width: 901px) {
+  html[data-design="command"] .sidebar { box-shadow: inset -1px 0 0 rgba(var(--akzent-rgb), .55), 10px 0 30px -18px rgba(var(--akzent-rgb), .55); }
+}
+html[data-design="command"] :is(.ring-val, .gauge-val, .ccm-preis, .ccl-wert) { text-shadow: 0 0 14px rgba(var(--akzent-rgb), .45); }
+html[data-design="command"] body::after {
+  content: ""; position: fixed; inset: auto 0 0 0; height: 2px; pointer-events: none; z-index: 1;
+  background: linear-gradient(90deg, transparent, rgba(var(--akzent-rgb), .7), transparent);
+}
