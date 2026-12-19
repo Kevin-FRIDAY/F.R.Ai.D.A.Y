@@ -50,3 +50,5 @@ Hast du schon den Kurzbefehl aus Anleitung 4, füge dort einfach das Feld `quell
 - **Netz an der Uhr:** Die Uhr braucht einen Weg zu deinem Mac. Mit dem iPhone in der Nähe läuft das in der Regel
   über das iPhone. Ob die Uhr dabei Tailscale mitbenutzt, ist nicht sicher getestet. Kommt an der Uhr
   „Keine Verbindung“, sag Bescheid, dann suchen wir einen anderen Weg.
+
+Mehr (Gespräch, Standort, Leise-Modus, Gesundheit): [Anleitung 124](124-apple-watch-plus.md).

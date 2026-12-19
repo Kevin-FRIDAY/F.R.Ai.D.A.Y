@@ -15,6 +15,7 @@
 
 import { isAgentOnline, sendToAgent } from "./agent-hub.js";
 import { config } from "./config.js";
+import * as store from "./store.js";
 
 const GERAETE = ["mac", "iphone"];
 const HALTEN_MS = 3 * 60000; // so lange darf ein frisch geöffnetes Dashboard einen Auftrag nachholen
@@ -41,6 +42,74 @@ export function zielAusText(text) {
 }
 
 const passt = (ziel, geraet) => ziel === "alle" || ziel === geraet;
+
+// --- v7.5.0 Gespräch, Leise-Modus, Gesundheit an der Uhr ---
+
+export const TSCHUESS = "Bis später, Boss.";
+const ENDE = /^\s*(?:(?:ok(?:ay)?|nein|ne|gut|alles klar),?\s*)?(?:danke(?:schön| dir| sehr)?|vielen dank|stopp?|tschüss|tschau|ciao|ende|beenden|aufhören|hör auf|das war'?s|das wars|das reicht|fertig|nichts( mehr)?|passt( schon)?|nein danke|bis später)\b[\s.!,]*(?:friday)?[\s.!]*$/i;
+
+/** "Danke", "Stopp", "Das war's" … beendet das Gespräch an der Uhr. */
+export function istEnde(text) {
+  return ENDE.test(String(text || ""));
+}
+
+/**
+ * Leise-Modus: "Friday leise, …" oder "lautlos …" im Satz, sonst automatisch im Termin oder im Schlafmodus.
+ * "laut" erzwingt Sprechen. → { leise, grund, text }
+ */
+export function leiseAusText(text) {
+  let t = String(text || "");
+  const leiseWort = /^\s*(?:(?:ganz|bitte)\s+)?(?:leise|lautlos|still|stumm)\b[\s,:.-]*/i;
+  const lautWort = /^\s*laut\b[\s,:.-]*/i;
+  if (leiseWort.test(t)) return { leise: true, grund: "gewünscht", text: t.replace(leiseWort, "").trim() };
+  if (lautWort.test(t)) return { leise: false, laut: true, grund: "", text: t.replace(lautWort, "").trim() };
+  const hinten = /[\s,]+(?:aber\s+)?(?:leise|lautlos|ohne ton)[\s.!]*$/i;
+  if (hinten.test(t)) return { leise: true, grund: "gewünscht", text: t.replace(hinten, "").trim() };
+  return { leise: false, grund: "", text: t.trim() };
+}
+
+/** Lage → automatisch leise? (Termin läuft, Schlafmodus) */
+export function leiseAusLage(lage) {
+  if (!lage) return "";
+  if (lage.termin) return "Termin";
+  if (lage.schlaeft) return "Schlafmodus";
+  return "";
+}
+
+export const LEISE_ZEICHEN = "🔕";
+
+const GESUND = /\b(?:wie viele schritte|schritte (?:heute|gestern)|meine schritte|wie (?:lange |gut )?(?:habe|hab) ich geschlafen|mein(?:en)? schlaf|mein(?:en)? (?:ruhe)?puls|wie war mein tag|meine gesundheit|gesundheits(?:daten|werte))\b/i;
+
+/** Gesundheit ohne Claude: Antwort aus den Werten, die der Kurzbefehl geschickt hat. → string | null */
+export function gesundheitAntwort(text, h = store.getHealth()) {
+  if (!GESUND.test(String(text || ""))) return null;
+  if (!h) return "Ich habe noch keine Gesundheitswerte von dir, Boss. Richte dafür den Kurzbefehl Friday Gesundheit ein.";
+  const t = String(text).toLowerCase();
+  const teile = [];
+  const schritte = Number.isFinite(h.schritte) ? `${Math.round(h.schritte).toLocaleString("de-DE")} Schritte` : "";
+  const schlaf = Number.isFinite(h.schlaf_stunden) ? (() => { const std = Math.floor(h.schlaf_stunden), min = Math.round((h.schlaf_stunden - std) * 60); return `${std} Stunden${min ? ` und ${min} Minuten` : ""} geschlafen`; })() : "";
+  const puls = Number.isFinite(h.ruhepuls) ? `Ruhepuls ${Math.round(h.ruhepuls)}` : "";
+  const kal = Number.isFinite(h.aktive_kalorien) ? `${Math.round(h.aktive_kalorien)} aktive Kalorien` : "";
+  if (/schritt/.test(t)) teile.push(schritte ? `Du hast ${schritte} gemacht` : "Schritte habe ich noch keine");
+  else if (/schlaf|geschlafen/.test(t)) teile.push(schlaf ? `Du hast ${schlaf}` : "Zum Schlaf habe ich noch nichts");
+  else if (/puls/.test(t)) teile.push(puls ? `Dein ${puls}` : "Einen Ruhepuls habe ich noch nicht");
+  else {
+    if (schritte) teile.push(`${schritte}`);
+    if (kal) teile.push(kal);
+    if (schlaf) teile.push(schlaf);
+    if (puls) teile.push(puls);
+    if (!teile.length) return "Die Gesundheitswerte sind leer, Boss. Prüf den Kurzbefehl Friday Gesundheit.";
+    return `Dein Tag: ${teile.join(", ")}.${alter(h.received)}`;
+  }
+  return `${teile[0]}, Boss.${alter(h.received)}`;
+}
+
+function alter(iso) {
+  const ms = Date.now() - Date.parse(iso || "");
+  if (!Number.isFinite(ms) || ms < 3 * 3600e3) return "";
+  const std = Math.round(ms / 3600e3);
+  return std < 48 ? ` Stand von vor ${std} Stunden.` : " Die Werte sind schon älter.";
+}
 
 /** Welche Geräte haben Friday gerade offen? */
 export function verbundeneGeraete() {

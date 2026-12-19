@@ -27,3 +27,31 @@ test("Was zeigt etwas auf dem Bildschirm", () => {
   assert.equal(zeigtWas({ actions: ["weltgeschehen", "zuhoeren"] }), true);
   assert.equal(zeigtWas({}), false);
 });
+
+test("v7.5.0 Gespräch beenden", async () => {
+  const { istEnde } = await import("./uhr.js");
+  for (const t of ["Danke", "danke dir", "Stopp", "Das war's", "Nein danke", "ok danke Friday", "Tschüss."]) assert.equal(istEnde(t), true, t);
+  for (const t of ["Danke für die Info, und wie wird das Wetter?", "stopp den Timer in 5 Minuten", "Japan"]) assert.equal(istEnde(t), false, t);
+});
+
+test("v7.5.0 Leise-Modus", async () => {
+  const { leiseAusText, leiseAusLage } = await import("./uhr.js");
+  assert.deepEqual(leiseAusText("leise, wie spät ist es"), { leise: true, grund: "gewünscht", text: "wie spät ist es" });
+  assert.equal(leiseAusText("wie spät ist es, aber leise").text, "wie spät ist es");
+  assert.equal(leiseAusText("wie spät ist es, aber leise").leise, true);
+  assert.equal(leiseAusText("laut, was gibt es Neues").laut, true);
+  assert.equal(leiseAusText("mach die Musik leiser").leise, false);
+  assert.equal(leiseAusLage({ termin: { titel: "Arzt" } }), "Termin");
+  assert.equal(leiseAusLage({ schlaeft: true }), "Schlafmodus");
+  assert.equal(leiseAusLage({ modus: "Abend" }), "");
+});
+
+test("v7.5.0 Gesundheit ohne Claude", async () => {
+  const { gesundheitAntwort } = await import("./uhr.js");
+  const h = { schritte: 8432, schlaf_stunden: 7.5, ruhepuls: 58, received: new Date().toISOString() };
+  assert.equal(gesundheitAntwort("wie viele Schritte habe ich heute", h), "Du hast 8.432 Schritte gemacht, Boss.");
+  assert.equal(gesundheitAntwort("wie habe ich geschlafen", h), "Du hast 7 Stunden und 30 Minuten geschlafen, Boss.");
+  assert.match(gesundheitAntwort("wie war mein Tag", h), /^Dein Tag: 8\.432 Schritte, 7 Stunden und 30 Minuten geschlafen, Ruhepuls 58\.$/);
+  assert.match(gesundheitAntwort("wie viele Schritte", null), /noch keine Gesundheitswerte/);
+  assert.equal(gesundheitAntwort("wie wird das Wetter", h), null);
+});
