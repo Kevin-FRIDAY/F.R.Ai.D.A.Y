@@ -12,7 +12,8 @@ import { quickCommand as weckrufQuick, fertigWunsch } from "./weckruf.js";
 import { quick as dateiQuick } from "./dateisuche.js";
 import { notifyAll } from "./notify.js";
 import { quickCommand as tvQuick } from "./fernseher.js";
-import { quickCommand as beamerQuick, merkeKontext as beamerMerke } from "./beamer.js";
+import { quickCommand as beamerQuick, merkeKontext as beamerMerke, letzterOrt as beamerLetzterOrt } from "./beamer.js";
+import { quickCommand as welt3dQuick } from "./welt3d.js";
 import { quickCommand as dienstQuick, dienstKurzinfo } from "./dienste.js";
 import { offlineAnswer, notfallText } from "./offline.js";
 import { quickCommand as hausQuick, getLatestBuild as letzterBau } from "./werkstatt.js";
@@ -395,6 +396,18 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (kf) { actions.push(...kf.actions); return finish(kf.answer); }
     } catch (err) {
       console.error("Kennenlernen:", err.message);
+    }
+  }
+
+  // 3D-Welt mit Cesium (v7.2.0): „zeig mir Berlin in 3D“, „zeig mir das in 3D“, „öffne den 3D-Globus“, „3D-Welt aus“ – ohne Claude.
+  // Steht vor dem Beamer (der „in 3D“ sonst als „groß an die Wand“ nimmt). Greift bei Orten nur mit Cesium-Schlüssel;
+  // Werkstatt-Wünsche („einen Ferrari in 3D“) und „das in 3D“ ohne gezeigten Ort bleiben bei Werkstatt/Beamer.
+  if (mode !== "translate" && !image && text) {
+    try {
+      const w3 = await welt3dQuick(text, { letzterOrt: beamerLetzterOrt });
+      if (w3) { actions.push(...w3.actions); return finish(w3.answer); }
+    } catch (err) {
+      console.error("3D-Welt:", err.message);
     }
   }
 

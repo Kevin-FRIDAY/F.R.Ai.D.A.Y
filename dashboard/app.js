@@ -790,6 +790,8 @@
         if (flugA) window.FridayFlugzeuge?.zeigeNr(flugA.slice(9));
         else if (flugG) window.FridayFlugzeuge?.gruppe(flugG.slice(11));
         else if (hat("flugzeuge")) window.FridayFlugzeuge?.oeffne();
+        // 3D-Welt mit Cesium (v7.2.0): „zeig mir Berlin in 3D“, „3D-Welt aus“, Gebäude-Wünsche, fehlender Schlüssel → Verbindungen.
+        if (data.actions?.some((a) => typeof a === "string" && (a.startsWith("welt3d") || a === "verbindungen"))) window.FridayWelt3d?.aktionen(data.actions);
         // Klimazonen (v1.119.0)
         if (hat("klimazonen")) window.FridayKlima?.an();
         if (hat("klimazonen_aus")) window.FridayKlima?.aus();
@@ -811,7 +813,8 @@
         }
         // „Friday, schließen“: Lagezentrum zu – sonst das oberste offene Fenster (wie die Esc-Taste).
         if (hat("schliessen")) {
-          if (window.FridayLage?.offen?.()) window.FridayLage.close?.();
+          if (window.FridayWelt3d?.offen?.()) window.FridayWelt3d.close();
+          else if (window.FridayLage?.offen?.()) window.FridayLage.close?.();
           else document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         }
         // Ein Globus (v4.2.0): ISS und Wetter laufen im selben Globus wie das Weltgeschehen.
