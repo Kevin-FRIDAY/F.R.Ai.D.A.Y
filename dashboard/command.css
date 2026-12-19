@@ -1,0 +1,532 @@
+/* ==========================================================================
+   Design „Command Center“ (06, v7.3.0) nach Kevins sechs Vorlagebildern
+   html[data-design="command"]: tiefes Schwarz, Orange-Glas mit feiner Neon-Kante und Glow an der Unterkante,
+   klare Schrift (SF Pro auf Mac/iPhone), Kopfleiste oben, flache Seitenleiste, Assistent rechts.
+   Gilt für die Startseite UND alle Fenster (Markt, Einstellungen, Lagezentrum, Werkstatt …).
+   Logik in command.js. Akzentfarbe folgt der Einstellung (--akzent-rgb), Standard Neon-Orange.
+   ========================================================================== */
+
+/* Teile aus command.js nur in diesem Design zeigen */
+.cc-nur { display: none !important; }
+
+html[data-design="command"] {
+  --cc-a: rgba(var(--akzent-rgb), 1);
+  --cc-kante: rgba(var(--akzent-rgb), .34);
+  --cc-kante-hell: rgba(var(--akzent-rgb), .75);
+  --cc-glas: linear-gradient(180deg, rgba(30, 18, 9, .78), rgba(11, 8, 6, .86));
+  --cc-glas-tief: rgba(9, 6, 4, .9);
+  --cc-glow: 0 14px 34px -12px rgba(0, 0, 0, .8), 0 0 22px -6px rgba(var(--akzent-rgb), .30), inset 0 1px 0 rgba(255, 210, 160, .07), inset 0 -1px 0 rgba(var(--akzent-rgb), .85), 0 8px 18px -12px rgba(var(--akzent-rgb), .9);
+  --cc-glow-an: 0 0 0 1px rgba(var(--akzent-rgb), .55), 0 0 26px -2px rgba(var(--akzent-rgb), .55), inset 0 0 18px rgba(var(--akzent-rgb), .16);
+  --cc-text: #f4efe9;
+  --cc-mute: rgba(236, 222, 208, .58);
+  --cc-gruen: #35e07a;
+  --cc-rot: #ff4747;
+  --cc-r: 14px;
+  --cc-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
+}
+html[data-design="command"] body {
+  --font-ui: var(--cc-font); --font-head: var(--cc-font); --font: var(--cc-font);
+  font-family: var(--cc-font); color: var(--cc-text);
+  background: #050302; letter-spacing: 0;
+}
+html[data-design="command"] body::before {
+  background:
+    radial-gradient(ellipse 50% 40% at 45% 32%, rgba(var(--akzent-rgb), .10), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 0% 100%, rgba(var(--akzent-rgb), .10), transparent 70%) !important;
+}
+html[data-design="command"] .grid-bg, html[data-design="command"] .scanline { opacity: .25; }
+html[data-design="command"] .hud::before { display: none; }
+
+/* ---------- Karten / Panels überall: Orange-Glas ---------- */
+html[data-design="command"] .panel,
+html[data-design="command"] .quick-card {
+  clip-path: none !important;
+  border-radius: var(--cc-r) !important;
+  border: 1px solid var(--cc-kante) !important;
+  background: var(--cc-glas) !important;
+  box-shadow: var(--cc-glow) !important;
+  backdrop-filter: blur(16px) saturate(1.15); -webkit-backdrop-filter: blur(16px) saturate(1.15);
+}
+html[data-design="command"] .panel::before, html[data-design="command"] .panel::after { display: none !important; }
+html[data-design="command"] .panel h2 {
+  font-family: var(--cc-font); text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 650; color: #fff; text-shadow: none;
+}
+html[data-design="command"] .muted { color: var(--cc-mute); }
+
+/* Knöpfe */
+html[data-design="command"] .chip, html[data-design="command"] button.ghost, html[data-design="command"] .hb-chip {
+  font-family: var(--cc-font); letter-spacing: 0; text-transform: none;
+}
+html[data-design="command"] .chip {
+  border-radius: 10px; border: 1px solid var(--cc-kante); background: linear-gradient(180deg, rgba(var(--akzent-rgb), .20), rgba(var(--akzent-rgb), .07));
+  color: #fff; box-shadow: inset 0 -1px 0 rgba(var(--akzent-rgb), .6);
+}
+html[data-design="command"] .chip:hover { border-color: var(--cc-kante-hell); box-shadow: var(--cc-glow-an); }
+html[data-design="command"] input[type="text"], html[data-design="command"] input[type="search"], html[data-design="command"] input:not([type]), html[data-design="command"] select, html[data-design="command"] textarea {
+  font-family: var(--cc-font); border-radius: 10px;
+}
+
+/* ==========================================================================
+   Startseite (Mac / breiter Bildschirm)
+   ========================================================================== */
+@media (min-width: 901px) {
+  html[data-design="command"] .hud {
+    grid-template-columns: 224px minmax(0, 1fr) !important;
+    grid-template-areas: "kopf kopf" "side center" !important;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0 18px; padding: 0 18px 0 0;
+    height: 100dvh; min-height: 0 !important; overflow: hidden;
+  }
+  html[data-design="command"] .hud > .center, html[data-design="command"] .hud > .sidebar { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(var(--akzent-rgb), .3) transparent; }
+  html[data-design="command"] .hud > .center { padding-bottom: 18px; }
+  html[data-design="command"] .rightcol { display: none !important; }
+
+  /* Kopfleiste */
+  html[data-design="command"] #cc-kopf {
+    grid-area: kopf; display: flex !important; align-items: center; gap: 18px;
+    position: sticky; top: 0; z-index: 22; height: 62px; padding: 0 18px 0 18px; margin-right: -18px;
+    background: linear-gradient(180deg, rgba(10, 6, 3, .96), rgba(6, 4, 2, .9));
+    border-bottom: 1px solid rgba(var(--akzent-rgb), .16);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, .6), 0 10px 30px -18px rgba(var(--akzent-rgb), .5);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    font-size: 13px;
+  }
+  html[data-design="command"] .sidebar { padding-top: 18px; }
+}
+#cc-kopf .cc-marke { display: flex; align-items: center; gap: 10px; min-width: 186px; }
+#cc-kopf .cc-logo-ic { width: 40px; height: 27px; filter: drop-shadow(0 0 6px rgba(255, 122, 18, .7)); }
+#cc-kopf .cc-marke b { display: block; font-size: 19px; font-weight: 700; color: #fff; line-height: 1.05; letter-spacing: -.01em; }
+#cc-kopf .cc-marke small { display: block; font-size: 10.5px; color: var(--cc-mute); }
+#cc-kopf .cc-trenn { width: 1px; height: 26px; background: rgba(255, 255, 255, .12); }
+#cc-kopf .cc-zeit { display: flex; gap: 12px; align-items: baseline; white-space: nowrap; color: var(--cc-text); }
+#cc-kopf .cc-zeit b { font-weight: 650; font-variant-numeric: tabular-nums; }
+#cc-kopf .cc-wetter { box-shadow: none !important; background: none !important; border: 0 !important; padding: 0 !important; display: flex; align-items: center; gap: 8px; background: none; border: 0; color: var(--cc-text); font: inherit; cursor: pointer; white-space: pre; }
+#cc-kopf .cc-wetter svg { width: 22px; height: 22px; color: #fff; }
+#cc-kopf .cc-luecke { flex: 1; }
+#cc-kopf .cc-status { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+#cc-kopf .cc-status i { width: 7px; height: 7px; border-radius: 50%; background: #888; }
+#cc-kopf .cc-status[data-stufe="gut"] i { background: var(--cc-gruen); box-shadow: 0 0 8px var(--cc-gruen); }
+#cc-kopf .cc-status[data-stufe="halb"] i { background: #ffb020; box-shadow: 0 0 8px #ffb020; }
+#cc-kopf .cc-status[data-stufe="aus"] i { background: var(--cc-rot); box-shadow: 0 0 8px var(--cc-rot); }
+#cc-kopf .cc-wert { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--cc-text); }
+#cc-kopf .cc-wert .cc-i { width: 16px; height: 16px; color: var(--cc-mute); }
+#cc-kopf .cc-wert b { font-weight: 600; font-variant-numeric: tabular-nums; }
+#cc-kopf .cc-wert b[data-ampel="rot"] { color: #ff6a5a; }
+#cc-kopf .cc-wert b[data-ampel="orange"] { color: #ffb347; }
+#cc-kopf .cc-profil { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); color: #fff; cursor: pointer; }
+#cc-kopf .cc-profil svg { width: 19px; height: 19px; }
+#cc-kopf .cc-knoepfe { display: flex; align-items: center; }
+
+/* Die bisherige Knopfleiste (Modus, Energie, Vollbild, Glocke …) sitzt jetzt in der Kopfleiste */
+#cc-knoepfe .hud-bar { display: flex !important; gap: 6px; margin: 0; padding: 0; flex-wrap: nowrap; background: none; border: 0; box-shadow: none; }
+#cc-knoepfe .hb-chip {
+  height: 32px; padding: 0 10px; border-radius: 9px !important; font-size: 12px; text-transform: none; letter-spacing: 0;
+  background: rgba(255, 255, 255, .04) !important; border: 1px solid rgba(255, 255, 255, .10) !important; box-shadow: none !important; color: var(--cc-text);
+}
+#cc-knoepfe .hb-chip:hover { border-color: var(--cc-kante-hell) !important; box-shadow: var(--cc-glow-an) !important; }
+#cc-knoepfe #hb-mac, #cc-knoepfe #hb-backup, #cc-knoepfe .hb-ver { display: none !important; }
+#cc-knoepfe #hb-vollbild b { display: none; }
+#cc-knoepfe #hb-vollbild { width: 32px; padding: 0; justify-content: center; }
+
+/* ---------- Seitenleiste ---------- */
+html[data-design="command"] .sidebar { position: relative; }
+html[data-design="command"] .sidebar > * { position: relative; z-index: 1; }
+html[data-design="command"] .diag { font-family: var(--cc-font); font-size: 11.5px; }
+html[data-design="command"] .side-logo { display: none; }
+html[data-design="command"] .side-panel {
+  background: none !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  padding: 4px 8px !important;
+}
+html[data-design="command"] .side-panel h2 {
+  font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgba(236, 222, 208, .38); margin: 10px 8px 6px;
+}
+html[data-design="command"] .side-nav > .side-panel:first-child h2 { display: none; }
+html[data-design="command"] .nav-item {
+  color: rgba(244, 239, 233, .86); font-family: var(--cc-font); font-size: 14px; font-weight: 500;
+  padding: 9px 14px !important; border-radius: 11px; border: 1px solid transparent; margin: 1px 0; min-height: 0;
+}
+html[data-design="command"] .nav-item::before { display: none; }
+html[data-design="command"] .nav-item .ni { width: 20px; height: 20px; padding: 0 !important; color: rgba(244, 239, 233, .8); background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+@media (min-width: 901px) {
+  html[data-design="command"] .nav-item[data-nav="home"] > span, html[data-design="command"] .nav-item[data-nav="wissen"] > span { font-size: 0; }
+  html[data-design="command"] .nav-item[data-nav="home"] > span::after { content: "Dashboard"; font-size: 14px; }
+  html[data-design="command"] .nav-item[data-nav="wissen"] > span::after { content: "Daten"; font-size: 14px; }
+}
+html[data-design="command"] .nav-item:hover { background: rgba(var(--akzent-rgb), .08); color: #fff; padding-left: 14px !important; }
+html[data-design="command"] .nav-item.active {
+  color: #fff !important; font-weight: 600;
+  background: linear-gradient(90deg, rgba(var(--akzent-rgb), .42), rgba(var(--akzent-rgb), .16)) !important;
+  border: 1px solid rgba(var(--akzent-rgb), .75) !important;
+  box-shadow: 0 0 18px -2px rgba(var(--akzent-rgb), .55), inset 0 0 14px rgba(var(--akzent-rgb), .18) !important;
+}
+html[data-design="command"] .nav-item.active .ni { color: #fff; filter: none; }
+html[data-design="command"] .nav-item.active::after { display: none; }
+html[data-design="command"] .cc-nav { display: flex !important; }
+html[data-design="command"] .side-diag-panel { margin-top: 6px; }
+html[data-design="command"] .side-diag-panel .diag { max-height: 150px; }
+html[data-design="command"] .side-user-panel { display: none !important; }
+@media (min-width: 901px) {
+  html[data-design="command"] .sidebar {
+    border-right: 1px solid rgba(var(--akzent-rgb), .12);
+    background: linear-gradient(180deg, rgba(10, 6, 3, .6), rgba(5, 3, 2, .3));
+    padding-bottom: 150px;
+  }
+  html[data-design="command"] .sidebar::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 150px; pointer-events: none;
+    background: url("designs/command-welle.svg") left bottom / 100% 100% no-repeat; opacity: .6;
+  }
+}
+
+/* ---------- Mitte: Seitenkopf, Kopf mit Schlagzeilen, Assistent, Kacheln ---------- */
+html[data-design="command"] #cc-seitenkopf { display: flex !important; align-items: stretch; gap: 14px; }
+html[data-design="command"] #cc-seitenkopf::before { content: ""; width: 3px; border-radius: 2px; background: var(--cc-a); box-shadow: 0 0 10px var(--cc-a); }
+html[data-design="command"] #cc-seitenkopf #greeting {
+  margin: 0; font-family: var(--cc-font) !important; font-size: clamp(22px, 2vw, 30px) !important; font-weight: 700; letter-spacing: -.01em;
+  color: #fff; text-shadow: none; text-align: left; line-height: 1.15;
+}
+html[data-design="command"] #cc-seitenkopf small { display: block; color: rgba(244, 239, 233, .75); font-size: 14px; margin-top: 2px; }
+html[data-design="command"] #cc-gruss-platz { display: none; }
+
+html[data-design="command"] #cc-assist { display: flex !important; flex-direction: column; gap: 12px; padding: 18px; }
+#cc-assist .cc-as-kopf { display: flex; gap: 12px; align-items: flex-start; }
+#cc-assist .cc-as-stern { width: 34px; height: 34px; flex: 0 0 auto; color: var(--cc-a); filter: drop-shadow(0 0 10px rgba(var(--akzent-rgb), .8)); }
+#cc-assist .cc-as-stern svg { width: 100%; height: 100%; }
+#cc-assist .cc-as-kopf b { display: block; font-size: 20px; font-weight: 700; color: #fff; }
+#cc-assist .cc-as-kopf small { display: block; font-size: 12px; color: var(--cc-mute); margin-top: 2px; }
+#cc-assist .cc-as-zustand {
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px;
+  background: rgba(var(--akzent-rgb), .07); border: 1px solid rgba(var(--akzent-rgb), .28); font-size: 14px; color: #fff;
+}
+#cc-assist .cc-as-zustand i { width: 9px; height: 9px; border-radius: 50%; background: var(--cc-gruen); box-shadow: 0 0 8px var(--cc-gruen); flex: 0 0 auto; }
+#cc-assist .cc-as-zustand i[data-an="1"] { background: var(--cc-a); box-shadow: 0 0 10px var(--cc-a); animation: cc-puls 1.2s ease-in-out infinite; }
+@keyframes cc-puls { 50% { transform: scale(1.5); opacity: .6; } }
+html.perf-fluessig #cc-assist .cc-as-zustand i { animation: none; }
+#cc-assist .cc-as-hinweis { margin: 0; font-size: 12.5px; color: var(--cc-mute); }
+#cc-assist .cc-as-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#cc-assist .cc-as-knoepfe button {
+  display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 12px; border-radius: 10px; cursor: pointer; text-align: left;
+  background: rgba(255, 255, 255, .03); border: 1px solid rgba(var(--akzent-rgb), .3); color: var(--cc-text); font: 500 12.5px var(--cc-font);
+}
+#cc-assist .cc-as-knoepfe button:hover { border-color: var(--cc-kante-hell); box-shadow: var(--cc-glow-an); color: #fff; }
+#cc-assist .cc-as-knoepfe svg { width: 17px; height: 17px; color: var(--cc-a); flex: 0 0 auto; }
+#cc-assist .cc-as-eingabe { margin-top: auto; }
+#cc-assist .cc-as-eingabe:empty { display: none; }
+#cc-assist .hero-input {
+  width: 100%; max-width: none !important; margin: 0 !important; min-height: 76px; align-items: flex-end; padding: 10px 10px 10px 12px;
+  border-radius: 12px !important; border: 1px solid rgba(var(--akzent-rgb), .45) !important; background: rgba(6, 4, 2, .85) !important;
+  box-shadow: inset 0 -1px 0 rgba(var(--akzent-rgb), .8), 0 0 16px -6px rgba(var(--akzent-rgb), .5) !important;
+}
+#cc-assist .hero-input input#text { align-self: flex-start; font-family: var(--cc-font); font-size: 14px; letter-spacing: 0; }
+#cc-assist .hero-input .mic {
+  border-radius: 9px !important; background: linear-gradient(180deg, #ff9a3c, #ff6a00) !important; border: 0 !important; color: #1a0c02 !important;
+  box-shadow: 0 0 14px rgba(var(--akzent-rgb), .6) !important;
+}
+
+/* Kacheln unten (Wetter, Aufgaben, Module, Systemaktivität) */
+html[data-design="command"] #cc-module { display: block !important; }
+html[data-design="command"] .ka-kopf b { font-family: var(--cc-font); font-size: 14px; font-weight: 650; color: #fff; text-shadow: none; text-transform: none; letter-spacing: 0; }
+html[data-design="command"] .ka-ico { color: var(--cc-a); }
+html[data-design="command"] .ka-link { font-family: var(--cc-font); color: var(--cc-mute); text-transform: none; letter-spacing: 0; }
+html[data-design="command"] .ka-link:hover { color: var(--cc-a); }
+.cc-mod-liste { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 7px; font-size: 13px; }
+.cc-mod-liste li { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 9px; }
+.cc-mod-liste i { width: 7px; height: 7px; border-radius: 50%; background: #777; }
+.cc-mod-liste i[data-an="1"] { background: var(--cc-gruen, #35e07a); box-shadow: 0 0 7px var(--cc-gruen, #35e07a); }
+.cc-mod-liste i[data-an="0"] { background: #ffb020; box-shadow: 0 0 7px #ffb020; }
+.cc-mod-liste b { font-weight: 500; font-size: 12px; color: var(--cc-mute, #aaa); }
+.cc-mod-liste b[data-an="1"] { color: var(--cc-gruen, #35e07a); }
+.cc-mod-liste b[data-an="0"] { color: #ffb347; }
+html[data-design="command"] #ka-mac .ka-kopf b { font-size: 0; }
+html[data-design="command"] #ka-mac .ka-kopf b::after { content: "Systemaktivität"; font-size: 14px; }
+html[data-design="command"] #ka-aufgaben .ka-kopf b { font-size: 0; }
+html[data-design="command"] #ka-aufgaben .ka-kopf b::after { content: "Aufgaben"; font-size: 14px; }
+html[data-design="command"] #ka-wetter .ka-kopf b { font-size: 0; }
+html[data-design="command"] #ka-wetter .ka-kopf b::after { content: "Wetter"; font-size: 14px; }
+html[data-design="command"] #ka-wetter .ka-uhr, html[data-design="command"] #ka-wetter .ka-datum { display: none; }
+html[data-design="command"] .ka-uhr { font-family: var(--cc-font); }
+html[data-design="command"] .ka-ringe { justify-content: space-around; }
+
+/* Mac-Ringe in Ampelfarben (wie Kommandozentrale) */
+html[data-design="command"] .ka-r-bg { stroke: rgba(255, 255, 255, .09); stroke-width: 5; }
+html[data-design="command"] .ka-r-wert { stroke-width: 5; stroke: var(--cc-a); }
+html[data-design="command"] .ka-ring[data-ampel="gruen"] .ka-r-wert { stroke: var(--cc-gruen); filter: drop-shadow(0 0 4px var(--cc-gruen)); }
+html[data-design="command"] .ka-ring[data-ampel="orange"] .ka-r-wert { stroke: #ff9a1e; filter: drop-shadow(0 0 4px #ff9a1e); }
+html[data-design="command"] .ka-ring[data-ampel="rot"] .ka-r-wert { stroke: #ff3d3d; filter: drop-shadow(0 0 5px #ff3d3d); }
+html[data-design="command"] .ka-ring-friday { display: none; }
+html[data-design="command"] .ka-ring b { color: #fff; font-family: var(--cc-font); }
+html[data-design="command"] .ka-ring small { color: var(--cc-mute); font-family: var(--cc-font); }
+html[data-design="command"] .ka-linie { stroke: var(--cc-a); filter: drop-shadow(0 0 4px var(--cc-a)); }
+html[data-design="command"] .ka-flaeche { fill: rgba(var(--akzent-rgb), .2); }
+
+/* Was es im Vorlagebild nicht gibt, ist auf der Startseite aus (bleibt per Sprache/Menü erreichbar) */
+html[data-design="command"] #app #ka-top, html[data-design="command"] #app #ka-privat,
+html[data-design="command"] #app #ka-welt, html[data-design="command"] #hb-backup { display: none !important; }
+
+/* Schlagzeilen-Karten */
+#cc-news .cc-nk {
+  display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: center; text-align: left; cursor: pointer;
+  width: 236px; padding: 8px; border-radius: 12px; color: var(--cc-text, #fff); font-family: var(--cc-font, inherit);
+  background: linear-gradient(180deg, rgba(30, 18, 9, .82), rgba(10, 7, 5, .9)); border: 1px solid rgba(var(--akzent-rgb), .42);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .9), 0 0 18px -6px rgba(var(--akzent-rgb), .45), inset 0 -1px 0 rgba(var(--akzent-rgb), .9);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+#cc-news .cc-nk:hover { border-color: rgba(var(--akzent-rgb), .9); box-shadow: 0 0 26px -2px rgba(var(--akzent-rgb), .6); }
+#cc-news .cc-nk-bild {
+  width: 64px; height: 52px; border-radius: 8px; background: rgba(var(--akzent-rgb), .1) center / cover no-repeat;
+  display: grid; place-items: center; color: rgba(var(--akzent-rgb), .8);
+}
+#cc-news .cc-nk-bild svg { width: 24px; height: 24px; }
+#cc-news .cc-nk-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#cc-news .cc-nk-txt small { font-size: 10px; color: var(--cc-mute, #bbb); display: flex; align-items: center; gap: 5px; }
+#cc-news .cc-nk-p { width: 6px; height: 6px; border-radius: 50%; background: #ffb020; }
+#cc-news .cc-nk-p[data-b="schlecht"] { background: #ff4d4d; }
+#cc-news .cc-nk-p[data-b="gut"] { background: #35e07a; }
+#cc-news .cc-nk-txt b { font-size: 12px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#cc-news .cc-nk-txt em { font-style: normal; font-size: 10px; color: var(--cc-mute, #bbb); }
+#cc-news .cc-news-leer { font-size: 13px; color: var(--cc-mute, #bbb); }
+
+@media (min-width: 901px) {
+  html[data-design="command"][data-aufbau="bild"] #app .center {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-template-areas:
+      "sk sk sk sk sk sk sk sk as as as as"
+      "hero hero hero hero hero hero hero hero as as as as"
+      "wet wet wet auf auf auf mod mod mod mac mac mac" !important;
+    grid-template-rows: auto minmax(360px, 1fr) auto;
+    gap: 16px !important; padding-top: 18px; min-height: 100%;
+  }
+  html[data-design="command"] #cc-seitenkopf { grid-area: sk; }
+  html[data-design="command"] #cc-assist { grid-area: as; }
+  html[data-design="command"] #cc-module { grid-area: mod; }
+  html[data-design="command"] #app #ka-wetter { grid-area: wet; display: block !important; }
+  html[data-design="command"] #app #ka-markt, html[data-design="command"] .center > .quick,
+  html[data-design="command"] .center > .hud-bar { display: none !important; }
+  html[data-design="command"] .center > .hero {
+    grid-area: hero; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 360px;
+  }
+  /* Umlaufbahn hinter dem Kopf */
+  html[data-design="command"] .center > .hero::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: min(620px, 74%); aspect-ratio: 2.6; transform: translate(-50%, -48%) rotate(-12deg);
+    border-radius: 50%; border: 1px solid rgba(var(--akzent-rgb), .45); box-shadow: 0 0 14px rgba(var(--akzent-rgb), .35), inset 0 0 14px rgba(var(--akzent-rgb), .2);
+    pointer-events: none; z-index: 0;
+  }
+  html[data-design="command"] .center > .hero .reactor { width: min(330px, 40vh, 26vw) !important; z-index: 1; }
+  html[data-design="command"] .hero-text { position: relative; z-index: 2; }
+  html[data-design="command"] #state { display: none; }
+  html[data-design="command"] #cc-news { display: block !important; position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+  html[data-design="command"] #cc-news > * { pointer-events: auto; }
+  html[data-design="command"] #cc-news .cc-news-leer { position: absolute; left: 0; bottom: 0; }
+  html[data-design="command"] #cc-news .cc-nk { position: absolute; }
+  html[data-design="command"] #cc-news .cc-nk-0 { left: 1%; top: 6%; }
+  html[data-design="command"] #cc-news .cc-nk-1 { left: 0; top: 40%; }
+  html[data-design="command"] #cc-news .cc-nk-2 { left: 4%; top: 74%; }
+  html[data-design="command"] #cc-news .cc-nk-3 { right: 1%; top: 4%; }
+  html[data-design="command"] #cc-news .cc-nk-4 { right: 0; top: 38%; }
+  html[data-design="command"] #cc-news .cc-nk-5 { right: 3%; top: 72%; }
+}
+@media (min-width: 901px) and (max-width: 1380px) {
+  html[data-design="command"] #cc-news .cc-nk { width: 196px; grid-template-columns: 48px 1fr; }
+  html[data-design="command"] #cc-news .cc-nk-bild { width: 48px; height: 44px; }
+  html[data-design="command"] #cc-news .cc-nk-1, html[data-design="command"] #cc-news .cc-nk-4 { display: none; }
+  html[data-design="command"] #cc-kopf .cc-wert:nth-of-type(n) { gap: 4px; }
+  html[data-design="command"] #cc-kopf .cc-weg-klein { display: none; }
+}
+
+/* ==========================================================================
+   iPhone / schmaler Bildschirm
+   ========================================================================== */
+@media (max-width: 900px) {
+  html[data-design="command"] #cc-kopf {
+    display: flex !important; align-items: center; gap: 10px; order: -10;
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 4px 10px; margin: 0 0 4px;
+    border-bottom: 1px solid rgba(var(--akzent-rgb), .18);
+  }
+  html[data-design="command"] #cc-kopf .cc-weg-klein, html[data-design="command"] #cc-kopf .cc-trenn, html[data-design="command"] #cc-kopf .cc-knoepfe { display: none !important; }
+  html[data-design="command"] #cc-kopf .cc-marke { min-width: 0; }
+  html[data-design="command"] #cc-kopf .cc-marke b { font-size: 17px; }
+  html[data-design="command"] #cc-kopf .cc-zeit { flex-direction: column; gap: 0; align-items: flex-end; font-size: 11px; margin-left: auto; }
+  html[data-design="command"] #cc-kopf .cc-zeit b { font-size: 15px; }
+  html[data-design="command"] #cc-kopf .cc-luecke { display: none; }
+  html[data-design="command"] #cc-kopf .cc-status span { display: none; }
+  html[data-design="command"] #cc-kopf .cc-profil { width: 32px; height: 32px; }
+  html[data-design="command"] .hud { grid-template-areas: "kopf" "rightcol" "center" "side"; }
+  html[data-design="command"] #cc-kopf { grid-area: kopf; }
+  html[data-design="command"] .cc-nav { display: none !important; }
+  html[data-design="command"] .rightcol { display: none !important; }
+  html[data-design="command"] #cc-seitenkopf { order: 0; margin: 4px 0 0; }
+  html[data-design="command"] .center > .hero { order: 1; }
+  html[data-design="command"] #cc-news { display: flex !important; order: 2; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 10px; width: 100%; scroll-snap-type: x mandatory; }
+  html[data-design="command"] #cc-news::-webkit-scrollbar { display: none; }
+  html[data-design="command"] #cc-news .cc-nk { flex: 0 0 76%; width: auto; scroll-snap-align: start; }
+  html[data-design="command"] .hero { display: flex; flex-direction: column; }
+  html[data-design="command"] #cc-assist { order: 3; padding: 14px; }
+  html[data-design="command"] #cc-assist .cc-as-hinweis { display: none; }
+  html[data-design="command"] #app #ka-wetter { order: 4; display: block !important; grid-column: 1 / -1; }
+  html[data-design="command"] #ka-aufgaben { order: 5; }
+  html[data-design="command"] #cc-module { order: 6; grid-column: 1 / -1; }
+  html[data-design="command"] #ka-mac { order: 7; }
+  html[data-design="command"] #ka-markt { order: 8; }
+  html[data-design="command"] .center > .quick { display: none !important; }
+  html[data-design="command"] .side-nav > .side-panel:first-child {
+    background: linear-gradient(180deg, rgba(20, 12, 6, .92), rgba(6, 4, 2, .96)) !important;
+    border-top: 1px solid rgba(var(--akzent-rgb), .4) !important; box-shadow: 0 -10px 30px -10px rgba(var(--akzent-rgb), .35) !important;
+    backdrop-filter: blur(18px) !important; -webkit-backdrop-filter: blur(18px) !important;
+  }
+  html[data-design="command"] .side-nav > .side-panel:first-child .nav-item { padding: 6px 4px !important; font-size: 11px; border: 0 !important; background: none !important; box-shadow: none !important; }
+  html[data-design="command"] .side-nav > .side-panel:first-child .nav-item.active { color: var(--cc-a) !important; }
+  html[data-design="command"] .side-nav > .side-panel:first-child .nav-item.active .ni { color: var(--cc-a); filter: drop-shadow(0 0 6px var(--cc-a)); }
+  html[data-design="command"] .side-nav > .side-panel:first-child .nav-item.active::after { display: block; }
+}
+
+/* ==========================================================================
+   Alle Fenster (Markt, Einstellungen, Lagezentrum, Werkstatt, Datenbank …)
+   ========================================================================== */
+html[data-design="command"] .sheet { background: rgba(3, 2, 1, .74); }
+html[data-design="command"] .sheet .sheet-box,
+html[data-design="command"] .sheet > .panel {
+  border-radius: 18px !important;
+  border: 1px solid rgba(var(--akzent-rgb), .30) !important;
+  background: linear-gradient(180deg, rgba(14, 9, 5, .96), rgba(6, 4, 3, .97)) !important;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .9), 0 0 40px -14px rgba(var(--akzent-rgb), .45), inset 0 1px 0 rgba(255, 210, 160, .06) !important;
+}
+/* Fenster-Titel mit oranger Leiste links, wie im Vorlagebild */
+html[data-design="command"] .sheet .sheet-top h2,
+html[data-design="command"] .sheet header > h2:first-child,
+html[data-design="command"] .sheet .land-title h2 {
+  display: flex; align-items: center; gap: 12px;
+  font-family: var(--cc-font); font-size: 21px; font-weight: 700; letter-spacing: -.01em; text-transform: none; color: #fff; text-shadow: none; margin: 0;
+}
+html[data-design="command"] .sheet .sheet-top h2::before,
+html[data-design="command"] .sheet header > h2:first-child::before {
+  content: ""; flex: 0 0 auto; width: 3px; height: 1.15em; border-radius: 2px; background: var(--cc-a); box-shadow: 0 0 10px var(--cc-a);
+}
+html[data-design="command"] .sheet .sheet-top { border-bottom: 1px solid rgba(255, 255, 255, .06); padding-bottom: 12px; margin-bottom: 14px; }
+/* Karten innerhalb der Fenster */
+html[data-design="command"] .sheet .panel .panel,
+html[data-design="command"] .sheet .set-group,
+html[data-design="command"] .sheet .mk-karte,
+html[data-design="command"] .sheet .ts-karte,
+html[data-design="command"] .sheet :is([class$="-karte"], [class*="-karte "]):not(button):not(.dz-karte) {
+  border-radius: 12px; border: 1px solid rgba(var(--akzent-rgb), .26);
+  background: linear-gradient(180deg, rgba(30, 18, 9, .6), rgba(11, 8, 6, .72));
+  box-shadow: inset 0 -1px 0 rgba(var(--akzent-rgb), .7), 0 8px 18px -12px rgba(var(--akzent-rgb), .7);
+  clip-path: none;
+}
+html[data-design="command"] .sheet h3 { font-family: var(--cc-font); text-transform: none; letter-spacing: 0; font-weight: 650; color: #fff; }
+/* Reiter (Einstellungen, Markt, Zentralen …) als Kacheln mit Glow, aktiver Reiter orange */
+html[data-design="command"] .sheet [role="tab"],
+html[data-design="command"] .sheet .set-tab,
+html[data-design="command"] .sheet .zt-tab,
+html[data-design="command"] .sheet .tab {
+  font-family: var(--cc-font); text-transform: none; letter-spacing: 0; border-radius: 10px;
+}
+html[data-design="command"] .sheet [role="tab"][aria-selected="true"],
+html[data-design="command"] .sheet .set-tab.on, html[data-design="command"] .sheet .set-tab.active,
+html[data-design="command"] .sheet .zt-tab.on, html[data-design="command"] .sheet .tab.on, html[data-design="command"] .sheet .tab.active {
+  color: #fff !important;
+  background: linear-gradient(180deg, rgba(var(--akzent-rgb), .38), rgba(var(--akzent-rgb), .14)) !important;
+  border-color: rgba(var(--akzent-rgb), .8) !important;
+  box-shadow: 0 0 16px -2px rgba(var(--akzent-rgb), .55), inset 0 0 12px rgba(var(--akzent-rgb), .18) !important;
+}
+/* Schließen-Knopf */
+html[data-design="command"] .sheet .ghost.small { border-radius: 10px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .04); color: #fff; }
+html[data-design="command"] .sheet .ghost.small:hover { border-color: var(--cc-kante-hell); box-shadow: var(--cc-glow-an); }
+
+/* Werkzeug-Menü */
+html[data-design="command"] .menu-pop {
+  border-radius: 18px !important; border: 1px solid rgba(var(--akzent-rgb), .32) !important;
+  background: linear-gradient(180deg, rgba(14, 9, 5, .98), rgba(6, 4, 3, .98)) !important; clip-path: none !important;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .9), 0 0 40px -14px rgba(var(--akzent-rgb), .45) !important;
+  font-family: var(--cc-font);
+}
+html[data-design="command"] .menu-fab { box-shadow: 0 0 22px rgba(var(--akzent-rgb), .6); }
+
+/* Ruhiger auf schwachen Geräten */
+html.perf-fluessig[data-design="command"] .panel, html.perf-fluessig[data-design="command"] .sheet .sheet-box { box-shadow: inset 0 -1px 0 rgba(var(--akzent-rgb), .8) !important; }
+html.perf-fluessig[data-design="command"] .center > .hero::after { box-shadow: none; }
+
+/* Design-Auswahl: Vorschaubild */
+.dz-bild-command {
+  background:
+    linear-gradient(180deg, rgba(255, 122, 18, .18) 0 9%, transparent 9%),
+    radial-gradient(ellipse 30% 26% at 46% 46%, rgba(255, 122, 18, .55), transparent 70%),
+    url("designs/command-welle.svg") left bottom / 34% 38% no-repeat,
+    #050302;
+}
+
+/* Wetter-Kachel: großes Symbol + Temperatur, darunter die nächsten Tage */
+html[data-design="command"] #ka-wetter .ka-wetter-innen { display: block; }
+html[data-design="command"] #ka-wetter .weather-top { display: flex; align-items: center; gap: 12px; justify-content: flex-start; }
+html[data-design="command"] #ka-wetter .weather-top .wi { width: 44px; height: 44px; color: #fff; filter: drop-shadow(0 0 8px rgba(var(--akzent-rgb), .6)); }
+html[data-design="command"] #ka-wetter .weather-now { font-size: 32px; font-weight: 650; color: #fff; font-family: var(--cc-font); }
+html[data-design="command"] #ka-wetter .weather-place { font-size: 13px; color: var(--cc-mute); margin-top: 2px; }
+html[data-design="command"] #ka-wetter .ka-wetter-innen .weather-days { display: flex; justify-content: flex-start; gap: 6px; margin-top: 10px; }
+html[data-design="command"] #ka-wetter .wd { border-color: rgba(var(--akzent-rgb), .22); font-family: var(--cc-font); min-width: 40px; }
+
+/* ==========================================================================
+   Vollbild-Fenster (Traden, Werkstatt, Vision, Schnitt …) und Fenster-Köpfe
+   ========================================================================== */
+/* Eine klare Schrift überall (vorher teils Schreibmaschine) – Code-Stellen bleiben, wie sie sind */
+html[data-design="command"] body :where(*):not(code, pre, kbd, samp, .mono, .mono *) { font-family: var(--cc-font) !important; }
+
+/* Kopfzeilen der Vollbild-Fenster: dunkles Glas mit feiner Orange-Linie unten */
+html[data-design="command"] .markt-top, html[data-design="command"] .werkstatt-top,
+html[data-design="command"] .vision-top, html[data-design="command"] .schnitt-top {
+  background: linear-gradient(180deg, rgba(10, 6, 3, .96), rgba(6, 4, 2, .9)) !important;
+  border: 0 !important; border-bottom: 1px solid rgba(var(--akzent-rgb), .22) !important; border-radius: 0 !important;
+  box-shadow: 0 10px 30px -18px rgba(var(--akzent-rgb), .55) !important;
+}
+/* Titel: weiß, normale Schreibweise, orange Leiste davor */
+html[data-design="command"] .markt-title, html[data-design="command"] .werkstatt-brand,
+html[data-design="command"] .vision-title, html[data-design="command"] .schnitt-title,
+html[data-design="command"] .sheet .gs-fenster .gs-titel h2 {
+  display: inline-flex; align-items: center; gap: 12px;
+  color: #fff !important; text-shadow: none !important; letter-spacing: -.01em !important; font-size: 21px !important; font-weight: 700 !important;
+  text-transform: none !important;
+}
+html[data-design="command"] .vision-title, html[data-design="command"] .schnitt-title { font-size: 15px !important; letter-spacing: .02em !important; }
+html[data-design="command"] .markt-title::before, html[data-design="command"] .werkstatt-brand::before,
+html[data-design="command"] .vision-title::before, html[data-design="command"] .schnitt-title::before {
+  content: ""; width: 3px; height: 1.1em; border-radius: 2px; background: var(--cc-a); box-shadow: 0 0 10px var(--cc-a); flex: 0 0 auto;
+}
+html[data-design="command"] .markt-title { font-size: 0 !important; flex: 0 0 auto; }
+html[data-design="command"] .markt-title::after { content: "Markt & Trading"; font-size: 21px; }
+html[data-design="command"] .markt-title::before, html[data-design="command"] .werkstatt-brand::before { height: 22px; }
+html[data-design="command"] .mx-karte-kopf h3, html[data-design="command"] .mx-kpi small:first-child, html[data-design="command"] .mx-kpi > span:first-child {
+  letter-spacing: .03em !important; color: rgba(255, 236, 220, .85) !important; font-weight: 650 !important;
+}
+html[data-design="command"] .zl-marke { letter-spacing: .02em !important; text-transform: none; color: #fff; font-weight: 700; }
+html[data-design="command"] .zl-marke span:not(.zl-punkt) { color: var(--cc-a); }html[data-design="command"] .werkstatt-brand { font-size: 0 !important; }
+html[data-design="command"] .werkstatt-brand::after { content: "Werkstatt"; font-size: 21px; text-transform: none; }
+html[data-design="command"] .werkstatt-title { color: var(--cc-mute) !important; text-shadow: none !important; letter-spacing: 0 !important; text-transform: none !important; font-size: 13px !important; }
+html[data-design="command"] .mx-titel small, html[data-design="command"] .gs-titel > .gs-kicker { color: var(--cc-mute) !important; letter-spacing: .02em !important; }
+html[data-design="command"] .gs-titel > .gs-kicker::before { display: none; }
+/* Fenster-Köpfe in .sheet: Leiste links statt Glas-Bogen */
+html[data-design="command"] .sheet .gs-fenster > .sheet-top.gs-kopf {
+  background: linear-gradient(180deg, rgba(14, 9, 5, .98), rgba(10, 7, 4, .94)) !important;
+  border-radius: 18px 18px 0 0 !important; box-shadow: inset 0 -1px 0 rgba(var(--akzent-rgb), .22) !important;
+}
+html[data-design="command"] .sheet .gs-fenster .gs-titel h2::before { content: ""; display: block !important; transform: none !important; position: static !important; flex: 0 0 auto; width: 3px; height: 1.1em; border-radius: 2px; background: var(--cc-a); box-shadow: 0 0 10px var(--cc-a); }
+
+/* Zustand-Etiketten (VERBINDE …, BEREIT, HANDEL AUS) ruhiger */
+html[data-design="command"] .mx-state, html[data-design="command"] .werkstatt-state { letter-spacing: .04em !important; }
+
+/* Kacheln/Karten in Vollbild-Fenstern */
+html[data-design="command"] .markt .mx-kpi {
+  border-radius: 12px !important; border: 1px solid rgba(var(--akzent-rgb), .3) !important;
+  background: linear-gradient(180deg, rgba(30, 18, 9, .7), rgba(11, 8, 6, .82)) !important;
+  box-shadow: inset 0 -1px 0 rgba(var(--akzent-rgb), .8), 0 8px 18px -12px rgba(var(--akzent-rgb), .8) !important;
+}
+/* Reiter in Vollbild-Fenstern */
+html[data-design="command"] .markt-tabs button, html[data-design="command"] .zw-tab, html[data-design="command"] [class*="zentrale"] [role="tab"] {
+  border-radius: 10px !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+html[data-design="command"] .markt-tabs button.on, html[data-design="command"] [role="tab"].on, html[data-design="command"] [role="tab"][aria-selected="true"] {
+  color: #fff !important; background: linear-gradient(180deg, rgba(var(--akzent-rgb), .42), rgba(var(--akzent-rgb), .16)) !important;
+  border: 1px solid rgba(var(--akzent-rgb), .85) !important; box-shadow: 0 0 16px -2px rgba(var(--akzent-rgb), .55), inset 0 0 12px rgba(var(--akzent-rgb), .2) !important;
+}
+@media (max-width: 900px) {
+  html[data-design="command"] .markt-title::after { content: "Markt"; font-size: 19px; }
+  html[data-design="command"] .markt-title { gap: 8px; }
+  html[data-design="command"] .werkstatt-brand::after { font-size: 18px; }
+}
