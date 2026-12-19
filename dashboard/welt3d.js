@@ -1,0 +1,287 @@
+// F.R.Ai.D.A.Y 3D-Welt (v7.2.0) – echte 3D-Erde mit CesiumJS und Kevins eigenem Cesium-ion-Schlüssel.
+// Gelände (Cesium World Terrain), Satellitenbild mit Ortsnamen, 3D-Gebäude aus OpenStreetMap
+// (oder fotorealistische Google-Städte, Einstellung im Fenster Verbindungen).
+// Bedienung vor allem per Sprache: „Friday, zeig mir Berlin in 3D“, „zeig mir das in 3D“, „Gebäude als Hologramm“,
+// „3D-Welt aus“ / „Friday, schließen“. Ziehen = drehen, zwei Finger/Mausrad = zoomen.
+// Cesium wird erst beim ersten Öffnen geladen (jsdelivr) und beim Schließen komplett abgebaut (gibt Grafikspeicher frei).
+(() => {
+  "use strict";
+  const VERSION = "1.148.1";
+  const BASIS = `https://cdn.jsdelivr.net/npm/cesium@${VERSION}/Build/Cesium/`;
+  const F = () => window.Friday || {};
+  const handy = () => { try { return !!window.FridayLeistung?.istHandy?.(); } catch { return false; } };
+
+  // ---------- Oberfläche ----------
+  const css = `
+  #welt3d { position: fixed; inset: 0; z-index: 60; background: #020203; color: #f3ece4; }
+  #welt3d.hidden { display: none; }
+  #welt3d-karte { position: absolute; inset: 0; }
+  #welt3d-karte .cesium-viewer, #welt3d-karte .cesium-widget, #welt3d-karte canvas { width: 100%; height: 100%; }
+  #welt3d .w3-kopf { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 14px; right: 14px; display: flex; align-items: center; gap: 12px; pointer-events: none; }
+  #welt3d .w3-titel { font: 600 11px/1 system-ui, sans-serif; letter-spacing: .22em; color: var(--cyan, #ff8a1e); text-shadow: 0 0 10px var(--cyan, #ff8a1e); }
+  #welt3d .w3-ort { font: 600 18px/1.2 system-ui, sans-serif; text-shadow: 0 1px 8px #000; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #welt3d .w3-zu { pointer-events: auto; width: 38px; height: 38px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 60%, transparent); background: rgba(10, 6, 3, .55); color: #f3ece4; font-size: 16px; cursor: pointer; }
+  #welt3d .w3-zu:hover { box-shadow: 0 0 14px var(--cyan, #ff8a1e); }
+  #welt3d .w3-hinweis { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: min(440px, calc(100vw - 40px)); text-align: center; font: 15px/1.45 system-ui, sans-serif; padding: 16px 20px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 45%, transparent); background: rgba(10, 6, 3, .72); }
+  #welt3d .w3-hinweis:empty { display: none; }
+  #welt3d .w3-hinweis button { margin-top: 12px; }
+  #welt3d .w3-quelle { position: absolute; left: 10px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 20px); font: 10px/1.3 system-ui, sans-serif; opacity: .65; }
+  #welt3d .w3-quelle img { max-height: 14px; vertical-align: middle; }
+  #welt3d .w3-quelle a { color: inherit; }
+  `;
+  function bauen() {
+    if (document.getElementById("welt3d")) return document.getElementById("welt3d");
+    const st = document.createElement("style"); st.id = "welt3d-css"; st.textContent = css; document.head.append(st);
+    const box = document.createElement("div");
+    box.id = "welt3d"; box.className = "hidden"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "3D-Welt");
+    box.innerHTML = `<div id="welt3d-karte"></div>
+      <div class="w3-kopf"><span class="w3-titel">◆ 3D-WELT</span><span class="w3-ort"></span><button class="w3-zu" type="button" aria-label="3D-Welt schließen">✕</button></div>
+      <div class="w3-hinweis"></div>
+      <div class="w3-quelle"></div>`;
+    document.body.append(box);
+    box.querySelector(".w3-zu").addEventListener("click", close);
+    return box;
+  }
+  const $ = (sel) => document.querySelector(`#welt3d ${sel}`);
+  const hinweis = (text, knopf) => {
+    const h = $(".w3-hinweis"); if (!h) return;
+    h.textContent = text || "";
+    if (knopf) {
+      const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = knopf.text;
+      b.addEventListener("click", knopf.tun); h.append(document.createElement("br"), b);
+    }
+  };
+  const ortName = (t) => { const o = $(".w3-ort"); if (o) o.textContent = t || ""; };
+
+  // ---------- Cesium laden ----------
+  let laden = null;
+  function ladeCesium() {
+    if (window.Cesium?.Viewer) return Promise.resolve(window.Cesium);
+    laden ??= new Promise((ok, fehler) => {
+      window.CESIUM_BASE_URL = BASIS;
+      if (!document.getElementById("cesium-css")) {
+        const l = document.createElement("link"); l.id = "cesium-css"; l.rel = "stylesheet"; l.href = BASIS + "Widgets/widgets.css"; document.head.append(l);
+      }
+      const s = document.createElement("script");
+      s.src = BASIS + "Cesium.js"; s.async = true;
+      s.onload = () => (window.Cesium?.Viewer ? ok(window.Cesium) : fehler(new Error("Cesium fehlt")));
+      s.onerror = () => { laden = null; s.remove(); fehler(new Error("Cesium nicht ladbar")); };
+      document.head.append(s);
+    });
+    return laden;
+  }
+  function webgl() {
+    try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; }
+  }
+
+  // ---------- Zustand ----------
+  let viewer = null, start = null, offen = false, gebaeude = null, gebaeudeArt = "", wahl = "osm", holo = false, rundflug = null, warteFlug = null;
+
+  async function schluessel() {
+    const api = F().api;
+    if (!api) return { an: false };
+    try { const r = await api("/api/welt3d/schluessel"); return r.ok ? await r.json() : { an: false }; } catch { return { an: false, netz: true }; }
+  }
+
+  const themaFarbe = () => {
+    const v = getComputedStyle(document.documentElement).getPropertyValue("--cyan").trim();
+    return /^#[0-9a-f]{3,8}$/i.test(v) ? v : "#ff8a1e";
+  };
+
+  function stilAnwenden() {
+    const C = window.Cesium;
+    if (!C || !gebaeude || gebaeudeArt !== "osm") return;
+    gebaeude.style = holo
+      ? new C.Cesium3DTileStyle({ color: `color('${themaFarbe()}', 0.62)` })
+      : new C.Cesium3DTileStyle({ color: "color('#f1ece4', 1.0)" });
+    viewer?.scene.requestRender();
+  }
+
+  async function gebaeudeSetzen(art) {
+    const C = window.Cesium;
+    if (!viewer || !C) return;
+    if (gebaeude && gebaeudeArt === art) { stilAnwenden(); return; }
+    if (gebaeude) { viewer.scene.primitives.remove(gebaeude); gebaeude = null; gebaeudeArt = ""; }
+    viewer.scene.globe.show = true;
+    if (art === "aus") { viewer.scene.requestRender(); return; }
+    const opt = { maximumScreenSpaceError: handy() ? 24 : 16 };
+    try {
+      const ts = art === "google" ? await C.createGooglePhotorealistic3DTileset(undefined, opt) : await C.createOsmBuildingsAsync(opt);
+      if (!viewer) return;
+      gebaeude = viewer.scene.primitives.add(ts); gebaeudeArt = art;
+      if (art === "google") viewer.scene.globe.show = false; // fotorealistische Städte bringen ihren eigenen Boden mit
+      stilAnwenden();
+    } catch (err) {
+      console.warn("3D-Welt Gebäude:", err);
+      if (art === "google") { hinweis("Fotorealistische Städte gehen mit deinem Cesium-Schlüssel gerade nicht. Ich zeige die Gebäude aus OpenStreetMap."); setTimeout(() => hinweis(""), 6000); return gebaeudeSetzen("osm"); }
+    }
+  }
+
+  async function aufbauen() {
+    if (viewer) return true;
+    if (start) return start;
+    start = (async () => {
+      bauen();
+      if (!webgl()) { hinweis("Dieser Browser kann kein 3D (WebGL)."); return false; }
+      hinweis("3D-Welt wird geladen …");
+      const k = await schluessel();
+      if (!k.an || !k.token) {
+        hinweis(k.netz ? "Friday ist gerade nicht erreichbar." : "Für die 3D-Welt brauche ich deinen Cesium-Schlüssel. Trag ihn im Fenster Verbindungen ein (Karte „Cesium 3D-Welt“).",
+          k.netz ? null : { text: "Verbindungen öffnen", tun: () => { close(); window.openDienste?.(); } });
+        return false;
+      }
+      wahl = k.gebaeude || "osm";
+      let C;
+      try { C = await ladeCesium(); } catch { hinweis("Die 3D-Bibliothek (Cesium) lässt sich gerade nicht laden. Hat das Gerät Internet?"); return false; }
+      if (!offen) return false;
+      C.Ion.defaultAccessToken = k.token;
+      const h = handy();
+      // Gelände: schlägt es fehl (Schlüssel ohne Gelände-Recht, Netz), bliebe die Erde schwarz → dann flache Erde mit Bild.
+      const gelaende = C.Terrain.fromWorldTerrain({ requestVertexNormals: true, requestWaterMask: !h });
+      gelaende.errorEvent.addEventListener((err) => {
+        console.warn("3D-Welt Gelände:", err);
+        try { if (viewer) { viewer.terrainProvider = new C.EllipsoidTerrainProvider(); viewer.scene.requestRender(); } } catch { /* egal */ }
+        hinweis("Das 3D-Gelände lädt gerade nicht, ich zeige die Erde flach. Prüf den Schlüssel unter Verbindungen → Cesium.");
+        setTimeout(() => hinweis(""), 7000);
+      });
+      try {
+        viewer = new C.Viewer("welt3d-karte", {
+          baseLayer: C.ImageryLayer.fromProviderAsync(C.IonImageryProvider.fromAssetId(3)), // Satellit mit Ortsnamen
+          terrain: gelaende,
+          animation: false, timeline: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
+          navigationHelpButton: false, fullscreenButton: false, infoBox: false, selectionIndicator: false, vrButton: false,
+          creditContainer: $(".w3-quelle"), requestRenderMode: true, maximumRenderTimeChange: Infinity, msaaSamples: h ? 1 : 4,
+        });
+      } catch (err) {
+        console.warn("3D-Welt:", err);
+        hinweis("Die 3D-Welt ließ sich nicht starten. Lade Friday neu und versuch es nochmal.");
+        return false;
+      }
+      const sc = viewer.scene;
+      sc.globe.depthTestAgainstTerrain = true;
+      sc.globe.enableLighting = false;
+      sc.fog.enabled = true;
+      if (h) { viewer.resolutionScale = 0.85; sc.globe.maximumScreenSpaceError = 2.5; }
+      // Jede Berührung beendet den Rundflug.
+      const stopp = () => rundflugStopp();
+      viewer.canvas.addEventListener("pointerdown", stopp, { passive: true });
+      viewer.canvas.addEventListener("wheel", stopp, { passive: true });
+      viewer.canvas.addEventListener("touchstart", stopp, { passive: true });
+      // Startblick: Europa von weit oben.
+      viewer.camera.setView({ destination: C.Cartesian3.fromDegrees(10.5, 46, 9000000) });
+      hinweis("");
+      gebaeudeSetzen(wahl);
+      return true;
+    })();
+    const ok = await start;
+    start = null;
+    return ok;
+  }
+
+  function abbauen() {
+    rundflugStopp();
+    try { viewer?.destroy(); } catch { /* egal */ }
+    viewer = null; gebaeude = null; gebaeudeArt = "";
+    const k = document.getElementById("welt3d-karte"); if (k) k.innerHTML = "";
+    const q = $(".w3-quelle"); if (q) q.innerHTML = "";
+  }
+
+  // ---------- Rundflug nach der Landung (stoppt bei Berührung, nach 45 s) ----------
+  function rundflugStopp() {
+    if (!rundflug) return;
+    cancelAnimationFrame(rundflug.raf);
+    try { viewer?.camera.lookAtTransform(window.Cesium.Matrix4.IDENTITY); } catch { /* egal */ }
+    rundflug = null;
+  }
+  function rundflugStart(mitte, range, pitch) {
+    const C = window.Cesium;
+    if (!viewer || !C) return;
+    rundflugStopp();
+    const t0 = performance.now();
+    let heading = viewer.camera.heading;
+    const r = { raf: 0 };
+    const schritt = (t) => {
+      if (!viewer || rundflug !== r) return;
+      if (t - t0 > 45000) { rundflugStopp(); return; }
+      heading += 0.0009;
+      viewer.camera.lookAt(mitte, new C.HeadingPitchRange(heading, pitch, range));
+      viewer.scene.requestRender();
+      r.raf = requestAnimationFrame(schritt);
+    };
+    rundflug = r;
+    r.raf = requestAnimationFrame(schritt);
+  }
+
+  // ---------- Hinfliegen ----------
+  async function fliege(ziel) {
+    const C = window.Cesium;
+    if (!viewer || !C) { warteFlug = ziel; return; }
+    rundflugStopp();
+    const lat = +ziel.lat, lon = +ziel.lon, radius = Math.max(150, Math.min(2500000, +ziel.radius || 1500));
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    ortName(ziel.name || "");
+    let hoehe = 0;
+    if (radius < 60000) {
+      try {
+        const [c] = await C.sampleTerrainMostDetailed(viewer.terrainProvider, [C.Cartographic.fromDegrees(lon, lat)]);
+        hoehe = Number.isFinite(c?.height) ? c.height : 0;
+      } catch { /* ohne Höhe weiter */ }
+    }
+    if (!viewer) return;
+    const mitte = C.Cartesian3.fromDegrees(lon, lat, hoehe);
+    const range = Math.min(8000000, Math.max(450, radius * 2.3));
+    const pitch = C.Math.toRadians(radius > 300000 ? -80 : radius > 40000 ? -55 : radius > 3000 ? -38 : -28);
+    viewer.camera.flyToBoundingSphere(new C.BoundingSphere(mitte, 1), {
+      offset: new C.HeadingPitchRange(C.Math.toRadians(20), pitch, range),
+      duration: 3.2,
+      complete: () => { if (radius <= 40000) rundflugStart(mitte, range, pitch); },
+    });
+  }
+
+  // ---------- Öffnen / Schließen ----------
+  async function open(ziel) {
+    bauen();
+    const box = document.getElementById("welt3d");
+    offen = true;
+    box.classList.remove("hidden");
+    document.documentElement.classList.add("welt3d-offen");
+    if (ziel) warteFlug = ziel;
+    const ok = await aufbauen();
+    if (!ok || !offen) return;
+    if (warteFlug) { const z = warteFlug; warteFlug = null; fliege(z); }
+  }
+  function close() {
+    offen = false; warteFlug = null;
+    document.getElementById("welt3d")?.classList.add("hidden");
+    document.documentElement.classList.remove("welt3d-offen");
+    ortName(""); hinweis("");
+    abbauen();
+  }
+
+  function gebaeudeBefehl(art) {
+    if (art === "holo") { holo = true; if (gebaeudeArt !== "osm") gebaeudeSetzen("osm"); else stilAnwenden(); return; }
+    if (art === "echt") { holo = false; if (gebaeudeArt !== "osm") gebaeudeSetzen("osm"); else stilAnwenden(); return; }
+    if (["osm", "google", "aus"].includes(art)) gebaeudeSetzen(art);
+  }
+
+  // Aktionen aus Fridays Antworten (siehe server/src/welt3d.js).
+  function aktionen(liste = []) {
+    const a = (liste || []).filter((x) => typeof x === "string");
+    if (a.includes("verbindungen")) window.openDienste?.();
+    if (a.includes("welt3d_aus")) { if (offen) close(); return; }
+    const ort = a.find((x) => x.startsWith("welt3d_ort:"));
+    if (ort) {
+      const [lat, lon, radius, ...name] = ort.slice(11).split("|");
+      open({ lat: Number(lat), lon: Number(lon), radius: Number(radius), name: name.join("|") });
+    } else if (a.includes("welt3d")) open();
+    const g = a.find((x) => x.startsWith("welt3d_gebaeude:"));
+    if (g && offen) gebaeudeBefehl(g.slice(16));
+  }
+
+  // Esc / „Friday, schließen“ (schickt Esc): zuerst die 3D-Welt zu, sonst nichts anderes.
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && offen) { e.stopImmediatePropagation(); e.preventDefault(); close(); }
+  }, true);
+
+  window.FridayWelt3d = { open: (z) => open(z && typeof z === "object" ? z : undefined), close, offen: () => offen, fliege: (z) => open(z), aktionen, gebaeude: gebaeudeBefehl, _viewer: () => viewer };
+})();

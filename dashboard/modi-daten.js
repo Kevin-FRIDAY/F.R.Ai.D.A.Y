@@ -52,6 +52,7 @@
     person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
     regler: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
     sicherung: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    erde3d: '<circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3c2.6 2.8 3.6 6 3.6 9s-1 6.2-3.6 9c-2.6-2.8-3.6-6-3.6-9s1-6.2 3.6-9z"/><path d="M8 17.5v-3h2v3M14 17.5v-5h2v5"/>',
     bildschirm: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
   };
 
@@ -153,9 +154,11 @@
       text: "Globus mit Ländern, Nachrichten, Satelliten, Schiffen und Flugzeugen – nur öffentliche Quellen.",
       // v6.1.0: Welt-Runde, Satelliten & ISS, Schiffe und Flugzeuge sind keine eigenen Kacheln mehr (Kevins Wunsch) –
       // sie laufen nur noch per Sprache im Weltgeschehen. Alte Kacheln: extras/ausgebaut/welt-kacheln/.
-      sag: ["Friday, zeig mir was in der Welt passiert", "Zeig mir die ISS", "Zeig mir die Schiffe", "Zeig mir die Flugzeuge", "Zeig mir die Erdbeben"],
+      sag: ["Friday, zeig mir was in der Welt passiert", "Zeig mir die ISS", "Zeig mir die Schiffe", "Zeig mir die Flugzeuge", "Zeig mir die Erdbeben", "Zeig mir Berlin in 3D"],
       f: [
         ["Weltgeschehen", "Globus per Sprache: Welt-Runde, ISS, Schiffe, Flugzeuge", "#lage-btn"],
+        // v7.2.0: echte 3D-Erde mit Kevins Cesium-Schlüssel (Gelände, 3D-Gebäude aus OpenStreetMap, Satellitenbild).
+        ["3D-Welt", "Echte 3D-Erde: Berge, 3D-Gebäude, Satellit (Cesium)", "fn:FridayWelt3d.open", null, "erde3d"],
         ["Daten, Sport & Nachrichten", "Öffentliche Daten, Live-Sport, eigene Feeds", "sammel", [
           ["Öffentliche Daten", "Offene Datenquellen", "#oeffentlich-open"],
           ["Live-Sport", "Spiele & Ergebnisse live", "#sport-open"],
