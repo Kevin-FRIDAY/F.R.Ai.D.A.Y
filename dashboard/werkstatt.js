@@ -721,13 +721,37 @@
   box.appendChild(blenderKnopf);
   const blenderBlatt = document.createElement("div");
   blenderBlatt.className = "ws-blender-bild hidden"; blenderBlatt.id = "werkstatt-blender-bild";
-  blenderBlatt.innerHTML = '<figure><img alt="Blender-Bild"><figcaption></figcaption></figure><button type="button" class="ws-blender-zu" aria-label="Schließen">✕</button>';
+  blenderBlatt.innerHTML = '<figure><img alt="Blender-Bild"><video class="hidden" controls playsinline muted loop></video><figcaption></figcaption></figure><button type="button" class="ws-blender-zu" aria-label="Schließen">✕</button>';
   box.appendChild(blenderBlatt);
+  // v7.6.0 Bauvideo: Blender zeigt, wie Friday baut – Teil für Teil, mit Kran, Schweißgerät & Co.
+  const videoKnopf = document.createElement("button");
+  videoKnopf.type = "button"; videoKnopf.className = "ws-blender ws-bauvideo hidden"; videoKnopf.id = "werkstatt-bauvideo";
+  box.appendChild(videoKnopf);
   let blenderStand = null;
-  const blenderZu = () => blenderBlatt.classList.add("hidden");
+  let videoUrl = null;
+  const blenderVideo = blenderBlatt.querySelector("video");
+  const blenderZu = () => { blenderBlatt.classList.add("hidden"); blenderVideo.pause(); };
   blenderBlatt.addEventListener("click", blenderZu);
+  blenderVideo.addEventListener("click", (e) => e.stopPropagation());
+  videoKnopf.addEventListener("click", async () => {
+    const v = blenderStand?.video;
+    if (v?.status !== "fertig" || !v.da || !blenderStand.jobId) return;
+    if (!videoUrl) {
+      videoKnopf.textContent = "🎥 Lädt …";
+      try { videoUrl = URL.createObjectURL(await (await api(`/api/werkstatt/job/${blenderStand.jobId}/blender/video`)).blob()); }
+      catch { setCaption("Das Bauvideo ließ sich nicht laden, Chef."); blenderZeige(blenderStand); return; }
+      blenderZeige(blenderStand);
+    }
+    blenderBlatt.querySelector("img").classList.add("hidden");
+    blenderVideo.classList.remove("hidden"); blenderVideo.src = videoUrl;
+    blenderBlatt.querySelector("figcaption").textContent = `So hat Friday gebaut · ${v.sekunden ?? "?"} s Video · gespeichert in ${(blenderStand.ordner || "").replace(/^\/Users\/[^/]+/, "~")} (${v.datei || "MP4"})`;
+    blenderBlatt.classList.remove("hidden");
+    blenderVideo.play().catch(() => {});
+  });
   blenderKnopf.addEventListener("click", () => {
     if (!blenderStand?.bild) return;
+    blenderVideo.pause(); blenderVideo.classList.add("hidden");
+    blenderBlatt.querySelector("img").classList.remove("hidden");
     blenderBlatt.querySelector("img").src = blenderStand.bild;
     const dateien = (blenderStand.dateien || []).map((d) => d.name).join(", ");
     blenderBlatt.querySelector("figcaption").textContent = `${blenderStand.programm || "Blender"} · ${blenderStand.engine || ""} · ${blenderStand.dauer_s ?? "?"} s${blenderStand.ordner ? ` · gespeichert in ${blenderStand.ordner.replace(/^\/Users\/[^/]+/, "~")}` : ""}${dateien ? ` (${dateien})` : ""}`;
@@ -741,18 +765,36 @@
     blenderKnopf.disabled = !st?.bild;
     blenderKnopf.textContent = st?.bild ? "🎬 Blender-Bild" : st?.status === "baut" ? "🎬 Blender baut …" : "🎬 Blender wartet …";
     blenderKnopf.title = st?.bild ? "Fotorealistisches Bild aus Blender ansehen" : "Blender baut das Modell gerade am Mac nach";
+    const v = st?.video;
+    const vAn = Boolean(v) && (v.status === "baut" || (v.status === "fertig" && v.da));
+    videoKnopf.classList.toggle("hidden", !vAn);
+    videoKnopf.classList.toggle("bereit", v?.status === "fertig" && Boolean(v?.da));
+    videoKnopf.disabled = !(v?.status === "fertig" && v?.da);
+    videoKnopf.textContent = v?.status === "fertig" ? "🎥 Bauvideo" : "🎥 Video entsteht …";
+    videoKnopf.title = v?.status === "fertig" ? "Ansehen, wie Friday gebaut hat (mit Kran und Werkzeugen)" : "Blender filmt gerade, wie Friday baut";
   }
   async function blenderWarten(id, run) {
     blenderZeige(null); blenderZu();
+    if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
     const t0 = Date.now();
-    while (run === running && Date.now() - t0 < 420000) {
+    let bildGemeldet = false;
+    // Bild nach Sekunden, Bauvideo nach einigen Minuten (große Bauwerke bis ~15 min)
+    while (run === running && Date.now() - t0 < 1500000) {
       let st = null;
       try { st = await (await api(`/api/werkstatt/job/${id}/blender`)).json(); } catch { /* Mac oder Friday kurz weg */ }
       if (run !== running) return;
       if (!st || st.status === "aus" || st.status === "fehler" || st.error) { blenderZeige(null); if (st?.status === "fehler") setCaption(`Blender: ${st.grund || "hat nicht geklappt"}`); return; }
+      st.jobId = id;
       blenderZeige(st);
-      if (st.status === "fertig") { if (st.bild) setCaption("Blender ist fertig, Chef. Unten rechts siehst du das Bild."); return; }
-      await pause(4000);
+      if (st.status === "fertig") {
+        if (st.bild && !bildGemeldet) { bildGemeldet = true; setCaption("Blender ist fertig, Chef. Unten rechts siehst du das Bild. Das Bauvideo kommt gleich."); }
+        const v = st.video;
+        if (!v || v.status === "fertig" || v.status === "fehler") {
+          if (v?.status === "fertig" && v.da) setCaption("Das Bauvideo ist fertig, Chef. Tipp auf „Bauvideo“, dann siehst du, wie ich gebaut habe.");
+          return;
+        }
+      }
+      await pause(st.status === "fertig" ? 8000 : 4000);
     }
   }
 

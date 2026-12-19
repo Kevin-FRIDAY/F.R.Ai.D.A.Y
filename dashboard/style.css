@@ -4933,10 +4933,13 @@ html.li-voll #lage-immersiv .li-fuss { display: none !important; }
 .werkstatt .ws-blender-bild { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 70px 24px 24px; background: rgba(2, 4, 8, .95); }
 .werkstatt .ws-blender-bild.hidden { display: none; }
 .werkstatt .ws-blender-bild figure { margin: 0; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; gap: 8px; }
-.werkstatt .ws-blender-bild img { max-width: 100%; max-height: calc(100dvh - 160px); border-radius: 12px; border: 1px solid rgba(255, 138, 30, .35); object-fit: contain; }
+.werkstatt .ws-blender-bild img, .werkstatt .ws-blender-bild video { max-width: 100%; max-height: calc(100dvh - 160px); border-radius: 12px; border: 1px solid rgba(255, 138, 30, .35); object-fit: contain; background: #000; }
+.werkstatt .ws-blender-bild .hidden { display: none; }
+.werkstatt .ws-bauvideo { bottom: 74px; }
 .werkstatt .ws-blender-bild figcaption { font-size: 12px; opacity: .75; text-align: center; }
 .werkstatt .ws-blender-zu { position: absolute; top: 74px; right: 18px; width: 40px; height: 40px; border-radius: 50%; font-size: 16px; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); cursor: pointer; }
 @media (max-width: 900px) {
   .werkstatt .ws-blender { right: 10px; bottom: auto; top: calc(108px + env(safe-area-inset-top)); padding: 8px 11px; font-size: 12px; }
+  .werkstatt .ws-bauvideo { top: calc(148px + env(safe-area-inset-top)); }
   .werkstatt .ws-blender-bild { padding: 60px 8px 8px; }
 }

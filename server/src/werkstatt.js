@@ -149,9 +149,30 @@ async function blenderAufMac(job) {
     }
     job.blender = { status: "fertig", bild: Boolean(r.bild_b64), programm: r.programm, engine: r.engine, dauer_s: r.dauer_s, ordner: r.ordner, dateien: r.dateien || [] };
     eintragen({ bereich: "werkstatt", titel: `Blender hat gebaut: ${job.plan.titel || job.wunsch}`, details: `${r.teile || count} Teile · ${r.engine || "Blender"} · ${r.dauer_s ?? "?"} s · ${r.ordner || ""}` });
+    await bauvideo(job, r.ordner);
   }).catch((err) => { job.blender = { status: "fehler", grund: String(err?.message || err).slice(0, 200) }; });
   blenderReihe = lauf;
   await lauf;
+}
+
+// v7.6.0 Bauvideo: Nach dem Bild animiert Blender den Bau (Teil für Teil, Kran, Schweißfunken, Untertitel).
+const blenderVideos = new Map(); // Job-Id → MP4 als Buffer (nur die letzten 3)
+export function blenderVideo(id) { return blenderVideos.get(Number(id)) || null; }
+async function bauvideo(job, ordner) {
+  if (!ordner || getSettings()?.bauvideo === false) return;
+  job.blender.video = { status: "baut", seit: Date.now() };
+  try {
+    const v = await sendToAgent("blender_video", { value: ordner }, 960000);
+    if (!v?.ok) { job.blender.video = { status: "fehler", grund: String(v?.error || "Mac-Agent nicht erreichbar").slice(0, 200) }; return; }
+    if (v.video_b64) {
+      blenderVideos.set(job.id, Buffer.from(v.video_b64, "base64"));
+      for (const id of blenderVideos.keys()) if (id < job.id - 3) blenderVideos.delete(id);
+    }
+    job.blender.video = { status: "fertig", da: Boolean(v.video_b64), datei: v.datei, sekunden: v.sekunden, mb: v.mb, dauer_s: v.dauer_s };
+    eintragen({ bereich: "werkstatt", titel: `Bauvideo fertig: ${job.plan.titel || job.wunsch}`, details: `${v.sekunden ?? "?"} s Video · ${v.mb ?? "?"} MB · gerendert in ${v.dauer_s ?? "?"} s · ${ordner}` });
+  } catch (err) {
+    job.blender.video = { status: "fehler", grund: String(err?.message || err).slice(0, 200) };
+  }
 }
 
 async function cadExport(job) {

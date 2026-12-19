@@ -1048,6 +1048,28 @@ end try`, value, Math.round(b.x), Math.round(b.y), Math.round(b.x + b.w), Math.r
       await fs.promises.rm(dir, { recursive: true, force: true });
     }
   },
+  // v7.6.0 Bauvideo: Blender animiert den fertigen Bau (Teil für Teil, Kran, Funken, Untertitel) → MP4.
+  // value = Ordner aus blender_bau; nur Ordner unter ~/Friday-Archiv/Blender sind erlaubt.
+  async blender_video({ value }) {
+    const wurzel = fs.realpathSync(path.join(HOME, "Friday-Archiv", "Blender"));
+    let ordner;
+    try { ordner = fs.realpathSync(String(value || "")); } catch { throw new Error("Blender-Ordner nicht gefunden."); }
+    if (path.dirname(ordner) !== wurzel) throw new Error("Ungültiger Blender-Ordner.");
+    const blend = fs.readdirSync(ordner).find((d) => d.endsWith(".blend"));
+    if (!blend) throw new Error("In dem Ordner liegt keine Blender-Datei.");
+    const app = ["/Applications/Blender.app", path.join(HOME, "Applications", "Blender.app")].find((a) => fs.existsSync(path.join(a, "Contents", "MacOS", "Blender")));
+    if (!app) throw new Error("Blender ist nicht installiert.");
+    const video = path.join(ordner, blend.replace(/\.blend$/, "-bau.mp4"));
+    const out = await run(path.join(app, "Contents", "MacOS", "Blender"), ["-b", path.join(ordner, blend), "--python", path.join(here, "cad", "blender_video.py"), "--", video], 900000);
+    const zeile = out.split("\n").reverse().find((z) => z.includes("FRIDAY_JSON"));
+    if (!zeile) throw new Error("Blender hat kein Video gemeldet.");
+    const erg = JSON.parse(zeile.slice(zeile.indexOf("FRIDAY_JSON") + 11));
+    if (!erg.ok) throw new Error(erg.error || "Bauvideo fehlgeschlagen.");
+    const groesse = fs.statSync(video).size;
+    // Der Draht zum Server trägt höchstens 15 MB; größere Videos bleiben nur im Archiv.
+    const video_b64 = groesse < 9 * 1024 * 1024 ? (await fs.promises.readFile(video)).toString("base64") : null;
+    return { datei: path.basename(video), sekunden: erg.sekunden, teile: erg.teile, dauer_s: erg.dauer_s, mb: Math.round(groesse / 104857.6) / 10, video_b64 };
+  },
   async engine3d_scan({ value }) {
     const { muster = [] } = jsonVal(value);
     const apps = e3dApps(["/Applications", path.join(HOME, "Applications"), "/Users/Shared/Epic Games"]);

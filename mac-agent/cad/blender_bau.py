@@ -1,4 +1,4 @@
-"""Friday baut mit Blender (v7.3.0).
+"""Friday baut mit Blender (v7.3.0, Bauvideo-Daten seit v7.6.0).
 
 Läuft IN Blender:  Blender -b --factory-startup --python blender_bau.py -- <plan.json> <zielordner>
 (oder mit dem bpy-Modul: python blender_bau.py <plan.json> <zielordner>)
@@ -322,17 +322,23 @@ def rendern(pfad, schnell=False):
 def main():
     with open(plan_pfad, encoding="utf-8") as f:
         plan = json.load(f)
-    teile = [t for s in (plan.get("schritte") or []) if isinstance(s, dict) for t in (s.get("teile") or []) if isinstance(t, dict)]
+    schritte = [s for s in (plan.get("schritte") or []) if isinstance(s, dict)]
+    teile = [(si, t) for si, s in enumerate(schritte) for t in (s.get("teile") or []) if isinstance(t, dict)]
     if not teile or len(teile) > MAX_TEILE:
         raise ValueError(f"Der Bauplan muss 1 bis {MAX_TEILE} Bauteile haben.")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sammlung = bpy.data.collections.new(str(plan.get("titel") or "Friday")[:60]); sc.collection.children.link(sammlung)
     objs = []
-    for i, t in enumerate(teile):
+    for i, (si, t) in enumerate(teile):
         if str(t.get("form", "")).lower() == "text": continue
         ob = teil_bauen(t, i + 1)
-        if ob: sammlung.objects.link(ob); objs.append(ob)
+        if ob:
+            sammlung.objects.link(ob); objs.append(ob)
+            # v7.6.0 Bauvideo: Reihenfolge, Bauabschnitt und Material merken (blender_video.py liest das aus der .blend)
+            ob["friday_nr"] = i; ob["friday_abschnitt"] = si; ob["friday_mat"] = str(t.get("mat") or t.get("farbe") or "")
+    sc["friday_abschnitte"] = json.dumps([str(s.get("status") or s.get("titel") or f"Abschnitt {k + 1}")[:60] for k, s in enumerate(schritte)], ensure_ascii=False)
+    sc["friday_titel"] = str(plan.get("titel") or "")[:60]
     if not objs:
         raise ValueError("Keins der Bauteile ließ sich bauen.")
     lo, mitte, gross = kamera(objs)
