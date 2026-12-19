@@ -1,4 +1,4 @@
-// Design „Command Center“ (v7.3.0) nach Kevins sechs Vorlagebildern (Dashboard, Markt & Trading,
+// Design „Command Center“ (v7.4.0) nach Kevins sechs Vorlagebildern (Dashboard, Markt & Trading,
 // Einstellungen, Lagezentrum, Werkstatt): Schwarz + Neon-Orange-Glas, feine Kanten mit Glow, klare Schrift.
 //
 // Aufbau der Startseite (nur bei html[data-design="command"]):
