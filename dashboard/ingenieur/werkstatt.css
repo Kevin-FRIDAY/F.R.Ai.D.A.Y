@@ -6,7 +6,7 @@
 .cad-workspace{margin-top:22px}.cad-summary{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px;border:1px solid #39414b;border-radius:9px;background:#0b0f14;color:#f1f3f5;font-size:12px}.cad-summary strong:last-child{color:#ff9a57}.cad-export-actions{display:flex;gap:9px;flex-wrap:wrap;margin:13px 0}.cad-export-actions button{flex:1 1 190px}.cad-table-wrap{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px}.cad-table{width:100%;border-collapse:collapse;font-size:11px;text-align:left}.cad-table th,.cad-table td{padding:9px 11px;border-bottom:1px solid #252c34}.cad-table th{position:sticky;top:0;background:#171c23;color:#ff9a57;font-size:9px;letter-spacing:.1em}.cad-table td{color:#d4d9df}.cad-warning{border-left:3px solid var(--orange);padding:9px 12px;background:#ff6a1a0b;color:#e3b293;font-size:11px}
 @media(max-width:720px){.cad-summary{display:block}.cad-summary strong{display:block;margin:4px 0}.cad-table{min-width:540px}}
 
-/* v7.2.0 Friday: eingebettet im Fenster der Werkstatt-Zentrale */
+/* v7.3.0 Friday: eingebettet im Fenster der Werkstatt-Zentrale */
 .eingebettet .topbar,.eingebettet .hero{display:none}.eingebettet .workspace{margin-top:14px}
 @media(max-width:1050px){.eingebettet .workspace{display:flex;flex-direction:column}.eingebettet .input-panel{order:2}.eingebettet .model-panel{order:1}}
 @media(max-width:650px){.eingebettet .view-help{display:none}}

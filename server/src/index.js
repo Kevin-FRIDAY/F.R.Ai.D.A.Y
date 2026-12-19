@@ -139,7 +139,7 @@ app.use(express.json({ limit: "12mb" }));
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   // v5.9.0: Keine eingebetteten Unterseiten mehr (Überwachungs-Zentrale, Geo-Karte, Gebiets-Wache, Dossier liegen in extras/ausgebaut).
-  // v7.2.0: Nur die Ingenieur-Werkstatt (/ingenieur/) darf in Fridays eigenem Fenster laufen.
+  // v7.3.0: Nur die Ingenieur-Werkstatt (/ingenieur/) darf in Fridays eigenem Fenster laufen.
   res.setHeader("X-Frame-Options", req.path.startsWith("/ingenieur/") ? "SAMEORIGIN" : "DENY");
   // Nur die Herkunft (z. B. https://…ts.net) an fremde Seiten, nie Pfad oder Parameter.
   // YouTube verlangt diese Angabe für eingebettete Videos (sonst "Video kann nicht eingebettet werden").

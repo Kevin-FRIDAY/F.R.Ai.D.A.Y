@@ -9,7 +9,7 @@
 //   „öffne die Haus-Werkstatt“              → werkstatt_reiter:haus
 //   „öffne die 3D-Engine“                   → werkstatt_reiter:engine
 //   „öffne die 3D-Bibliothek“               → werkstatt_reiter:bib
-//   „öffne die Ingenieur-Werkstatt“         → werkstatt_reiter:ingenieur (v7.2.0)
+//   „öffne die Ingenieur-Werkstatt“         → werkstatt_reiter:ingenieur (v7.3.0)
 //   „baue eine Hängebrücke über das Tal“    → ingenieur_auftrag:<text>  (auch „konstruiere eine Metallpresse“)
 //   „öffne die Webseiten-Werkstatt“         → werkstatt_reiter:web
 //   „öffne das Video-Studio / Schnitt-Team“ → werkstatt_reiter:video
@@ -43,7 +43,7 @@ const BEFEHLE = [
   { re: satz("video[- ]?studio|schnitt[- ]?team"), aktion: "werkstatt_reiter:video", sag: ["Das Video-Studio ist offen, Boss."] },
 ];
 
-// v7.2.0 Ingenieur-Werkstatt: Bauaufträge für Brücken und Metallpressen gehen direkt dorthin
+// v7.3.0 Ingenieur-Werkstatt: Bauaufträge für Brücken und Metallpressen gehen direkt dorthin
 // („Friday, baue eine Hängebrücke über das Tal“, „konstruiere eine hydraulische Metallpresse“).
 const INGENIEUR_AUFTRAG = /^(bitte )?(bau|baue|konstruier|konstruiere|entwirf|entwerfe|plane|zeichne)( mir| uns)?( mal)?( bitte)? (eine?n? |die |das )?([a-zäöüß-]+ ){0,3}[a-zäöüß-]*(br(ü|ue)cke|metallpresse|hydraulikpresse|hydraulische presse|pressmaschine)(?![a-zäöüß])/;
 

@@ -1,4 +1,4 @@
-// Ingenieur-Werkstatt (v7.2.0, aus Beitrag #22 „Universal Engineering Workshop“ übernommen).
+// Ingenieur-Werkstatt (v7.3.0, aus Beitrag #22 „Universal Engineering Workshop“ übernommen).
 // Eigenes Fenster mit der Seite /ingenieur/ (Brücken in 4 Bauarten, hydraulische Metallpresse als Baugruppe,
 // Geländelinie per GeoJSON, Maßzeichnung SVG, OBJ/STL/Stückliste). Reiter „Ingenieur“ in der Werkstatt-Zentrale.
 // Aktionen vom Server: werkstatt_reiter:ingenieur (öffnen), ingenieur_auftrag:<text> (öffnen und Auftrag bauen).

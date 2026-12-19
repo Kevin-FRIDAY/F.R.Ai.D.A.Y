@@ -4925,7 +4925,7 @@ html.li-voll #lage-immersiv .li-fuss { display: none !important; }
   .autostudio.zg-an .zg-info { bottom: calc(140px + env(safe-area-inset-bottom)); }
 }
 
-/* v7.2.0 Ingenieur-Werkstatt (Seite /ingenieur/ im eigenen Fenster, Reiter in der Werkstatt-Zentrale) */
+/* v7.3.0 Ingenieur-Werkstatt (Seite /ingenieur/ im eigenen Fenster, Reiter in der Werkstatt-Zentrale) */
 .ingenieur { position: fixed; inset: 0; z-index: 58; display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 14px; background: #04060a; }
 .ingenieur.hidden { display: none; }
 .ingenieur .ing-top { display: flex; align-items: center; gap: 12px; flex: none; }

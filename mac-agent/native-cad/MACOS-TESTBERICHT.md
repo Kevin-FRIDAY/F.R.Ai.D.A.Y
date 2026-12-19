@@ -19,6 +19,6 @@ Eine Verbindung zur produktiven Friday-Installation wurde weder eingerichtet noc
 
 Im CAD-Verzeichnis mit installierten Voraussetzungen `./verify-macos.sh` ausführen. Für einen separaten Build CMake mit den Homebrew-Präfixen für Open CASCADE und nlohmann-json konfigurieren, bauen und `ctest --output-on-failure` ausführen. Für den Node-Integrationstest `FRIDAY_CAD_WORKER` auf das gebaute Worker-Programm setzen. Das Programm `friday_occt_smoke` muss im selben Verzeichnis liegen.
 
-## Nachtrag Friday v7.2.0 (19.12.2026)
+## Nachtrag Friday v7.3.0 (19.12.2026)
 
 Der eine rote Hosttest lag am Test selbst: Die Testausgabe endete mit `'\\n'` (Backslash und n als Text) statt einem echten Zeilenumbruch, darum kam „ungültiges JSON“. Korrigiert, jetzt 35 von 35 Node-Tests grün (ohne nativen Integrationstest, der den gebauten Worker braucht). Der Ordner liegt in Friday unter `mac-agent/native-cad/` und ist noch nicht mit dem Friday-Server verbunden.

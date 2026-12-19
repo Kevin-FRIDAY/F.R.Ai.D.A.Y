@@ -1,4 +1,4 @@
-// v7.2.0 Ingenieur-Werkstatt: Sprachbefehle ohne Claude.
+// v7.3.0 Ingenieur-Werkstatt: Sprachbefehle ohne Claude.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { quickCommand } from "./zentralen.js";
