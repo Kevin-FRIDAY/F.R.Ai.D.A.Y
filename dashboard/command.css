@@ -961,3 +961,13 @@ html[data-design="command"] #cc-news { display: none !important; }
 @media (max-width: 900px) {
   html[data-design="command"].cc-globus .hero .reactor { width: min(340px, 86vw) !important; }
 }
+/* Kevin (19.12. abends): Aufgaben-Kachel auf der Startseite weg, die übrigen drei teilen sich die Breite */
+html[data-design="command"] #app #ka-aufgaben { display: none !important; }
+@media (min-width: 901px) {
+  html[data-design="command"][data-aufbau="bild"] #app .center {
+    grid-template-areas:
+      "sk sk sk sk sk sk sk sk as as as as"
+      "hero hero hero hero hero hero hero hero as as as as"
+      "wet wet wet wet mod mod mod mod mac mac mac mac" !important;
+  }
+}
