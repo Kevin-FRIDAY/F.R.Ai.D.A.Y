@@ -46,7 +46,7 @@
           <div class="ccm-legende" id="ccm-legende"></div>
         </article>
         <aside class="ccm-karte ccm-analyst">
-          <div class="ccm-an-kopf"><span class="ccm-stern">✦</span><div><b>Friday – Analyst</b><small>Marktlage und Einschätzung</small></div><span class="ccm-live" title="Kurse von Yahoo Finance / Binance"><i></i>Live</span><button type="button" class="ccm-gross-btn" id="ccm-gross-btn" title="Groß / alles zeigen">⤢</button></div>
+          <div class="ccm-an-kopf"><span class="ccm-stern">✦</span><div><b>Friday – Analyst</b><small>Marktlage und Einschätzung</small></div><span class="ccm-live" title="Kurse von Yahoo Finance / Binance"><i></i>Live</span></div>
           <div id="ccm-analyse"><p class="ccm-leer">Lade Analyse …</p></div>
           <button type="button" class="ccm-vorlesen" id="ccm-vorlesen">🔊 Vorlesen lassen</button>
           <small class="ccm-hinweis">Fridays Rechnung aus den Kursen, keine Anlageberatung.</small>
@@ -57,19 +57,6 @@
         <article class="ccm-karte ccm-ueber"><h3>Marktüberblick <small>wichtige Anlageklassen</small></h3><div class="ccm-kacheln" id="ccm-ueber"></div></article>
       </div>`;
     body.prepend(pane);
-    // Kevin (19.12. abends): Analyst „größer, dass es über das Bild geht, den Rest ausblenden“ → Standard groß
-    // (einmalig per Merker friday_cc_markt_gross_neu); ⤢ schaltet zwischen groß und allen Kästen um.
-    if (localStorage.getItem("friday_cc_markt_gross_neu") !== "1") {
-      localStorage.setItem("friday_cc_markt_gross", "an");
-      localStorage.setItem("friday_cc_markt_gross_neu", "1");
-    }
-    const raster = pane.querySelector(".ccm-raster");
-    raster.classList.toggle("ccm-gross", localStorage.getItem("friday_cc_markt_gross") !== "aus");
-    $("ccm-gross-btn").addEventListener("click", () => {
-      const gross = raster.classList.toggle("ccm-gross");
-      localStorage.setItem("friday_cc_markt_gross", gross ? "an" : "aus");
-      if (!gross) setTimeout(chartMalen, 0);
-    });
     tab.addEventListener("click", () => zeige());
     pane.addEventListener("click", (e) => {
       const z = e.target.closest("[data-zr]");
