@@ -1,6 +1,7 @@
 // Lagezentrum: weltweite Lage aus öffentlichen Quellen (Nachrichten pro Land + Erdbeben).
 // Alle Daten sind frei zugänglich. Keine privaten oder nicht-öffentlichen Informationen.
 import fs from "node:fs";
+import { imLand } from "./landname.js";
 import path from "node:path";
 import { kiClient } from "./ki-client.js";
 import { config, ROOT, DATA_DIR } from "./config.js";
@@ -182,7 +183,7 @@ export function getOverview() {
   const list = COUNTRIES.map((c) => {
     const n = newsCache.get(c.id);
     const s = summaryCache.get(c.id);
-    return { ...c, meldungen: n?.items.length ?? 0, top: n?.items[0]?.title ?? "", bewertung: s?.bewertung ?? null, geladen: Boolean(n) };
+    return { ...c, imLand: imLand(c), meldungen: n?.items.length ?? 0, top: n?.items[0]?.title ?? "", bewertung: s?.bewertung ?? null, geladen: Boolean(n) };
   });
   const geladen = list.filter((c) => c.geladen).length;
   return { stand: lastScanDone ? new Date(lastScanDone).toISOString() : null, scannt: scanning, geladen, gesamt: COUNTRIES.length, laender: list };
