@@ -9,6 +9,7 @@
 //   „öffne die Haus-Werkstatt“              → werkstatt_reiter:haus
 //   „öffne die 3D-Engine“                   → werkstatt_reiter:engine
 //   „öffne die 3D-Bibliothek“               → werkstatt_reiter:bib
+//   „öffne die Ingenieur-Werkstatt“         → werkstatt_reiter:bau3d (v7.3.0: Brücken baut die 3D-Werkstatt selbst)
 //   „öffne die Webseiten-Werkstatt“         → werkstatt_reiter:web
 //   „öffne das Video-Studio / Schnitt-Team“ → werkstatt_reiter:video
 // Kamera-Wache, Spiele-Werkstatt und „zeig mir meine Fotos“ haben schon eigene Befehle; ihre Fenster
@@ -36,6 +37,7 @@ const BEFEHLE = [
   { re: satz("haus[- ]?werkstatt"), aktion: "werkstatt_reiter:haus", sag: ["Haus-Werkstatt ist offen, Boss.", "Ich hole das Haus auf den Tisch."] },
   { re: satz("3d[- ]?engine|3 d engine"), aktion: "werkstatt_reiter:engine", sag: ["Die 3D-Engine ist offen, Boss."] },
   { re: satz("(3d|3 d|werkstatt|modell)[- ]?bibliothek"), aktion: "werkstatt_reiter:bib", sag: ["Hier ist die Bibliothek mit echten 3D-Modellen."] },
+  { re: satz("ingenieur[- ]?werkstatt|konstruktions[- ]?werkstatt|br(ü|ue)cken[- ]?werkstatt"), aktion: "werkstatt_reiter:bau3d", sag: ["Werkstatt ist offen, Boss. Sag mir, welche Brücke ich bauen soll.", "Bitte sehr. Hängebrücke, Bogenbrücke oder Metallpresse?"] },
   { re: satz("webseiten[- ]?werkstatt"), aktion: "werkstatt_reiter:web", sag: ["Webseiten-Werkstatt ist offen, Boss."] },
   { re: satz("video[- ]?studio|schnitt[- ]?team"), aktion: "werkstatt_reiter:video", sag: ["Das Video-Studio ist offen, Boss."] },
 ];
@@ -49,7 +51,8 @@ const pick = (l) => l[Math.floor(Math.random() * l.length)];
  */
 export function quickCommand(text, channel = "web") {
   const t = norm(text);
-  if (!t || t.length > 70) return null;
+  if (!t) return null;
+  if (t.length > 70) return null;
   const b = BEFEHLE.find((x) => x.re.test(t));
   if (!b) return null;
   if (channel !== "web" && channel !== "uhr") return null; // Telegram, Siri & Co. haben kein Fenster

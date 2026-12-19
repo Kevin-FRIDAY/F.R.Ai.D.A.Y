@@ -18,7 +18,7 @@ import { getStudio, starteStudio, listeVideos, zeigeImFinder, posterPfad } from 
 import { leseAnweisung } from "./regieplan.js";
 import { komponiere, STIMMUNG_IDS } from "./musik.js";
 import { getForecast } from "./markt.js";
-import { planBuild, getLatestBuild, getBuildJob, startModell as startWerkstattModell } from "./werkstatt.js";
+import { planBuild, getLatestBuild, getBuildJob, blenderBild, startModell as startWerkstattModell } from "./werkstatt.js";
 import { listeWerkstattQuellen, sucheWerkstattQuellen } from "./werkstatt-quellen.js";
 import * as engine3d from "./engine3d.js";
 import { status as modelleStatus, modellDatei, sketchfabVerbinden, sketchfabTrennen, startmodelleLaden, autoModell } from "./modelle.js";
@@ -57,7 +57,7 @@ import { grossauftragRouten, grossauftragStart, erkenne as grossauftragErkennen,
 import { COUNTRIES, findCountry, getOverview, getQuakes, getEonet, getSatellites, getInfra, getMedia, getNewsImages, getCountryInfo, getCountryNews, REGIONS, ROUTES, HOTSPOTS, getRegionNews, getPlanes, startAutoScan, getSummary, friendlyError, getWorldVideos, getAlarm } from "./lagezentrum.js";
 import { getLandInfo, findeLand } from "./laenderinfo.js";
 import { plane, getOrte, setzeOrt, holeErgebnis, letzteRouteId } from "./routen.js";
-import { standortRouten, kurzbefehlRoute, merke as standortMerken } from "./standort.js";
+import { standortRouten, kurzbefehlRoute, merke as standortMerken, pruefe as standortPruefen, zahl as zahlMitKomma } from "./standort.js";
 import { karteSchluessel as googleKartenSchluessel, karteAn as googleKarteAn } from "./googlemaps.js";
 import { fuersDashboard as cesiumFuersDashboard } from "./cesium.js";
 
@@ -106,7 +106,7 @@ import { umgebungRouten, umgebungStart } from "./umgebung.js";
 import { sicherheitRouten, sicherheitStart, anmeldung as sicherheitAnmeldung } from "./sicherheit.js";
 import { arztRouten, arztStart, messer as leistungsMesser } from "./systemarzt.js";
 import { vorausRouten, vorausStart } from "./vorausschau.js";
-import { kontextRouten, kontextStart } from "./kontext.js";
+import { kontextRouten, kontextStart, lageErkennen } from "./kontext.js";
 import { selbstlernenRouten, selbstlernenStart } from "./selbstlernen.js";
 import { wissensagentenRouten, wissensagentenStart } from "./wissensagenten.js";
 import { wachstumRouten, wachstumStart } from "./wissenswachstum.js";
@@ -172,26 +172,46 @@ app.post("/api/login", (req, res) => {
 // v7.0.0 Apple Watch: mit "quelle": "uhr" redet man nur an der Uhr, alles Sichtbare erscheint am Handy/Mac.
 app.post("/api/siri", requireShortcutOrAuth, asyncRoute(async (req, res) => {
   const text = String(req.body?.text || "").slice(0, 4000);
-  if (!text.trim()) return res.type("text/plain").send("Ich habe dich nicht verstanden, Boss.");
   const vonUhr = String(req.body?.quelle || req.query?.quelle || "").toLowerCase() === "uhr";
+  // v7.5.0: An der Uhr heißt "nichts gesagt" = Gespräch zu Ende (kein Fragezeichen → Kurzbefehl hört auf).
+  if (!text.trim()) return res.type("text/plain").send(vonUhr ? uhr.TSCHUESS : "Ich habe dich nicht verstanden, Boss.");
   if (!vonUhr) {
     const { answer } = await ask({ text, channel: "siri" });
     return res.type("text/plain").send(answer);
   }
-  const { ziel, text: auftrag } = uhr.zielAusText(text);
+  // v7.5.0: "Danke"/"Stopp" beendet das Gespräch (der Kurzbefehl hört auf, weil keine Frage kommt).
+  if (uhr.istEnde(text)) return res.type("text/plain").send(uhr.TSCHUESS);
+  // Leise-Modus: gewünscht ("leise, …") oder automatisch im Termin/Schlafmodus → Antwort mit 🔕 vorne,
+  // der Kurzbefehl zeigt sie dann nur als Mitteilung (vibriert) statt sie vorzulesen.
+  const l = uhr.leiseAusText(text);
+  let leise = l.leise;
+  if (!leise && !l.laut) {
+    const lage = await Promise.race([lageErkennen().catch(() => null), new Promise((r) => setTimeout(() => r(null), 1500))]);
+    leise = Boolean(uhr.leiseAusLage(lage));
+  }
+  const senden = (antwort) => res.type("text/plain").send(leise ? `${uhr.LEISE_ZEICHEN} ${antwort}` : antwort);
+  // Standort von der Uhr (Felder lat/lon, deutsches Komma erlaubt): für Wetter "hier", Routen "nach Hause" …
+  const st = standortPruefen(req.body?.lat, req.body?.lon);
+  if (st) standortMerken({ ...st, quelle: "kurzbefehl", geraet: "Apple Watch" });
+  const { ziel, text: auftrag } = uhr.zielAusText(l.text || text);
+  if (!auftrag.trim()) return senden("Ja, Boss?");
+  // Gesundheit ohne Claude (Werte vom Kurzbefehl "Friday Gesundheit")
+  const gesund = uhr.gesundheitAntwort(auftrag);
+  if (gesund) return senden(gesund);
   const bildschirm = uhr.hatBildschirm(ziel);
   // Mit offenem Friday denkt sie wie im Dashboard (Fenster, Globus …), sonst wie Siri (reiner Text).
-  const ergebnis = await ask({ text: auftrag || text, channel: bildschirm ? "uhr" : "siri" });
+  const ergebnis = await ask({ text: auftrag, channel: bildschirm ? "uhr" : "siri", ...(st ? { standort: st } : {}) });
   const geraete = uhr.verbundeneGeraete();
-  const weg = await uhr.weitergeben({ frage: auftrag || text, res: ergebnis, ziel });
+  const weg = await uhr.weitergeben({ frage: auftrag, res: ergebnis, ziel });
   const zeigt = uhr.zeigtWas(ergebnis);
   const sichtbar = bildschirm || weg.macGeoeffnet;
-  res.type("text/plain").send(uhr.uhrAnsage(ergebnis.answer, { zeigt, bildschirm: sichtbar, ziel: weg.macGeoeffnet && !bildschirm ? "mac" : ziel, geraete }));
+  senden(uhr.uhrAnsage(ergebnis.answer, { zeigt, bildschirm: sichtbar, ziel: weg.macGeoeffnet && !bildschirm ? "mac" : ziel, geraete }));
 }));
 
 app.post("/api/health", requireShortcutOrAuth, (req, res) => {
   const b = req.body || {};
-  const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : undefined);
+  // v7.5.0: Kurzbefehle schicken Zahlen oft mit deutschem Komma ("7,5") → vorher fiel das weg.
+  const num = (v) => { const z = zahlMitKomma(v); return Number.isFinite(z) ? z : undefined; };
   store.saveHealth({ schritte: num(b.steps), schlaf_stunden: num(b.sleepHours), ruhepuls: num(b.restingHeartRate), aktive_kalorien: num(b.activeEnergy) });
   // v1.134.0: Verlauf für das Gesundheits-Fenster (ein Eintrag pro Tag, mehr Werte möglich)
   verlaufSpeichern({ schritte: num(b.steps), schlaf_stunden: num(b.sleepHours), ruhepuls: num(b.restingHeartRate), aktive_kalorien: num(b.activeEnergy), gewicht: num(b.weight), training_min: num(b.exerciseMinutes), stehstunden: num(b.standHours) });
@@ -681,6 +701,7 @@ app.post("/api/werkstatt", asyncRoute(async (req, res) => {
 }));
 app.post("/api/werkstatt/modell", (req, res) => { const r = startWerkstattModell(String(req.body?.id || "")); res.status(r.ok ? 200 : 404).json(r); });
 app.get("/api/werkstatt/latest", (req, res) => res.json(getLatestBuild() || {}));
+app.get("/api/werkstatt/job/:id/blender", (req, res) => { const j = getBuildJob(req.params.id); if (!j) return res.status(404).json({ error: "Unbekannter Bau." }); const b = blenderBild(j.id); res.json({ ...(j.blender || { status: "aus" }), bild: b ? `data:image/jpeg;base64,${b}` : null }); });
 app.get("/api/werkstatt/job/:id", (req, res) => { const j = getBuildJob(req.params.id); if (!j) return res.status(404).json({ error: "Unbekannter Bau." }); res.json(j); });
 // v2.6.0: Friday 3D-Engine – 30 Programme, Projekte, echte Berechnungen auf dem Mac.
 app.get("/api/engine3d", (_req, res) => res.json({ ...engine3d.uebersicht(), projekte: engine3d.listeProjekte(), aufgaben: engine3d.aufgabenListe() }));

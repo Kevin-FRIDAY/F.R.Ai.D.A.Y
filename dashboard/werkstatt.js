@@ -14,7 +14,7 @@
   // Hausmodus: wie durchsichtig die Ebenen im Hologramm sind (viele Wände sollen nicht alles überstrahlen).
   const ALPHA = { struktur: 0.05, raeume: 0.1 };
   const EDGE = { struktur: 0.22, raeume: 0.18, moebel: 0.5 };
-  let ambient, sun, himmel, boden, umgebung = null, modellObj = null, modellId = "";
+  let ambient, sun, himmel, boden, umgebung = null, modellObj = null, modellId = "", bauwerk = false;
   let renderer, scene, camera, root, grid, raf = 0, plan = null, built = [], running = 0;
   let wartend = [], innenLicht = null, himmelVorher = null; // v6.0.0: Möbel großer Häuser erst bei Bedarf bauen; Licht im Rundgang
   let solid = (() => { try { return localStorage.getItem("friday_werkstatt_massiv") === "1"; } catch { return false; } })();
@@ -136,6 +136,13 @@
     metall_schwarz: { c: 0x1f2124, r: 0.45, m: 0.6 }, chrom: { c: 0xe6eaee, r: 0.12, m: 1, env: 1.2 }, edelstahl: { c: 0xb9bec4, r: 0.28, m: 1 },
     keramik: { c: 0xfafafa, r: 0.12, env: 0.8 }, keramik_matt: { c: 0xece8e1, r: 0.7 }, arbeitsplatte: { c: 0x2c2e31, r: 0.3 }, glaskeramik: { c: 0x0c0d10, r: 0.08, env: 1 },
     tv: { c: 0x07080a, r: 0.06, env: 1 }, pflanze: { c: 0x3d7a3a, r: 0.9 }, lampenschirm: { c: 0xf3e6c8, r: 1, e: 0xffd9a0, ei: 0.6 }, licht: { c: 0xfff3dc, r: 1, e: 0xfff0d6, ei: 1.4 },
+    // v7.3.0 Bauwerke (Brücken, Metallpresse)
+    asphalt: { c: 0x2c2e31, r: 0.88 }, markierung: { c: 0xf4f4ef, r: 0.55 }, markierung_gelb: { c: 0xf2c418, r: 0.55 }, beton_hell: { c: 0xc9c6bf, r: 0.86 },
+    stahl_rot: { c: 0xb8402c, r: 0.48, m: 0.25, env: 0.6 }, stahl_weiss: { c: 0xeef0f1, r: 0.4, m: 0.15, env: 0.6 }, stahl_gruen: { c: 0x45614c, r: 0.55, m: 0.25, env: 0.5 },
+    stahl_grau: { c: 0x6f757c, r: 0.45, m: 0.6, env: 0.6 }, seil: { c: 0x9aa0a6, r: 0.32, m: 0.9, env: 0.9 }, schotter: { c: 0x77716a, r: 1 },
+    gras: { c: 0x5d7f3b, r: 0.96 }, fels: { c: 0x575148, r: 0.97 }, erde: { c: 0x5f4b39, r: 1 }, fluss: { c: 0x1b3f4c, r: 0.05, m: 0.1, env: 1.1 },
+    maschine_blau: { c: 0x2a4f86, r: 0.4, m: 0.2, env: 0.7 }, maschine_grau: { c: 0x4d535b, r: 0.5, m: 0.35, env: 0.6 }, maschine_gelb: { c: 0xe5ab17, r: 0.42, m: 0.1 },
+    hydraulik: { c: 0xb3261e, r: 0.5 }, licht_gruen: { c: 0x3fe07a, r: 0.6, e: 0x3fe07a, ei: 1.2 },
     buch_rot: { c: 0x8e2f2a, r: 0.8 }, buch_blau: { c: 0x2c4a73, r: 0.8 }, buch_gruen: { c: 0x3d5e3a, r: 0.8 }, buch_beige: { c: 0xcbb994, r: 0.8 },
   };
   const matCache = new Map(), texCache = new Map();
@@ -232,7 +239,7 @@
       blickPunkt.set(innen.pos.x + Math.cos(innen.neigung) * Math.cos(innen.blick), innen.pos.y + Math.sin(innen.neigung), innen.pos.z + Math.cos(innen.neigung) * Math.sin(innen.blick));
       camera.lookAt(blickPunkt);
     } else {
-      scene.fog.near = Math.max(14, dist * 0.9); scene.fog.far = Math.max(46, dist * 3);
+      scene.fog.near = Math.max(14, dist * (bauwerk ? 1.6 : 0.9)); scene.fog.far = Math.max(46, dist * (bauwerk ? 5 : 3));
       camera.position.set(target.x + dist * Math.cos(pitch) * Math.cos(yaw), target.y + dist * Math.sin(pitch), target.z + dist * Math.cos(pitch) * Math.sin(yaw));
       camera.lookAt(target);
     }
@@ -399,6 +406,22 @@
     applyHaus();
   }
 
+  // v7.3.0: Brücken stehen unter freiem Himmel (Verlauf blau → Dunst am Horizont) statt im schwarzen Raum.
+  let himmelTex = null;
+  function bauwerkHimmel(an) {
+    if (!scene) return;
+    if (an) {
+      if (!himmelTex) {
+        const c = document.createElement("canvas"); c.width = 4; c.height = 256;
+        const g = c.getContext("2d"), v = g.createLinearGradient(0, 0, 0, 256);
+        v.addColorStop(0, "#4f83bd"); v.addColorStop(0.55, "#9fc2df"); v.addColorStop(1, "#dfe8ee");
+        g.fillStyle = v; g.fillRect(0, 0, 4, 256);
+        himmelTex = new THREE.CanvasTexture(c); himmelTex.encoding = THREE.sRGBEncoding;
+      }
+      scene.background = himmelTex; scene.fog.color.set(0xd5e2ea);
+    } else if (scene.background === himmelTex) { scene.background = new THREE.Color(0x02060b); scene.fog.color.set(0x02060b); }
+  }
+
   // Kamera an die Größe des Modells anpassen.
   function frameModel() {
     const bb = new THREE.Box3();
@@ -407,7 +430,7 @@
     const size = bb.getSize(new THREE.Vector3()), center = bb.getCenter(new THREE.Vector3());
     target.copy(center);
     // v1.207.0: kleine Objekte (Akkuschrauber, 30 cm) nicht mehr aus 4 m Entfernung zeigen
-    dist = Math.max(0.45, Math.max(size.x, size.y, size.z) * 1.9);
+    dist = Math.max(0.45, Math.max(size.x, size.y, size.z) * (bauwerk ? 0.95 : 1.9)); // Brücken: flach und lang, näher ran
     if (camera.aspect < 1) dist *= Math.min(2, 1.15 / camera.aspect); // Hochformat (Handy): weiter weg, damit alles reinpasst
     // Große Modelle (Schiffe mit 300 m): Sichtweite der Kamera mitziehen, sonst bleibt das Bild leer.
     zoomMax = Math.max(80, dist * 3);
@@ -581,6 +604,13 @@
       if (innen) rundgangAus({ still: true });
       plan = { titel: "", kennzahlen: [], schritte: [] };
       setupHaus(entry.plan?.haus || null);
+      // v7.3.0: Brücken & Metallpresse immer in echten Materialien, ohne Gitter (liegt sonst auf dem Fluss).
+      bauwerk = Boolean(entry.plan?.bauwerk);
+      blenderZeige(null); blenderZu();
+      if (entry.plan?.massiv && !solid) { solid = true; const c = $("werkstatt-solid"); if (c) c.checked = true; stil(); }
+      if (!haus) grid.visible = !bauwerk;
+      bauwerkHimmel(bauwerk && solid);
+      if (bauwerk) { pitch = 0.3; yaw = 0.85; }
     } else {
       root.getObjectByName("masse")?.removeFromParent();
     }
@@ -681,6 +711,49 @@
     setState("FERTIG", "done");
     setCaption(haus ? "Fertig. Etagen und Leitungen rechts umschalten." : job.hinweis ? `${job.hinweis} Teil antippen für Details.` : "Fertig. Teil antippen für Details.");
     ansage(plan.fazit || "So, Chef. Fertig.");
+    blenderWarten(entry.id, run);
+  }
+
+  // v7.3.0 Friday baut mit Blender: der Mac baut dasselbe Modell in Blender nach (Bild, GLB, .blend).
+  // Unten rechts erscheint ein Knopf „Blender“, sobald das Bild fertig ist; antippen = Großansicht.
+  const blenderKnopf = document.createElement("button");
+  blenderKnopf.type = "button"; blenderKnopf.className = "ws-blender hidden"; blenderKnopf.id = "werkstatt-blender";
+  box.appendChild(blenderKnopf);
+  const blenderBlatt = document.createElement("div");
+  blenderBlatt.className = "ws-blender-bild hidden"; blenderBlatt.id = "werkstatt-blender-bild";
+  blenderBlatt.innerHTML = '<figure><img alt="Blender-Bild"><figcaption></figcaption></figure><button type="button" class="ws-blender-zu" aria-label="Schließen">✕</button>';
+  box.appendChild(blenderBlatt);
+  let blenderStand = null;
+  const blenderZu = () => blenderBlatt.classList.add("hidden");
+  blenderBlatt.addEventListener("click", blenderZu);
+  blenderKnopf.addEventListener("click", () => {
+    if (!blenderStand?.bild) return;
+    blenderBlatt.querySelector("img").src = blenderStand.bild;
+    const dateien = (blenderStand.dateien || []).map((d) => d.name).join(", ");
+    blenderBlatt.querySelector("figcaption").textContent = `${blenderStand.programm || "Blender"} · ${blenderStand.engine || ""} · ${blenderStand.dauer_s ?? "?"} s${blenderStand.ordner ? ` · gespeichert in ${blenderStand.ordner.replace(/^\/Users\/[^/]+/, "~")}` : ""}${dateien ? ` (${dateien})` : ""}`;
+    blenderBlatt.classList.remove("hidden");
+  });
+  function blenderZeige(st) {
+    blenderStand = st;
+    const an = st && ["wartet", "baut", "fertig"].includes(st.status);
+    blenderKnopf.classList.toggle("hidden", !an);
+    blenderKnopf.classList.toggle("bereit", Boolean(st?.bild));
+    blenderKnopf.disabled = !st?.bild;
+    blenderKnopf.textContent = st?.bild ? "🎬 Blender-Bild" : st?.status === "baut" ? "🎬 Blender baut …" : "🎬 Blender wartet …";
+    blenderKnopf.title = st?.bild ? "Fotorealistisches Bild aus Blender ansehen" : "Blender baut das Modell gerade am Mac nach";
+  }
+  async function blenderWarten(id, run) {
+    blenderZeige(null); blenderZu();
+    const t0 = Date.now();
+    while (run === running && Date.now() - t0 < 420000) {
+      let st = null;
+      try { st = await (await api(`/api/werkstatt/job/${id}/blender`)).json(); } catch { /* Mac oder Friday kurz weg */ }
+      if (run !== running) return;
+      if (!st || st.status === "aus" || st.status === "fehler" || st.error) { blenderZeige(null); if (st?.status === "fehler") setCaption(`Blender: ${st.grund || "hat nicht geklappt"}`); return; }
+      blenderZeige(st);
+      if (st.status === "fertig") { if (st.bild) setCaption("Blender ist fertig, Chef. Unten rechts siehst du das Bild."); return; }
+      await pause(4000);
+    }
   }
 
   function rebuildMaterials() {
@@ -776,7 +849,7 @@
   $("werkstatt-open")?.addEventListener("click", open);
   $("werkstatt-x")?.addEventListener("click", close);
   $("werkstatt-form")?.addEventListener("submit", (e) => { e.preventDefault(); const t = $("werkstatt-input"); request(t.value); t.value = ""; });
-  $("werkstatt-solid")?.addEventListener("change", (e) => { solid = e.target.checked; try { localStorage.setItem("friday_werkstatt_massiv", solid ? "1" : "0"); } catch { /* egal */ } stil(); rebuildMaterials(); });
+  $("werkstatt-solid")?.addEventListener("change", (e) => { solid = e.target.checked; try { localStorage.setItem("friday_werkstatt_massiv", solid ? "1" : "0"); } catch { /* egal */ } stil(); bauwerkHimmel(bauwerk && solid); rebuildMaterials(); });
   // v1.124.0: Vorlagen-Knopf – Haus, Autos, Flugzeuge, Schiffe … sofort und ohne Claude-Guthaben.
   const VORLAGEN = [
     ["🏠", "Haus", "Mehrfamilienhaus mit 4 Etagen und 8 Wohnungen"], ["🏡", "Einfamilienhaus", "bau mir ein Einfamilienhaus"],
@@ -784,6 +857,9 @@
     ["🚛", "LKW", "bau mir einen LKW"], ["🚌", "Bus", "bau mir einen Bus"], ["🏍️", "Motorrad", "bau mir ein Motorrad"], ["🚄", "Zug", "bau mir einen Zug"],
     ["✈️", "Flugzeug", "bau mir ein Flugzeug"], ["🛩️", "Kampfjet", "bau mir einen Kampfjet"], ["🚁", "Helikopter", "bau mir einen Helikopter"], ["🚀", "Rakete", "bau mir eine Rakete"],
     ["🚢", "Containerschiff", "bau mir ein Containerschiff"], ["🛳️", "Kreuzfahrtschiff", "bau mir ein Kreuzfahrtschiff"], ["🛥️", "Motorboot", "bau mir ein Motorboot"], ["⛵", "Segelboot", "bau mir ein Segelboot"], ["🌊", "U-Boot", "bau mir ein U-Boot"],
+    // v7.3.0: Bauwerke mit Gelände in echten Materialien
+    ["🌉", "Hängebrücke", "baue eine Hängebrücke"], ["🌁", "Schrägseilbrücke", "baue eine Schrägseilbrücke"], ["🌈", "Bogenbrücke", "baue eine Bogenbrücke"],
+    ["🚆", "Fachwerkbrücke", "baue eine Fachwerkbrücke"], ["🛣️", "Talbrücke", "baue eine Talbrücke"], ["🏭", "Metallpresse", "baue eine Metallpresse"],
   ];
   // v1.136.0: Auto-Studio – Modellreihen wie auf den TikTok-Bildern (Daten in server/src/autostudio.js).
   VORLAGEN.unshift(["🏁", "BMW M", "BMW M Modellreihe"], ["🏁", "Mercedes-AMG", "Mercedes-AMG Modellreihe"], ["🏁", "Audi RS", "Audi RS Modellreihe"], ["🏁", "VW R", "Volkswagen R Modellreihe"], ["🏁", "Porsche", "Porsche Modellreihe"]);

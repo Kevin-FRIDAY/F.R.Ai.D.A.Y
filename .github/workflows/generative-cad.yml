@@ -35,10 +35,14 @@ jobs:
           node --check server/src/werkstatt-quellen.test.js
           node --check dashboard/werkstatt-quellen.js
           node --check mac-agent/agent.js
-          python3 -m py_compile mac-agent/cad/worker.py
+          python3 -m py_compile mac-agent/cad/worker.py mac-agent/cad/blender_bau.py
           node --check server/src/haus.js
           node --check dashboard/werkstatt.js
       - name: Parametric CAD and source catalog tests
         run: node --test server/src/konstruktion.test.js server/src/haus.test.js server/src/objektfamilien.test.js server/src/werkstatt-quellen.test.js
+      - name: Ingenieur-Werkstatt und nativer CAD-Kern (Node-Tests, ohne OCCT-Build)
+        run: |
+          node --test server/src/bauwerke.test.js
+          cd mac-agent/native-cad && node --test worker-host.test.js worker-service.test.js press-mesh-converter.test.js
       - name: Existing Friday security tests
         run: npm run test:mark13 --prefix server

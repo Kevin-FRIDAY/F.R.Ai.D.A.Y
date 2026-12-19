@@ -1,4 +1,4 @@
-// Design „Command Center“ (v7.4.0): Lagezentrum wie auf Kevins Vorlagebildern (Lagezentrum · Command Center).
+// Design „Command Center“ (v7.6.0): Lagezentrum wie auf Kevins Vorlagebildern (Lagezentrum · Command Center).
 // Der Globus bleibt wie gewohnt über das ganze Bild (Kevin, v5.10.2). Nur in diesem Design schweben
 // darüber feine Orange-Glas-Leisten:
 //   • oben: „FRIDAY Lagezentrum“, Datenstand, Uhrzeit, Knöpfe Welt-Alarm / Lagebild / Videos / Schließen
@@ -201,7 +201,7 @@
       : '<tr><td class="ccl-leer">Kurse gerade nicht erreichbar</td></tr>';
   }
 
-  // Kamera-Kacheln mit Live-Vorschau (v7.4.0, wie im Vorlagebild Fotos statt Symbole): die ersten 3 Kameras laufen stumm
+  // Kamera-Kacheln mit Live-Vorschau (v7.6.0, wie im Vorlagebild Fotos statt Symbole): die ersten 3 Kameras laufen stumm
   // als kleines Video, nur wo der Browser HLS selbst kann (Safari auf Mac/iPhone) oder bei mp4. Sonst bleibt das Symbol.
   // Nur öffentliche Behörden-Verkehrskameras, nichts wird aufgenommen. Stoppt, sobald das Lagezentrum zu ist.
   let kamIds = "";

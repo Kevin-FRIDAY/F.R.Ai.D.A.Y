@@ -1,4 +1,4 @@
-// Design „Command Center“ (v7.4.0): Reiter „Märkte“ im Fenster Markt & Trading – Aufbau wie auf Kevins Vorlagebild:
+// Design „Command Center“ (v7.6.0): Reiter „Märkte“ im Fenster Markt & Trading – Aufbau wie auf Kevins Vorlagebild:
 //   Watchlist links · großer Kerzen-Chart in der Mitte · „Friday – Analyst“ rechts ·
 //   darunter Marktstimmung, Kennzahlen, Bewegungen · ganz unten der Marktüberblick (Aktien, Krypto, Devisen, Gold, Indizes).
 // Nur echte Daten aus den vorhandenen Markt-Endpunkten (/api/marktplus/uebersicht/:gruppe, /api/marktplus/markt).

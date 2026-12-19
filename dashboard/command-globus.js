@@ -1,4 +1,4 @@
-// Design „Command Center“ (v7.4.0): leuchtende Erde in der Mitte der Startseite – wie auf Kevins Vorlagebild
+// Design „Command Center“ (v7.6.0): leuchtende Erde in der Mitte der Startseite – wie auf Kevins Vorlagebild
 // (Dashboard: dunkle Erde mit orange glühenden Ländern, Stadtlichtern und Umlaufbahnen).
 // Kevin (19.12.): „1 zu 1 wie auf den Bildern“. Wer lieber den Kopf will: Einstellungen → Aussehen →
 // „Mitte der Startseite“ (Merker friday_cc_mitte = globus | kopf). Standard: globus.

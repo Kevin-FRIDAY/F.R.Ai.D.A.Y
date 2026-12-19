@@ -120,7 +120,38 @@ function compact(plan) {
 
 // Native CAD: Der Mac-Agent erzeugt aus demselben Bauplan echte OCCT-Körper und STEP/STL-Dateien.
 const CAD_MAX_TEILE = 1200; // gleiche Grenze wie mac-agent cad_export und worker.py
+// v7.3.0: Nach dem CAD-Export baut Blender auf dem Mac dasselbe Modell nach (Bild + GLB + .blend).
 async function cadAufMac(job) {
+  await cadExport(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
+  await blenderAufMac(job);
+}
+
+const blenderBilder = new Map(); // Job-Id → JPG als Base64 (nur die letzten 10 Baus)
+let blenderReihe = Promise.resolve();
+export function blenderBild(id) { return blenderBilder.get(Number(id)) || null; }
+async function blenderAufMac(job) {
+  const count = (job.plan?.schritte || []).reduce((n, s) => n + (s.teile || []).length, 0);
+  if (!count) return;
+  if (getSettings()?.blender === false) { job.blender = { status: "aus", grund: "In den Einstellungen ausgeschaltet." }; return; }
+  if (count > 3000) { job.blender = { status: "aus", grund: `Zu viele Bauteile für Blender (${count}, höchstens 3000).` }; return; }
+  if (!isAgentOnline()) { job.blender = { status: "aus", grund: "Mac-Agent nicht verbunden." }; return; }
+  job.blender = { status: "wartet" };
+  const lauf = blenderReihe.then(async () => {
+    job.blender = { status: "baut", seit: Date.now() };
+    const r = await sendToAgent("blender_bau", { value: JSON.stringify({ titel: job.plan.titel || job.wunsch, bauwerk: Boolean(job.plan.bauwerk), schritte: job.plan.schritte }) }, 360000);
+    if (!r?.ok) { job.blender = { status: "fehler", grund: String(r?.error || "Mac-Agent nicht erreichbar").slice(0, 200) }; return; }
+    if (r.bild_b64) {
+      blenderBilder.set(job.id, r.bild_b64);
+      for (const id of blenderBilder.keys()) if (id < job.id - 10) blenderBilder.delete(id);
+    }
+    job.blender = { status: "fertig", bild: Boolean(r.bild_b64), programm: r.programm, engine: r.engine, dauer_s: r.dauer_s, ordner: r.ordner, dateien: r.dateien || [] };
+    eintragen({ bereich: "werkstatt", titel: `Blender hat gebaut: ${job.plan.titel || job.wunsch}`, details: `${r.teile || count} Teile · ${r.engine || "Blender"} · ${r.dauer_s ?? "?"} s · ${r.ordner || ""}` });
+  }).catch((err) => { job.blender = { status: "fehler", grund: String(err?.message || err).slice(0, 200) }; });
+  blenderReihe = lauf;
+  await lauf;
+}
+
+async function cadExport(job) {
   const count = (job.plan?.schritte || []).reduce((n, s) => n + (s.teile || []).length, 0);
   if (!count) return;
   if (count > CAD_MAX_TEILE) {
