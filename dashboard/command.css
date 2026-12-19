@@ -964,3 +964,7 @@ html[data-design="command"] .ccm-raster.ccm-gross .ccm-an-block { padding: 20px 
 html[data-design="command"] .ccm-raster.ccm-gross .ccm-an-block h4 { font-size: 18px; margin-bottom: 10px; }
 html[data-design="command"] .ccm-raster.ccm-gross .ccm-an-block :is(p, li) { font-size: 17px; line-height: 1.5; }
 html[data-design="command"] .ccm-raster.ccm-gross .ccm-vorlesen { font-size: 17px; padding: 14px; }
+/* Kevin (19.12. abends): Begrüßung auf dem iPhone weg, Fridays Kreis rückt nach oben */
+@media (max-width: 900px) {
+  html[data-design="command"] #cc-seitenkopf { display: none !important; }
+}
