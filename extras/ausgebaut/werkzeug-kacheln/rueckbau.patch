@@ -1,0 +1,416 @@
+diff --git a/dashboard/modi-daten.js b/dashboard/modi-daten.js
+index 39d9467..b0feed4 100644
+--- a/dashboard/modi-daten.js
++++ b/dashboard/modi-daten.js
+@@ -36,7 +36,32 @@
+     gesundheit: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/><path d="M4.8 12.5h3.4l1.6-2.6 2.2 5 1.6-2.4h5.6"/>',
+   };
+ 
+-  // [Name, kurzer Hinweis, Öffner]
++  // v7.1.0: Symbole für die Sammel-Kacheln (sonst das Modus-Symbol)
++  const SYM = {
++    kamera: '<rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.2"/><path d="M8 7l1.5-3h5L16 7"/>',
++    glocke: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
++    liste: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
++    ziel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
++    daten: '<path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><path d="M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/>',
++    bank: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/>',
++    idee: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
++    familie: '<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M2.5 20c0-3.3 2.5-6 5.5-6s5.5 2.7 5.5 6"/><path d="M14 20c0-2.6 1.4-4.8 3-4.8s3.5 2.2 3.5 4.8"/>',
++    apps: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>',
++    archiv: '<rect x="3" y="4" width="18" height="5" rx="1.2"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/>',
++    gehirn: '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a3 3 0 0 0-3-1z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/><path d="M12 9h2M12 14h3"/>',
++    person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
++    regler: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
++    sicherung: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
++    bildschirm: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
++  };
++
++  // [Name, kurzer Hinweis, Öffner, Teile?, Symbol?]
++  // v7.1.0 (Kevins Wunsch „alles was zusammengehört zusammenpacken, alles mit Kamera in EINS und nicht 10 verschiedene“):
++  // Pro Thema nur noch EINE Kachel. Eine Kachel mit Teilen ist ein Sammel-Fach:
++  //   • Öffner "sammel" → kleines Fenster mit allen Teilen zur Auswahl (wie ein Ordner auf dem iPhone)
++  //   • sonst öffnet die Kachel direkt ihre Zentrale (z. B. Kamera-Zentrale) – die Teile stehen dann nur
++  //     im Modus-Fenster und in der Suche, damit nichts verloren geht.
++  // Alte Einzelkacheln: extras/ausgebaut/werkzeug-kacheln/. Keine Funktion wurde entfernt.
+   const MODI = [
+     {
+       id: "architekt", name: "Architekt", farbe: "#b57bff",
+@@ -44,12 +69,13 @@
+       text: "Grundrisse, Etagen, Leitungen, Rundgang von innen – Friday entwirft Gebäude als 3D-Hologramm.",
+       sag: ["Friday, bau mir ein Einfamilienhaus", "Bau mir eine Wohnung mit 80 Quadratmetern", "Zeig mir die Wohnung von innen", "Nächster Raum"],
+       f: [
+-        ["Einfamilienhaus entwerfen", "Sofort, ohne Guthaben", "bau:bau mir ein Einfamilienhaus"],
+-        ["Mehrfamilienhaus entwerfen", "Etagen, Wohnungen, Leitungen", "bau:Mehrfamilienhaus mit 4 Etagen und 8 Wohnungen"],
+-        ["Wohnung entwerfen", "Grundriss mit m² und Möbeln", "bau:bau mir eine Wohnung mit 80 Quadratmetern"],
+-        ["Werkstatt (3D)", "Hologramm, Etagen, Schnitt, Rundgang", "#werkstatt-open"],
+-        ["3D-Engine (CAD)", "Bauplan für FreeCAD, Blender & Co.", "fn:FridayEngine3d.open"],
+-        ["Bibliothek & Quellen", "Vorlagen und echte Modelle", "#werkstatt-open>#werkstatt-quellen-open"],
++        ["Entwerfen", "Haus, Mehrfamilienhaus, Wohnung, CAD & Vorlagen", "sammel", [
++          ["Einfamilienhaus entwerfen", "Sofort, ohne Guthaben", "bau:bau mir ein Einfamilienhaus"],
++          ["Mehrfamilienhaus entwerfen", "Etagen, Wohnungen, Leitungen", "bau:Mehrfamilienhaus mit 4 Etagen und 8 Wohnungen"],
++          ["Wohnung entwerfen", "Grundriss mit m² und Möbeln", "bau:bau mir eine Wohnung mit 80 Quadratmetern"],
++          ["3D-Engine (CAD)", "Bauplan für FreeCAD, Blender & Co.", "fn:FridayEngine3d.open"],
++          ["Bibliothek & Quellen", "Vorlagen und echte Modelle", "#werkstatt-open>#werkstatt-quellen-open"],
++        ], "architekt"],
+       ],
+       bald: ["Grundstück & Lageplan", "Material- und Kostenliste als PDF", "Bauantrags-Mappe"],
+     },
+@@ -60,17 +86,21 @@
+       grenze: "Nur deine eigenen Kameras und öffentliche Quellen – Friday beobachtet keine fremden Personen.",
+       sag: ["Friday, starte Überwachung", "Öffne die Kamera-Zentrale", "Zeig mir das Pentagon", "Zeig mir offizielle Dokumente", "Läuft alles?"],
+       f: [
+-        ["Kamera-Zentrale", "Kamera, Vision, Kamera-Wache und Fotos in einem Fenster", "fn:FridayKamera.zeige|\"kamera\""],
+-        ["Kamera-Wache (Zuhause)", "Eigene Kameras bewachen", "#wache-open"],
+-        ["Friday Vision", "Friday sieht mit", "#vision-open"],
+-        ["Kamera", "Live-Kamera", "#camera-live-btn"],
+-        ["Dauer-Wächter", "Dauerhaft beobachten (Preise, Seiten …)", "#dwaechter-open"],
+-        ["Unwetter-Warnungen", "Amtliche Warnungen vom DWD", "wl:unwetter"],
+-        ["Welt-Alarm", "Größte Katastrophen weltweit", "#lage-btn>#lage-alarm-btn"],
+-        ["Überwachung im Globus", "Orte wie Pentagon oder Eiffelturm: Satellitenbild, Vergleich, Beschreibung", "fn:FridayFokus.ueberwachung"],
+-        ["Offizielle Dokumente", "Gesetze und Urkunden als Seiten, Stelle farbig markiert", "fn:FridayFokus.dokumente"],
+-        ["Sicherheit", "Anmeldungen, Datenlecks, Schutz", "ck:sicherheit"],
+-        ["System-Check", "Läuft alles?", "#syscheck-btn"],
++        ["Kamera", "Kamera, Friday Vision, Kamera-Wache & Fotos – alles in einem", "fn:FridayKamera.zeige|\"kamera\"", [
++          ["Kamera", "Live-Kamera", "fn:FridayKamera.zeige|\"kamera\"", "camera-live-btn"],
++          ["Friday Vision", "Friday sieht mit", "fn:FridayKamera.zeige|\"vision\"", "vision-open"],
++          ["Kamera-Wache (Zuhause)", "Eigene Kameras bewachen", "fn:FridayKamera.zeige|\"wache\"", "wache-open"],
++          ["Fotos", "Fotos aus Vision und Kamera", "fn:FridayKamera.zeige|\"fotos\""],
++        ], "kamera"],
++        ["Wächter & Warnungen", "Dauer-Wächter, Unwetter, Welt-Alarm", "sammel", [
++          ["Dauer-Wächter", "Dauerhaft beobachten (Preise, Seiten …)", "#dwaechter-open"],
++          ["Unwetter-Warnungen", "Amtliche Warnungen vom DWD", "wl:unwetter"],
++          ["Welt-Alarm", "Größte Katastrophen weltweit", "#lage-btn>#lage-alarm-btn"],
++        ], "glocke"],
++        ["Orte & Dokumente", "Überwachung im Globus, offizielle Dokumente", "sammel", [
++          ["Überwachung im Globus", "Orte wie Pentagon oder Eiffelturm: Satellitenbild, Vergleich, Beschreibung", "fn:FridayFokus.ueberwachung"],
++          ["Offizielle Dokumente", "Gesetze und Urkunden als Seiten, Stelle farbig markiert", "fn:FridayFokus.dokumente"],
++        ], "ueberwachung"],
+       ],
+       bald: ["Tür- und Fenster-Sensoren (Home Assistant)", "Rauchmelder-Alarm aufs iPhone"],
+     },
+@@ -80,16 +110,22 @@
+       text: "Alles, was ansteht: Briefing, Kalender, Aufgaben, Einkauf, Projekte und Entscheidungen.",
+       sag: ["Friday, was steht heute an?", "Setz Milch auf die Einkaufsliste", "Erinner mich morgen um 8 an den Arzt", "Wie war mein Tag?"],
+       f: [
+-        ["Mein Tag", "Plan für heute", "ck:meintag"],
+-        ["Briefing", "Dein Tag in Kürze", "#briefing-btn"],
+-        ["Aufgaben & Einkauf", "Organizer", "#organizer-btn"],
+-        ["Kalender & Erinnerungen", "Apple-Apps", "#apple-open"],
+-        ["Projekte", "Projekte & Notizen", "ck:projekte"],
+-        ["Missionen", "Große Ziele in Schritten", "ck:missionen"],
+-        ["Advocatus Diaboli", "Entscheidungen prüfen", "#gegen-open"],
+-        ["Geburtstage", "Mit Geschenk-Ideen", "wl:geburtstage"],
+-        ["Tagesbericht", "Deine Aktivität", "#aktiv-btn"],
+-        ["Abend-Rückblick", "Wie war dein Tag?", "wl:rueckblick"],
++        ["Mein Tag", "Plan, Briefing, Tagesbericht, Rückblick", "sammel", [
++          ["Mein Tag", "Plan für heute", "ck:meintag"],
++          ["Briefing", "Dein Tag in Kürze", "#briefing-btn"],
++          ["Tagesbericht", "Deine Aktivität", "#aktiv-btn"],
++          ["Abend-Rückblick", "Wie war dein Tag?", "wl:rueckblick"],
++        ], "planung"],
++        ["Aufgaben & Termine", "Aufgaben, Einkauf, Kalender, Geburtstage", "sammel", [
++          ["Aufgaben & Einkauf", "Organizer", "#organizer-btn"],
++          ["Kalender & Erinnerungen", "Apple-Apps", "#apple-open"],
++          ["Geburtstage", "Mit Geschenk-Ideen", "wl:geburtstage"],
++        ], "liste"],
++        ["Projekte & Ziele", "Projekte, Missionen, Entscheidungen prüfen", "sammel", [
++          ["Projekte", "Projekte & Notizen", "ck:projekte"],
++          ["Missionen", "Große Ziele in Schritten", "ck:missionen"],
++          ["Advocatus Diaboli", "Entscheidungen prüfen", "#gegen-open"],
++        ], "ziel"],
+       ],
+       bald: ["Wochenplan auf einen Blick", "Termin-Vorschläge mit Fahrzeit"],
+     },
+@@ -101,8 +137,12 @@
+       // alles läuft per Sprache in der Werkstatt-Zentrale. Alte Kacheln: extras/ausgebaut/bau-kacheln/.
+       sag: ["Friday, bau mir eine Wohnung mit 80 Quadratmetern", "Bau mir einen Sportwagen", "Zeig mir die BMW-M-Modelle", "Bau mir ein Flugzeug", "Bau mir eine Turbine", "Zerleg das", "Explosionsansicht vom Triebwerk", "Öffne die 3D-Engine"],
+       f: [
+-        ["Werkstatt-Zentrale", "Alles per Sprache: Haus, Wohnung, Autos, Flugzeuge, Zerlegen, Turbine & CAD", "fn:FridayWerkstattZentrale.zeige|\"bau3d\""],
+-        ["Werkstatt (3D)", "3D-Modelle bauen", "#werkstatt-open"],
++        ["Werkstatt-Zentrale", "3D-Werkstatt, Autos, Flugzeuge, Zerlegen, Turbine & CAD – alles per Sprache", "fn:FridayWerkstattZentrale.zeige|\"bau3d\"", [
++          ["3D-Werkstatt", "Hologramme bauen", "fn:FridayWerkstattZentrale.zeige|\"bau3d\"", "werkstatt-open"],
++          ["Auto-Studio", "Autos im Studio, Modellreihen", "fn:FridayWerkstattZentrale.zeige|\"auto\""],
++          ["Zerlegen", "Modelle in Teile zerlegen", "fn:FridayWerkstattZentrale.zeige|\"zerlegen\""],
++          ["3D-Engine", "Projekte und Rechen-Programme", "fn:FridayWerkstattZentrale.zeige|\"engine\""],
++        ], "bau"],
+       ],
+       bald: ["Stückliste mit Einkaufsliste", "3D-Druck direkt starten"],
+     },
+@@ -115,10 +155,11 @@
+       sag: ["Friday, zeig mir was in der Welt passiert", "Zeig mir die ISS", "Zeig mir die Schiffe", "Zeig mir die Flugzeuge", "Zeig mir die Erdbeben"],
+       f: [
+         ["Weltgeschehen", "Globus per Sprache: Welt-Runde, ISS, Schiffe, Flugzeuge", "#lage-btn"],
+-        ["Überwachung", "Orte im Globus: Satellitenbild, Vergleich, Beschreibung", "fn:FridayFokus.ueberwachung"],
+-        ["Öffentliche Daten", "Offene Datenquellen", "#oeffentlich-open"],
+-        ["Live-Sport", "Spiele & Ergebnisse live", "#sport-open"],
+-        ["Nachrichtenquellen", "Eigene Feeds (z. B. Heise)", "wl:feeds"],
++        ["Daten, Sport & Nachrichten", "Öffentliche Daten, Live-Sport, eigene Feeds", "sammel", [
++          ["Öffentliche Daten", "Offene Datenquellen", "#oeffentlich-open"],
++          ["Live-Sport", "Spiele & Ergebnisse live", "#sport-open"],
++          ["Nachrichtenquellen", "Eigene Feeds (z. B. Heise)", "wl:feeds"],
++        ], "daten"],
+       ],
+       bald: ["Wetter-Radar über dem Globus"],
+     },
+@@ -129,11 +170,15 @@
+       grenze: "Friday handelt nur im eingestellten Budget mit Verlustgrenze. Keine Anlageberatung, Verluste sind möglich.",
+       sag: ["Friday, analysiere den DAX", "Prognose für Gold", "Wie ist mein Kontostand?", "Öffne die Markt-Wache"],
+       f: [
+-        ["Traden", "Kurse & Markt-Radar", "#markt-open"],
+-        ["Handelsbudget", "Budget & Not-Stopp", "#handelsbudget-open"],
+-        ["Markt-Radar Plus", "Analyse, Prognose, Markt-Wache", "fn:FridayMarktPlus.open|\"\""],
+-        ["Meine Konten", "Banken & Konten (nur lesen)", "#konten-open"],
+-        ["Firma", "Einnahmen, Kunden, Angebote", "ck:firma"],
++        ["Traden", "Kurse, Markt-Radar Plus, Handelsbudget", "sammel", [
++          ["Traden", "Kurse & Markt-Radar", "#markt-open"],
++          ["Markt-Radar Plus", "Analyse, Prognose, Markt-Wache", "fn:FridayMarktPlus.open|\"\""],
++          ["Handelsbudget", "Budget & Not-Stopp", "#handelsbudget-open"],
++        ], "handel"],
++        ["Konten & Firma", "Banken (nur lesen), Einnahmen, Kunden", "sammel", [
++          ["Meine Konten", "Banken & Konten (nur lesen)", "#konten-open"],
++          ["Firma", "Einnahmen, Kunden, Angebote", "ck:firma"],
++        ], "bank"],
+       ],
+       bald: ["Steuer-Mappe fürs Jahr"],
+     },
+@@ -143,13 +188,17 @@
+       text: "Friday baut Webseiten, schneidet Videos, programmiert Spiele und sammelt Ideen.",
+       sag: ["Friday, bau mir eine Webseite für ein Café", "Erstell mir ein 20-Sekunden-Video über …", "Bau mir ein Spiel", "Spiel Regen-Geräusche"],
+       f: [
+-        ["Webseiten-Werkstatt", "Webseiten erstellen", "#webseiten-open"],
+-        ["Schnitt-Team", "Videos schneiden", "#schnitt-open"],
+-        ["Spiele-Werkstatt", "Friday programmiert Spiele", "#spiele-open"],
+-        ["Ideen-Schmiede", "Ideen sammeln & prüfen", "#ideen-open"],
+-        ["Großauftrag", "Film, Webseite, Auto … der Reihe nach", "#grossauftrag-open"],
+-        ["Stimmungs-Sound", "Klangraum & Szenen", "#klang-open"],
+-        ["Mediathek", "Eigene Filme (Jellyfin/Plex)", "wl:mediathek"],
++        ["Erschaffen", "Webseiten, Videos, Spiele, Großauftrag", "sammel", [
++          ["Webseiten-Werkstatt", "Webseiten erstellen", "#webseiten-open"],
++          ["Schnitt-Team", "Videos schneiden", "#schnitt-open"],
++          ["Spiele-Werkstatt", "Friday programmiert Spiele", "#spiele-open"],
++          ["Großauftrag", "Film, Webseite, Auto … der Reihe nach", "#grossauftrag-open"],
++        ], "kreativ"],
++        ["Ideen, Klang & Filme", "Ideen-Schmiede, Stimmungs-Sound, Mediathek", "sammel", [
++          ["Ideen-Schmiede", "Ideen sammeln & prüfen", "#ideen-open"],
++          ["Stimmungs-Sound", "Klangraum & Szenen", "#klang-open"],
++          ["Mediathek", "Eigene Filme (Jellyfin/Plex)", "wl:mediathek"],
++        ], "idee"],
+       ],
+       bald: ["Bilder mit KI malen", "Musik komponieren"],
+     },
+@@ -159,17 +208,23 @@
+       text: "Alexa, Fernseher, Smart Home, Kühlschrank, Pakete und die Familien-Pinnwand.",
+       sag: ["Friday, Alexa Licht an", "Mach Netflix an", "Was ist im Kühlschrank?", "Wo ist mein Paket?"],
+       f: [
+-        ["Zuhause-Steuerung", "Räume, Szenen, Energie", "ck:zuhause"],
+-        ["Alexa", "Licht & Echo-Geräte", "#alexa-open"],
+-        ["Fernseher", "Samsung-TV-Fernbedienung", "#tv-open"],
+-        ["Beamer", "Bild an die Wand werfen", "#beamer-open"],
+-        ["Kühlschrank", "Vorrat & Rezepte", "#kuehl-open"],
+-        ["Kaufberater", "Lohnt sich das?", "#kauf-open"],
+-        ["Familien-Pinnwand", "Listen für alle", "wl:familie"],
+-        ["Pakete", "Paket-Verfolgung", "wl:pakete"],
+-        ["Fritz!Box", "Ist das Internet langsam?", "wl:fritzbox"],
+-        ["App-Zentrale", "Alle Apps", "#apps-open"],
+-        ["Mails", "Postfach", "#mail-btn"],
++        ["Geräte steuern", "Smart Home, Alexa, Fernseher, Beamer, Fritz!Box", "sammel", [
++          ["Zuhause-Steuerung", "Räume, Szenen, Energie", "ck:zuhause"],
++          ["Alexa", "Licht & Echo-Geräte", "#alexa-open"],
++          ["Fernseher", "Samsung-TV-Fernbedienung", "#tv-open"],
++          ["Beamer", "Bild an die Wand werfen", "#beamer-open"],
++          ["Fritz!Box", "Ist das Internet langsam?", "wl:fritzbox"],
++        ], "zuhause"],
++        ["Küche & Familie", "Kühlschrank, Kaufberater, Pinnwand, Pakete", "sammel", [
++          ["Kühlschrank", "Vorrat & Rezepte", "#kuehl-open"],
++          ["Kaufberater", "Lohnt sich das?", "#kauf-open"],
++          ["Familien-Pinnwand", "Listen für alle", "wl:familie"],
++          ["Pakete", "Paket-Verfolgung", "wl:pakete"],
++        ], "familie"],
++        ["Apps & Mails", "App-Zentrale und Postfach", "sammel", [
++          ["App-Zentrale", "Alle Apps", "#apps-open"],
++          ["Mails", "Postfach", "#mail-btn"],
++        ], "apps"],
+       ],
+       bald: ["Heizung nach Wetter regeln"],
+     },
+@@ -189,13 +244,18 @@
+       text: "Alles, was Friday weiß und gespeichert hat – und die Lernecke.",
+       sag: ["Friday, öffne das Archiv", "Was steht in meinem Mietvertrag?", "Was weißt du über Ameisen?", "Lern mit mir"],
+       f: [
+-        ["Fridays Datenbank", "Alle Gespräche & Notizen", "nav:wissen"],
+-        ["Lexikon", "Nachschlagen ohne Internet-Suche", "fn:FridayWissen.oeffne|[\"\",\"lexikon\"]"],
+-        ["Dokumenten-Wissen", "Wissen aus Dokumenten", "#dokwissen-open"],
+-        ["Archiv", "Fotos & Werke", "#archiv-open"],
+-        ["Carlas Lernecke", "Lernen mit Friday", "#lernen-open"],
+-        ["Forschung", "Neue Studien & Themen", "ck:forschung"],
+-        ["Wissensnetz", "Wie hängt was zusammen?", "ck:wissensnetz"],
++        ["Fridays Wissen", "Datenbank, Lexikon, Dokumente, Forschung, Wissensnetz", "sammel", [
++          ["Fridays Datenbank", "Alle Gespräche & Notizen", "nav:wissen"],
++          ["Lexikon", "Nachschlagen ohne Internet-Suche", "fn:FridayWissen.oeffne|[\"\",\"lexikon\"]"],
++          ["Dokumenten-Wissen", "Wissen aus Dokumenten", "#dokwissen-open"],
++          ["Forschung", "Neue Studien & Themen", "ck:forschung"],
++          ["Wissensnetz", "Wie hängt was zusammen?", "ck:wissensnetz"],
++          ["Wissens-Wachstum", "Friday lernt täglich 1 %", "#wachstum-open"],
++        ], "wissen"],
++        ["Archiv & Lernen", "Fotos & Werke, Carlas Lernecke", "sammel", [
++          ["Archiv", "Fotos & Werke", "#archiv-open"],
++          ["Carlas Lernecke", "Lernen mit Friday", "#lernen-open"],
++        ], "archiv"],
+       ],
+       bald: ["Vokabel-Trainer"],
+     },
+@@ -205,19 +265,26 @@
+       text: "Hier steuerst du Friday selbst: Gehirn, Agenten-Team, Freigaben und Regeln.",
+       sag: ["Friday, öffne das Cockpit", "Zeig mir das Agenten-Team", "Öffne den Kontrollraum", "Was weißt du über mich?"],
+       f: [
+-        ["Gehirn-Cockpit", "Alles zu Fridays Denken", "#cockpit-open"],
+-        ["Modul-Zentrale", "Module & Agenten steuern", "#zentrale-open"],
+-        ["Tool-Ökosystem", "Wie alles zusammenhängt", "#oekosystem-open"],
+-        ["Agenten-Team", "3D-Büro mit allen Helfern", "#agents-open"],
+-        ["Agenten-Vorschläge", "Ideen der Agenten annehmen", "#vorschlaege-open"],
+-        ["Fridays Gehirn", "Gedächtnis & Denken", "#gehirn-open"],
+-        ["Kontrollraum", "Regeln, Seele, Kosten", "#kern-open"],
+-        ["Freigabe-Glocke", "Freigaben bestätigen", "#glocke-open"],
+-        ["Friday anrufen", "Freihändig sprechen", "#call-btn"],
+-        ["Mein Profil", "Was Friday über dich weiß", "#profil-open"],
+-        ["Kennenlernen", "Friday stellt Fragen", "#kennen-open"],
+-        ["Meine Wunschliste", "Deine ⭐-Ideen", "fn:FridayWunsch.open"],
+-        ["Neues Gespräch", "Neu anfangen", "#new-chat-btn"],
++        ["Fridays Gehirn", "Cockpit, Gehirn, Kontrollraum, Ökosystem", "sammel", [
++          ["Gehirn-Cockpit", "Alles zu Fridays Denken", "#cockpit-open"],
++          ["Fridays Gehirn", "Gedächtnis & Denken", "#gehirn-open"],
++          ["Kontrollraum", "Regeln, Seele, Kosten", "#kern-open"],
++          ["Tool-Ökosystem", "Wie alles zusammenhängt", "#oekosystem-open"],
++        ], "gehirn"],
++        ["Agenten & Module", "Agenten-Team, Vorschläge, Module, Freigaben", "sammel", [
++          ["Agenten-Team", "3D-Büro mit allen Helfern", "#agents-open"],
++          ["Agenten-Vorschläge", "Ideen der Agenten annehmen", "#vorschlaege-open"],
++          ["Modul-Zentrale", "Module & Agenten steuern", "#zentrale-open"],
++          ["Erweiterungszentrum", "Erweiterungen hinzufügen", "#erweiterung-open"],
++          ["Freigabe-Glocke", "Freigaben bestätigen", "#glocke-open"],
++        ], "kommando"],
++        ["Du & Friday", "Profil, Kennenlernen, Wunschliste, Anrufen", "sammel", [
++          ["Mein Profil", "Was Friday über dich weiß", "#profil-open"],
++          ["Kennenlernen", "Friday stellt Fragen", "#kennen-open"],
++          ["Meine Wunschliste", "Deine ⭐-Ideen", "fn:FridayWunsch.open"],
++          ["Friday anrufen", "Freihändig sprechen", "#call-btn"],
++          ["Neues Gespräch", "Neu anfangen", "#new-chat-btn"],
++        ], "person"],
+       ],
+       bald: [],
+     },
+@@ -227,17 +294,26 @@
+       text: "Wie es Friday und dem Mac geht, Einstellungen, Sicherungen und Updates.",
+       sag: ["Friday, läuft alles?", "Mach eine Sicherung", "Gibt es ein Update?"],
+       f: [
+-        ["System-Zentrale", "Mac & Friday live", "nav:system"],
+-        ["System-Check", "Läuft alles?", "#syscheck-btn"],
+-        ["Systemarzt", "Fehler finden & heilen", "ck:arzt"],
+-        ["Mac-Zwilling", "Speicher, Apps, Trend", "ck:zwilling"],
+-        ["Einstellungen", "Aussehen, Stimme, Profil", "nav:einstellungen"],
+-        ["Verbindungen", "Verbundene Dienste", "#dienste-open"],
+-        ["Sicherungen", "Sichern & zurückholen", "#backups-btn"],
+-        ["Logbuch", "Was Friday getan hat", "#logbuch-open"],
+-        ["Energie", "Guthaben & Kosten", "#hb-energie"],
+-        ["Bildschirm", "Friday schaut auf den Bildschirm", "#look-btn"],
+-        ["Kern (Zweitgerät)", "Kern auf zweitem Gerät", "url:/core.html"],
++        ["System & Sicherheit", "System-Zentrale, Check, Systemarzt, Mac, Sicherheit", "sammel", [
++          ["System-Zentrale", "Mac & Friday live", "nav:system"],
++          ["System-Check", "Läuft alles?", "#syscheck-btn"],
++          ["Systemarzt", "Fehler finden & heilen", "ck:arzt"],
++          ["Mac-Zwilling", "Speicher, Apps, Trend", "ck:zwilling"],
++          ["Sicherheit", "Anmeldungen, Datenlecks, Schutz", "ck:sicherheit"],
++        ], "system"],
++        ["Einstellungen", "Einstellungen, Verbindungen, Energie", "sammel", [
++          ["Einstellungen", "Aussehen, Stimme, Profil", "nav:einstellungen"],
++          ["Verbindungen", "Verbundene Dienste", "#dienste-open"],
++          ["Energie", "Guthaben & Kosten", "#hb-energie"],
++        ], "regler"],
++        ["Sicherungen & Logbuch", "Sichern, zurückholen, was Friday getan hat", "sammel", [
++          ["Sicherungen", "Sichern & zurückholen", "#backups-btn"],
++          ["Logbuch", "Was Friday getan hat", "#logbuch-open"],
++        ], "sicherung"],
++        ["Bildschirm & Zweitgerät", "Friday schaut auf den Bildschirm, Kern", "sammel", [
++          ["Bildschirm", "Friday schaut auf den Bildschirm", "#look-btn"],
++          ["Kern (Zweitgerät)", "Kern auf zweitem Gerät", "url:/core.html"],
++        ], "bildschirm"],
+       ],
+       bald: [],
+     },
+@@ -251,12 +327,19 @@
+     },
+   ];
+   for (const m of MODI) { m.svg = I[m.id] || I.kommando; m.titel = m.titel || `${m.name}-Modus`; }
+-
+   // ---------- Öffnen ----------
+   const klick = (id) => { const el = document.getElementById(id); if (el) { el.click(); return true; } return false; };
+   function pfad(p) { return p.split(".").reduce((o, k) => (o ? o[k] : undefined), window); }
+   function oeffne(o) {
+     try {
++      if (o.startsWith("sammel:")) { // v7.1.0: Sammel-Fach (modi.js zeigt die Teile zur Auswahl)
++        const [, mid, i] = o.split(":");
++        const m = MODI.find((x) => x.id === mid);
++        const e = m?.f[Number(i)];
++        if (!e || !window.FridayModi?.sammel) return false;
++        window.FridayModi.sammel(m, e);
++        return true;
++      }
+       if (o.startsWith("#")) {
+         const [a, b] = o.slice(1).split(">#");
+         if (!klick(a)) return false;
+@@ -289,13 +372,22 @@
+ 
+   // Für das Werkzeug-Menü: jede Funktion hat genau einen „Heimat“-Modus (den ersten, in dem sie steht).
+   // Knopf-Ziele (#id) zeigen direkt auf den vorhandenen Knopf; alles andere bekommt einen unsichtbaren Auslöser.
++  // v7.1.0: „abgedeckt“ = alte Einzelkacheln, die jetzt in einem Sammel-Fach oder einer Zentrale stecken.
++  // menue-plus.js nimmt sie aus dem Menü (der Knopf dahinter bleibt, Sprache und Zentralen öffnen ihn weiter).
+   const heimat = new Map(); // ziel → modus-id
++  const abgedeckt = new Set();
++  const zielVon = (o) => (o.startsWith("#") && !o.includes(">") ? o.slice(1) : o.startsWith("url:") ? o.slice(4) : null);
+   const pop = document.getElementById("menu-pop");
+-  const vorhanden = new Set(pop ? [...pop.querySelectorAll(".menu-row")].map((r) => r.dataset.target || r.getAttribute("href")) : []);
++  const vorhanden = new Set(pop ? [...pop.querySelectorAll(".menu-row")].map((r) => r.dataset.target || r.getAttribute("href") || r.id) : []);
+   let n = 0;
+   for (const m of MODI) {
+-    m.f = m.f.map(([name, hint, o]) => {
+-      let ziel = o.startsWith("#") && !o.includes(">") ? o.slice(1) : o.startsWith("url:") ? o.slice(4) : null;
++    m.f = m.f.map(([name, hint, o, teileRoh, icon], i) => {
++      const teile = (teileRoh || []).map(([tn, th, to, alias]) => {
++        for (const z of [zielVon(to), alias]) if (z) abgedeckt.add(z);
++        return { name: tn, hint: th, o: to };
++      });
++      if (o === "sammel") o = `sammel:${m.id}:${i}`;
++      let ziel = zielVon(o);
+       if (!ziel) {
+         ziel = `modus-x-${++n}`;
+         const t = document.createElement("button");
+@@ -304,9 +396,11 @@
+         document.body.appendChild(t);
+       }
+       if (!heimat.has(ziel)) heimat.set(ziel, m.id);
+-      return { name, hint, o, ziel };
++      return { name, hint, o, ziel, teile, icon, sammel: o.startsWith("sammel:") };
+     });
+   }
++  // Kachel-Ziele selbst sind nie „abgedeckt“
++  for (const m of MODI) for (const e of m.f) abgedeckt.delete(e.ziel);
+   // Fehlende Menü-Zeilen anlegen (damit alles im Menü findbar ist)
+   if (pop) {
+     for (const m of MODI) {
+@@ -317,7 +411,7 @@
+         r.className = "menu-row menu-neu";
+         r.dataset.target = e.ziel;
+         r.dataset.hint = e.hint;
+-        r.innerHTML = `<svg viewBox="0 0 24 24" class="mi">${m.svg}</svg>`;
++        r.innerHTML = `<svg viewBox="0 0 24 24" class="mi">${(e.icon && SYM[e.icon]) || I[e.icon] || m.svg}</svg>`;
+         r.append(e.name);
+         pop.appendChild(r);
+         vorhanden.add(e.ziel);
+@@ -325,5 +419,5 @@
+     }
+   }
+ 
+-  window.FridayModiDaten = { MODI, heimat, oeffne, finde: (id) => MODI.find((m) => m.id === id) };
++  window.FridayModiDaten = { MODI, heimat, abgedeckt, oeffne, SYM, finde: (id) => MODI.find((m) => m.id === id) };
+ })();
