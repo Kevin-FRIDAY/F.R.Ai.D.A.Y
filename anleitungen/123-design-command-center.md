@@ -28,6 +28,13 @@ Markt & Trading, Werkstatt, Vision und die anderen großen Fenster öffnen am Ma
 Seitenleiste bleiben sichtbar, die Seitenleiste zeigt, wo du gerade bist. Alle Fenster bekommen denselben Stil:
 weiße Titel mit oranger Leiste, Glas-Karten mit Leuchtkante, orange Reiter, eine klare Schrift.
 
+## Markt & Trading
+Neuer erster Reiter **„Märkte“** wie im Vorlagebild: Watchlist links (antippen wechselt den Chart), großer
+Kerzen-Chart mit 20er-Durchschnitt und Zeitraum 1T bis 1J, rechts „Friday – Analyst“ (Trend, RSI, Schwankung,
+52-Wochen-Lage, Fazit, „Vorlesen lassen“), darunter Marktstimmung (Anteil steigender Märkte heute), Kennzahlen,
+Bewegungen und der Marktüberblick (Aktien, Krypto, Forex, Rohstoffe, Indizes). Alles echte Kurse, keine
+Kauf-/Verkaufstipps. Der Handel bleibt in den Reitern Übersicht, Kurse, Verlauf und Strategie-Labor.
+
 ## Lagezentrum
 Die Erde bleibt wie gewohnt über das ganze Bild. Am Mac (ab 1100 Pixel Breite) schweben darüber:
 - **Oben:** „FRIDAY Lagezentrum“, Datenstand, Uhrzeit und die Knöpfe Welt-Alarm, Lagebild, Videos,
