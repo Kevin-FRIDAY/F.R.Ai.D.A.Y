@@ -15,7 +15,7 @@ html[data-design="command"] {
   --cc-kante-hell: rgba(var(--akzent-rgb), .75);
   --cc-glas: linear-gradient(180deg, rgba(30, 18, 9, .78), rgba(11, 8, 6, .86));
   --cc-glas-tief: rgba(9, 6, 4, .9);
-  --cc-glow: 0 14px 34px -12px rgba(0, 0, 0, .8), 0 0 22px -6px rgba(var(--akzent-rgb), .30), inset 0 1px 0 rgba(255, 210, 160, .07), inset 0 -1px 0 rgba(var(--akzent-rgb), .85), 0 8px 18px -12px rgba(var(--akzent-rgb), .9);
+  --cc-glow: 0 16px 36px -14px rgba(0, 0, 0, .85), 0 0 28px -6px rgba(var(--akzent-rgb), .42), inset 0 1px 0 rgba(255, 210, 160, .08), inset 0 -2px 0 rgba(var(--akzent-rgb), .95), 0 10px 24px -12px rgba(var(--akzent-rgb), 1);
   --cc-glow-an: 0 0 0 1px rgba(var(--akzent-rgb), .55), 0 0 26px -2px rgba(var(--akzent-rgb), .55), inset 0 0 18px rgba(var(--akzent-rgb), .16);
   --cc-text: #f4efe9;
   --cc-mute: rgba(236, 222, 208, .58);
@@ -647,3 +647,105 @@ html[data-design="command"] #cc-lage .ccl-n { border-color: transparent !importa
 html[data-design="command"] #cc-lage .ccl-n { border-radius: 0 !important; border-top: 1px solid rgba(var(--akzent-rgb), .12) !important; }
 html[data-design="command"] #cc-lage .ccl-n:first-child { border-top-color: transparent !important; }
 html[data-design="command"] #cc-lage .ccl-nav button:not(.an):hover { background: rgba(var(--akzent-rgb), .08) !important; }
+
+/* ---------- Leuchtende Erde in der Mitte (command-globus.js, html.cc-globus) ---------- */
+html[data-design="command"].cc-globus #cc-globus { display: block !important; position: absolute; inset: -14%; width: 128%; height: 128%; pointer-events: none; z-index: 1; }
+html[data-design="command"].cc-globus #reactor .face-host,
+html[data-design="command"].cc-globus #reactor .ring,
+html[data-design="command"].cc-globus #reactor .core,
+html[data-design="command"].cc-globus #reactor .hud-rings { display: none !important; }
+html[data-design="command"].cc-globus #reactor { background: none !important; border: 0 !important; box-shadow: none !important; overflow: visible !important; }
+html[data-design="command"].cc-globus #reactor::before, html[data-design="command"].cc-globus #reactor::after { display: none !important; }
+@media (min-width: 901px) {
+  html[data-design="command"].cc-globus .center > .hero .reactor { width: min(400px, 46vh, 30vw) !important; }
+  /* Zweite, steilere Umlaufbahn wie im Bild */
+  html[data-design="command"].cc-globus .center > .hero::before {
+    content: ""; position: absolute; left: 50%; top: 50%; width: min(560px, 66%); aspect-ratio: 2.2; transform: translate(-50%, -50%) rotate(28deg);
+    border-radius: 50%; border: 1px solid rgba(var(--akzent-rgb), .55); box-shadow: 0 0 16px rgba(var(--akzent-rgb), .45), inset 0 0 12px rgba(var(--akzent-rgb), .25);
+    pointer-events: none; z-index: 2; }
+  html[data-design="command"].cc-globus .center > .hero::after { z-index: 2; border-color: rgba(var(--akzent-rgb), .6); }
+}
+@media (max-width: 900px) {
+  html[data-design="command"].cc-globus .hero .reactor { width: min(260px, 64vw) !important; }
+}
+
+@media (min-width: 901px) {
+  /* Nachrichten-Karten leicht schräg im Raum wie im Vorlagebild */
+  html[data-design="command"] #cc-news { perspective: 1100px; }
+  html[data-design="command"] #cc-news .cc-nk-0, html[data-design="command"] #cc-news .cc-nk-1, html[data-design="command"] #cc-news .cc-nk-2 { transform: rotateY(14deg) rotateZ(-2deg); }
+  html[data-design="command"] #cc-news .cc-nk-3, html[data-design="command"] #cc-news .cc-nk-4, html[data-design="command"] #cc-news .cc-nk-5 { transform: rotateY(-14deg) rotateZ(2deg); }
+  html[data-design="command"] #cc-news .cc-nk:hover { transform: none; }
+}
+
+/* Lagezentrum: untere Reihe + Ringe um die Erde */
+html[data-design="command"] #cc-lage .ccl-unten { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 178px; display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 12px; transition: transform .35s ease, opacity .35s ease; }
+html[data-design="command"] #cc-lage .ccl-unten > section { padding: 12px 14px; min-width: 0; overflow: hidden; }
+@media (min-width: 1100px) {
+  html[data-design="command"] #cc-lage .ccl-links, html[data-design="command"] #cc-lage .ccl-rechts { bottom: 202px; }
+}
+html[data-design="command"] #cc-lage .ccl-mehr { margin-left: auto; border: 1px solid rgba(var(--akzent-rgb), .3) !important; background: rgba(0,0,0,.3) !important; color: var(--cc-text); font: 500 11.5px var(--cc-font); padding: 3px 9px; border-radius: 8px !important; cursor: pointer; box-shadow: none !important; }
+html[data-design="command"] #cc-lage .ccl-live { width: 7px; height: 7px; border-radius: 50%; background: var(--cc-gruen); box-shadow: 0 0 8px var(--cc-gruen); }
+html[data-design="command"] #cc-lage .ccl-kam-liste { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+html[data-design="command"] #cc-lage .ccl-kam { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 7px 8px; border-radius: 9px !important; text-align: left; cursor: pointer; color: var(--cc-text);
+  border: 1px solid rgba(var(--akzent-rgb), .22) !important; background: rgba(0, 0, 0, .35) !important; box-shadow: none !important; min-width: 0; }
+html[data-design="command"] #cc-lage .ccl-kam:hover { border-color: var(--cc-kante-hell) !important; }
+html[data-design="command"] #cc-lage .ccl-kam-bild { grid-row: span 2; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: rgba(var(--akzent-rgb), .12); }
+html[data-design="command"] #cc-lage .ccl-kam b { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-design="command"] #cc-lage .ccl-kam small { font-size: 11px; color: var(--cc-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-design="command"] #cc-lage .ccl-ok { font-size: 12.5px; font-weight: 600; color: var(--cc-gruen); margin-bottom: 8px; }
+html[data-design="command"] #cc-lage .ccl-bal { display: grid; grid-template-columns: 66px 1fr 44px; align-items: center; gap: 8px; font-size: 12px; margin: 6px 0; }
+html[data-design="command"] #cc-lage .ccl-bal > i { height: 6px; border-radius: 4px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+html[data-design="command"] #cc-lage .ccl-bal > i > i { display: block; height: 100%; border-radius: 4px; background: var(--cc-gruen); box-shadow: 0 0 8px rgba(53, 224, 122, .6); }
+html[data-design="command"] #cc-lage .ccl-bal[data-st="orange"] > i > i { background: #f5a623; box-shadow: 0 0 8px rgba(245, 166, 35, .6); }
+html[data-design="command"] #cc-lage .ccl-bal[data-st="rot"] > i > i { background: var(--cc-rot); box-shadow: 0 0 8px rgba(255, 71, 71, .6); }
+html[data-design="command"] #cc-lage .ccl-bal b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+html[data-design="command"] #cc-lage .ccl-auf { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; }
+html[data-design="command"] #cc-lage .ccl-auf li { display: flex; gap: 9px; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-design="command"] #cc-lage .ccl-auf li > i { flex: none; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid rgba(var(--akzent-rgb), .8); }
+html[data-design="command"] #cc-lage .ccl-auf li.ok > i { background: var(--cc-gruen); border-color: var(--cc-gruen); box-shadow: 0 0 8px rgba(53, 224, 122, .5); }
+html[data-design="command"] #cc-lage .ccl-auf li.ok { color: var(--cc-mute); }
+html[data-design="command"].li-runde #cc-lage .ccl-unten,
+html[data-design="command"].ccl-ohne #cc-lage .ccl-unten,
+html[data-design="command"] #lage:has(.lage-body.open) #cc-lage .ccl-unten { transform: translateY(calc(100% + 20px)); opacity: 0; pointer-events: none; }
+html[data-design="command"].li-runde #cc-lage .ccl-unten *, html[data-design="command"].ccl-ohne #cc-lage .ccl-unten *,
+html[data-design="command"] #lage:has(.lage-body.open) #cc-lage .ccl-unten * { pointer-events: none; }
+/* Orange Umlaufbahnen + Leucht-Plattform unter der Erde (nur Deko, liegt unter den Leisten) */
+@media (min-width: 1100px) {
+  html[data-design="command"] #lage:not(.hidden) #cc-lage::before,
+  html[data-design="command"] #lage:not(.hidden) #cc-lage::after { content: ""; position: absolute; left: calc(280px + (100vw - 580px) / 2); top: calc(80px + (100vh - 276px) / 2); border-radius: 50%; pointer-events: none; z-index: -1; }
+  html[data-design="command"] #lage:not(.hidden) #cc-lage::before { width: min(900px, 58vw); aspect-ratio: 3.2; transform: translate(-50%, -50%) rotate(-10deg);
+    border: 2px solid rgba(var(--akzent-rgb), .55); box-shadow: 0 0 22px rgba(var(--akzent-rgb), .5), inset 0 0 18px rgba(var(--akzent-rgb), .3); }
+  html[data-design="command"] #lage:not(.hidden) #cc-lage::after { width: calc((100vh - 276px) * .8); aspect-ratio: 5; top: calc(80px + (100vh - 276px) * .86); transform: translate(-50%, -50%);
+    border: 3px solid rgba(var(--akzent-rgb), .7); box-shadow: 0 0 30px rgba(var(--akzent-rgb), .7), inset 0 0 26px rgba(var(--akzent-rgb), .45), 0 0 0 14px rgba(var(--akzent-rgb), .06); }
+  html[data-design="command"].li-runde #cc-lage::before, html[data-design="command"].li-runde #cc-lage::after,
+  html[data-design="command"] #lage:has(.lage-body.open) #cc-lage::before, html[data-design="command"] #lage:has(.lage-body.open) #cc-lage::after { opacity: 0; }
+}
+
+@media (min-width: 1100px) {
+  /* Erde passt zwischen die Leisten (statt ganz bildfüllend) – wie im Vorlagebild */
+  html[data-design="command"].li-voll #lage:not(:has(.lage-body.open)):not(.ccl-x) .lage-map-wrap { inset: 80px 300px 196px 280px; border: 0 !important; box-shadow: none !important; background: none !important; }
+  html[data-design="command"].li-voll.li-runde #lage .lage-map-wrap,
+  html[data-design="command"].li-voll.ccl-ohne #lage .lage-map-wrap { inset: 0; }
+  html[data-design="command"] #cc-lage .ccl-rechts > section { padding: 12px 14px; }
+}
+
+/* ---------- Fenster im Rahmen: Kopfleiste + Seitenleiste bleiben sichtbar (wie auf Kevins Bildern) ---------- */
+@media (min-width: 1100px) {
+  html[data-design="command"] :is(.markt, .werkstatt, .vision, .schnitt, .webseiten) { left: 224px !important; top: 62px !important; }
+  html[data-design="command"] .zl { left: 224px !important; top: 62px !important; }
+  html[data-design="command"].wkz-offen :is(.markt, .werkstatt, .vision, .schnitt, .webseiten) { top: calc(62px + var(--wkz-h, 52px)) !important; }
+  html[data-design="command"].kz-offen :is(.markt, .werkstatt, .vision, .schnitt, .webseiten) { top: calc(62px + var(--kz-h, 52px)) !important; }
+  html[data-design="command"] :is(.markt, .werkstatt, .vision, .schnitt, .webseiten) { border-left: 1px solid rgba(var(--akzent-rgb), .18); }
+  /* Seitenleiste zeigt, wo man gerade ist */
+  html[data-design="command"]:has(#markt:not(.hidden)) .nav-item.active:not(.cc-nav),
+  html[data-design="command"]:has(#werkstatt:not(.hidden)) .nav-item.active:not(.cc-nav),
+  html[data-design="command"]:has(#vision:not(.hidden)) .nav-item.active:not(.cc-nav) {
+    background: none !important; border-color: transparent !important; box-shadow: none !important; font-weight: 500; }
+  html[data-design="command"]:has(#markt:not(.hidden)) .cc-nav[data-cc="markt"],
+  html[data-design="command"]:has(#werkstatt:not(.hidden)) .cc-nav[data-cc="werkstatt"],
+  html[data-design="command"]:has(#vision:not(.hidden)) .cc-nav[data-cc="ueberwachung"] {
+    color: #fff !important; font-weight: 600;
+    background: linear-gradient(90deg, rgba(var(--akzent-rgb), .42), rgba(var(--akzent-rgb), .16)) !important;
+    border: 1px solid rgba(var(--akzent-rgb), .75) !important;
+    box-shadow: 0 0 18px -2px rgba(var(--akzent-rgb), .55), inset 0 0 14px rgba(var(--akzent-rgb), .18) !important; }
+}

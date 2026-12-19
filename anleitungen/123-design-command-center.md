@@ -19,8 +19,13 @@ bleiben wählbar: **Einstellungen → Aussehen → Design** (01 Neon-Orange, 02 
 
 Auf dem iPhone steht alles untereinander, die Schlagzeilen kann man wischen.
 
+## Mitte der Startseite
+Im Command Center dreht sich jetzt eine leuchtende Erde in der Mitte (wie im Vorlagebild). Antippen spricht
+weiter mit Friday. Lieber den Kopf? Einstellungen → Aussehen → „Mitte der Startseite“ → Fridays Kopf.
+
 ## Alle anderen Bereiche
-Markt & Trading, Einstellungen, Werkstatt, Datenbank und alle anderen Fenster bekommen denselben Stil:
+Markt & Trading, Werkstatt, Vision und die anderen großen Fenster öffnen am Mac im Rahmen: Kopfleiste und
+Seitenleiste bleiben sichtbar, die Seitenleiste zeigt, wo du gerade bist. Alle Fenster bekommen denselben Stil:
 weiße Titel mit oranger Leiste, Glas-Karten mit Leuchtkante, orange Reiter, eine klare Schrift.
 
 ## Lagezentrum
@@ -31,7 +36,9 @@ Die Erde bleibt wie gewohnt über das ganze Bild. Am Mac (ab 1100 Pixel Breite) 
   vier wichtigsten Welt-Nachrichten mit Bild. Antippen fliegt zum Land.
 - **Rechts:** Echtzeit-Lage (Welt-Alarm von GDACS, stärkstes Erdbeben und Anzahl der Beben von USGS),
   Markt-Überblick (Indizes und Krypto) und Wetter.
-Während der Welt-Runde und wenn ein Land offen ist, rücken die Leisten zur Seite. Mit ◧ blendest du sie ganz aus.
+- **Unten:** öffentliche Live-Kameras (Verkehrskameras, Antippen zeigt das Live-Bild), System-Status
+  (echte CPU/RAM/Speicher-Werte) und Mission Control (deine Aufgaben).
+Die Erde steht in der Mitte mit orangen Umlaufbahnen. Während der Welt-Runde und wenn ein Land offen ist, rücken die Leisten zur Seite. Mit ◧ blendest du sie ganz aus.
 
 ## Was bewusst nicht aus den Bildern übernommen wurde
 Nur echte Daten werden gezeigt. Erfundene Zahlen (z. B. Portfolio-Werte, „2.384 Aufgaben“), Wärmebild oder

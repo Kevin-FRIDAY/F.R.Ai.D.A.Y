@@ -325,6 +325,15 @@
     window.matchMedia("(min-width: 901px)").addEventListener("change", anordnen);
     document.addEventListener("visibilitychange", () => { if (!document.hidden && aktiv()) laden(); });
   }
+  // Fenster im Rahmen (v7.4.0): Wer in der Seitenleiste etwas anderes wählt, schließt zuerst das offene Vollfenster.
+  document.addEventListener("click", (e) => {
+    if (!aktiv() || !window.matchMedia("(min-width: 1100px)").matches) return;
+    if (!e.target.closest(".sidebar .nav-item, .sidebar .cc-nav")) return;
+    for (const n of ["markt", "werkstatt", "vision", "schnitt", "webseiten"]) {
+      const fenster = $(n);
+      if (fenster && !fenster.classList.contains("hidden")) $(`${n}-x`)?.click();
+    }
+  }, true);
   window.FridayCommand = { oeffne, aktiv };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();

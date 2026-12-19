@@ -4,6 +4,7 @@
 //   • oben: „FRIDAY Lagezentrum“, Datenstand, Uhrzeit, Knöpfe Welt-Alarm / Lagebild / Videos / Schließen
 //   • links: Navigation (Lagezentrum, Überwachung, Markt, Werkstatt, Einstellungen) + Welt-Nachrichten
 //   • rechts: Echtzeit-Lage (Welt-Alarm GDACS, stärkstes Erdbeben USGS), Markt-Überblick, Wetter
+//   • unten: öffentliche Live-Kameras (Verkehrskameras), System-Status (echte Mac-Werte), Mission Control (Aufgaben)
 // Nur echte Daten aus den vorhandenen Endpunkten (/api/lage, /api/lage-alarm, /api/lage-beben,
 // /api/marktplus/uebersicht/indizes, Wetter-Karte der Startseite). Fehlt etwas: „nicht erreichbar“.
 // Während der Welt-Runde (schwebende Karten) und bei gewähltem Land rücken die Seitenleisten zur Seite.
@@ -81,11 +82,27 @@
           <h3>${svg(I.wetter)}Wetter</h3>
           <div id="ccl-wetter"><p class="ccl-leer">Wetter wird geladen …</p></div>
         </section>
-      </aside>`;
+      </aside>
+      <div class="ccl-unten">
+        <section class="ccl-glas ccl-kams">
+          <h3>${svg(I.kamera)}Live-Kameras <i class="ccl-live"></i><button type="button" class="ccl-mehr" data-ccl="kameras">Alle Kameras →</button></h3>
+          <div class="ccl-kam-liste" id="ccl-kams"><p class="ccl-leer">Lade öffentliche Verkehrskameras …</p></div>
+        </section>
+        <section class="ccl-glas ccl-sys">
+          <h3>${svg(I.info)}System-Status</h3>
+          <div id="ccl-sys"><p class="ccl-leer">Lade Systemwerte …</p></div>
+        </section>
+        <section class="ccl-glas ccl-mission">
+          <h3>${svg(I.werkstatt)}Mission Control<button type="button" class="ccl-mehr" data-ccl="aufgaben">Details →</button></h3>
+          <ul class="ccl-auf" id="ccl-auf"><li class="ccl-leer">Lade Aufgaben …</li></ul>
+        </section>
+      </div>`;
     $("lage").append(root);
     root.addEventListener("click", (e) => {
       const b = e.target.closest("[data-ccl]");
       if (b) aktion(b.dataset.ccl);
+      const k = e.target.closest("[data-kam]");
+      if (k) { window.FridayLiveCams?.zeige?.(k.dataset.kam); return; }
       const n = e.target.closest("[data-land]");
       if (n) window.FridayLage?.showCountry?.(n.dataset.land);
     });
@@ -102,9 +119,12 @@
       case "leisten": {
         const ohne = document.documentElement.classList.toggle("ccl-ohne");
         localStorage.setItem("friday_cc_lage_leisten", ohne ? "aus" : "an");
+        einpassen();
         break;
       }
       case "zu": zu(); break;
+      case "kameras": window.FridayLiveCams?.an?.(); break;
+      case "aufgaben": zu(); setTimeout(() => window.FridayCommand?.oeffne?.("aufgaben"), 120); break;
       case "lage": window.FridayGlobus?.welt?.(); break;
       case "ueberwachung": case "markt": case "werkstatt": case "einstellungen":
         zu();
@@ -126,7 +146,7 @@
     if (st) {
       const geladen = Number(d?.geladen) || laender.length, gesamt = Number(d?.gesamt) || 197;
       st.innerHTML = d
-        ? `<span class="ccl-pill"><i class="ccl-dot ok"></i>System online</span><span class="ccl-pill">${esc(geladen)}/${esc(gesamt)} Länder</span>${Number.isFinite(stand) ? `<span class="ccl-pill">Stand ${esc(vor(stand))}</span>` : ""}`
+        ? `<span class="ccl-pill"><i class="ccl-dot ok"></i>System online</span><span class="ccl-pill">${esc(geladen)}/${esc(gesamt)} Länder</span>${Number.isFinite(stand) ? `<span class="ccl-pill">Stand ${esc(vor(stand))}</span>` : ""}<span class="ccl-pill" id="ccl-beben-pill"></span>`
         : '<span class="ccl-pill"><i class="ccl-dot aus"></i>Weltlage nicht erreichbar</span>';
     }
     if (!box) return;
@@ -156,7 +176,8 @@
     }
     const q = Array.isArray(beben) ? beben[0] : null;
     if (q) zeilen.push(`<li><i class="ccl-st" data-st="beben"></i><span><b>Erdbeben M ${esc(Number(q.staerke).toFixed(1))}</b><small>${esc(q.ort || "")}${q.zeit ? ` · ${esc(vor(Date.parse(q.zeit)))}` : ""}</small></span></li>`);
-    if (Array.isArray(beben)) zeilen.push(`<li><i class="ccl-st" data-st="info"></i><span><b>${esc(beben.length)} Erdbeben ab M 2,5</b><small>letzte 24 Std. · USGS</small></span></li>`);
+    const pill = $("ccl-beben-pill");
+    if (pill) pill.textContent = Array.isArray(beben) ? `${beben.length} Erdbeben (24 Std.)` : "";
     ul.innerHTML = zeilen.length ? zeilen.join("") : '<li class="ccl-leer">Welt-Alarm und Erdbeben gerade nicht erreichbar</li>';
   }
 
@@ -172,6 +193,44 @@
         return `<tr><td>${esc(m.name)}</td><td>${esc(zahl(m.jetzt))}</td><td class="${kl}">${Number.isFinite(v) ? `${v >= 0 ? "▲ +" : "▼ "}${esc(zahl(v))} %` : "–"}</td></tr>`;
       }).join("")
       : '<tr><td class="ccl-leer">Kurse gerade nicht erreichbar</td></tr>';
+  }
+
+  async function kameras() {
+    const box = $("ccl-kams");
+    if (!box) return;
+    const d = await api("/api/livecams/runde").catch(() => null);
+    const liste = (d?.kameras || []).slice(0, 6);
+    box.innerHTML = liste.length
+      ? liste.map((k) => `<button type="button" class="ccl-kam" data-kam="${esc(k.id)}" title="${esc(k.titel || k.name)}"><span class="ccl-kam-bild">${svg(I.kamera)}</span><b>${esc(k.ort || k.name || "Kamera")}</b><small>${esc(k.landName || k.land || "")}</small></button>`).join("")
+      : '<p class="ccl-leer">Öffentliche Kameras gerade nicht erreichbar</p>';
+  }
+
+  async function system() {
+    const box = $("ccl-sys");
+    if (!box) return;
+    const s = await api("/api/system/live").catch(() => null);
+    const zeile = (n, v) => {
+      const p = Number(v);
+      if (!Number.isFinite(p)) return `<div class="ccl-bal"><span>${n}</span><i><i style="width:0"></i></i><b>–</b></div>`;
+      const st = p >= 70 ? "rot" : p >= 30 ? "orange" : "gruen";
+      return `<div class="ccl-bal" data-st="${st}"><span>${n}</span><i><i style="width:${Math.max(2, Math.min(100, Math.round(p)))}%"></i></i><b>${Math.round(p)} %</b></div>`;
+    };
+    box.innerHTML = s
+      ? `<div class="ccl-ok">${s.cpu?.prozent != null ? "✓ Mac verbunden" : "Mac-Werte fehlen"}</div>${zeile("CPU", s.cpu?.prozent)}${zeile("RAM", s.ram?.prozent)}${zeile("Speicher", s.platte?.prozent)}`
+      : '<p class="ccl-leer">Systemwerte gerade nicht erreichbar</p>';
+  }
+
+  async function aufgaben() {
+    const ul = $("ccl-auf");
+    if (!ul) return;
+    const t = await api("/api/tasks").catch(() => null);
+    const liste = Array.isArray(t) ? t : [];
+    const offen = liste.filter((x) => !x.done).slice(0, 4);
+    const fertig = liste.filter((x) => x.done).slice(-Math.max(0, 5 - offen.length));
+    const alle = [...fertig.map((x) => [x, true]), ...offen.map((x) => [x, false])].slice(0, 5);
+    ul.innerHTML = alle.length
+      ? alle.map(([x, ok]) => `<li class="${ok ? "ok" : ""}"><i></i>${esc(x.text)}</li>`).join("")
+      : `<li class="ccl-leer">${t ? "Keine Aufgaben. Sag z. B. „Friday, neue Aufgabe …“" : "Aufgaben gerade nicht erreichbar"}</li>`;
   }
 
   function wetter() {
@@ -197,11 +256,18 @@
   function laden() {
     clearTimeout(timer);
     if (!aktiv() || !lageOffen()) return;
-    Promise.allSettled([news(), echtzeit(), markt()]);
+    Promise.allSettled([news(), echtzeit(), markt(), kameras(), system(), aufgaben()]);
     wetter();
     timer = setTimeout(laden, 180000);
   }
+  // Erde einpassen (nicht bildfüllend), solange die Leisten da sind; lage-immersiv setzt sonst „füllen“.
+  function einpassen() {
+    if (!aktiv() || !lageOffen() || !window.matchMedia("(min-width: 1100px)").matches) return;
+    const voll = document.documentElement.classList.contains("li-runde") || document.documentElement.classList.contains("ccl-ohne") || $("lage")?.querySelector(".lage-body.open");
+    setTimeout(() => window.FridayGlobus?.fuellen?.(Boolean(voll)), 0);
+  }
   function zustand() {
+    einpassen();
     const an = aktiv() && lageOffen();
     if (an) {
       bauen();
@@ -220,6 +286,10 @@
     if (!lage) return;
     if (aktiv()) bauen();
     new MutationObserver(zustand).observe(lage, { attributes: true, attributeFilter: ["class"] });
+    const buehne = lage.querySelector(".lage-body");
+    if (buehne) new MutationObserver(einpassen).observe(buehne, { attributes: true, attributeFilter: ["class"] });
+    let warRunde = false;
+    new MutationObserver(() => { const r = document.documentElement.classList.contains("li-runde"); if (r !== warRunde) { warRunde = r; einpassen(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     new MutationObserver(() => { if (aktiv()) bauen(); zustand(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-design"] });
     zustand();
   }
