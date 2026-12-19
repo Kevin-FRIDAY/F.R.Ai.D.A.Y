@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Verbindungen: Kalender, Stimme, Spotify, Home Assistant, Hue, Todoist, Notion an einem Ort.
+// F.R.Ai.D.A.Y Verbindungen: Kalender, Stimme, Spotify, Home Assistant, Hue, Todoist, Notion, Cesium an einem Ort.
 // Der Server beschreibt jede Karte (Felder, Auswahl, Knöpfe) – hier wird sie nur gezeichnet.
 (() => {
   "use strict";
@@ -110,6 +110,8 @@
       if (!r.ok) { msg(k, r.error || "Hat nicht geklappt.", true); if (/^test|^probe$/.test(action)) F.say?.(r.error || "Das hat nicht geklappt."); return; }
       if (r.link) { window.open(r.link, "_blank", "noopener"); msg(k, "Spotify öffnet sich. Danach hier auf ↻ tippen."); return; }
       msg(k, r.text || "Erledigt.");
+      // v7.2.0: Cesium „3D-Welt öffnen“ – Verbindungen zu, 3D-Welt auf.
+      if (r.oeffnen === "welt3d" && window.FridayWelt3d) { close(); window.FridayWelt3d.open(); return; }
       if (r.sprechen || action === "probe" || action === "jetzt" || action === "heute") F.say?.(r.text);
       if (["aktualisieren", "seiten", "raeume", "testen"].includes(action)) { offen = id; setTimeout(refresh, 300); }
     }
