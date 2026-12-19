@@ -122,6 +122,9 @@ function compact(plan) {
 const CAD_MAX_TEILE = 1200; // gleiche Grenze wie mac-agent cad_export und worker.py
 // v7.3.0: Nach dem CAD-Export baut Blender auf dem Mac dasselbe Modell nach (Bild + GLB + .blend).
 async function cadAufMac(job) {
+  // v7.5.1: Blender schon als "wartet" melden, solange der CAD-Export läuft. Sonst sah das Dashboard "aus"
+  // und hörte auf zu warten – das Blender-Bild kam dann nie in der Werkstatt an.
+  if ((job.plan?.schritte || []).some((s) => (s.teile || []).length) && !job.blender) job.blender = { status: "wartet" };
   await cadExport(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
   await blenderAufMac(job);
 }
@@ -131,7 +134,7 @@ let blenderReihe = Promise.resolve();
 export function blenderBild(id) { return blenderBilder.get(Number(id)) || null; }
 async function blenderAufMac(job) {
   const count = (job.plan?.schritte || []).reduce((n, s) => n + (s.teile || []).length, 0);
-  if (!count) return;
+  if (!count) { delete job.blender; return; }
   if (getSettings()?.blender === false) { job.blender = { status: "aus", grund: "In den Einstellungen ausgeschaltet." }; return; }
   if (count > 3000) { job.blender = { status: "aus", grund: `Zu viele Bauteile für Blender (${count}, höchstens 3000).` }; return; }
   if (!isAgentOnline()) { job.blender = { status: "aus", grund: "Mac-Agent nicht verbunden." }; return; }
