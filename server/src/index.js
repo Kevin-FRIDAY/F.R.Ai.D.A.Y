@@ -18,7 +18,7 @@ import { getStudio, starteStudio, listeVideos, zeigeImFinder, posterPfad } from 
 import { leseAnweisung } from "./regieplan.js";
 import { komponiere, STIMMUNG_IDS } from "./musik.js";
 import { getForecast } from "./markt.js";
-import { planBuild, getLatestBuild, getBuildJob, startModell as startWerkstattModell } from "./werkstatt.js";
+import { planBuild, getLatestBuild, getBuildJob, blenderBild, startModell as startWerkstattModell } from "./werkstatt.js";
 import { listeWerkstattQuellen, sucheWerkstattQuellen } from "./werkstatt-quellen.js";
 import * as engine3d from "./engine3d.js";
 import { status as modelleStatus, modellDatei, sketchfabVerbinden, sketchfabTrennen, startmodelleLaden, autoModell } from "./modelle.js";
@@ -701,6 +701,7 @@ app.post("/api/werkstatt", asyncRoute(async (req, res) => {
 }));
 app.post("/api/werkstatt/modell", (req, res) => { const r = startWerkstattModell(String(req.body?.id || "")); res.status(r.ok ? 200 : 404).json(r); });
 app.get("/api/werkstatt/latest", (req, res) => res.json(getLatestBuild() || {}));
+app.get("/api/werkstatt/job/:id/blender", (req, res) => { const j = getBuildJob(req.params.id); if (!j) return res.status(404).json({ error: "Unbekannter Bau." }); const b = blenderBild(j.id); res.json({ ...(j.blender || { status: "aus" }), bild: b ? `data:image/jpeg;base64,${b}` : null }); });
 app.get("/api/werkstatt/job/:id", (req, res) => { const j = getBuildJob(req.params.id); if (!j) return res.status(404).json({ error: "Unbekannter Bau." }); res.json(j); });
 // v2.6.0: Friday 3D-Engine – 30 Programme, Projekte, echte Berechnungen auf dem Mac.
 app.get("/api/engine3d", (_req, res) => res.json({ ...engine3d.uebersicht(), projekte: engine3d.listeProjekte(), aufgaben: engine3d.aufgabenListe() }));

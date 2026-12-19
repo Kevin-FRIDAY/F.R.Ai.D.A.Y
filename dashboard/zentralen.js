@@ -2,12 +2,12 @@
 // Kevins Wunsch: „Pack alles, was die Kamera betrifft, zusammen wie bei Weltgeschehen und Überwachung,
 // und das Gleiche mit der Werkstatt.“
 //
-// Jede Zentrale ist EINE Leiste oben mit Reitern. Die Fenster selbst bleiben, wie sie sind (gleiche Knöpfe,
+// Jede Zentrale ist EINE Leiste oben mit Reitern (die Werkstatt seit v7.3.0 ohne Leiste). Die Fenster selbst bleiben, wie sie sind (gleiche Knöpfe,
 // gleiche Sprachbefehle); sobald eins davon aufgeht, erscheint die Leiste, und ein Tipp auf einen Reiter
 // wechselt im selben Fenster zur anderen Funktion.
 //
 //   📷 KAMERA-ZENTRALE      Kamera · Friday Vision · Kamera-Wache · Fotos
-//   🛠 WERKSTATT-ZENTRALE   3D-Werkstatt · Haus · Auto-Studio · Zerlegen · 3D-Engine · Bibliothek · Webseiten · Spiele · Video-Studio
+//   🛠 WERKSTATT-ZENTRALE   (ohne Leiste seit v7.3.0: ein Fenster für alles, umschalten per Sprache/Menü)
 //
 // Neuer Reiter (z. B. später die Haushalts-Gesichtserkennung): einfach einen Eintrag in REITER der
 // passenden Zentrale ergänzen ({ id, icon, name, kurz, hinweis, sel, auf, zu? }).
@@ -29,7 +29,7 @@
     if (sichtbar(el)) el.classList.add("hidden");
   }
 
-  function baue({ id, marke, label, merker, aktion, REITER }) {
+  function baue({ id, marke, label, merker, aktion, REITER, ohneLeiste = false }) {
     const lies = () => { try { return localStorage.getItem(merker); } catch { return null; } };
     const merke = (v) => { try { localStorage.setItem(merker, v); } catch { /* egal */ } };
     const finde = (rid) => REITER.find((r) => r.id === rid);
@@ -94,7 +94,12 @@ html.${id}-offen, html.${id}-offen body { overflow: hidden; } /* Seite darunter 
       }
     }
 
+    let offen = false;
     function zeigeLeiste(rid) {
+      offen = true;
+      // v7.3.0 (Kevin: „oben die ganzen Fenster weg, nur eins für alles“): Werkstatt ohne Reiter-Leiste –
+      // umgeschaltet wird per Sprache, Werkzeug-Menü oder Vorlagen-Knopf, das Fenster bleibt dasselbe.
+      if (ohneLeiste) { markieren(rid); return; }
       if (leiste.hidden) {
         // Nur eine Zentrale zur Zeit.
         for (const z of alleZentralen) if (z !== api && z.sichtbar) z._verstecke();
@@ -107,6 +112,7 @@ html.${id}-offen, html.${id}-offen body { overflow: hidden; } /* Seite darunter 
     }
 
     function verstecke() {
+      offen = false;
       leiste.hidden = true;
       html.classList.remove(`${id}-offen`);
     }
@@ -116,7 +122,7 @@ html.${id}-offen, html.${id}-offen body { overflow: hidden; } /* Seite darunter 
       for (const rid of [...perReiter]) if (!sichtbar(elVon(finde(rid)))) perReiter.delete(rid);
       const rid = ermittle();
       if (rid) zeigeLeiste(rid);
-      else if (!leiste.hidden) verstecke();
+      else if (offen) verstecke();
     }
 
     /** Reiter öffnen (öffnet das Fenster, falls es zu ist). */
@@ -171,8 +177,8 @@ html.${id}-offen, html.${id}-offen body { overflow: hidden; } /* Seite darunter 
 
     const api = {
       zeige, zu,
-      get aktiv() { return leiste.hidden ? null : aktiv; },
-      get sichtbar() { return !leiste.hidden; },
+      get aktiv() { return offen ? aktiv : null; },
+      get sichtbar() { return offen; },
       reiter: REITER.map((r) => r.id),
       _verstecke: verstecke,
     };
@@ -219,7 +225,7 @@ html.${id}-offen, html.${id}-offen body { overflow: hidden; } /* Seite darunter 
   };
   const werkstattAuf = () => { if (!sichtbar($("#werkstatt"))) W()?.open?.(); };
   window.FridayWerkstattZentrale = Object.freeze(baue({
-    id: "wkz", marke: ["WERKSTATT", "ZENTRALE"], label: "Werkstatt-Zentrale", merker: "friday_werkstattzentrale_reiter", aktion: "werkstatt",
+    id: "wkz", marke: ["WERKSTATT", "ZENTRALE"], label: "Werkstatt-Zentrale", merker: "friday_werkstattzentrale_reiter", aktion: "werkstatt", ohneLeiste: true,
     REITER: [
       { id: "bau3d", icon: "🧊", name: "3D-Werkstatt", kurz: "3D", hinweis: "Hologramme bauen: Autos, Flugzeuge, Maschinen", sel: "#werkstatt",
         // Liegt noch ein Haus auf dem Tisch, gehen die Vorlagen auf: dort wählst du, was als Nächstes gebaut wird.
