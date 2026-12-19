@@ -835,3 +835,16 @@ html[data-design="command"] .ccm-spark { grid-area: sp; width: 70px; height: 30p
   html[data-design="command"] .ccm-live { display: none; }
   html[data-design="command"] .ccm-chart-box { min-height: 220px; }
 }
+/* Wetter-Kachel: Feuchte / Wind / Regen / gefühlt */
+html[data-design="command"] #cc-w-extra { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px 12px; list-style: none; margin: 10px 0 0; padding: 0; font-size: 12.5px; }
+html[data-design="command"] #cc-w-extra li { display: flex; align-items: center; gap: 7px; color: var(--cc-text); }
+html[data-design="command"] #cc-w-extra svg { width: 15px; height: 15px; color: var(--cc-a); flex: none; }
+html[data-design="command"] #cc-w-extra b { font-weight: 600; }
+@media (min-width: 901px) {
+  html[data-design="command"] #ka-wetter { position: relative; }
+  html[data-design="command"] #cc-w-extra { position: absolute; right: 16px; top: 52px; grid-template-columns: 1fr; gap: 8px; margin: 0; padding-left: 14px; border-left: 1px solid rgba(var(--akzent-rgb), .18); }
+}
+/* Lagezentrum: blaue Erde wie im Vorlagebild (auch wenn sonst der Hologramm-Stil gewählt ist) */
+html[data-design="command"] #lage-map:not(.sat-an) .lage-ocean { fill: url(#lage-ocean) !important; stroke: rgba(140, 200, 255, .75) !important; stroke-width: 1.4 !important;
+  filter: drop-shadow(0 0 18px rgba(80, 160, 255, .75)) drop-shadow(0 0 40px rgba(60, 130, 255, .35)) !important; }
+html[data-design="command"] #lage-map:not(.sat-an) .lage-countries .land:not(.aktiv):not(.gut):not(.schlecht) { fill: var(--biome, #4e7a35) !important; fill-opacity: .9; stroke: rgba(255, 190, 120, .25) !important; }

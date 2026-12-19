@@ -334,6 +334,27 @@
       if (fenster && !fenster.classList.contains("hidden")) $(`${n}-x`)?.click();
     }
   }, true);
+  // Wetter-Kachel wie im Vorlagebild: Luftfeuchte, Wind, Regen-Chance (echte Werte aus /api/weather, Server-Cache).
+  async function wetterExtra() {
+    if (!aktiv() || document.hidden || !window.Friday?.api) return;
+    const karte = $("ka-wetter");
+    if (!karte) return;
+    const w = await api("/api/weather").catch(() => null);
+    let box = $("cc-w-extra");
+    if (!box) { box = document.createElement("ul"); box.id = "cc-w-extra"; box.className = "cc-nur"; karte.append(box); }
+    const j = w?.jetzt;
+    if (!j) { box.innerHTML = ""; return; }
+    const regen = w.tage?.[0]?.regen_prozent;
+    const z = (ic, wert, titel) => (wert == null ? "" : `<li title="${esc(titel)}">${svg(ic)}<b>${esc(wert)}</b></li>`);
+    box.innerHTML = z('<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>', j.luftfeuchte != null ? `${Math.round(j.luftfeuchte)} %` : null, "Luftfeuchte")
+      + z('<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/>', j.wind_kmh != null ? `${Math.round(j.wind_kmh)} km/h` : null, "Wind")
+      + z('<path d="M4 14a8 8 0 0 1 16 0z"/><path d="M12 14v5a2 2 0 0 0 4 0"/>', regen != null ? `${Math.round(regen)} %` : null, "Regen-Chance heute")
+      + z('<path d="M14 14.76V4a2 2 0 0 0-4 0v10.76a4 4 0 1 0 4 0z"/>', j.gefuehlt != null ? `gefühlt ${Math.round(j.gefuehlt)}°` : null, "Gefühlte Temperatur");
+  }
+  setTimeout(wetterExtra, 3000);
+  setInterval(wetterExtra, 10 * 60 * 1000);
+  new MutationObserver(() => { if (aktiv()) wetterExtra(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-design"] });
+
   window.FridayCommand = { oeffne, aktiv };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
