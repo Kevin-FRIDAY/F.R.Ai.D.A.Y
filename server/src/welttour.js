@@ -3,7 +3,8 @@
 // fliegt jedes Land an, zeigt dort Videos + Bilder und liest die Top-Nachrichten vor. Ganz ohne Claude-Guthaben.
 // Steuerung: Knöpfe "Weiter" / "Zurück" / "Stopp" oder per Sprache ("weiter", "zurück", "stopp").
 import { COUNTRIES, getCountryNews } from "./lagezentrum.js";
-import { schlagzeilen, sprechName } from "./weltgespraech.js";
+import { schlagzeilen } from "./weltgespraech.js";
+import { imLand } from "./landname.js";
 
 // Reihenfolge der Reise. "rolle" wird vorgelesen, damit klar ist, warum das Land dabei ist.
 const STATIONEN = [
@@ -14,9 +15,7 @@ const STATIONEN = [
   { id: "356", rolle: "das bevölkerungsreichste Land der Welt", sprich: "dem bevölkerungsreichsten Land der Welt" },
   { id: "826", rolle: "Atommacht und ständiges Mitglied im UN-Sicherheitsrat", sprich: "der Atommacht mit ständigem Sitz im UN-Sicherheitsrat" },
 ];
-// v1.122.0: Friday erzählt wie früher, wo sie gerade ist: "Ich bin jetzt in den USA, …".
-const IN_LAND = { "die USA": "in den USA", "die Emirate": "in den Emiraten", "die Niederlande": "in den Niederlanden", "der Kongo": "im Kongo" };
-const inLand = (name) => IN_LAND[name] || (/^die /.test(name) ? `in der ${name.slice(4)}` : `in ${name}`);
+// v1.122.0: Friday erzählt wie früher, wo sie gerade ist: "Ich bin jetzt in den USA, …" (Dativ: landname.js).
 const PRO_LAND = 3;
 const AKTIV_MS = 15 * 60 * 1000;
 const aktiv = new Map(); // Kanal -> bis wann die Reise läuft (damit "weiter"/"stopp" hier landen)
@@ -35,7 +34,7 @@ export async function getWelttour() {
     const top = schlagzeilen(items, 12).filter((t) => !schon.has(schl(t))).slice(0, PRO_LAND);
     for (const t of top) schon.add(schl(t));
     const link = (titel) => items.find((n) => String(n.title || "").startsWith(titel.slice(0, 30)))?.link || "";
-    const ort = `Ich bin jetzt ${inLand(sprechName(c))}, ${sprich || rolle}.`;
+    const ort = `Ich bin jetzt ${imLand(c)}, ${sprich || rolle}.`;
     const text = top.length
       ? `${ort} ${top.length === 1 ? "Die wichtigste Meldung von dort" : `Die ${top.length === 2 ? "zwei" : "drei"} wichtigsten Meldungen von dort`}: ${top.join(". ")}.`
       : `${ort} ${fehler ? "Die Nachrichten von dort kann ich gerade nicht abrufen." : "Aus den letzten 24 Stunden gibt es keine großen Meldungen."}`;

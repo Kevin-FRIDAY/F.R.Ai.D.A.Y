@@ -159,7 +159,10 @@
     // v6.10.0: Hat Kevin „zeig mir das in groß“ gesagt, geht die Beamer-Wand mit (Land + Schlagzeile). Sonst ignoriert der Server das.
     const st = stationen[si];
     if (st) api("/api/beamer/folge", { method: "POST", body: JSON.stringify({ name: st.name, flag: st.flag || "", lat: st.lat, lon: st.lon, titel: text }) }).catch(() => {});
-    return text ? `${neuLand && szene.land ? szene.land + ". " : ""}${text}` : "";
+    // v7.0.1 (Kevin): Nur „Russland.“ als ein Wort ging vor der Schlagzeile unter – bei Deutschland fiel es nur auf,
+    // weil der Name auch in den Meldungen stand. Jetzt ein eigener Satz mit kurzer Pause: „Ich bin jetzt in Russland.“
+    const ansage = neuLand && szene.land ? `Ich bin jetzt ${szene.imLand || "in " + szene.land}. … ` : "";
+    return text ? `${ansage}${text}` : ansage.replace(/ … $/, "");
   }
 
   // Schlagzeilen kommen oft als „Titel - Quelle“ – die Quelle nicht mitvorlesen.
@@ -203,7 +206,7 @@
     const szene = (m, idx) => {
       // Ein Video pro Szene, solange welche da sind (gibt es keine Bilder, wiederholen sich die Videos).
       const v = vids.length && (idx < vids.length || !pool.length) ? [vids[idx % vids.length]] : [];
-      return { meldung: m, land: c.name, pos: c.name, bilder: nimm(idx).slice(0, v.length ? 1 : 2), videos: v };
+      return { meldung: m, land: c.name, imLand: c.imLand || `in ${c.name}`, pos: c.name, bilder: nimm(idx).slice(0, v.length ? 1 : 2), videos: v };
     };
     if (meldungen.length) return meldungen.map((m, idx) => szene(m, idx));
     return [{ ...szene(null, 0), meldung: undefined, titel: "Keine Meldungen in den letzten 24 Stunden" }];
