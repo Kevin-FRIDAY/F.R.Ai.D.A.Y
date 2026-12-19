@@ -23,6 +23,16 @@ Auf dem iPhone steht alles untereinander, die Schlagzeilen kann man wischen.
 Markt & Trading, Einstellungen, Werkstatt, Datenbank und alle anderen Fenster bekommen denselben Stil:
 weiße Titel mit oranger Leiste, Glas-Karten mit Leuchtkante, orange Reiter, eine klare Schrift.
 
+## Lagezentrum
+Die Erde bleibt wie gewohnt über das ganze Bild. Am Mac (ab 1100 Pixel Breite) schweben darüber:
+- **Oben:** „FRIDAY Lagezentrum“, Datenstand, Uhrzeit und die Knöpfe Welt-Alarm, Lagebild, Videos,
+  Leisten ein/aus (◧) und Schließen (✕).
+- **Links:** Navigation (Überwachung, Markt, Werkstatt, Einstellungen, Startseite) und die
+  vier wichtigsten Welt-Nachrichten mit Bild. Antippen fliegt zum Land.
+- **Rechts:** Echtzeit-Lage (Welt-Alarm von GDACS, stärkstes Erdbeben und Anzahl der Beben von USGS),
+  Markt-Überblick (Indizes und Krypto) und Wetter.
+Während der Welt-Runde und wenn ein Land offen ist, rücken die Leisten zur Seite. Mit ◧ blendest du sie ganz aus.
+
 ## Was bewusst nicht aus den Bildern übernommen wurde
 Nur echte Daten werden gezeigt. Erfundene Zahlen (z. B. Portfolio-Werte, „2.384 Aufgaben“), Wärmebild oder
 Bewegungserkennung auf fremden Kameras und Kaufen/Verkaufen-Knöpfe für echtes Geld gibt es nicht.
