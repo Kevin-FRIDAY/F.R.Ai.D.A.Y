@@ -936,3 +936,17 @@ html[data-design="command"] #cc-lage .ccl-kam.ccl-kam-an :is(b, small) { positio
 html[data-design="command"] #cc-lage .ccl-kam.ccl-kam-an b::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--cc-gruen); box-shadow: 0 0 6px var(--cc-gruen); margin-right: 6px; vertical-align: 1px; }
 html[data-design="command"] :is(.ccm-karte, #cc-lage .ccl-glas) h3 .ccl-mehr { font-family: var(--cc-font); text-transform: none; letter-spacing: 0; font-size: 12px; }
 html[data-design="command"] .ka-kopf b::after { font-size: 16px !important; }
+/* Kevin (19.12. abends): keine Nachrichten-Karten auf der Startseite, in der Mitte Fridays Kreis */
+html[data-design="command"] #cc-news { display: none !important; }
+@media (min-width: 901px) {
+  html[data-design="command"]:not(.cc-globus) .center > .hero .reactor { width: min(440px, 52vh, 32vw) !important; }
+}
+/* Lagezentrum groß (Standard seit 19.12. abends, ◧ = Kästen aus): Erde über den ganzen Bildschirm unter der Kopfleiste,
+   Umlaufbahn und Plattform mittig darum. */
+@media (min-width: 1100px) {
+  html[data-design="command"].li-voll.ccl-ohne #lage:not(:has(.lage-body.open)):not(.ccl-x) .lage-map-wrap { inset: 80px 0 0 0; }
+  html[data-design="command"].ccl-ohne #lage:not(.hidden) #cc-lage::before,
+  html[data-design="command"].ccl-ohne #lage:not(.hidden) #cc-lage::after { left: 50vw; top: calc(80px + (100vh - 80px) / 2); }
+  html[data-design="command"].ccl-ohne #lage:not(.hidden) #cc-lage::before { width: min(1500px, 92vw); }
+  html[data-design="command"].ccl-ohne #lage:not(.hidden) #cc-lage::after { width: calc((100vh - 80px) * .85); top: calc(80px + (100vh - 80px) * .9); }
+}

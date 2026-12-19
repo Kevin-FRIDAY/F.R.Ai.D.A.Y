@@ -1,7 +1,8 @@
 // Design „Command Center“ (v7.4.0): leuchtende Erde in der Mitte der Startseite – wie auf Kevins Vorlagebild
 // (Dashboard: dunkle Erde mit orange glühenden Ländern, Stadtlichtern und Umlaufbahnen).
 // Kevin (19.12.): „1 zu 1 wie auf den Bildern“. Wer lieber den Kopf will: Einstellungen → Aussehen →
-// „Mitte der Startseite“ (Merker friday_cc_mitte = globus | kopf). Standard im Command Center: globus.
+// „Mitte der Startseite“ (Merker friday_cc_mitte = globus | kopf). Standard seit 19.12. abends: kopf
+// (Kevin: „mache das Fridays Kreis“) – einmalige Umstellung per Merker friday_cc_mitte_kreis.
 // Zeichnet auf ein Canvas im Reaktor-Knopf (Antippen spricht weiter mit Friday). Dreht sich langsam,
 // pausiert bei verdeckter Seite / im Flüssig-Modus (dann ein stehendes Bild). Gleiche Kartendaten wie
 // das Lagezentrum (d3-geo, topojson, world-atlas 110m) – kommen also meist schon aus dem Cache.
@@ -10,7 +11,11 @@
   const $ = (id) => document.getElementById(id);
   const html = document.documentElement;
   const aktiv = () => html.dataset.design === "command";
-  const modus = () => (localStorage.getItem("friday_cc_mitte") === "kopf" ? "kopf" : "globus");
+  if (localStorage.getItem("friday_cc_mitte_kreis") !== "1") {
+    localStorage.setItem("friday_cc_mitte", "kopf");
+    localStorage.setItem("friday_cc_mitte_kreis", "1");
+  }
+  const modus = () => (localStorage.getItem("friday_cc_mitte") === "globus" ? "globus" : "kopf");
   const an = () => aktiv() && modus() === "globus";
 
   let cv = null, ctx = null, geo = null, land = null, grenzen = null, laeuft = false, imBild = true;

@@ -106,6 +106,12 @@
       const n = e.target.closest("[data-land]");
       if (n) window.FridayLage?.showCountry?.(n.dataset.land);
     });
+    // Kevin (19.12. abends): „mach das in groß über das ganze Bild, blende alles darum aus“ → Erde im Vollbild ist jetzt
+    // Standard (einmalig per Merker friday_cc_lage_gross). Mit „◧“ oben kommen die Kästen jederzeit zurück.
+    if (localStorage.getItem("friday_cc_lage_gross") !== "1") {
+      localStorage.setItem("friday_cc_lage_leisten", "aus");
+      localStorage.setItem("friday_cc_lage_gross", "1");
+    }
     if (localStorage.getItem("friday_cc_lage_leisten") === "aus") document.documentElement.classList.add("ccl-ohne");
   }
 
@@ -292,7 +298,7 @@
   // Erde einpassen (nicht bildfüllend), solange die Leisten da sind; lage-immersiv setzt sonst „füllen“.
   function einpassen() {
     if (!aktiv() || !lageOffen() || !window.matchMedia("(min-width: 1100px)").matches) return;
-    const voll = document.documentElement.classList.contains("li-runde") || document.documentElement.classList.contains("ccl-ohne") || $("lage")?.querySelector(".lage-body.open");
+    const voll = document.documentElement.classList.contains("li-runde") || $("lage")?.querySelector(".lage-body.open"); // „groß“ (ccl-ohne): ganze Erde zeigen, nicht abschneiden
     setTimeout(() => window.FridayGlobus?.fuellen?.(Boolean(voll)), 0);
   }
   function zustand() {

@@ -253,6 +253,9 @@
     if (!box || !aktiv()) return;
     const lage = await api("/api/lage").catch(() => null);
     weltStand = lage ? { geladen: lage.geladen || 0, gesamt: lage.gesamt || 0 } : null;
+    // Kevin (19.12. abends): „nimm die Nachrichten vom Dashboard weg“ → keine Schlagzeilen-Karten mehr um die Mitte.
+    // /api/lage wird weiter geholt, weil die Modul-Kachel „197/197 Länder“ daraus zählt.
+    box.innerHTML = ""; return;
     const rang = { schlecht: 0, gemischt: 1, gut: 2 };
     const top = (lage?.laender || []).filter((c) => c.top)
       .sort((a, b) => (rang[a.bewertung] ?? 1) - (rang[b.bewertung] ?? 1) || (b.meldungen || 0) - (a.meldungen || 0))
