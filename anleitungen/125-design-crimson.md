@@ -10,7 +10,28 @@ Ein komplett neues Design, das bewusst **nicht** wie die anderen aussieht:
 | jede Funktion eigene Farbe | nur eine Farbe: Signalrot (Text weiß) |
 | aktiver Knopf leicht hervorgehoben | aktiver Knopf ganz rot mit schwarzer Schrift |
 
-Außerdem:
+## Neuer Aufbau der Startseite
+
+**Am Mac** ist alles anders angeordnet als bei den anderen Designs:
+
+```
+┌ Logo │ Werkzeuge │ Home · Modi · Wissen · System · Einstellungen · Archiv │ ROTER UHR-BLOCK ┐
+│                                                         │ Status-Chips           │
+│   FRIDAY GROSS LINKS        GUTEN ABEND,                │ 01 System Status       │
+│   im Zielrahmen             KEVIN.                      │ 02 Aktive Prozesse     │
+│                             [ Eingabe ]                 │ 03 Heute               │
+│                                                         │ 04 Sicherung           │
+│                                                         │ 05 Diagnose            │
+└ Dock: Kalender · Aufgaben · Dateien · Websuche │ Dienste │ Profil ─────────────────┘
+```
+
+- **Keine Seitenleiste mehr:** die Navigation steht oben als Leiste. Bei schmalen Fenstern nur als Symbole.
+- **Keine Kartenspalte:** rechts steht eine nummerierte Datenspalte mit Linien statt Kästen.
+- **Unten ein Dock** mit Schnellzugriff, Diensten (Amazon, Netflix, YouTube, Apps) und Profil.
+
+**Am iPhone:** roter Uhr-Block oben, großer Kopf, Begrüßung linksbündig, Status-Chips als wischbare Leiste, Schnellzugriff als wischbare Reihe, darunter die Datenzeilen.
+
+## Außerdem
 - **Hintergrund:** Carbon-Struktur, roter Horizont unten, feiner Lichtstreifen hinter Friday.
 - **Friday in der Mitte** steht in einem **Zielrahmen** mit Fadenkreuz-Strichen.
 - **Titel** mit rotem Balken statt Raute, eckige Schrift (Chakra Petch / Saira).

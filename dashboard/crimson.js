@@ -1,6 +1,7 @@
 // 07 Crimson (v7.7.0): Zusatzteile für das Schwarz-Rot-Design (Aussehen in crimson.css).
 //   • Zielrahmen mit Fadenkreuz-Strichen um Fridays Kopf (.cr-zier)
 //   • schmale Statuszeile unten am Mac (.cr-ticker) – zeigt nur echte Werte aus der Kopfleiste
+// Der neue Aufbau (Leiste oben, Kopf links, Datenspalte rechts, Dock unten) ist reines CSS in crimson.css.
 // Wird nur im Design „crimson“ gebaut und beim Wechsel auf ein anderes Design wieder entfernt.
 (() => {
   "use strict";
@@ -53,7 +54,12 @@
     clearInterval(uhr); uhr = null;
   }
 
-  function pruefen() { if (istAn()) { zierBauen(); tickerBauen(); } else abbauen(); }
+  // Navigation zeigt bei schmalen Fenstern nur Symbole → Namen als Tooltip
+  function titelSetzen() {
+    document.querySelectorAll(".side-nav .nav-item").forEach((b) => { if (!b.title) b.title = b.textContent.trim(); });
+  }
+
+  function pruefen() { if (istAn()) { zierBauen(); tickerBauen(); titelSetzen(); } else abbauen(); }
 
   // Design-Wechsel (designs.js setzt data-design am <html>) sofort mitnehmen
   new MutationObserver(pruefen).observe(document.documentElement, { attributes: true, attributeFilter: ["data-design"] });

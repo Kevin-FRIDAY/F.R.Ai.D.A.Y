@@ -319,3 +319,223 @@ html[data-design="crimson"] [style*="--mc"], html[data-design="crimson"] .md-kac
 html[data-design="crimson"] .gs-fenster > .sheet-top.gs-kopf > .gs-zu { border-radius: 0 !important; }
 html[data-design="crimson"] .gs-titel > .gs-kicker::before { transform: none; width: 4px; height: 10px; }
 html[data-design="crimson"] .wz-gruppe, html[data-design="crimson"] .wz-gruppe .menu-sep, html[data-design="crimson"] .wz-gruppe .menu-row { --c: var(--cyan) !important; }
+
+/* ==========================================================================
+   v7.7.0 · NEUER AUFBAU (Kevin: „komplett neu entwerfen, nicht nur die Farbe“)
+   Mac:  ┌ Logo │ Werkzeuge │ Navigation (waagrecht) │ Status-Chips │ Uhr+Wetter ┐
+         │ FRIDAY GROSS LINKS + Begrüßung + Eingabe  │ Datenspalte (Linien)  │
+         └ Dock: Schnellzugriff │ Dienste │ Profil ──────────────────────────┘
+   Keine Seitenleiste, keine Kartenspalte. Elemente bleiben im HTML, nur das Raster ist neu
+   (Seitenleiste/Mitte/rechte Spalte werden mit display: contents aufgelöst).
+   ========================================================================== */
+@media (min-width: 901px) {
+  html[data-design="crimson"] .hud {
+    display: grid !important; gap: 0 !important; padding: 0 0 22px !important; min-height: 100dvh;
+    grid-template-columns: auto auto minmax(0, 1fr) auto minmax(330px, 26vw) !important;
+    grid-template-rows: 64px auto auto auto auto auto auto minmax(0, 1fr) auto !important;
+    grid-template-areas: none !important;
+  }
+  html[data-design="crimson"] .hud::before { inset: 74px 14px 32px 14px !important; }
+  html[data-design="crimson"] .sidebar,
+  html[data-design="crimson"] .side-nav,
+  html[data-design="crimson"] #app .center,
+  html[data-design="crimson"] .rightcol { display: contents !important; }
+
+  /* ---- Kopfleiste ---- */
+  html[data-design="crimson"] .side-logo {
+    grid-row: 1; grid-column: 1; margin: 0 !important; padding: 0 22px !important; height: 64px; align-self: stretch;
+    border: 0 !important; border-bottom: 1px solid var(--cr-linie) !important; background: #080203; position: relative; z-index: 6;
+  }
+  html[data-design="crimson"] .menu-fab {
+    position: static !important; grid-row: 1; grid-column: 2; align-self: center; width: 40px !important; height: 40px !important; margin: 0 10px 0 0 !important; z-index: 6;
+  }
+  html[data-design="crimson"] .side-nav > .side-panel:first-child {
+    grid-row: 1; grid-column: 3 / 5; display: flex !important; flex-direction: row !important; align-items: center; gap: 2px; min-width: 0;
+    height: 64px; padding: 0 8px !important; margin: 0 !important; background: none !important; border: 0 !important; clip-path: none !important; box-shadow: none !important; overflow: hidden;
+  }
+  html[data-design="crimson"] .side-nav > .side-panel:first-child > h2 { display: none !important; }
+  html[data-design="crimson"] .side-nav > .side-panel:first-child::before,
+  html[data-design="crimson"] .side-nav > .side-panel:first-child::after { display: none !important; }
+  html[data-design="crimson"] .side-nav > .side-panel:first-child .nav-item {
+    width: auto !important; height: 64px; padding: 0 11px !important; gap: 7px; clip-path: none; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; flex: none;
+    background: none !important; box-shadow: none !important; border: 0 !important; color: #b9a6a8 !important; white-space: nowrap; margin: 0 !important;
+  }
+  html[data-design="crimson"] .side-nav > .side-panel:first-child .nav-item .ni { width: 16px; height: 16px; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+  html[data-design="crimson"] .side-nav > .side-panel:first-child .nav-item:hover { color: #fff !important; background: rgba(var(--akzent-rgb), .07) !important; }
+  html[data-design="crimson"] .side-nav > .side-panel:first-child .nav-item.active {
+    color: #fff !important; background: linear-gradient(0deg, rgba(var(--akzent-rgb), .28), transparent 70%) !important; box-shadow: inset 0 -3px 0 var(--cr-rot) !important; font-weight: 600;
+  }
+  html[data-design="crimson"] .side-nav > .side-panel:first-child .nav-item.active .ni { color: var(--cr-rot) !important; }
+  html[data-design="crimson"] .side-nav > .side-panel:first-child .nav-item::after { display: none !important; }
+  html[data-design="crimson"] .hud-bar {
+    grid-row: 2; grid-column: 5; display: flex !important; flex-wrap: wrap !important; gap: 0 !important; align-items: center; margin: 0 !important; padding: 10px 14px 10px 18px !important;
+    justify-content: flex-start; border-left: 1px solid var(--cr-linie); border-bottom: 1px solid rgba(var(--akzent-rgb), .12); background: rgba(var(--akzent-rgb), .04);
+  }
+  html[data-design="crimson"] .hud-bar .hb-chip {
+    background: none !important; border: 0 !important; border-left: 1px solid var(--cr-linie) !important; clip-path: none !important; box-shadow: none !important;
+    height: 26px; padding: 0 10px !important; font-size: 10px; white-space: nowrap;
+  }
+  /* Kopfleiste als ein durchgehender Balken */
+  html[data-design="crimson"] #app::before {
+    content: ""; grid-row: 1; grid-column: 1 / -1; align-self: stretch; z-index: 0; pointer-events: none;
+    background: linear-gradient(180deg, #0d0405, #070203); border-bottom: 1px solid var(--cr-linie); box-shadow: 0 1px 0 rgba(var(--akzent-rgb), .12), 0 10px 30px rgba(0, 0, 0, .6);
+  }
+  html[data-design="crimson"] .side-logo, html[data-design="crimson"] .side-nav > .side-panel:first-child { position: relative; z-index: 2; }
+  html[data-design="crimson"] .weathercard {
+    grid-row: 1; grid-column: 5; display: flex !important; flex-direction: row !important; align-items: center; justify-content: space-between; gap: 14px;
+    height: 64px; margin: 0 !important; padding: 0 22px !important; position: relative; z-index: 2;
+    background: var(--cr-rot) !important; color: #090102; border: 0 !important; box-shadow: none !important;
+    clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%) !important;
+  }
+  html[data-design="crimson"] .weathercard::before, html[data-design="crimson"] .weathercard::after { display: none !important; }
+  html[data-design="crimson"] .weathercard .wc-time { display: flex; flex-direction: column; gap: 3px; flex: none; }
+  html[data-design="crimson"] .weathercard .wc-weather { min-width: 0; overflow: hidden; text-align: right; max-height: 44px; line-height: 1.2; }
+  html[data-design="crimson"] .weathercard .wc-weather, html[data-design="crimson"] .weathercard .wc-weather * { font-size: 11px !important; }
+  html[data-design="crimson"] .weathercard #clock { font-size: 24px !important; line-height: 1 !important; color: #090102 !important; font-weight: 700; letter-spacing: .04em; text-align: left !important; }
+  html[data-design="crimson"] .weathercard .date-line { color: rgba(9, 1, 2, .75) !important; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; white-space: nowrap; }
+  html[data-design="crimson"] .weathercard .wc-weather, html[data-design="crimson"] .weathercard .wc-weather * { color: #090102 !important; text-shadow: none !important; font-size: 12px; }
+  html[data-design="crimson"] .weathercard .weather-days, html[data-design="crimson"] .weathercard .wc-weather small { display: none !important; }
+
+  /* ---- Bühne: Friday groß links ---- */
+  html[data-design="crimson"] .hero {
+    grid-row: 2 / 9; grid-column: 1 / 5; display: grid !important; grid-template-columns: minmax(0, auto) minmax(260px, 1fr); align-items: center; align-content: center;
+    gap: 2vw; padding: 3vh 3vw 2vh 4vw !important; margin: 0 !important; min-height: 0; text-align: left !important;
+  }
+  html[data-design="crimson"] .hero .reactor { width: min(560px, 64vh, 40vw) !important; margin: 0 !important; }
+  html[data-design="crimson"] .hero-text { align-items: flex-start !important; text-align: left !important; width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 18px; }
+  html[data-design="crimson"] #greeting {
+    font-size: clamp(34px, 3.6vw, 60px) !important; line-height: 1.02; margin: 0 !important; text-align: left; max-width: 11ch;
+  }
+  html[data-design="crimson"] .hero-text::before {
+    content: "F.R.Ai.D.A.Y  ·  KERN AKTIV"; font: 600 11px/1 var(--font-head); letter-spacing: .34em; color: var(--cr-rot); white-space: pre;
+    padding-left: 14px; border-left: 3px solid var(--cr-rot);
+  }
+  html[data-design="crimson"] .hero-input { max-width: 100% !important; width: 100%; }
+  html[data-design="crimson"] .hero-text .state, html[data-design="crimson"] .hero-text .transcript { text-align: left; }
+  /* Senkrechter Lichtstreifen jetzt hinter dem Kopf links */
+  html[data-design="crimson"] body::before {
+    background:
+      radial-gradient(90vmax 16vmax at 30% 112%, rgba(var(--akzent-rgb), .40), transparent 70%),
+      radial-gradient(22vmax 50vh at 26% 46%, rgba(var(--akzent-rgb), .13), transparent 72%),
+      linear-gradient(90deg, transparent calc(74vw - 1px), rgba(var(--akzent-rgb), .22) 74vw, transparent calc(74vw + 1px)),
+      repeating-linear-gradient(45deg, rgba(255, 255, 255, .018) 0 2px, transparent 2px 6px),
+      repeating-linear-gradient(-45deg, rgba(0, 0, 0, .5) 0 2px, transparent 2px 6px),
+      linear-gradient(180deg, #070203, #040101 55%, #0d0204) !important;
+  }
+
+  /* ---- Datenspalte rechts: keine Karten, sondern nummerierte Zeilen ---- */
+  html[data-design="crimson"] .rightcol > .panel:not(.weathercard),
+  html[data-design="crimson"] #side-diag-panel {
+    grid-column: 5; margin: 0 !important; padding: 16px 22px 16px 26px !important; min-width: 0;
+    background: linear-gradient(90deg, rgba(var(--akzent-rgb), .05), transparent 60%) !important; border: 0 !important; border-left: 1px solid var(--cr-linie) !important;
+    border-bottom: 1px solid rgba(var(--akzent-rgb), .12) !important; clip-path: none !important; box-shadow: none !important; position: relative; --cr-nr: "";
+  }
+  html[data-design="crimson"] .rightcol > .panel:not(.weathercard)::after,
+  html[data-design="crimson"] #side-diag-panel::after { display: none !important; }
+  html[data-design="crimson"] .rightcol > .panel:not(.weathercard)::before,
+  html[data-design="crimson"] #side-diag-panel::before {
+    content: var(--cr-nr) !important; width: auto !important; height: auto !important; background: none !important; box-shadow: none !important;
+    inset: 16px auto auto -1px !important; padding: 2px 5px; transform: translateX(-50%) !important; font: 600 9px/1 var(--font-head); color: #090102; letter-spacing: .06em;
+    background-color: var(--cr-rot) !important;
+  }
+  html[data-design="crimson"] #panel-status { grid-row: 3; --cr-nr: "01"; }
+  html[data-design="crimson"] #panel-proc { grid-row: 4; --cr-nr: "02"; }
+  html[data-design="crimson"] #panel-heute { grid-row: 5; --cr-nr: "03"; }
+  html[data-design="crimson"] #panel-backup { grid-row: 6; --cr-nr: "04"; }
+  html[data-design="crimson"] #side-diag-panel { grid-row: 7 / 9; --cr-nr: "05"; align-self: stretch; min-height: 0; overflow: visible; }
+  html[data-design="crimson"] #side-diag-panel .diag { max-height: 22vh; overflow: auto; }
+  html[data-design="crimson"] .rightcol > .panel h2, html[data-design="crimson"] #side-diag-panel h2 { margin-bottom: 8px; }
+  html[data-design="crimson"] .rightcol > .panel h2::before, html[data-design="crimson"] #side-diag-panel h2::before { display: none !important; }
+
+  /* ---- Dock unten ---- */
+  html[data-design="crimson"] .quick {
+    grid-row: 9; grid-column: 1 / 4; margin: 0 !important; padding: 12px 0 12px 22px !important; display: flex; align-items: center; gap: 14px; min-width: 0;
+    border-top: 1px solid var(--cr-linie); background: linear-gradient(0deg, #0b0304, rgba(11, 3, 4, .6));
+  }
+  html[data-design="crimson"] .quick > .quick-h { display: none !important; margin: 0 !important; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 9px !important; letter-spacing: .3em; color: var(--cr-rot) !important; }
+  html[data-design="crimson"] .quick > .quick-h::after { display: none !important; }
+  html[data-design="crimson"] .quick-grid { display: flex !important; gap: 8px !important; flex-wrap: nowrap; }
+  html[data-design="crimson"] .quick-card {
+    flex-direction: row !important; align-items: center !important; gap: 10px !important; padding: 8px 16px 8px 8px !important; min-height: 0 !important; height: auto !important; --cr-schnitt: 8px; flex: none !important; width: auto !important;
+  }
+  html[data-design="crimson"] .quick-card .qi { width: 30px !important; height: 30px !important; margin: 0 !important; }
+  html[data-design="crimson"] .quick-card b { font-size: 11.5px !important; }
+  html[data-design="crimson"] .quick-card small { display: none; }
+  html[data-design="crimson"] .quick-card::after { display: none !important; }
+  html[data-design="crimson"] .side-nav > .side-panel:nth-child(2) {
+    grid-row: 9; grid-column: 4; display: flex !important; flex-direction: row !important; align-items: center; gap: 4px; margin: 0 !important; padding: 12px 14px !important;
+    background: linear-gradient(0deg, #0b0304, rgba(11, 3, 4, .6)) !important; border: 0 !important; border-top: 1px solid var(--cr-linie) !important; clip-path: none !important; box-shadow: none !important;
+  }
+  html[data-design="crimson"] .side-nav > .side-panel:nth-child(2) > h2 { display: none !important; }
+  html[data-design="crimson"] .side-nav > .side-panel:nth-child(2)::before, html[data-design="crimson"] .side-nav > .side-panel:nth-child(2)::after { display: none !important; }
+  html[data-design="crimson"] .side-nav > .side-panel:nth-child(2) .nav-item { width: 42px !important; height: 42px; padding: 0 !important; justify-content: center; font-size: 0 !important; gap: 0; margin: 0 !important; border: 1px solid var(--cr-linie) !important; }
+  html[data-design="crimson"] .side-nav > .side-panel:nth-child(2) .nav-item .ni { width: 20px; height: 20px; margin: 0 !important; border: 0 !important; background: none !important; }
+  html[data-design="crimson"] .side-nav > .side-panel:nth-child(2) .nav-item > :not(svg):not(.ni) { display: none !important; }
+  html[data-design="crimson"] .side-user-panel {
+    grid-row: 9; grid-column: 5; display: flex !important; align-items: center; margin: 0 !important; padding: 10px 22px !important;
+    background: linear-gradient(0deg, #0b0304, rgba(11, 3, 4, .6)) !important; border: 0 !important; border-top: 1px solid var(--cr-linie) !important; border-left: 1px solid var(--cr-linie) !important; clip-path: none !important; box-shadow: none !important;
+  }
+  html[data-design="crimson"] .side-user-panel > h2 { display: none !important; }
+  html[data-design="crimson"] .side-user-panel::before, html[data-design="crimson"] .side-user-panel::after { display: none !important; }
+
+  html[data-design="crimson"] .quick, html[data-design="crimson"] .side-nav > .side-panel:nth-child(2), html[data-design="crimson"] .side-user-panel { height: 70px !important; min-height: 0 !important; max-height: 70px; box-sizing: border-box; flex: none; }
+  html[data-design="crimson"] .hud::before { inset: 74px 14px 102px 14px !important; }
+  /* Werkzeug-Menü klappt unter der Kopfleiste auf */
+  html[data-design="crimson"] .menu-pop { top: 72px !important; left: 14px !important; }
+  html[data-design="crimson"] .cr-ticker { display: flex; }
+  html[data-design="crimson"] .cr-zier { inset: 2%; }
+}
+
+/* ---------- Neuer Aufbau iPhone: roter Uhr-Block, Begrüßung links, Leisten statt Kacheln, Datenzeilen ---------- */
+@media (max-width: 900px) {
+  html[data-design="crimson"] .weathercard {
+    background: var(--cr-rot) !important; border: 0 !important; box-shadow: 0 10px 30px rgba(var(--akzent-rgb), .25) !important;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%) !important;
+  }
+  html[data-design="crimson"] .weathercard::before, html[data-design="crimson"] .weathercard::after { display: none !important; }
+  html[data-design="crimson"] .weathercard #clock { color: #090102 !important; font-weight: 700; }
+  html[data-design="crimson"] .weathercard .date-line, html[data-design="crimson"] .weathercard .wc-weather, html[data-design="crimson"] .weathercard .wc-weather * {
+    color: rgba(9, 1, 2, .8) !important; text-shadow: none !important;
+  }
+  html[data-design="crimson"] .weathercard .date-line { text-transform: uppercase; letter-spacing: .1em; font-size: 10.5px; }
+  html[data-design="crimson"] .hero-text { align-items: flex-start !important; text-align: left !important; width: 100%; gap: 12px; display: flex; flex-direction: column; }
+  html[data-design="crimson"] .hero-text::before {
+    content: "F.R.Ai.D.A.Y · KERN AKTIV"; font: 600 10px/1 var(--font-head); letter-spacing: .3em; color: var(--cr-rot); padding-left: 10px; border-left: 3px solid var(--cr-rot);
+  }
+  html[data-design="crimson"] #greeting { text-align: left !important; font-size: 27px !important; line-height: 1.05; margin: 0 !important; max-width: none; }
+  html[data-design="crimson"] .hero-input { width: 100%; }
+  /* Chips: eine waagrechte, wischbare Leiste */
+  html[data-design="crimson"] .hud-bar { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; justify-content: flex-start !important; gap: 0 !important;
+    border-top: 1px solid var(--cr-linie); border-bottom: 1px solid var(--cr-linie); padding: 0 !important; }
+  html[data-design="crimson"] .hud-bar::-webkit-scrollbar { display: none; }
+  html[data-design="crimson"] .hud-bar .hb-chip { background: none !important; border: 0 !important; border-right: 1px solid var(--cr-linie) !important; clip-path: none !important; box-shadow: none !important; flex: none; height: 38px; }
+  /* Schnellzugriff: wischbare Reihe statt 2×2-Kacheln */
+  html[data-design="crimson"] .quick-grid { display: flex !important; overflow-x: auto; gap: 8px !important; scrollbar-width: none; padding-bottom: 2px; }
+  html[data-design="crimson"] .quick-grid::-webkit-scrollbar { display: none; }
+  html[data-design="crimson"] .quick-card { flex: none !important; flex-direction: row !important; align-items: center !important; min-height: 0 !important; padding: 10px 16px 10px 10px !important; gap: 10px !important; --cr-schnitt: 8px; }
+  html[data-design="crimson"] .quick-card .qi { width: 30px !important; height: 30px !important; margin: 0 !important; }
+  html[data-design="crimson"] .quick-card small, html[data-design="crimson"] .quick-card::after { display: none !important; }
+  /* Daten: nummerierte Zeilen statt Karten */
+  html[data-design="crimson"] .rightcol > .panel:not(.weathercard), html[data-design="crimson"] #side-diag-panel {
+    background: linear-gradient(90deg, rgba(var(--akzent-rgb), .06), transparent 70%) !important; border: 0 !important; border-left: 2px solid var(--cr-rot) !important;
+    clip-path: none !important; box-shadow: none !important; padding: 12px 14px 12px 18px !important; position: relative;
+  }
+  html[data-design="crimson"] .rightcol > .panel:not(.weathercard)::before, html[data-design="crimson"] #side-diag-panel::before,
+  html[data-design="crimson"] .rightcol > .panel:not(.weathercard)::after, html[data-design="crimson"] #side-diag-panel::after { display: none !important; }
+  html[data-design="crimson"] .rightcol > .panel h2::before, html[data-design="crimson"] #side-diag-panel h2::before { display: none !important; }
+  /* Dienste: nur Symbole */
+  html[data-design="crimson"] .side-nav > .side-panel:nth-child(2) { background: none !important; border: 0 !important; clip-path: none !important; box-shadow: none !important; display: flex !important; gap: 8px; }
+  html[data-design="crimson"] .side-nav > .side-panel:nth-child(2)::before, html[data-design="crimson"] .side-nav > .side-panel:nth-child(2)::after { display: none !important; }
+  html[data-design="crimson"] .side-nav > .side-panel:nth-child(2) .nav-item { width: 48px !important; height: 48px; padding: 0 !important; justify-content: center; font-size: 0 !important; gap: 0; border: 1px solid var(--cr-linie) !important; flex: none; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px) !important; }
+  html[data-design="crimson"] .side-nav > .side-panel:nth-child(2) .nav-item .ni { width: 22px; height: 22px; margin: 0 !important; }
+}
+@media (max-width: 900px) {
+  html[data-design="crimson"] .hud-bar, html[data-design="crimson"] .quick, html[data-design="crimson"] .quick-grid { max-width: 100%; min-width: 0; width: 100%; box-sizing: border-box; }
+  html[data-design="crimson"] .hud-bar .hb-chip { flex-shrink: 0; }
+}
+/* Schmalere Mac-Fenster: Navigation nur noch Symbole (aktiver Punkt mit Namen), Wetter im Uhr-Block aus */
+@media (min-width: 901px) and (max-width: 1320px) {
+  html[data-design="crimson"] .side-nav > .side-panel:first-child .nav-item:not(.active) { font-size: 0 !important; gap: 0; padding: 0 14px !important; }
+  html[data-design="crimson"] .side-nav > .side-panel:first-child .nav-item .ni { width: 18px; height: 18px; }
+  html[data-design="crimson"] .weathercard .wc-weather { display: none !important; }
+}
