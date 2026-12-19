@@ -37,7 +37,7 @@
   const kernZweit = pop.querySelector('a.menu-row[href="/core.html"]');
   if (MD) {
     const rows = [...pop.querySelectorAll(".menu-row")];
-    const ziel = (r) => r.dataset.target || r.getAttribute("href");
+    const ziel = (r) => r.dataset.target || r.getAttribute("href") || r.id;
     pop.querySelectorAll(".menu-sep").forEach((s) => s.remove());
     const benutzt = new Set();
     for (const m of MD.MODI) {
@@ -51,6 +51,10 @@
         if (!r || benutzt.has(r)) continue;
         if (!HINWEIS[e.ziel] && !r.dataset.hint) r.dataset.hint = e.hint;
         pop.appendChild(r); benutzt.add(r); anzahl++;
+        if (e.teile?.length) { // v7.1.0: Sammel-Kachel – Teile mit in die Suche, kleine Zahl zeigt, wie viel drinsteckt
+          r.dataset.mehr = e.teile.map((t) => `${t.name} ${t.hint}`).join(" ");
+          if (e.sammel) r.dataset.anzahl = String(e.teile.length);
+        }
       }
       if (!anzahl) {
         const b = document.createElement("div");
@@ -59,7 +63,15 @@
         pop.appendChild(b);
       }
     }
-    const rest = rows.filter((r) => !benutzt.has(r));
+    // v7.1.0: alte Einzelkacheln, die jetzt in einer Sammel-Kachel/Zentrale stecken, kommen in eine
+    // unsichtbare Ablage außerhalb des Menüs (Knopf-Klicks und Symbole funktionieren weiter).
+    let ablage = document.getElementById("menu-ablage");
+    if (!ablage) { ablage = document.createElement("div"); ablage.id = "menu-ablage"; ablage.hidden = true; document.body.appendChild(ablage); }
+    const rest = [];
+    for (const r of rows) {
+      if (benutzt.has(r)) continue;
+      if (MD.abgedeckt?.has(ziel(r) || r.id)) ablage.appendChild(r); else rest.push(r);
+    }
     if (rest.length) { pop.appendChild(sep("Weitere")); rest.forEach((r) => pop.appendChild(r)); }
   } else {
     const sepAlltag = [...pop.querySelectorAll(".menu-sep")].find((s) => /alltag/i.test(s.textContent));
@@ -88,7 +100,8 @@
     if (h) text.lastChild.textContent = h;
     [...r.childNodes].forEach((n) => { if (n !== svg) n.remove(); });
     r.appendChild(text);
-    r.dataset.suche = (name + " " + h).toLowerCase();
+    if (r.dataset.anzahl) { const z = document.createElement("em"); z.className = "wz-zahl"; z.textContent = r.dataset.anzahl; z.title = `${r.dataset.anzahl} Funktionen`; r.appendChild(z); }
+    r.dataset.suche = (name + " " + h + " " + (r.dataset.mehr || "")).toLowerCase();
   });
 
   // 3) In Kästen ordnen: oben die Zentrale-Kacheln, darunter je Bereich ein Kasten
