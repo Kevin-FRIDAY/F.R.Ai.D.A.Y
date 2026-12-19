@@ -16,7 +16,9 @@
   const lies = () => { try { return localStorage.getItem(KEY) || ""; } catch { return ""; } };
   const schreib = (v) => { try { if (v) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch { /* privat */ } };
   const svg = (inner, k = "md-i") => `<svg viewBox="0 0 24 24" class="${k}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
-  const zahl = (m) => m.f.length ? `${m.f.length} Funktion${m.f.length === 1 ? "" : "en"}` : "kommt bald";
+  // v7.1.0: Sammel-Kacheln zählen mit ihren Teilen (Bau = 1 Kachel, aber 4 Funktionen)
+  const anzahl = (m) => m.f.reduce((n, e) => n + (e.teile?.length || 1), 0);
+  const zahl = (m) => { const n = anzahl(m); return n ? `${n} Funktion${n === 1 ? "" : "en"}` : "kommt bald"; };
 
   let gewaehlt = lies() || MODI[0].id;
 
@@ -45,7 +47,9 @@
   }
 
   function iconFuer(e, m) {
-    const row = document.querySelector(`#menu-pop .menu-row[data-target="${CSS.escape(e.ziel)}"] svg, #menu-pop .menu-row[href="${CSS.escape(e.ziel)}"] svg`);
+    if (e.icon && MD.SYM?.[e.icon]) return svg(MD.SYM[e.icon], "md-fi");
+    const z = CSS.escape(e.ziel || "");
+    const row = e.ziel && document.querySelector(`#menu-pop .menu-row[data-target="${z}"] svg, #menu-pop .menu-row[href="${z}"] svg, #menu-ablage .menu-row[data-target="${z}"] svg, #menu-ablage .menu-row[href="${z}"] svg, #menu-ablage .menu-row#${z} svg`);
     if (row && !row.closest(".menu-neu")) return `<svg viewBox="0 0 24 24" class="md-fi" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${row.innerHTML}</svg>`;
     return svg(m.svg, "md-fi");
   }
@@ -56,7 +60,7 @@
     const aktiv = lies() === m.id;
     const funktionen = m.f.length
       ? `<div class="md-funktionen">${m.f.map((e, i) => `<button type="button" class="md-f" data-i="${i}">
-          ${iconFuer(e, m)}<span class="md-ft"><b>${esc(e.name)}</b><small>${esc(e.hint)}</small></span><span class="md-pfeil" aria-hidden="true">›</span></button>`).join("")}</div>`
+          ${iconFuer(e, m)}<span class="md-ft"><b>${esc(e.name)}</b><small>${esc(e.hint)}</small></span>${e.teile?.length ? `<em class="md-zahl">${e.teile.length}</em>` : ""}<span class="md-pfeil" aria-hidden="true">›</span></button>`).join("")}</div>`
       : `<div class="md-leer">${svg(m.svg, "md-leer-i")}<b>Dieser Bereich ist noch leer</b><span>Hier ist Platz für neue Funktionen. Sag Bescheid, was rein soll.</span></div>`;
     const sag = m.sag.length ? `<div class="md-block"><h3>🗣 Das kannst du sagen</h3><div class="md-sag">${[`Friday, ${m.titel}`, ...m.sag].map((s) => `<span>„${esc(s)}“</span>`).join("")}</div></div>` : "";
     const bald = m.bald.length ? `<div class="md-block"><h3>Kommt bald</h3><div class="md-bald">${m.bald.map((b) => `<span>${esc(b)}</span>`).join("")}</div></div>` : "";
@@ -93,6 +97,40 @@
     // Knopf-Ziele direkt (wie das Werkzeug-Menü), sonst über den Öffner
     if (eintrag.o.startsWith("url:")) oeffne(eintrag.o); // im Klick, sonst blockt Safari das neue Fenster
     else setTimeout(() => oeffne(eintrag.o), 30);
+  });
+
+  // ---------- v7.1.0: Sammel-Fach – eine Kachel, darin alle zusammengehörigen Funktionen ----------
+  // Kevins Wunsch: „alles was zusammengehört zusammenpacken … nicht 10 verschiedene“.
+  // Teile ohne eigene Zeile (z. B. alte Kacheln) holen ihr Symbol aus der Ablage (menue-plus.js).
+  let fach = null;
+  const fw = H.fenster({
+    id: "sammel", titel: "◆ Werkzeuge", klasse: "md-box md-fach",
+    html: `<div class="md-detail" id="md-fach"></div>`,
+    onOpen: () => { fw.$(".hf-inhalt")?.scrollTo?.(0, 0); },
+  });
+  function teilIcon(t, m) {
+    const z = t.o.startsWith("#") && !t.o.includes(">") ? t.o.slice(1) : t.o.startsWith("url:") ? t.o.slice(4) : "";
+    return iconFuer({ ziel: z }, m);
+  }
+  function sammel(m, e) {
+    fach = { m, e };
+    fw.$("h2").textContent = `◆ ${e.name}`;
+    const d = fw.$("#md-fach");
+    d.style.setProperty("--mc", m.farbe);
+    d.innerHTML = `
+      <div class="md-kopf">
+        <span class="md-ring gross">${e.icon && MD.SYM?.[e.icon] ? svg(MD.SYM[e.icon]) : svg(m.svg)}</span>
+        <div class="md-kopf-t"><small>${esc(m.name.toUpperCase())}</small><h3>${esc(e.name)}</h3><p>${esc(e.hint)}</p></div>
+      </div>
+      <div class="md-funktionen">${e.teile.map((t, i) => `<button type="button" class="md-f" data-t="${i}">
+        ${teilIcon(t, m)}<span class="md-ft"><b>${esc(t.name)}</b><small>${esc(t.hint)}</small></span><span class="md-pfeil" aria-hidden="true">›</span></button>`).join("")}</div>`;
+    fw.auf();
+  }
+  fw.$("#md-fach").addEventListener("click", (ev) => {
+    const b = ev.target.closest(".md-f"); if (!b || !fach) return;
+    const t = fach.e.teile[Number(b.dataset.t)]; if (!t) return;
+    fw.zu();
+    if (t.o.startsWith("url:")) oeffne(t.o); else setTimeout(() => oeffne(t.o), 30);
   });
 
   // ---------- Aktiver Modus: Chip im HUD + Markierung ----------
@@ -218,6 +256,10 @@
 .md-ft b { font-size: 14px; font-weight: 600; }
 .md-ft small { font-size: 12px; color: var(--muted); }
 .md-pfeil { color: var(--mc); font-size: 20px; opacity: .7; }
+.md-zahl, .menu-pop .menu-row .wz-zahl { flex: none; margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; display: inline-grid; place-items: center;
+  font: 600 11px/1 var(--font-ui, inherit); font-style: normal; color: var(--mc, var(--c, var(--cyan))); border: 1px solid color-mix(in srgb, var(--mc, var(--c, var(--cyan))) 50%, transparent);
+  background: color-mix(in srgb, var(--mc, var(--c, var(--cyan))) 12%, transparent); }
+.md-fach { width: min(760px, 100%); }
 .md-block h3 { margin: 0 0 8px !important; font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--u-titel, var(--mc)); }
 .md-sag, .md-bald { display: flex; flex-wrap: wrap; gap: 6px; }
 .md-sag span { font-size: 12.5px; padding: 5px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--mc) 35%, transparent); background: color-mix(in srgb, var(--mc) 8%, transparent); }
@@ -275,5 +317,5 @@
   menue();
   setTimeout(menue, 1600); // falls das Menü später fertig wird
   setze(lies());
-  window.FridayModi = { open: (opts) => w.auf(opts || {}), setze, aktiv: lies, offen: w.offen };
+  window.FridayModi = { open: (opts) => w.auf(opts || {}), setze, aktiv: lies, offen: w.offen, sammel };
 })();
