@@ -79,8 +79,8 @@
 
     // Leuchten um die Erde
     const halo = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 1.25);
-    halo.addColorStop(0, "rgba(255, 118, 8, .75)");
-    halo.addColorStop(0.35, "rgba(255, 105, 0, .28)");
+    halo.addColorStop(0, "rgba(255, 106, 0, .95)");
+    halo.addColorStop(0.35, "rgba(255, 100, 0, .42)");
     halo.addColorStop(1, "rgba(255, 100, 0, 0)");
     ctx.fillStyle = halo;
     ctx.beginPath(); ctx.arc(cx, cy, r * 1.25, 0, Math.PI * 2); ctx.fill();
@@ -97,17 +97,17 @@
 
     // Land: glühendes Orange + Stadtlichter
     const lg = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-    lg.addColorStop(0, "#6a2604"); lg.addColorStop(0.5, "#3a1402"); lg.addColorStop(1, "#160700");
+    lg.addColorStop(0, "#8a3002"); lg.addColorStop(0.5, "#4c1a00"); lg.addColorStop(1, "#1c0800");
     ctx.fillStyle = lg;
     ctx.beginPath(); pfad(land); ctx.fill();
     ctx.save();
     ctx.beginPath(); pfad(land); ctx.clip();
     ctx.fillStyle = muster; ctx.fillRect(0, 0, w, h);
     ctx.restore();
-    ctx.strokeStyle = "rgba(255, 140, 40, .45)"; ctx.lineWidth = 0.6 * px;
+    ctx.strokeStyle = "rgba(255, 130, 20, .6)"; ctx.lineWidth = 0.6 * px;
     ctx.beginPath(); pfad(grenzen); ctx.stroke();
     ctx.shadowColor = "rgba(255, 130, 30, .9)"; ctx.shadowBlur = 6 * px;
-    ctx.strokeStyle = "rgba(255, 150, 45, .9)"; ctx.lineWidth = 1 * px;
+    ctx.strokeStyle = "rgba(255, 140, 30, 1)"; ctx.lineWidth = 1 * px;
     ctx.beginPath(); pfad(land); ctx.stroke();
     ctx.shadowBlur = 0;
 
@@ -118,8 +118,8 @@
     ctx.beginPath(); pfad({ type: "Sphere" }); ctx.fill();
     const kante = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
     kante.addColorStop(0, "rgba(255, 112, 10, .4)"); kante.addColorStop(1, "rgba(255, 180, 70, 1)");
-    ctx.strokeStyle = kante; ctx.lineWidth = 2.2 * px;
-    ctx.shadowColor = "rgba(255, 112, 0, 1)"; ctx.shadowBlur = 20 * px;
+    ctx.strokeStyle = kante; ctx.lineWidth = 2.8 * px;
+    ctx.shadowColor = "rgba(255, 112, 0, 1)"; ctx.shadowBlur = 28 * px;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
     ctx.shadowBlur = 0;
   }

@@ -357,7 +357,7 @@
 
   // Kräftige Farben (v7.4.0, Kevins Wunsch): Beim Standard-Orange nutzt dieses Design ein satteres Neon-Orange.
   // Andere Akzentfarben bleiben unangetastet; beim Wechsel in ein anderes Design stellt FridayTheme die alte Farbe zurück.
-  const CC_ORANGE = [255, 118, 8];
+  const CC_ORANGE = [255, 106, 0];
   let ccFarbeAn = false;
   function farbeKraeftig() {
     const thema = localStorage.getItem("friday_theme") || "orange";
