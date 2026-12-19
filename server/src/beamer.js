@@ -285,6 +285,11 @@ const OEFFNEN_SATZ = {
   fehler: " Die Beamer-Seite konnte ich nicht selbst öffnen. Öffne sie im Beamer-Fenster.",
 };
 
+/** v7.2.0: zuletzt gezeigter Ort als Text (für „zeig mir das in 3D“), sonst null. */
+export function letzterOrt() {
+  return kontext?.szene === "ort" && kontext.ort ? String(kontext.ort) : null;
+}
+
 /** Merkt sich, was Friday gerade zeigt (aus den Aktionen einer Antwort). Folgt die Wand, zieht sie gleich nach. */
 export async function merkeKontext(actions = []) {
   if (!Array.isArray(actions) || !actions.length) return null;

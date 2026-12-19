@@ -59,6 +59,7 @@ import { getLandInfo, findeLand } from "./laenderinfo.js";
 import { plane, getOrte, setzeOrt, holeErgebnis, letzteRouteId } from "./routen.js";
 import { standortRouten, kurzbefehlRoute, merke as standortMerken } from "./standort.js";
 import { karteSchluessel as googleKartenSchluessel, karteAn as googleKarteAn } from "./googlemaps.js";
+import { fuersDashboard as cesiumFuersDashboard } from "./cesium.js";
 
 // Standort vom Gerät (nur wenn im Routen-Fenster erlaubt): { lat, lon }
 function gueltigerStandort(s) {
@@ -295,7 +296,7 @@ const DASHBOARD_LOG = [
   ["POST", /^\/lage\/([^/]+)\/einschaetzung$/, "welt", (q, m) => `Lage-Einschätzung: ${decodeURIComponent(m[1])}`],
   ["DELETE", /^\/reminders\/([^/]+)$/, "erinnerung", () => "Erinnerung gelöscht"],
 ];
-const DIENST_BEREICH = { openrouter: "system", anrufe: "anruf", kalender: "kalender", spotify: "musik", hue: "smarthome", homeassistant: "smarthome", todoist: "aufgabe", notion: "suche", stimme: "system" };
+const DIENST_BEREICH = { openrouter: "system", anrufe: "anruf", kalender: "kalender", spotify: "musik", hue: "smarthome", homeassistant: "smarthome", todoist: "aufgabe", notion: "suche", stimme: "system", cesium: "welt" };
 app.use("/api", (req, res, next) => {
   if (req.method === "GET") return next();
   for (const [methode, muster, bereich, titel] of DASHBOARD_LOG) {
@@ -795,6 +796,8 @@ app.get("/api/lage/:id/medien", asyncRoute(async (req, res) => {
 // Standort-Gedächtnis (v1.157.0): letzter Punkt vom Gerät, nur lokal, abschaltbar
 standortRouten(app);
 // Google-Karte im Routen-Fenster: Schlüssel nur für angemeldete Geräte und nur, wenn die Karte an ist
+// Cesium 3D-Welt (v7.2.0): Schlüssel nur an angemeldete Geräte (Ion-Tokens sind für den Browser gedacht).
+app.get("/api/welt3d/schluessel", (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(cesiumFuersDashboard()); });
 app.get("/api/routen/googlekarte", (req, res) => res.json({ an: googleKarteAn(), key: googleKartenSchluessel() }));
 // Routen & Verbindungen: Auto, Fahrrad, zu Fuß, Bahn & Bus (alles kostenlos, ohne Claude)
 app.get("/api/routen/orte", (req, res) => res.json(getOrte()));
