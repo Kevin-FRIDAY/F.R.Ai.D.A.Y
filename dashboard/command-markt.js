@@ -51,7 +51,7 @@
           <button type="button" class="ccm-vorlesen" id="ccm-vorlesen">🔊 Vorlesen lassen</button>
           <small class="ccm-hinweis">Fridays Rechnung aus den Kursen, keine Anlageberatung.</small>
         </aside>
-        <article class="ccm-karte ccm-stimmung"><h3>Marktstimmung</h3><div id="ccm-stimmung"><p class="ccm-leer">Lade …</p></div></article>
+        <!-- Marktstimmung auf Kevins Wunsch (19.12. abends) entfernt -->
         <article class="ccm-karte ccm-kennz"><h3>Kennzahlen</h3><div id="ccm-kennz"><p class="ccm-leer">Lade …</p></div></article>
         <article class="ccm-karte ccm-beweg"><h3>Bewegungen heute</h3><div id="ccm-beweg"><p class="ccm-leer">Lade …</p></div></article>
         <article class="ccm-karte ccm-ueber"><h3>Marktüberblick <small>wichtige Anlageklassen</small></h3><div class="ccm-kacheln" id="ccm-ueber"></div></article>
@@ -104,6 +104,7 @@
   function stimmung() {
     const alle = Object.values(daten).flat().filter((m) => Number.isFinite(Number(m.veraenderung)));
     const box = $("ccm-stimmung");
+    if (!box) return; // Kachel entfernt (Kevin 19.12.)
     if (!alle.length) { box.innerHTML = '<p class="ccm-leer">Keine Kurse</p>'; return; }
     const hoch = alle.filter((m) => m.veraenderung > 0).length;
     const wert = Math.round((hoch / alle.length) * 100);

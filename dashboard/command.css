@@ -762,7 +762,7 @@ html[data-design="command"] .ccm-live i { width: 7px; height: 7px; border-radius
 html[data-design="command"] .ccm-hinweis { font-size: 11px; color: var(--cc-mute); text-align: center; }
 html[data-design="command"] .ccm { padding-top: 4px; }
 html[data-design="command"] .ccm-raster { display: grid; gap: 14px; grid-template-columns: 290px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 330px;
-  grid-template-areas: "watch chart chart chart an" "stim kenn beweg beweg an" "ueber ueber ueber ueber an"; }
+  grid-template-areas: "watch chart chart chart an" "kenn kenn beweg beweg an" "ueber ueber ueber ueber an"; }
 html[data-design="command"] .ccm-karte { border-radius: var(--cc-r); border: 1px solid var(--cc-kante); background: var(--cc-glas); box-shadow: var(--cc-glow); padding: 14px; min-width: 0; }
 html[data-design="command"] .ccm-karte h3 { margin: 0 0 10px; font-size: 14px; font-weight: 650; color: #fff; display: flex; align-items: baseline; gap: 8px; letter-spacing: 0; text-transform: none; }
 html[data-design="command"] .ccm-karte h3 small { font-size: 11.5px; font-weight: 400; color: var(--cc-mute); }
@@ -827,10 +827,10 @@ html[data-design="command"] .ccm-kachel b { grid-area: b; font-size: 17px; color
 html[data-design="command"] .ccm-kachel em { grid-area: e; font-style: normal; font-size: 12px; font-weight: 600; }
 html[data-design="command"] .ccm-spark { grid-area: sp; width: 70px; height: 30px; align-self: end; }
 @media (max-width: 1300px) {
-  html[data-design="command"] .ccm-raster { grid-template-columns: 260px minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "watch chart chart" "an an an" "stim kenn beweg" "ueber ueber ueber"; }
+  html[data-design="command"] .ccm-raster { grid-template-columns: 260px minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "watch chart chart" "an an an" "kenn beweg beweg" "ueber ueber ueber"; }
 }
 @media (max-width: 900px) {
-  html[data-design="command"] .ccm-raster { grid-template-columns: 1fr; grid-template-areas: "chart" "an" "watch" "stim" "kenn" "beweg" "ueber"; }
+  html[data-design="command"] .ccm-raster { grid-template-columns: 1fr; grid-template-areas: "chart" "an" "watch" "kenn" "beweg" "ueber"; }
   html[data-design="command"] .ccm-kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-design="command"] .ccm-live { display: none; }
   html[data-design="command"] .ccm-chart-box { min-height: 220px; }
