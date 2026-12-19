@@ -873,3 +873,66 @@ html[data-design="command"] body::after {
   content: ""; position: fixed; inset: auto 0 0 0; height: 2px; pointer-events: none; z-index: 1;
   background: linear-gradient(90deg, transparent, rgba(var(--akzent-rgb), 1), transparent);
 }
+
+/* ---------- Noch näher an die Vorlage (v7.4.0): Eck-Winkel, dicke Leuchtrahmen, Technik-Schrift, Kamera-Vorschau ----------
+   Leuchtende Eck-Winkel als Hintergrund-Ebenen (kein clip-path, damit das Leuchten nach außen bleibt). */
+html[data-design="command"] {
+  --cc-eck-farbe: rgba(255, 176, 92, 1);
+  --cc-ecken:
+    linear-gradient(var(--cc-eck-farbe), var(--cc-eck-farbe)) left top / 26px 3px no-repeat border-box,
+    linear-gradient(var(--cc-eck-farbe), var(--cc-eck-farbe)) left top / 3px 26px no-repeat border-box,
+    linear-gradient(var(--cc-eck-farbe), var(--cc-eck-farbe)) right top / 26px 3px no-repeat border-box,
+    linear-gradient(var(--cc-eck-farbe), var(--cc-eck-farbe)) right top / 3px 26px no-repeat border-box,
+    linear-gradient(var(--cc-eck-farbe), var(--cc-eck-farbe)) left bottom / 26px 3px no-repeat border-box,
+    linear-gradient(var(--cc-eck-farbe), var(--cc-eck-farbe)) left bottom / 3px 26px no-repeat border-box,
+    linear-gradient(var(--cc-eck-farbe), var(--cc-eck-farbe)) right bottom / 26px 3px no-repeat border-box,
+    linear-gradient(var(--cc-eck-farbe), var(--cc-eck-farbe)) right bottom / 3px 26px no-repeat border-box;
+  --cc-r: 6px;
+  --cc-titel-font: "Rajdhani", "Saira", var(--cc-font);
+}
+html[data-design="command"] .panel,
+html[data-design="command"] .ccm-karte,
+html[data-design="command"] #cc-lage .ccl-glas {
+  border-width: 1.5px !important;
+  border-color: rgba(var(--akzent-rgb), .85) !important;
+  border-radius: var(--cc-r) !important;
+  background: var(--cc-ecken), var(--cc-glas) !important;
+}
+/* Kopfleisten der Vorlage: Technik-Schrift, Großbuchstaben */
+html[data-design="command"] .panel h2,
+html[data-design="command"] .ka-kopf b,
+html[data-design="command"] .ccm-karte h3,
+html[data-design="command"] #cc-lage .ccl-glas h3,
+html[data-design="command"] #cc-lage .ccl-titel {
+  font-family: var(--cc-titel-font) !important; font-weight: 600 !important;
+  text-transform: uppercase !important; letter-spacing: .07em !important; font-size: 16px;
+  color: rgba(255, 190, 120, 1) !important;
+}
+html[data-design="command"] .cc-marke b,
+html[data-design="command"] #cc-lage .ccl-marke b {
+  font-family: "Exo 2", var(--cc-font) !important; font-style: italic; font-weight: 700 !important;
+  text-transform: uppercase; letter-spacing: .04em;
+  background: linear-gradient(180deg, #ffd08a, #ff7a00 70%); -webkit-background-clip: text; background-clip: text; color: transparent !important;
+  filter: drop-shadow(0 0 8px rgba(var(--akzent-rgb), .7));
+}
+html[data-design="command"] .cc-marke small,
+html[data-design="command"] #cc-lage .ccl-marke small { font-family: var(--cc-titel-font); font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: rgba(255, 170, 90, .95) !important; }
+html[data-design="command"] #cc-seitenkopf #greeting,
+html[data-design="command"] #cc-seitenkopf #greeting b { font-family: var(--cc-titel-font) !important; font-weight: 600 !important; letter-spacing: .02em !important; }
+@media (min-width: 901px) {
+  html[data-design="command"] .nav-item > span { font-family: var(--cc-titel-font); font-weight: 600; font-size: 16px; letter-spacing: .03em; }
+}
+html[data-design="command"] #ccl-uhr, html[data-design="command"] #cc-kopf .cc-uhr { font-family: var(--cc-titel-font) !important; font-weight: 600 !important; }
+
+/* Kamera-Kacheln als Live-Bild wie in der Vorlage */
+html[data-design="command"] #cc-lage .ccl-kam { position: relative; overflow: hidden; }
+html[data-design="command"] #cc-lage .ccl-kam-bild video { display: none; }
+html[data-design="command"] #cc-lage .ccl-kam.ccl-kam-an { grid-template-columns: 1fr; align-content: end; min-height: 62px; }
+html[data-design="command"] #cc-lage .ccl-kam.ccl-kam-an .ccl-kam-bild { position: absolute; inset: 0; width: auto; height: auto; border-radius: 0; background: #000; }
+html[data-design="command"] #cc-lage .ccl-kam.ccl-kam-an .ccl-kam-bild > svg { display: none; }
+html[data-design="command"] #cc-lage .ccl-kam.ccl-kam-an .ccl-kam-bild video { display: block; width: 100%; height: 100%; object-fit: cover; }
+html[data-design="command"] #cc-lage .ccl-kam.ccl-kam-an::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(0, 0, 0, .8)); pointer-events: none; }
+html[data-design="command"] #cc-lage .ccl-kam.ccl-kam-an :is(b, small) { position: relative; z-index: 1; text-shadow: 0 1px 3px #000; }
+html[data-design="command"] #cc-lage .ccl-kam.ccl-kam-an b::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--cc-gruen); box-shadow: 0 0 6px var(--cc-gruen); margin-right: 6px; vertical-align: 1px; }
+html[data-design="command"] :is(.ccm-karte, #cc-lage .ccl-glas) h3 .ccl-mehr { font-family: var(--cc-font); text-transform: none; letter-spacing: 0; font-size: 12px; }
+html[data-design="command"] .ka-kopf b::after { font-size: 16px !important; }

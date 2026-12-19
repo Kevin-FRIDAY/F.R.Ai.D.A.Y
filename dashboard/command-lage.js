@@ -195,14 +195,43 @@
       : '<tr><td class="ccl-leer">Kurse gerade nicht erreichbar</td></tr>';
   }
 
+  // Kamera-Kacheln mit Live-Vorschau (v7.4.0, wie im Vorlagebild Fotos statt Symbole): die ersten 3 Kameras laufen stumm
+  // als kleines Video, nur wo der Browser HLS selbst kann (Safari auf Mac/iPhone) oder bei mp4. Sonst bleibt das Symbol.
+  // Nur öffentliche Behörden-Verkehrskameras, nichts wird aufgenommen. Stoppt, sobald das Lagezentrum zu ist.
+  let kamIds = "";
+  const kannVideo = (k) => k.typ === "mp4" || Boolean(document.createElement("video").canPlayType("application/vnd.apple.mpegurl"));
+  function kamVideosStopp() {
+    document.querySelectorAll("#ccl-kams video").forEach((v) => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch { /* egal */ } v.remove(); });
+    document.querySelectorAll("#ccl-kams .ccl-kam-an").forEach((b) => b.classList.remove("ccl-kam-an"));
+    kamIds = "";
+  }
+  function kamVideo(knopf, k) {
+    if (!k.stream || !kannVideo(k) || !window.matchMedia("(min-width: 1100px)").matches) return;
+    const v = document.createElement("video");
+    v.muted = true; v.playsInline = true; v.autoplay = true; v.loop = true; v.preload = "auto";
+    v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
+    const weg = () => { v.remove(); knopf.classList.remove("ccl-kam-an"); };
+    v.addEventListener("playing", () => knopf.classList.add("ccl-kam-an"), { once: true });
+    v.addEventListener("error", weg, { once: true });
+    setTimeout(() => { if (v.isConnected && v.readyState < 2) { try { v.removeAttribute("src"); v.load(); } catch { /* egal */ } weg(); } }, 15000);
+    v.src = k.stream;
+    knopf.querySelector(".ccl-kam-bild")?.append(v);
+    v.play().catch(() => {});
+  }
   async function kameras() {
     const box = $("ccl-kams");
     if (!box) return;
     const d = await api("/api/livecams/runde").catch(() => null);
     const liste = (d?.kameras || []).slice(0, 6);
+    const ids = liste.map((k) => k.id).join(",");
+    if (ids && ids === kamIds && box.querySelector(".ccl-kam")) return; // gleiche Kameras: Videos weiterlaufen lassen
+    kamVideosStopp();
     box.innerHTML = liste.length
       ? liste.map((k) => `<button type="button" class="ccl-kam" data-kam="${esc(k.id)}" title="${esc(k.titel || k.name)}"><span class="ccl-kam-bild">${svg(I.kamera)}</span><b>${esc(k.ort || k.name || "Kamera")}</b><small>${esc(k.landName || k.land || "")}</small></button>`).join("")
       : '<p class="ccl-leer">Öffentliche Kameras gerade nicht erreichbar</p>';
+    kamIds = ids;
+    if (!lageOffen()) return;
+    box.querySelectorAll(".ccl-kam").forEach((knopf, i) => { if (i < 3) kamVideo(knopf, liste[i]); });
   }
 
   async function system() {
@@ -278,8 +307,11 @@
     } else {
       clearInterval(uhrTimer);
       clearTimeout(timer);
+      kamVideosStopp();
     }
   }
+
+  document.addEventListener("visibilitychange", () => { if (document.hidden) kamVideosStopp(); else if (aktiv() && lageOffen()) kameras(); });
 
   function start() {
     const lage = $("lage");
