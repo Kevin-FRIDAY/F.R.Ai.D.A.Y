@@ -40,5 +40,9 @@ jobs:
           node --check dashboard/werkstatt.js
       - name: Parametric CAD and source catalog tests
         run: node --test server/src/konstruktion.test.js server/src/haus.test.js server/src/objektfamilien.test.js server/src/werkstatt-quellen.test.js
+      - name: Ingenieur-Werkstatt und nativer CAD-Kern (Node-Tests, ohne OCCT-Build)
+        run: |
+          node --test server/src/ingenieur.test.js dashboard/ingenieur/agent-runtime.test.js
+          cd mac-agent/native-cad && node --test worker-host.test.js worker-service.test.js press-mesh-converter.test.js
       - name: Existing Friday security tests
         run: npm run test:mark13 --prefix server

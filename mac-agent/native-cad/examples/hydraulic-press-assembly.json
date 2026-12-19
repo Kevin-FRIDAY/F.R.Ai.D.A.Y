@@ -1,0 +1,405 @@
+{
+  "protocol": "friday.cad/1",
+  "requestId": "press-assembly-demo-01",
+  "projectId": "hydraulic-press-concept",
+  "revision": 1,
+  "operation": "validate_assembly",
+  "units": "mm",
+  "model": {
+    "collisionCheck": false,
+    "parts": [
+      {
+        "id": "base-frame",
+        "model": {
+          "shape": "box",
+          "widthMm": 1800,
+          "depthMm": 1400,
+          "heightMm": 300
+        },
+        "positionMm": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "column-front-left",
+        "model": {
+          "shape": "box",
+          "widthMm": 260,
+          "depthMm": 260,
+          "heightMm": 3200
+        },
+        "positionMm": [
+          100,
+          100,
+          300
+        ]
+      },
+      {
+        "id": "column-front-right",
+        "model": {
+          "shape": "box",
+          "widthMm": 260,
+          "depthMm": 260,
+          "heightMm": 3200
+        },
+        "positionMm": [
+          1440,
+          100,
+          300
+        ]
+      },
+      {
+        "id": "column-rear-left",
+        "model": {
+          "shape": "box",
+          "widthMm": 260,
+          "depthMm": 260,
+          "heightMm": 3200
+        },
+        "positionMm": [
+          100,
+          1040,
+          300
+        ]
+      },
+      {
+        "id": "column-rear-right",
+        "model": {
+          "shape": "box",
+          "widthMm": 260,
+          "depthMm": 260,
+          "heightMm": 3200
+        },
+        "positionMm": [
+          1440,
+          1040,
+          300
+        ]
+      },
+      {
+        "id": "top-crossbeam",
+        "model": {
+          "shape": "box",
+          "widthMm": 1800,
+          "depthMm": 1400,
+          "heightMm": 450
+        },
+        "positionMm": [
+          0,
+          0,
+          3500
+        ]
+      },
+      {
+        "id": "press-table",
+        "model": {
+          "shape": "plate_with_hole",
+          "widthMm": 1000,
+          "depthMm": 800,
+          "heightMm": 180,
+          "holeRadiusMm": 55
+        },
+        "positionMm": [
+          400,
+          300,
+          800
+        ]
+      },
+      {
+        "id": "cylinder-housing",
+        "model": {
+          "shape": "cylinder",
+          "radiusMm": 140,
+          "heightMm": 550
+        },
+        "positionMm": [
+          760,
+          560,
+          3950
+        ]
+      },
+      {
+        "id": "ram-slide",
+        "model": {
+          "shape": "box",
+          "widthMm": 500,
+          "depthMm": 300,
+          "heightMm": 300
+        },
+        "positionMm": [
+          650,
+          650,
+          2400
+        ]
+      },
+      {
+        "id": "upper-tool-plate",
+        "model": {
+          "shape": "box",
+          "widthMm": 700,
+          "depthMm": 500,
+          "heightMm": 80
+        },
+        "positionMm": [
+          550,
+          550,
+          2320
+        ]
+      },
+      {
+        "id": "anchor-bolt-01",
+        "model": {
+          "shape": "hex_bolt",
+          "acrossFlatsMm": 36,
+          "headHeightMm": 22,
+          "shaftDiameterMm": 24,
+          "shaftLengthMm": 260
+        },
+        "positionMm": [
+          125,
+          125,
+          20
+        ]
+      },
+      {
+        "id": "anchor-nut-01",
+        "model": {
+          "shape": "hex_nut",
+          "acrossFlatsMm": 36,
+          "heightMm": 20,
+          "boreDiameterMm": 24
+        },
+        "positionMm": [
+          125,
+          125,
+          270
+        ]
+      },
+      {
+        "id": "anchor-washer-01",
+        "model": {
+          "shape": "washer",
+          "outerDiameterMm": 48,
+          "innerDiameterMm": 25,
+          "thicknessMm": 5
+        },
+        "positionMm": [
+          119,
+          119,
+          265
+        ]
+      },
+      {
+        "id": "anchor-bolt-02",
+        "model": {
+          "shape": "hex_bolt",
+          "acrossFlatsMm": 36,
+          "headHeightMm": 22,
+          "shaftDiameterMm": 24,
+          "shaftLengthMm": 260
+        },
+        "positionMm": [
+          1465,
+          125,
+          20
+        ]
+      },
+      {
+        "id": "anchor-nut-02",
+        "model": {
+          "shape": "hex_nut",
+          "acrossFlatsMm": 36,
+          "heightMm": 20,
+          "boreDiameterMm": 24
+        },
+        "positionMm": [
+          1465,
+          125,
+          270
+        ]
+      },
+      {
+        "id": "anchor-washer-02",
+        "model": {
+          "shape": "washer",
+          "outerDiameterMm": 48,
+          "innerDiameterMm": 25,
+          "thicknessMm": 5
+        },
+        "positionMm": [
+          1459,
+          119,
+          265
+        ]
+      }
+    ],
+    "joints": [
+      {
+        "id": "fix-base-col-fl",
+        "type": "fixed",
+        "partA": "base-frame",
+        "partB": "column-front-left",
+        "originMm": [
+          230,
+          230,
+          300
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "fix-base-col-fr",
+        "type": "fixed",
+        "partA": "base-frame",
+        "partB": "column-front-right",
+        "originMm": [
+          1570,
+          230,
+          300
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "fix-base-col-rl",
+        "type": "fixed",
+        "partA": "base-frame",
+        "partB": "column-rear-left",
+        "originMm": [
+          230,
+          1170,
+          300
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "fix-base-col-rr",
+        "type": "fixed",
+        "partA": "base-frame",
+        "partB": "column-rear-right",
+        "originMm": [
+          1570,
+          1170,
+          300
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "fix-crossbeam-left",
+        "type": "fixed",
+        "partA": "column-front-left",
+        "partB": "top-crossbeam",
+        "originMm": [
+          230,
+          230,
+          3500
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "fix-table-base",
+        "type": "fixed",
+        "partA": "base-frame",
+        "partB": "press-table",
+        "originMm": [
+          900,
+          700,
+          800
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "slider-ram-cylinder",
+        "type": "slider",
+        "partA": "cylinder-housing",
+        "partB": "ram-slide",
+        "originMm": [
+          900,
+          700,
+          3950
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "limitsMm": [
+          0,
+          600
+        ]
+      },
+      {
+        "id": "fix-tool-ram",
+        "type": "fixed",
+        "partA": "ram-slide",
+        "partB": "upper-tool-plate",
+        "originMm": [
+          900,
+          800,
+          2400
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "fix-anchor-01",
+        "type": "fixed",
+        "partA": "base-frame",
+        "partB": "anchor-bolt-01",
+        "originMm": [
+          137,
+          137,
+          0
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "fix-anchor-02",
+        "type": "fixed",
+        "partA": "base-frame",
+        "partB": "anchor-bolt-02",
+        "originMm": [
+          1477,
+          137,
+          0
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ]
+      }
+    ]
+  }
+}

@@ -142,6 +142,7 @@
           ["Auto-Studio", "Autos im Studio, Modellreihen", "fn:FridayWerkstattZentrale.zeige|\"auto\""],
           ["Zerlegen", "Modelle in Teile zerlegen", "fn:FridayWerkstattZentrale.zeige|\"zerlegen\""],
           ["3D-Engine", "Projekte und Rechen-Programme", "fn:FridayWerkstattZentrale.zeige|\"engine\""],
+          ["Ingenieur-Werkstatt", "Brücken, Metallpresse, Maßzeichnung", "fn:FridayWerkstattZentrale.zeige|\"ingenieur\""],
         ], "bau"],
       ],
       bald: ["Stückliste mit Einkaufsliste", "3D-Druck direkt starten"],

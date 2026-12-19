@@ -4924,3 +4924,15 @@ html.li-voll #lage-immersiv .li-fuss { display: none !important; }
   .autostudio.zg-an .zg-panel { --zg-top-handy: 60px; }
   .autostudio.zg-an .zg-info { bottom: calc(140px + env(safe-area-inset-bottom)); }
 }
+
+/* v7.2.0 Ingenieur-Werkstatt (Seite /ingenieur/ im eigenen Fenster, Reiter in der Werkstatt-Zentrale) */
+.ingenieur { position: fixed; inset: 0; z-index: 58; display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 14px; background: #04060a; }
+.ingenieur.hidden { display: none; }
+.ingenieur .ing-top { display: flex; align-items: center; gap: 12px; flex: none; }
+.ingenieur .ing-brand { font-weight: 800; letter-spacing: .14em; font-size: 13px; color: var(--cyan, #ff7a1a); }
+.ingenieur .ing-hinweis { flex: 1; font-size: 12px; opacity: .65; }
+.ingenieur .ing-rahmen { flex: 1; width: 100%; border: 1px solid rgba(255, 122, 26, .28); border-radius: 12px; background: #08090b; }
+@media (max-width: 900px) {
+  .ingenieur { padding: calc(10px + var(--m-safe-t, 0px)) 8px calc(8px + var(--m-safe-b, 0px)); }
+  .ingenieur .ing-hinweis { display: none; }
+}

@@ -245,6 +245,8 @@ html.${id}-offen, html.${id}-offen body { overflow: hidden; } /* Seite darunter 
       { id: "bib", icon: "◈", name: "Bibliothek", kurz: "Bibliothek", hinweis: "Echte 3D-Modelle und Datenquellen", sel: "#werkstatt", beobachte: ["#werkstatt-quellen"],
         erkenne: () => sichtbar($("#werkstatt-quellen")),
         auf: () => { werkstattAuf(); zerlegenZu(); if (S()?.autoOffen) S().schliessen?.(); if (!sichtbar($("#werkstatt-quellen"))) klick("#werkstatt-quellen-open"); } },
+      { id: "ingenieur", icon: "🌉", name: "Ingenieur", kurz: "Brücken", hinweis: "Brücken, Metallpresse, Maßzeichnung und Stückliste (Entwürfe, keine Statik)", sel: "#ingenieur",
+        auf: () => window.FridayIngenieur?.open?.(), zu: () => window.FridayIngenieur?.close?.() },
       { id: "web", icon: "🌐", name: "Webseiten", kurz: "Web", hinweis: "Webseiten bauen, Angebot und Preis", sel: "#webseiten",
         auf: () => { if (!sichtbar($("#webseiten"))) window.FridayWebseiten?.open?.(); } },
       { id: "spiele", icon: "🎮", name: "Spiele", kurz: "Spiele", hinweis: "Friday programmiert Spiele live", sel: "#spiele",
