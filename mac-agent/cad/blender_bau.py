@@ -1,0 +1,364 @@
+"""Friday baut mit Blender (v7.3.0).
+
+Läuft IN Blender:  Blender -b --factory-startup --python blender_bau.py -- <plan.json> <zielordner>
+(oder mit dem bpy-Modul: python blender_bau.py <plan.json> <zielordner>)
+
+Liest einen Friday-Bauplan (dieselben Bauteile wie die 3D-Werkstatt: box, zylinder, kugel, profil, flaeche, rohr),
+baut daraus echte Blender-Objekte mit Materialien, stellt Sonne, Himmel und Kamera auf und speichert:
+  <name>.jpg   fotorealistisches Bild (Eevee, sonst Cycles)
+  <name>.glb   3D-Modell mit Materialien
+  <name>.blend Blender-Datei zum Weiterbearbeiten
+Ausgabe: eine JSON-Zeile mit FRIDAY_JSON-Präfix. Nur Daten aus dem Plan, kein Python aus dem Plan.
+"""
+import bpy, bmesh, json, math, os, sys, time
+from mathutils import Matrix, Vector
+
+MAX_TEILE = 3000
+MAX_KOORD = 5000.0
+
+args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+plan_pfad, ziel = args[0], args[1]
+os.makedirs(ziel, exist_ok=True)
+start = time.time()
+
+# Gleiche Farben/Materialien wie dashboard/werkstatt.js (COLORS, echtesMaterial, MATS).
+# Wert: (Farbe hex, Rauheit, Metall, Extra)
+FARBEN = {
+    "cyan": (0x4fd8ff, .32, .45), "weiss": (0xf2f6ff, .32, .45), "rot": (0xc8202e, .32, .45), "orange": (0xff7a1a, .32, .45),
+    "gelb": (0xf5c518, .32, .45), "gruen": (0x2f8f55, .32, .45), "blau": (0x2457c5, .32, .45), "lila": (0x7d4bc9, .32, .45),
+    "grau": (0x8d939b, .38, .55), "schwarz": (0x17191d, .82, 0), "chrom": (0xe8edf2, .12, 1), "braun": (0x8a5a32, .6, 0),
+    "hellorange": (0xffc078, .32, .45), "alu": (0xc9ced4, .3, 1), "titan": (0x8e939b, .24, 1), "kupfer": (0xd08a5e, .22, 1),
+    "gummi": (0x1d1f23, .92, 0), "solar": (0x0f1f4d, .16, .55), "ziegel": (0x7e2e1d, .78, 0), "holz": (0xb7864f, .74, 0),
+}
+MATS = {
+    "putz": (0xf1ede6, .92, 0), "fassade": (0xe8e4dc, .88, 0), "beton": (0xa9a7a2, .9, 0), "decke": (0xf7f5f1, .95, 0),
+    "parkett": (0xc69563, .55, 0), "fliesen": (0xdfe1e2, .35, 0), "fliesen_wand": (0xf4f5f5, .25, 0), "estrich": (0x9b9a95, .85, 0),
+    "stein": (0xc9c4bb, .6, 0), "dach": (0x3b3f45, .8, 0), "solar": (0x102246, .18, .5), "rahmen": (0x3a3e44, .45, .3),
+    "lack": (0xf5f4f1, .38, 0), "fuge": (0x8f949a, .6, 0), "sockel": (0x2b2d31, .7, 0), "spiegel": (0xdfe7ee, .02, 1),
+    "stoff": (0x6c7077, 1, 0), "stoff_hell": (0x8a8e95, 1, 0), "stoff_blau": (0x3f5675, 1, 0), "kissen": (0xebe5da, 1, 0),
+    "kissen_akzent": (0xd9773a, 1, 0), "bettwaesche": (0xf4f1ea, .95, 0), "teppich": (0x8c8379, 1, 0), "teppich_hell": (0xd6cfc2, 1, 0),
+    "karton": (0xb08a5a, .95, 0), "holz_hell": (0xc99c6b, .6, 0), "holz_dunkel": (0x5e4029, .55, 0), "metall_schwarz": (0x1f2124, .45, .6),
+    "chrom": (0xe6eaee, .12, 1), "edelstahl": (0xb9bec4, .28, 1), "keramik": (0xfafafa, .12, 0), "keramik_matt": (0xece8e1, .7, 0),
+    "arbeitsplatte": (0x2c2e31, .3, 0), "glaskeramik": (0x0c0d10, .08, 0), "tv": (0x07080a, .06, 0), "pflanze": (0x3d7a3a, .9, 0),
+    "buch_rot": (0x8e2f2a, .8, 0), "buch_blau": (0x2c4a73, .8, 0), "buch_gruen": (0x3d5e3a, .8, 0), "buch_beige": (0xcbb994, .8, 0),
+    "asphalt": (0x2c2e31, .88, 0), "markierung": (0xf4f4ef, .55, 0), "markierung_gelb": (0xf2c418, .55, 0), "beton_hell": (0xc9c6bf, .86, 0),
+    "stahl_rot": (0xb8402c, .48, .25), "stahl_weiss": (0xeef0f1, .4, .15), "stahl_gruen": (0x45614c, .55, .25), "stahl_grau": (0x6f757c, .45, .6),
+    "seil": (0x9aa0a6, .32, .9), "schotter": (0x77716a, 1, 0), "gras": (0x5d7f3b, .96, 0), "fels": (0x575148, .97, 0), "erde": (0x5f4b39, 1, 0),
+    "fluss": (0x1b3f4c, .04, 0), "maschine_blau": (0x2a4f86, .4, .2), "maschine_grau": (0x4d535b, .5, .35), "maschine_gelb": (0xe5ab17, .42, .1),
+    "hydraulik": (0xb3261e, .5, 0),
+}
+GLAS = {"glas": (0x6f8798, .38), "fensterglas": (0xbfd8e6, .22), "wasser": (0x8fc6dc, .6)}
+LEUCHTEN = {"licht": (0xfff3dc, 1.4), "lampenschirm": (0xf3e6c8, .6), "licht_gruen": (0x3fe07a, 1.2)}
+
+
+def lin(h):
+    """sRGB-Hex -> lineare RGBA-Farbe (wie THREE.Color.convertSRGBToLinear)."""
+    def k(c):
+        c /= 255.0
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return (k((h >> 16) & 255), k((h >> 8) & 255), k(h & 255), 1.0)
+
+
+def eingang(bsdf, *namen):
+    for n in namen:
+        if n in bsdf.inputs:
+            return bsdf.inputs[n]
+    return None
+
+
+_mats = {}
+def material(teil):
+    schluessel = str(teil.get("mat") or "") if teil.get("mat") in {**MATS, **GLAS, **LEUCHTEN} else str(teil.get("farbe") or "grau")
+    if schluessel in _mats:
+        return _mats[schluessel]
+    m = bpy.data.materials.new(schluessel)
+    m.use_nodes = True
+    b = m.node_tree.nodes.get("Principled BSDF")
+    if schluessel in GLAS:
+        c, deck = GLAS[schluessel]
+        b.inputs["Base Color"].default_value = lin(c)
+        b.inputs["Roughness"].default_value = 0.03
+        e = eingang(b, "Transmission Weight", "Transmission")
+        if e: e.default_value = 1.0 - deck * 0.5
+        b.inputs["Alpha"].default_value = max(0.35, deck)
+        if hasattr(m, "surface_render_method"): m.surface_render_method = "BLENDED"
+        elif hasattr(m, "blend_method"): m.blend_method = "BLEND"
+    elif schluessel in LEUCHTEN:
+        c, staerke = LEUCHTEN[schluessel]
+        b.inputs["Base Color"].default_value = lin(c)
+        e = eingang(b, "Emission Color", "Emission")
+        if e: e.default_value = lin(c)
+        s = eingang(b, "Emission Strength")
+        if s: s.default_value = 4 * staerke
+    else:
+        c, r, me = MATS.get(schluessel) or FARBEN.get(schluessel) or FARBEN["grau"]
+        b.inputs["Base Color"].default_value = lin(c)
+        b.inputs["Roughness"].default_value = r
+        b.inputs["Metallic"].default_value = me
+        if schluessel in FARBEN and schluessel not in ("grau", "schwarz", "braun", "gummi", "holz", "ziegel") and me < 1:
+            cc = eingang(b, "Coat Weight", "Clearcoat")  # Autolack mit Klarlack
+            if cc: cc.default_value = 1.0
+    _mats[schluessel] = m
+    return m
+
+
+def zahl(v, d=0.0, mi=-MAX_KOORD, ma=MAX_KOORD):
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return d
+    if not math.isfinite(f):
+        return d
+    return max(mi, min(ma, f))
+
+
+def vec(v, d=(0.0, 0.0, 0.0)):
+    if not isinstance(v, list) or len(v) != 3:
+        return Vector(d)
+    return Vector([zahl(x) for x in v])
+
+
+def glaetten(pts, runden=2):
+    a = pts
+    for _ in range(runden):
+        b = []
+        for i in range(len(a)):
+            (x0, y0), (x1, y1) = a[i], a[(i + 1) % len(a)]
+            b += [(x0 * .75 + x1 * .25, y0 * .75 + y1 * .25), (x0 * .25 + x1 * .75, y0 * .25 + y1 * .75)]
+        a = b
+    return a
+
+
+def prisma(bm, umriss, z0, z1, ebene="xy"):
+    """Umriss extrudieren. ebene xy: Punkte (x,y), Tiefe in z. ebene xz: Punkte (x,z), Dicke in y."""
+    unten, oben = [], []
+    for (a, b) in umriss:
+        if ebene == "xy":
+            unten.append(bm.verts.new((a, b, z0))); oben.append(bm.verts.new((a, b, z1)))
+        else:
+            unten.append(bm.verts.new((a, z0, b))); oben.append(bm.verts.new((a, z1, b)))
+    n = len(umriss)
+    try:
+        bm.faces.new(list(reversed(unten))); bm.faces.new(oben)
+    except ValueError:
+        pass
+    for i in range(n):
+        j = (i + 1) % n
+        try:
+            bm.faces.new((unten[i], unten[j], oben[j], oben[i]))
+        except ValueError:
+            pass
+
+
+# three.js -> Blender: y oben wird z oben (x bleibt, z wird -y).
+ACHSEN = Matrix.Rotation(math.radians(90), 4, "X")
+
+
+def zylinder_bm(bm, r_unten, r_oben, h, achse, seg=40):
+    geo = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=seg, radius1=max(r_unten, 0.0005), radius2=max(r_oben, 0.0), depth=h)
+    verts = geo["verts"]
+    # Blender-Kegel steht in z; in three.js liegt der Zylinder in y (radius unten = -y).
+    m = Matrix.Rotation(math.radians(-90), 4, "X")
+    if achse == "x": m = Matrix.Rotation(math.radians(90), 4, "Z") @ m
+    elif achse == "z": m = Matrix.Rotation(math.radians(90), 4, "X") @ m
+    bmesh.ops.transform(bm, matrix=m, verts=verts)
+
+
+def teil_bauen(p, nr):
+    form = str(p.get("form", "")).lower()
+    bm = bmesh.new()
+    pos = vec(p.get("pos"), (0, 0.5, 0))
+    fase = 0.0
+    if form == "box":
+        g = p.get("groesse") if isinstance(p.get("groesse"), list) and len(p.get("groesse")) == 3 else [1, 1, 1]
+        sx, sy, sz = [zahl(v, 1, 0.002, MAX_KOORD) for v in g]
+        bmesh.ops.create_cube(bm, size=1.0)
+        bmesh.ops.scale(bm, vec=(sx, sy, sz), verts=bm.verts)
+        fase = min(min(sx, sy, sz) * 0.18, 0.03)
+    elif form == "zylinder":
+        r1 = zahl(p.get("radius"), 0.3, 0.0005, MAX_KOORD)
+        r2 = zahl(p.get("radius2"), r1, 0, MAX_KOORD) if p.get("radius2") is not None else r1
+        zylinder_bm(bm, r1, r2, zahl(p.get("hoehe"), 1, 0.001, MAX_KOORD), p.get("achse"))
+    elif form == "kugel":
+        bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=18, radius=zahl(p.get("radius"), 0.5, 0.001, MAX_KOORD))
+    elif form == "profil":
+        pts = [(zahl(q[0]), zahl(q[1])) for q in (p.get("punkte2d") or []) if isinstance(q, list) and len(q) >= 2]
+        if len(pts) < 3: return None
+        if p.get("glatt") is not False and len(pts) >= 5 and not p.get("ebene"): pts = glaetten(pts, 1 if len(pts) > 40 else 2)
+        br = zahl(p.get("breite"), 1, 0.02, MAX_KOORD)
+        prisma(bm, pts, -br / 2, br / 2, "xy")
+        pos = Vector((0, 0, pos.z))
+        fase = min(0.12, zahl(p.get("rundung"), 0, 0, 1), br / 4)
+    elif form == "flaeche":
+        pts = [(zahl(q[0]), zahl(q[1])) for q in (p.get("punkte2d") or []) if isinstance(q, list) and len(q) >= 2]
+        if len(pts) < 3: return None
+        d = zahl(p.get("dicke"), 0.1, 0.01, MAX_KOORD)
+        prisma(bm, pts, -d / 2, d / 2, "xz")
+    elif form == "rohr":
+        pkte = [vec(q) for q in (p.get("punkte") or []) if isinstance(q, list) and len(q) == 3]
+        if len(pkte) < 2: return None
+        r = zahl(p.get("dicke"), 0.05, 0.002, MAX_KOORD) / 2
+        for a, b in zip(pkte, pkte[1:]):
+            d = b - a
+            if d.length < 1e-6: continue
+            tmp = bmesh.new()
+            zylinder_bm(tmp, r, r, d.length, "y", seg=14)
+            rot = Vector((0, 1, 0)).rotation_difference(d.normalized()).to_matrix().to_4x4()
+            bmesh.ops.transform(tmp, matrix=Matrix.Translation((a + b) / 2) @ rot, verts=tmp.verts)
+            me = bpy.data.meshes.new("_s"); tmp.to_mesh(me); tmp.free()
+            bm.from_mesh(me); bpy.data.meshes.remove(me)
+        pos = Vector((0, 0, 0))
+    else:
+        bm.free()
+        return None
+    me = bpy.data.meshes.new(str(p.get("name") or f"Teil {nr}")[:60])
+    bm.normal_update()
+    bm.to_mesh(me); bm.free()
+    if form in ("zylinder", "kugel", "rohr"):
+        for poly in me.polygons: poly.use_smooth = True
+        if hasattr(me, "set_sharp_from_angle"): me.set_sharp_from_angle(angle=math.radians(35))  # Deckel bleiben flach
+    ob = bpy.data.objects.new(me.name, me)
+    dreh = p.get("drehung") if isinstance(p.get("drehung"), list) and len(p.get("drehung")) == 3 else [0, 0, 0]
+    rx, ry, rz = [math.radians(zahl(v, 0, -3600, 3600)) for v in dreh]
+    # three.js Euler XYZ: Matrix = Rx · Ry · Rz
+    r = Matrix.Rotation(rx, 4, "X") @ Matrix.Rotation(ry, 4, "Y") @ Matrix.Rotation(rz, 4, "Z")
+    sk = p.get("skala")
+    s = Matrix.Diagonal((*[zahl(v, 1, 0.01, 20) for v in sk], 1)) if isinstance(sk, list) and len(sk) == 3 else Matrix.Identity(4)
+    ob.matrix_world = ACHSEN @ Matrix.Translation(pos) @ r @ s
+    ob.data.materials.append(material(p))
+    if fase > 0.002 and form in ("box", "profil"):
+        mod = ob.modifiers.new("Fase", "BEVEL")
+        mod.width = fase; mod.segments = 2; mod.limit_method = "ANGLE"
+    return ob
+
+
+def welt_und_licht(gross, mitte):
+    sc = bpy.context.scene
+    w = bpy.data.worlds.new("Himmel"); sc.world = w; w.use_nodes = True
+    nt = w.node_tree; bg = nt.nodes.get("Background")
+    try:
+        sky = nt.nodes.new("ShaderNodeTexSky")
+        for typ in ("MULTIPLE_SCATTERING", "SINGLE_SCATTERING", "NISHITA", "HOSEK_WILKIE"):
+            try:
+                sky.sky_type = typ; break
+            except TypeError:
+                continue
+        if hasattr(sky, "sun_elevation"): sky.sun_elevation = math.radians(38)
+        if hasattr(sky, "sun_rotation"): sky.sun_rotation = math.radians(220)
+        nt.links.new(sky.outputs[0], bg.inputs[0])
+        bg.inputs[1].default_value = 0.3
+        # Hintergrund im Bild: heller Himmel wie in der 3D-Werkstatt (unter dem Horizont wäre der Sky dunkel)
+        hell = nt.nodes.new("ShaderNodeBackground"); hell.inputs[0].default_value = (0.42, 0.6, 0.82, 1); hell.inputs[1].default_value = 1.0
+        mix = nt.nodes.new("ShaderNodeMixShader"); weg = nt.nodes.new("ShaderNodeLightPath")
+        aus = nt.nodes.get("World Output")
+        nt.links.new(weg.outputs["Is Camera Ray"], mix.inputs[0])
+        nt.links.new(bg.outputs[0], mix.inputs[1]); nt.links.new(hell.outputs[0], mix.inputs[2])
+        nt.links.new(mix.outputs[0], aus.inputs[0])
+    except Exception:
+        bg.inputs[0].default_value = (0.55, 0.7, 0.85, 1); bg.inputs[1].default_value = 1.0
+    sonne = bpy.data.lights.new("Sonne", "SUN"); sonne.energy = 2.4; sonne.angle = math.radians(1.2)
+    so = bpy.data.objects.new("Sonne", sonne); sc.collection.objects.link(so)
+    so.rotation_euler = (math.radians(52), 0, math.radians(220))
+
+
+def kamera(objs):
+    pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
+    lo = Vector((min(v.x for v in pts), min(v.y for v in pts), min(v.z for v in pts)))
+    hi = Vector((max(v.x for v in pts), max(v.y for v in pts), max(v.z for v in pts)))
+    mitte, groesse = (lo + hi) / 2, hi - lo
+    gross = max(groesse.length, 1e-3)
+    flach = groesse.z < 0.35 * max(groesse.x, groesse.y)  # Brücken & Co.: lang und flach
+    cam = bpy.data.objects.new("Kamera", bpy.data.cameras.new("Kamera"))
+    bpy.context.scene.collection.objects.link(cam)
+    cam.data.lens = 35
+    richtung = Vector((0.5, -0.8, 0.42 if flach else 0.45)).normalized()
+    cam.location = mitte + richtung * gross * (0.98 if flach else 0.95)
+    cam.rotation_euler = (mitte - cam.location).to_track_quat("-Z", "Y").to_euler()
+    cam.data.clip_start = max(0.01, gross / 2000); cam.data.clip_end = gross * 30
+    bpy.context.scene.camera = cam
+    return lo, mitte, gross
+
+
+def boden(lo, mitte, gross, wiese=False):
+    me = bpy.data.meshes.new("Boden")
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=gross * 6); bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new("Boden", me); bpy.context.scene.collection.objects.link(ob)
+    ob.location = (mitte.x, mitte.y, lo.z - 0.002)
+    m = bpy.data.materials.new("Boden"); m.use_nodes = True
+    b = m.node_tree.nodes.get("Principled BSDF"); b.inputs["Base Color"].default_value = lin(0x4f6b34 if wiese else 0x7d7f80); b.inputs["Roughness"].default_value = 0.9
+    me.materials.append(m)
+
+
+def rendern(pfad, schnell=False):
+    sc = bpy.context.scene
+    sc.render.resolution_x, sc.render.resolution_y = (1600, 900)
+    sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 90
+    sc.view_settings.view_transform = "AgX" if "AgX" in [i.identifier for i in sc.view_settings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
+    try: sc.view_settings.look = "AgX - Medium High Contrast" if sc.view_settings.view_transform == "AgX" else "None"
+    except TypeError: pass
+    sc.view_settings.exposure = -0.3
+    sc.render.filepath = pfad
+    fehler = []
+    if not schnell:
+        for eng in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
+            try:
+                sc.render.engine = eng
+            except TypeError:
+                continue
+            try:
+                bpy.ops.render.render(write_still=True)
+                if os.path.exists(pfad): return "Eevee", fehler
+            except Exception as e:
+                fehler.append(f"Eevee: {str(e)[:120]}")
+            break
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = 24 if schnell else 64
+    try: sc.cycles.use_denoising = True
+    except Exception: pass
+    bpy.ops.render.render(write_still=True)
+    return "Cycles", fehler
+
+
+def main():
+    with open(plan_pfad, encoding="utf-8") as f:
+        plan = json.load(f)
+    teile = [t for s in (plan.get("schritte") or []) if isinstance(s, dict) for t in (s.get("teile") or []) if isinstance(t, dict)]
+    if not teile or len(teile) > MAX_TEILE:
+        raise ValueError(f"Der Bauplan muss 1 bis {MAX_TEILE} Bauteile haben.")
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sammlung = bpy.data.collections.new(str(plan.get("titel") or "Friday")[:60]); sc.collection.children.link(sammlung)
+    objs = []
+    for i, t in enumerate(teile):
+        if str(t.get("form", "")).lower() == "text": continue
+        ob = teil_bauen(t, i + 1)
+        if ob: sammlung.objects.link(ob); objs.append(ob)
+    if not objs:
+        raise ValueError("Keins der Bauteile ließ sich bauen.")
+    lo, mitte, gross = kamera(objs)
+    welt_und_licht(gross, mitte)
+    if not plan.get("bauwerk"): boden(lo, mitte, gross)  # Brücken bringen ihr Gelände selbst mit
+    name = "".join(c if c.isalnum() or c in "-_" else "-" for c in str(plan.get("titel") or "friday-bau").lower()).strip("-")[:50] or "friday-bau"
+    erg = {"ok": True, "programm": "Blender " + bpy.app.version_string, "teile": len(objs), "dateien": [], "fehler": []}
+    bild = os.path.join(ziel, name + ".jpg")
+    engine, f = rendern(bild, schnell=bool(os.environ.get("FRIDAY_BLENDER_SCHNELL")))
+    erg["engine"] = engine; erg["fehler"] += f
+    if os.path.exists(bild): erg["bild"] = bild; erg["dateien"].append({"pfad": bild, "format": "JPG (Blender-Bild)"})
+    glb = os.path.join(ziel, name + ".glb")
+    try:
+        bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_apply=True, use_selection=False)
+        erg["glb"] = glb; erg["dateien"].append({"pfad": glb, "format": "GLB"})
+    except Exception as e:
+        erg["fehler"].append("GLB: " + str(e)[:150])
+    blend = os.path.join(ziel, name + ".blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    erg["dateien"].append({"pfad": blend, "format": "BLEND (Blender)"})
+    erg["dauer_s"] = round(time.time() - start, 1)
+    return erg
+
+
+try:
+    ergebnis = main()
+except Exception as e:
+    ergebnis = {"ok": False, "error": str(e)[:300]}
+print("FRIDAY_JSON" + json.dumps(ergebnis, ensure_ascii=False))

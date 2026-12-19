@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08090b"><title>FRIDAY · Universal 3D Werkstatt</title>
+<link rel="stylesheet" href="werkstatt.css">
+<script>/* v7.3.0: In Fridays Fenster ohne eigenen Kopf und Titelbild, damit das Modell gleich sichtbar ist. */try{if(window.top!==window)document.documentElement.classList.add("eingebettet")}catch(e){document.documentElement.classList.add("eingebettet")}</script>
+</head>
+<body>
+<div class="shell">
+<header class="topbar">
+  <a class="brand" href="/" target="_top"><span class="brand-mark">F</span><span><strong>FRIDAY</strong><small>UNIVERSAL ENGINEERING WORKSHOP</small></span></a>
+  <div class="top-status"><span class="pulse"></span> KONZEPTIONSMODUS · KEINE BAUFREIGABE</div>
+  <a class="back-link" href="/" target="_top">ZURÜCK ZU FRIDAY ↗</a>
+</header>
+<main>
+<section class="hero">
+  <div><p class="eyebrow">DESIGN · ENGINEERING · DIGITAL TWIN</p><h1>Beschreibe es.<br><em>Friday entwirft es.</em></h1>
+  <p class="lead">Eine universelle Werkstatt für Bauwerke, Fahrzeuge, Schiffe, Flugzeuge, Maschinen, Werkzeuge und Bauteile – vom ersten Konzept bis zum prüfbaren digitalen Modell.</p></div>
+  <div class="hero-mark"><div class="rings"></div><span>3D<br>LAB</span></div>
+</section>
+<section class="workspace">
+<aside class="panel input-panel">
+  <div class="panel-head"><div><span class="eyebrow">01 / AUFTRAG</span><h2>Was soll entstehen?</h2></div><span class="tag">NEUES PROJEKT</span></div>
+  <label for="prompt">Deine Beschreibung</label>
+  <textarea id="prompt" rows="4" placeholder="Beispiel: Friday, konstruiere eine hydraulische Metallpresse mit 2.500 kN Presskraft und 600 mm Hub."></textarea>
+  <div class="row two">
+    <div><label for="category">Objektklasse</label><select id="category">
+      <option value="bridge">Brücke / Bauwerk</option><option value="building">Gebäude / Architektur</option><option value="car">Auto / Fahrzeug</option><option value="aircraft">Flugzeug</option><option value="ship">Schiff</option><option value="submarine">U-Boot</option><option value="turbine">Turbine / Rotor</option><option value="crane">Kran / Bagger</option><option value="machine" selected>Maschine / Metallpresse</option><option value="tool">Werkzeug / Akkuschrauber</option><option value="screw">Schraube / Einzelteil</option>
+    </select></div>
+    <div><label for="structure">Konstruktionsart</label><select id="structure"><option value="beam">Träger / Balken</option><option value="truss">Fachwerk</option><option value="suspension">Hängebrücke</option><option value="arch">Bogen</option><option value="concept">Freie Konzeptform</option></select></div>
+  </div>
+  <div class="row two"><div><label for="detailMode">Modell-Detailansicht</label><select id="detailMode"><option value="complete">Gesamtmodell mit Details</option><option value="structure">Tragwerk & Überbau</option><option value="foundation">Fundamente & Pfähle</option><option value="reinforcement">Bewehrung & Einbauteile</option><option value="concept">Einfaches Konzept</option></select></div><div><label for="designVariant">Entwurfsstufe</label><select id="designVariant"><option value="concept">Konzeptentwurf</option><option value="preliminary">Vorentwurf</option><option value="detailed">Detailansicht (nur Darstellung)</option></select></div></div>
+  <div class="row three">
+    <div><label for="span">Länge / Spannweite (m)</label><input id="span" type="number" min="0.1" max="100000" step="0.1" value="4.8"></div>
+    <div><label for="width">Breite (m)</label><input id="width" type="number" min="0.1" max="10000" step="0.1" value="2.4"></div>
+    <div><label for="height">Höhe (m)</label><input id="height" type="number" min="0.1" max="10000" step="0.1" value="4.5"></div>
+  </div>
+  <div class="row two">
+    <div><label for="thickness">Bauteildicke (m)</label><input id="thickness" type="number" min="0.01" max="1000" step="0.01" value="0.35"></div>
+    <div><label for="density">Materialdichte (kg/m³)</label><input id="density" type="number" min="1" max="30000" step="1" value="2400"></div>
+  </div>
+  <div class="row two">
+    <div><label for="surfaceLoad">Angenommene Flächenlast (kN/m²)</label><input id="surfaceLoad" type="number" min="0" max="100000" step="0.1" value="5"></div>
+    <div><label for="material">Material</label><select id="material"><option value="concrete">Beton (Dichte editierbar)</option><option value="steel">Stahl (Dichte editierbar)</option><option value="timber">Holz (Dichte editierbar)</option><option value="aluminium">Aluminium (Dichte editierbar)</option><option value="custom">Benutzerdefiniert</option></select></div>
+  </div>
+  <section class="machine-specs" id="machineSpecs" hidden><div class="spec-title">MASCHINENMODUL · HYDRAULISCHE PRESSE</div><div class="row two"><div><label for="pressForce">Nenn-Presskraft (kN, Eingabe)</label><input id="pressForce" type="number" min="1" max="1000000" step="1" value="2500"></div><div><label for="pressStroke">Hub (mm, Eingabe)</label><input id="pressStroke" type="number" min="1" max="10000" step="1" value="600"></div></div><div class="row two"><div><label for="tableWidth">Tischbreite (mm, Eingabe)</label><input id="tableWidth" type="number" min="50" max="20000" step="10" value="1200"></div><div><label for="tableDepth">Tischtiefe (mm, Eingabe)</label><input id="tableDepth" type="number" min="50" max="20000" step="10" value="900"></div></div><p class="hint">Beispielwerte zur Visualisierung. Keine Auslegung von Hydraulik, Rahmen, Werkzeug, Fundament oder Schutzsystemen.</p></section>
+  <div class="actions"><button class="primary" id="generate">KONZEPT GENERIEREN <span>↗</span></button><button class="secondary" id="reset">ZURÜCKSETZEN</button></div>
+  <p class="hint" id="formNote">Die Eingaben erzeugen ein parametrisches Anschauungsmodell. Fehlende Angaben werden nicht als bekannte Fakten behandelt.</p>
+</aside>
+<section class="panel model-panel">
+  <div class="panel-head"><div><span class="eyebrow">02 / DIGITALER ENTWURF</span><h2 id="modelTitle">Metallpresse-Konzept</h2></div><span class="tag live">3D-VORSCHAU</span></div>
+  <div class="viewport"><canvas id="modelCanvas" aria-label="Interaktives schematisches 3D-Modell"></canvas><div class="view-label" id="viewLabel">SCHEMATISCHES MODELL · NICHT MASSSTABS-/BAUFREIGEGEBEN</div><div class="view-help">Ziehen: drehen · Mausrad: zoomen</div></div>
+  <div class="model-meta"><span id="geometryStatus">GEOMETRIE: KONZEPT</span><span id="objectType">METALLPRESSE</span><span id="modelScale">PARAMETRISCH</span></div>
+  <div class="panel-head lower-head"><div><span class="eyebrow">03 / VORLÄUFIGE KENNDATEN</span><h2 id="metricsTitle">Maschinen-Kenndaten</h2></div></div>
+  <div class="metrics">
+    <div class="metric"><small id="metricLabel1">Presskraft · Eingabe</small><strong id="area">2.500 kN</strong></div>
+    <div class="metric"><small id="metricLabel2">Hub · Eingabe</small><strong id="volume">600 mm</strong></div>
+    <div class="metric"><small id="metricLabel3">Pressentisch · Eingabe</small><strong id="mass">1.200 × 900 mm</strong></div>
+    <div class="metric"><small id="metricLabel4">Maschinenhülle · Eingabe</small><strong id="load">4,8 × 2,4 × 4,5 m</strong></div>
+  </div>
+  <p class="hint" id="calculationNote">Beispielparameter zur Konzeptdarstellung. Keine geprüfte Maschinenberechnung.</p>
+</section>
+</section>
+<section class="panel cad-workspace" id="cadWorkspace">
+  <div class="panel-head"><div><span class="eyebrow">04 / CAD & BAUGRUPPEN</span><h2>Maschinen-CAD · Teile & Stückliste</h2></div><span class="tag">MESH-EXPORT</span></div>
+  <p class="hint">Die hydraulische Presse wird in benannte Komponenten zerlegt. Du kannst die Konzept-Baugruppe als OBJ oder STL, die Teileliste als CSV und die Baugruppen-Metadaten als JSON exportieren. Die neue OCCT-Auftragsdatei übersetzt die Baugruppe in vereinfachte Box-/Zylinder-Hüllkörper für den nativen Worker. Sie ist noch nicht mit dem Friday-Server verbunden und ersetzt keine detailgetreue CAD-Geometrie.</p>
+  <div class="cad-summary"><strong id="cadSummary">Baugruppe wird vorbereitet …</strong><strong id="cadMass">—</strong></div>
+  <div class="cad-export-actions"><button class="secondary" id="cadObj">BAUGRUPPE OBJ ↓</button><button class="secondary" id="cadStl">STL-MESH (KONZEPT) ↓</button><button class="secondary" id="cadBom">STÜCKLISTE CSV ↓</button><button class="secondary" id="cadJson">BAUGRUPPEN-DATEN JSON ↓</button><button class="secondary" id="cadNative">NATIVER OCCT-AUFTRAG JSON ↓</button></div>
+  <div class="cad-table-wrap"><table class="cad-table"><thead><tr><th>POS.</th><th>BAUTEIL</th><th>ANZAHL</th><th>MATERIALANNAHME</th></tr></thead><tbody id="cadParts"></tbody></table></div>
+  <p class="hint" id="cadStatus" role="status" aria-live="polite">Noch kein CAD-Export erzeugt.</p>
+  <p class="cad-warning">Der native OCCT-Worker-Quellcode unterstützt Grundkörper, vereinfachte Schrauben/Muttern/Unterlegscheiben, Baugruppen, Verbindungsmetadaten und eine vorläufige Volumenüberschneidungsprüfung. Der Worker ist noch nicht mit Friday-Server oder UI verbunden; der Mac-Build ist ausstehend. Die Mesh-Exporte dürfen nicht als Fertigungsfreigabe verwendet werden.</p>
+</section>
+\n<section class="panel pipeline">
+  <div class="panel-head"><div><span class="eyebrow">04 / ENGINEERING-PIPELINE</span><h2>Vom Wunsch zum belastbaren Projekt</h2></div><span class="tag">MEHRSTUFIG</span></div>
+  <div class="steps">
+    <div class="step"><b>01</b><strong>Verstehen</strong><small>Anforderungen, Standort, Zweck, Randbedingungen</small></div>
+    <div class="step"><b>02</b><strong>Konzipieren</strong><small>Varianten, Architektur, Werkstoffe, Geometrie</small></div>
+    <div class="step"><b>03</b><strong>Berechnen</strong><small>Lastfälle, Simulationen, Unsicherheiten, Normen</small></div>
+    <div class="step"><b>04</b><strong>Modellieren</strong><small>Parametrisches 3D-CAD und Bauteilstruktur</small></div>
+    <div class="step"><b>05</b><strong>Prüfen</strong><small>Unabhängige Reviews, Tests, Fachfreigaben</small></div>
+    <div class="step"><b>06</b><strong>Dokumentieren</strong><small>Zeichnungen, Stückliste, Revisionen, Quellen</small></div>
+  </div>
+</section>
+<section class="panel agent-command" id="agentCommand"><div class="panel-head"><div><span class="eyebrow">05 / SPECIALIST TEAM</span><h2>Zehn Fachbereiche für jeden Bauauftrag</h2></div><span class="tag">10 ARBEITSPAKETE</span></div><p class="hint agent-intro" id="agentPlanStatus">Die zehn Fachrollen sind definiert. Beim Generieren eines Auftrags erstellt Friday daraus einen abgestimmten Arbeitsplan. Eine tatsächliche Ausführung benötigt eine angebundene Agentenlaufzeit.</p><div class="agent-grid">
+<article class="agent-card"><b>01</b><strong>Systemarchitektur</strong><small>Anforderungen, Objektstruktur, Schnittstellen</small><span>PAKET DEFINIERT</span></article><article class="agent-card"><b>02</b><strong>Bau & Tragwerk</strong><small>Lastpfade, Fundamente, Tragstruktur</small><span>PAKET DEFINIERT</span></article><article class="agent-card"><b>03</b><strong>Maschinenbau</strong><small>Mechanik, Antriebe, Bauteile, Toleranzen</small><span>PAKET DEFINIERT</span></article><article class="agent-card"><b>04</b><strong>Luft- & Raumfahrt</strong><small>Aerodynamik, Flugstrukturen, Rotoren</small><span>PAKET DEFINIERT</span></article><article class="agent-card"><b>05</b><strong>Schiff- & Unterwasserbau</strong><small>Auftrieb, Rumpf, Druckkörper</small><span>PAKET DEFINIERT</span></article><article class="agent-card"><b>06</b><strong>Werkstoffe & Fertigung</strong><small>Materialien, Verbindungen, Herstellbarkeit</small><span>PAKET DEFINIERT</span></article><article class="agent-card"><b>07</b><strong>CAD & Digital Twin</strong><small>Parametrik, Baugruppen, Zeichnungen</small><span>PAKET DEFINIERT</span></article><article class="agent-card"><b>08</b><strong>Simulation & Berechnung</strong><small>FEM/CFD, Lastfälle, Validierung</small><span>PAKET DEFINIERT</span></article><article class="agent-card"><b>09</b><strong>Sicherheit & Normen</strong><small>Risiken, Prüfungen, Freigabegates</small><span>PAKET DEFINIERT</span></article><article class="agent-card"><b>10</b><strong>Daten & Friday-Integration</strong><small>Karten, Quellen, Sprache, Projektdaten</small><span>PAKET DEFINIERT</span></article></div></section>
+<section class="bottom-grid">
+  <article class="panel">
+    <span class="eyebrow">06 / PROJEKTDATEI</span><h2>Entwurfsdaten exportieren</h2>
+    <p class="hint">Exportiert Eingaben, Annahmen, Geometriekenndaten und Prüfstatus als JSON-Projektdatei. Kein CAD-/Fertigungsdatensatz.</p>
+    <div class="export-actions"><button class="secondary" id="export">PROJEKTDATEI EXPORTIEREN ↓</button><button class="secondary" id="exportDrawing">KONZEPTZEICHNUNG (SVG) ↓</button></div>
+  </article>
+  <article class="panel safety">
+    <span class="eyebrow">SICHERHEIT & FREIGABE</span><h2>Konzept ist kein Bauplan</h2>
+    <p>Bei Brücken, Gebäuden, Fahrzeugen, Flugzeugen, Schiffen, U-Booten, Hebezeugen und Druck-/Energieanlagen dürfen reale Tragfähigkeit, Stabilität, Ermüdung, Sicherheit und Zulassung nur mit validierten Fachverfahren, anwendbaren Normen und qualifizierter Fachprüfung bestätigt werden.</p>
+    <p class="safety-note">Diese Version erstellt Konzeptgeometrie und einfache Lastsummen. Sie berechnet keine Tragfähigkeit und gibt keine Fertigungs- oder Bauzulassung aus.</p>
+  </article>
+</section>
+<footer>FRIDAY UNIVERSAL WORKSHOP · PROTOTYP · KEINE ZERTIFIZIERTE ENGINEERING-SOFTWARE</footer>
+</main></div>
+<script src="werkstatt.js"></script>
+<script src="agent-team.js"></script>
+<script src="agent-runtime.js"></script>
+<script src="geo-import.js"></script>
+<script src="native-cad/press-mesh-converter.js"></script>
+<script src="cad-model.js"></script>
+</body></html>
