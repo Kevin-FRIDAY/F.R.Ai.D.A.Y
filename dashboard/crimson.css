@@ -1,0 +1,321 @@
+/* ==========================================================================
+   07 CRIMSON (v7.7.0) – Kevins Wunsch: „komplett neues Design, nicht an die anderen angelehnt, schwarz-rot“
+   html[data-design="crimson"]
+   Bewusst anders als alle bisherigen Designs:
+     • kein Glas, kein Weichzeichner, keine runden Ecken → mattschwarze Platten mit abgeschrägten Ecken
+     • eine einzige Signalfarbe (Rot), Text weiß/grau, Leuchten nur sparsam an Kanten
+     • Hintergrund: Carbon-Struktur, roter Horizont unten, senkrechter Lichtstreifen hinter Friday
+     • aktive Knöpfe/Navigation vollflächig rot mit schwarzer Schrift
+     • eigene Schrift (Chakra Petch für Titel, Saira für Text), Titel mit rotem Balken statt Raute
+   Logik (Ecken-Marken, Kennzeichnung) in crimson.js. Die Akzentfarbe kommt aus app.js (Theme „crimson“).
+   ========================================================================== */
+
+/* Zusatzteile nur in diesem Design zeigen */
+.cr-zier, .cr-ticker { display: none; }
+
+html[data-design="crimson"] {
+  --cr-rot: var(--cyan, #ff1f3d);
+  --cr-rot-dunkel: #7a0014;
+  --cr-rot-tief: #2a0007;
+  --cr-schwarz: #050102;
+  --cr-platte: #0b0405;
+  --cr-platte-2: #120607;
+  --cr-linie: rgba(var(--akzent-rgb), .26);
+  --cr-linie-hell: rgba(var(--akzent-rgb), .7);
+  --cr-schnitt: 14px;
+  --glas-rgb: 14, 5, 6;
+  --tief-rgb: 5, 1, 2;
+  --bg: #050102;
+  --panel: #0b0405;
+  --text: #f6eeee;
+  --muted: #9a8486;
+  --gold: var(--cyan);
+  --u-glas: linear-gradient(180deg, #110607, #080203);
+  --u-karte: linear-gradient(180deg, rgba(var(--akzent-rgb), .07), rgba(var(--akzent-rgb), .02));
+  --u-rand: rgba(var(--akzent-rgb), .55);
+  --u-rand-soft: rgba(var(--akzent-rgb), .22);
+  --u-titel: #ffffff;
+  --u-schein: inset 0 1px 0 rgba(255, 255, 255, .04);
+  --u-glow: 0 0 0 transparent;
+  --font-head: "Chakra Petch", "Saira", system-ui, sans-serif !important;
+  --font-ui: "Saira", "Chakra Petch", system-ui, sans-serif !important;
+  --font: "Saira", system-ui, sans-serif;
+  color-scheme: dark;
+}
+html[data-design="crimson"] body { background: var(--cr-schwarz); font-family: var(--font-ui); }
+
+/* ---------- Hintergrund: Carbon + roter Horizont + Lichtstreifen ---------- */
+html[data-design="crimson"] body::before {
+  animation: none !important;
+  background:
+    radial-gradient(90vmax 18vmax at 50% 112%, rgba(var(--akzent-rgb), .42), transparent 70%),
+    radial-gradient(14vmax 60vh at 50% 38%, rgba(var(--akzent-rgb), .10), transparent 72%),
+    linear-gradient(90deg, transparent calc(50% - 1px), rgba(var(--akzent-rgb), .16) 50%, transparent calc(50% + 1px)),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .018) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, .5) 0 2px, transparent 2px 6px),
+    linear-gradient(180deg, #070203, #040101 55%, #0d0204) !important;
+}
+/* feine waagrechte Messlinien statt Scanlinien */
+html[data-design="crimson"] body::after {
+  background: repeating-linear-gradient(to bottom, rgba(var(--akzent-rgb), .035) 0 1px, transparent 1px 96px) !important;
+  animation: none !important;
+}
+html[data-design="crimson"] .grid-bg { opacity: 0 !important; }
+html[data-design="crimson"] .hud::before {
+  border: 0 !important; box-shadow: none !important;
+  background:
+    linear-gradient(var(--cr-rot), var(--cr-rot)) left top / 40px 2px no-repeat,
+    linear-gradient(var(--cr-rot), var(--cr-rot)) left top / 2px 40px no-repeat,
+    linear-gradient(var(--cr-rot), var(--cr-rot)) right top / 40px 2px no-repeat,
+    linear-gradient(var(--cr-rot), var(--cr-rot)) right top / 2px 40px no-repeat,
+    linear-gradient(var(--cr-rot), var(--cr-rot)) left bottom / 40px 2px no-repeat,
+    linear-gradient(var(--cr-rot), var(--cr-rot)) left bottom / 2px 40px no-repeat,
+    linear-gradient(var(--cr-rot), var(--cr-rot)) right bottom / 40px 2px no-repeat,
+    linear-gradient(var(--cr-rot), var(--cr-rot)) right bottom / 2px 40px no-repeat !important;
+  border-radius: 0 !important;
+}
+html[data-design="crimson"] .hud::after { display: none !important; }
+
+/* ---------- Platten (Panels, Karten, Fenster, Menü) ---------- */
+html[data-design="crimson"] .panel,
+html[data-design="crimson"] .quick-card,
+html[data-design="crimson"] .sheet-box,
+html[data-design="crimson"] .menu-pop,
+html[data-design="crimson"] .hb-chip,
+html[data-design="crimson"] .ka-modell,
+html[data-design="crimson"] .set-group {
+  background: linear-gradient(180deg, var(--cr-platte-2), var(--cr-platte) 40%, #070203) !important;
+  border: 1px solid var(--cr-linie) !important;
+  border-radius: 0 !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035), 0 12px 28px rgba(0, 0, 0, .6) !important;
+  clip-path: polygon(var(--cr-schnitt) 0, 100% 0, 100% calc(100% - var(--cr-schnitt)), calc(100% - var(--cr-schnitt)) 100%, 0 100%, 0 var(--cr-schnitt));
+  animation-name: none;
+}
+html[data-design="crimson"] .hb-chip { --cr-schnitt: 7px; }
+html[data-design="crimson"] .set-group { --cr-schnitt: 10px; }
+/* rote Kante oben links an jeder Platte */
+html[data-design="crimson"] .panel::before,
+html[data-design="crimson"] .quick-card::before {
+  content: "" !important; position: absolute !important; inset: 0 auto auto 0 !important; width: 46px !important; height: 2px !important;
+  background: var(--cr-rot) !important; opacity: 1 !important; transform: none !important; border-radius: 0 !important;
+  box-shadow: 0 0 10px rgba(var(--akzent-rgb), .7) !important; animation: none !important; z-index: 1; pointer-events: none;
+}
+html[data-design="crimson"] .panel::after,
+html[data-design="crimson"] .quick-card::after {
+  content: "" !important; display: block !important; position: absolute !important; inset: auto 0 0 auto !important; width: 22px !important; height: 22px !important;
+  background: linear-gradient(135deg, transparent 50%, rgba(var(--akzent-rgb), .55) 50%, rgba(var(--akzent-rgb), .55) calc(50% + 1px), transparent calc(50% + 1px)) !important;
+  opacity: 1 !important; border: 0 !important; pointer-events: none; animation: none !important; transform: none !important;
+}
+html[data-design="crimson"] .panel:hover,
+html[data-design="crimson"] .quick-card:hover { border-color: var(--cr-linie-hell) !important; transform: none; }
+
+/* Titel: weiß, eckige Schrift, roter Balken davor, Nummer-Strich dahinter */
+html[data-design="crimson"] .panel h2,
+html[data-design="crimson"] .sheet-top h2,
+html[data-design="crimson"] .set-g-txt h3 {
+  font-family: var(--font-head) !important; font-weight: 600; color: #fff !important; text-shadow: none !important;
+  letter-spacing: .22em; text-transform: uppercase;
+}
+html[data-design="crimson"] .panel h2 { font-size: 11px; }
+html[data-design="crimson"] .panel h2::before {
+  width: 4px !important; height: 12px !important; transform: none !important; border-radius: 0 !important;
+  background: var(--cr-rot) !important; box-shadow: 0 0 8px rgba(var(--akzent-rgb), .8) !important;
+}
+html[data-design="crimson"] .panel h2::after {
+  height: 1px !important;
+  background: repeating-linear-gradient(90deg, rgba(var(--akzent-rgb), .45) 0 6px, transparent 6px 10px) !important;
+  opacity: .55;
+}
+
+/* ---------- Seitenleiste ---------- */
+html[data-design="crimson"] .side-logo { border-bottom: 1px solid var(--cr-linie) !important; }
+html[data-design="crimson"] .side-logo-ic {
+  border-radius: 0 !important; animation: none !important; width: 26px; height: 26px;
+  background: linear-gradient(135deg, var(--cr-rot) 0 50%, #fff 50% 56%, var(--cr-rot-dunkel) 56%) !important;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  box-shadow: none !important; filter: drop-shadow(0 0 8px rgba(var(--akzent-rgb), .8));
+}
+html[data-design="crimson"] .side-logo-tx { font-family: var(--font-head) !important; color: #fff !important; text-shadow: none !important; letter-spacing: .32em; }
+html[data-design="crimson"] .side-logo-tx::after { content: "·07"; color: var(--cr-rot); letter-spacing: .1em; font-size: .7em; margin-left: 4px; }
+html[data-design="crimson"] .nav-item {
+  border-radius: 0 !important; color: #c9b8ba !important; border: 1px solid transparent !important; font-family: var(--font-ui) !important;
+  letter-spacing: .04em; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+html[data-design="crimson"] .nav-item .ni { color: var(--cr-rot) !important; filter: none !important; }
+html[data-design="crimson"] .nav-item .ni-box, html[data-design="crimson"] .nav-item > .ni-wrap { border-radius: 0 !important; }
+html[data-design="crimson"] .nav-item:hover { background: rgba(var(--akzent-rgb), .10) !important; color: #fff !important; }
+html[data-design="crimson"] .nav-item.active,
+html[data-design="crimson"] .nav-item[aria-current="page"] {
+  background: var(--cr-rot) !important; color: #090102 !important; font-weight: 700;
+  border-color: var(--cr-rot) !important; box-shadow: 0 0 22px rgba(var(--akzent-rgb), .45) !important;
+}
+html[data-design="crimson"] .nav-item.active .ni { color: #090102 !important; }
+html[data-design="crimson"] .nav-item.active::before { display: none !important; }
+html[data-design="crimson"] .nav-item.active::after { background: #090102 !important; box-shadow: none !important; }
+html[data-design="crimson"] .side-ava svg * { stroke: var(--cr-rot); }
+html[data-design="crimson"] .side-ustat { color: var(--cr-rot) !important; }
+
+/* ---------- Kopfleiste (Chips oben) ---------- */
+html[data-design="crimson"] .hb-chip { font-family: var(--font-ui) !important; letter-spacing: .1em; color: var(--muted); }
+html[data-design="crimson"] .hb-chip b { color: #fff; }
+html[data-design="crimson"] .hb-dot { border-radius: 0 !important; background: var(--cr-rot) !important; box-shadow: 0 0 6px var(--cr-rot) !important; }
+
+/* ---------- Mitte: Friday im Zielrahmen ---------- */
+html[data-design="crimson"] .hero { position: relative; isolation: isolate; }
+html[data-design="crimson"] .reactor { position: relative; }
+html[data-design="crimson"] .hud-rings .hr-ticks { stroke: rgba(var(--akzent-rgb), .55) !important; }
+html[data-design="crimson"] .hud-rings circle { stroke: var(--cr-rot) !important; filter: none !important; }
+/* Zielrahmen (4 Ecken) + Fadenkreuz-Striche, gebaut von crimson.js als .cr-zier */
+html[data-design="crimson"] .cr-zier { display: block; position: absolute; inset: 1%; pointer-events: none; z-index: 3; }
+html[data-design="crimson"] .cr-zier i { position: absolute; width: 34px; height: 34px; border: 0 solid var(--cr-rot); filter: drop-shadow(0 0 6px rgba(var(--akzent-rgb), .8)); }
+html[data-design="crimson"] .cr-zier i:nth-child(1) { left: 0; top: 0; border-left-width: 2px; border-top-width: 2px; }
+html[data-design="crimson"] .cr-zier i:nth-child(2) { right: 0; top: 0; border-right-width: 2px; border-top-width: 2px; }
+html[data-design="crimson"] .cr-zier i:nth-child(3) { left: 0; bottom: 0; border-left-width: 2px; border-bottom-width: 2px; }
+html[data-design="crimson"] .cr-zier i:nth-child(4) { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; }
+html[data-design="crimson"] .cr-zier b { position: absolute; background: rgba(var(--akzent-rgb), .8); }
+html[data-design="crimson"] .cr-zier b:nth-of-type(1) { left: 50%; top: -14px; width: 1px; height: 22px; }
+html[data-design="crimson"] .cr-zier b:nth-of-type(2) { left: 50%; bottom: -14px; width: 1px; height: 22px; }
+html[data-design="crimson"] .cr-zier b:nth-of-type(3) { top: 50%; left: -14px; height: 1px; width: 22px; }
+html[data-design="crimson"] .cr-zier b:nth-of-type(4) { top: 50%; right: -14px; height: 1px; width: 22px; }
+html[data-design="crimson"] .cr-zier em {
+  position: absolute; left: 0; top: -22px; font: 600 9.5px/1 var(--font-head); letter-spacing: .28em; color: var(--cr-rot); font-style: normal; white-space: nowrap;
+}
+html[data-design="crimson"] .cr-zier em + em { left: auto; right: 0; top: auto; bottom: -22px; color: var(--muted); }
+
+html[data-design="crimson"] #greeting,
+html[data-design="crimson"] .hero-text h1 {
+  font-family: var(--font-head) !important; font-weight: 600; color: #fff !important; letter-spacing: .06em; text-transform: uppercase;
+  text-shadow: 0 0 1px #fff, 0 0 22px rgba(var(--akzent-rgb), .55) !important;
+  background: none !important; -webkit-text-fill-color: #fff !important;
+}
+html[data-design="crimson"] .hero-input {
+  border-radius: 0 !important; background: #080203 !important; border: 1px solid var(--cr-linie) !important; border-bottom: 2px solid var(--cr-rot) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .6), 0 6px 18px -8px rgba(var(--akzent-rgb), .5) !important; backdrop-filter: none !important;
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%, 0 12px);
+}
+html[data-design="crimson"] .hero-input input[type="text"] { font-family: var(--font-ui) !important; letter-spacing: .04em; }
+html[data-design="crimson"] .hero-input .mic {
+  border-radius: 0 !important; background: var(--cr-rot) !important; color: #090102 !important; border: 0 !important;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); box-shadow: none !important;
+}
+
+/* ---------- Schnellzugriff-Karten ---------- */
+html[data-design="crimson"] .quick-card .qi {
+  border-radius: 0 !important; color: var(--cr-rot) !important; background: rgba(var(--akzent-rgb), .08) !important; border: 1px solid var(--cr-linie) !important; filter: none !important;
+}
+html[data-design="crimson"] .quick-card:hover .qi { background: var(--cr-rot) !important; color: #090102 !important; }
+html[data-design="crimson"] .quick-card b { font-family: var(--font-head); letter-spacing: .08em; text-transform: uppercase; font-size: 13px; }
+html[data-design="crimson"] .quick-card > b::after { color: var(--cr-rot) !important; }
+html[data-design="crimson"] .quick > h2, html[data-design="crimson"] .quick-title { font-family: var(--font-head) !important; letter-spacing: .2em; text-transform: uppercase; color: #fff; }
+
+/* ---------- Uhr ---------- */
+html[data-design="crimson"] .clock, html[data-design="crimson"] #clock {
+  font-family: var(--font-head) !important; font-weight: 500; color: #fff !important; text-shadow: none !important; letter-spacing: .08em;
+}
+html[data-design="crimson"] .clock .sek, html[data-design="crimson"] #clock .sek { color: var(--cr-rot); }
+
+/* ---------- Knöpfe, Eingaben, Schalter ---------- */
+html[data-design="crimson"] button:not(.reactor):not(.cr-rund), html[data-design="crimson"] select,
+html[data-design="crimson"] input[type="text"], html[data-design="crimson"] input[type="password"],
+html[data-design="crimson"] input[type="search"], html[data-design="crimson"] input[type="number"], html[data-design="crimson"] textarea {
+  border-radius: 0 !important; font-family: var(--font-ui);
+}
+html[data-design="crimson"] .hero-input input, html[data-design="crimson"] .hero-input .ghost { border-radius: 0 !important; }
+html[data-design="crimson"] .sheet button:not(.nav-item):not(.dz-karte):not(.sheet-close):not(.close):not([class*="tab"]):hover { border-color: var(--cr-rot) !important; }
+html[data-design="crimson"] .dz-l-ok, html[data-design="crimson"] .upd-install, html[data-design="crimson"] button.primary, html[data-design="crimson"] .btn-primary {
+  background: var(--cr-rot) !important; color: #090102 !important; border: 0 !important; font-weight: 700; letter-spacing: .06em;
+}
+html[data-design="crimson"] input[type="range"] { accent-color: var(--cr-rot); }
+html[data-design="crimson"] input[type="checkbox"] { accent-color: var(--cr-rot); }
+
+/* ---------- Fenster ---------- */
+html[data-design="crimson"] .sheet { background: rgba(3, 0, 1, .82) !important; backdrop-filter: none !important; }
+html[data-design="crimson"] .sheet-box { --cr-schnitt: 22px; animation: cr-rein .22s ease-out !important; }
+@keyframes cr-rein { from { opacity: 0; transform: translateY(8px); clip-path: polygon(22px 0, 100% 0, 100% 0, 100% 0, 0 0, 0 0); } }
+html[data-design="crimson"] .sheet-top { border-bottom: 1px solid var(--cr-linie) !important; }
+html[data-design="crimson"] .sheet .sheet-box.gs-fenster { --gs-c: var(--cr-rot); }
+html[data-design="crimson"] .sheet .gs-fenster > .sheet-top.gs-kopf {
+  background: linear-gradient(90deg, rgba(var(--akzent-rgb), .22), transparent 38%), linear-gradient(180deg, #160708, #0a0304) !important;
+  box-shadow: inset 0 -1px 0 rgba(var(--akzent-rgb), .45) !important; border-radius: 0 !important;
+}
+html[data-design="crimson"] .sheet-box::-webkit-scrollbar-thumb, html[data-design="crimson"] .menu-pop::-webkit-scrollbar-thumb { background: var(--cr-rot-dunkel); border-radius: 0; }
+
+/* ---------- Werkzeug-Menü ---------- */
+html[data-design="crimson"] .menu-pop { --wz-c: var(--cr-rot); --cr-schnitt: 18px; }
+html[data-design="crimson"] .menu-row, html[data-design="crimson"] .wz-kachel, html[data-design="crimson"] .wz-top > * { border-radius: 0 !important; }
+html[data-design="crimson"] .menu-row:hover { background: rgba(var(--akzent-rgb), .14) !important; }
+html[data-design="crimson"] .menu-sep { font-family: var(--font-head); letter-spacing: .24em; color: var(--cr-rot) !important; }
+html[data-design="crimson"] .menu-fab { border-radius: 0 !important; background: var(--cr-rot) !important; color: #090102 !important; border: 0 !important; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); box-shadow: none !important; }
+
+/* ---------- Kacheln „Welt live“ & Co. (falls Kachel-Aufbau gewählt) ---------- */
+html[data-design="crimson"] .ka-linie, html[data-design="crimson"] .ka-r-wert { stroke: var(--cr-rot) !important; filter: none !important; }
+html[data-design="crimson"] .ka-flaeche { fill: rgba(var(--akzent-rgb), .16) !important; }
+html[data-design="crimson"] .ka-balken i { background: var(--cr-rot) !important; box-shadow: none !important; border-radius: 0 !important; }
+html[data-design="crimson"] .ka-ico, html[data-design="crimson"] .ka-link { color: var(--cr-rot) !important; }
+
+/* ---------- Lauftext unten (crimson.js, nur Mac) ---------- */
+html[data-design="crimson"] .cr-ticker {
+  display: flex; position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; height: 22px; align-items: center; gap: 18px; overflow: hidden; pointer-events: none;
+  padding: 0 14px; background: linear-gradient(90deg, #0a0203, rgba(10, 2, 3, .92)); border-top: 1px solid var(--cr-linie);
+  font: 500 10px/1 var(--font-head); letter-spacing: .24em; color: var(--muted); text-transform: uppercase; white-space: nowrap;
+}
+html[data-design="crimson"] .cr-ticker b { color: var(--cr-rot); font-weight: 600; }
+html[data-design="crimson"] .cr-ticker i { font-style: normal; color: #fff; }
+html[data-design="crimson"] .cr-ticker .cr-live::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; background: var(--cr-rot); vertical-align: 1px; animation: cr-blink 1.2s steps(2) infinite; }
+@keyframes cr-blink { 50% { opacity: 0; } }
+html.perf-fluessig[data-design="crimson"] .cr-ticker .cr-live::before { animation: none; }
+
+/* ---------- Design-Auswahl: Mini-Vorschau ---------- */
+.dz-bild-crimson {
+  background:
+    radial-gradient(90% 40% at 50% 115%, rgba(255, 31, 61, .55), transparent 70%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .03) 0 2px, transparent 2px 5px), #050102 !important;
+  border-radius: 0 !important; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+.dz-bild-crimson .dz-side > i, .dz-bild-crimson .dz-rechts > i, .dz-bild-crimson .dz-reihe > i { border-radius: 0; background: #0f0506; border-color: rgba(255, 31, 61, .35); }
+.dz-bild-crimson .dz-side > i:first-child { background: #ff1f3d; }
+.dz-bild-crimson .dz-kreis { border-radius: 0; border: 0; box-shadow: none; position: relative;
+  background:
+    linear-gradient(#ff1f3d, #ff1f3d) left top / 10px 2px no-repeat, linear-gradient(#ff1f3d, #ff1f3d) left top / 2px 10px no-repeat,
+    linear-gradient(#ff1f3d, #ff1f3d) right top / 10px 2px no-repeat, linear-gradient(#ff1f3d, #ff1f3d) right top / 2px 10px no-repeat,
+    linear-gradient(#ff1f3d, #ff1f3d) left bottom / 10px 2px no-repeat, linear-gradient(#ff1f3d, #ff1f3d) left bottom / 2px 10px no-repeat,
+    linear-gradient(#ff1f3d, #ff1f3d) right bottom / 10px 2px no-repeat, linear-gradient(#ff1f3d, #ff1f3d) right bottom / 2px 10px no-repeat,
+    radial-gradient(circle, rgba(255, 31, 61, .55) 0 22%, transparent 48%);
+}
+html[data-design="crimson"] .dz-karte { border-radius: 0 !important; }
+html[data-design="crimson"] .dz-neu { background: #fff; color: #b00020; box-shadow: none; border-radius: 0; }
+
+/* ---------- iPhone ---------- */
+@media (max-width: 900px) {
+  html[data-design="crimson"] { --cr-schnitt: 10px; }
+  html[data-design="crimson"] body::before {
+    background:
+      radial-gradient(70vmax 20vmax at 50% 108%, rgba(var(--akzent-rgb), .40), transparent 70%),
+      radial-gradient(40vmax 40vh at 50% 18%, rgba(var(--akzent-rgb), .12), transparent 72%),
+      repeating-linear-gradient(45deg, rgba(255, 255, 255, .018) 0 2px, transparent 2px 6px),
+      linear-gradient(180deg, #070203, #040101 60%, #0d0204) !important;
+  }
+  html[data-design="crimson"] .hud::before { display: none !important; }
+  html[data-design="crimson"] .sheet-top { background: linear-gradient(180deg, #120506 75%, rgba(18, 5, 6, 0)) !important; }
+  html[data-design="crimson"] .side-nav > .side-panel:first-child {
+    background: #080203 !important; border: 0 !important; border-top: 2px solid var(--cr-rot) !important; clip-path: none !important;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, .8), 0 -2px 18px rgba(var(--akzent-rgb), .35) !important;
+  }
+  html[data-design="crimson"] .side-nav > .side-panel:first-child::before,
+  html[data-design="crimson"] .side-nav > .side-panel:first-child::after { display: none !important; }
+  html[data-design="crimson"] .side-nav .nav-item { clip-path: none; }
+  html[data-design="crimson"] .side-nav .nav-item.active { background: transparent !important; color: var(--cr-rot) !important; box-shadow: inset 0 2px 0 var(--cr-rot) !important; border-color: transparent !important; }
+  html[data-design="crimson"] .side-nav .nav-item.active .ni { color: var(--cr-rot) !important; }
+  html[data-design="crimson"] .cr-zier { inset: -2%; }
+  html[data-design="crimson"] .cr-zier em { display: none; }
+  html[data-design="crimson"] .cr-ticker { display: none; }
+}
+
+/* ---------- Eine Farbe überall: Fenster-Farben und Modus-Farben werden rot ---------- */
+/* (Fenster und Modi setzen ihre Farbe direkt am Element – darum hier mit !important) */
+html[data-design="crimson"] .sheet-box.gs-fenster { --gs-c: var(--cyan) !important; }
+html[data-design="crimson"] [style*="--mc"], html[data-design="crimson"] .md-kachel { --mc: var(--cyan) !important; }
+html[data-design="crimson"] .gs-fenster > .sheet-top.gs-kopf > .gs-zu { border-radius: 0 !important; }
+html[data-design="crimson"] .gs-titel > .gs-kicker::before { transform: none; width: 4px; height: 10px; }
+html[data-design="crimson"] .wz-gruppe, html[data-design="crimson"] .wz-gruppe .menu-sep, html[data-design="crimson"] .wz-gruppe .menu-row { --c: var(--cyan) !important; }
