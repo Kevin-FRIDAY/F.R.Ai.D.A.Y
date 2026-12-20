@@ -687,3 +687,8 @@ html[data-design="crimson"] .menu-pop:not(.hidden) :is(.wz-modi-raster > *, .wz-
 html[data-design="crimson"] .menu-pop:not(.hidden) :is(.wz-modi-raster > *, .wz-gruppe):nth-child(n+9) { animation-delay: .32s; }
 html.perf-fluessig[data-design="crimson"] .menu-pop :is(.wz-modi-raster > *, .wz-gruppe) { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { html[data-design="crimson"] .menu-pop :is(.wz-modi-raster > *, .wz-gruppe) { animation: none !important; } }
+/* Platz für den Bearbeiten-Knopf (9.1.0) in der Chip-Reihe: Vollbild nur als Symbol */
+@media (min-width: 901px) {
+  html[data-design="crimson"] .hud-bar #hb-vollbild b { display: none !important; }
+  html[data-design="crimson"] .hud-bar .hb-ver { display: none !important; }
+}
