@@ -1,4 +1,4 @@
-// Globus Plus (v8.3.0): Zeitraffer, Entfernung mit Linie, Ländervergleich, Ansicht per Sprache, Bildschirmschoner.
+// Globus Plus (v8.5.0): Zeitraffer, Entfernung mit Linie, Ländervergleich, Ansicht per Sprache, Bildschirmschoner.
 // Hängt sich an den Weltgeschehen-Globus (window.FridayGlobus aus lagezentrum.js). Alles wird per Sprache gestartet
 // (Aktionen vom Server, server/src/globus-plus.js) – keine neuen Knöpfe auf dem Globus, Kevins Wunsch.
 (() => {

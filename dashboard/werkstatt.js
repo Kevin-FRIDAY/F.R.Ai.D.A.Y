@@ -634,6 +634,7 @@
           try { st = (await (await api(`/api/werkstatt/job/${entry.id}`)).json()).plan?.studio || {}; } catch { /* weiter warten */ }
         }
         if (run === running && st.datei) window.FridayStudio.echt(st.datei);
+        if (run === running) blenderWarten(entry.id, run); // v8.4.0: Blender baut das Studio-Auto mit Blaupause nach
         return;
       }
     }
@@ -715,44 +716,164 @@
   }
 
   // v7.3.0 Friday baut mit Blender: der Mac baut dasselbe Modell in Blender nach (Bild, GLB, .blend).
-  // Unten rechts erscheint ein Knopf „Blender“, sobald das Bild fertig ist; antippen = Großansicht.
+  // v8.4.0 Blender-Bauraum: Blaupause → jeder Bauschritt → Endbild → Bauvideo, live, sobald Blender ein Bild fertig hat.
+  // Öffnet sich von selbst mit der Blaupause; unten eine Leiste mit allen Bildern zum Antippen. Knopf „Blender“ = wieder öffnen.
   const blenderKnopf = document.createElement("button");
   blenderKnopf.type = "button"; blenderKnopf.className = "ws-blender hidden"; blenderKnopf.id = "werkstatt-blender";
   box.appendChild(blenderKnopf);
   const blenderBlatt = document.createElement("div");
   blenderBlatt.className = "ws-blender-bild hidden"; blenderBlatt.id = "werkstatt-blender-bild";
-  blenderBlatt.innerHTML = '<figure><img alt="Blender-Bild"><figcaption></figcaption></figure><button type="button" class="ws-blender-zu" aria-label="Schließen">✕</button>';
+  blenderBlatt.innerHTML = '<div class="ws-bl-kopf"><span class="ws-bl-titel"></span><span class="ws-bl-lauf"></span></div><figure><img alt="Blender-Bild"><video class="hidden" controls playsinline muted loop></video><figcaption></figcaption></figure><div class="ws-bl-leiste" role="list"></div><button type="button" class="ws-blender-zu" aria-label="Schließen">✕</button>';
   box.appendChild(blenderBlatt);
+  // v8.4.0 Bauvideo: Blender zeigt, wie Friday baut – Teil für Teil, mit Kran, Schweißgerät & Co.
+  const videoKnopf = document.createElement("button");
+  videoKnopf.type = "button"; videoKnopf.className = "ws-blender ws-bauvideo hidden"; videoKnopf.id = "werkstatt-bauvideo";
+  box.appendChild(videoKnopf);
   let blenderStand = null;
-  const blenderZu = () => blenderBlatt.classList.add("hidden");
-  blenderBlatt.addEventListener("click", blenderZu);
-  blenderKnopf.addEventListener("click", () => {
-    if (!blenderStand?.bild) return;
-    blenderBlatt.querySelector("img").src = blenderStand.bild;
-    const dateien = (blenderStand.dateien || []).map((d) => d.name).join(", ");
-    blenderBlatt.querySelector("figcaption").textContent = `${blenderStand.programm || "Blender"} · ${blenderStand.engine || ""} · ${blenderStand.dauer_s ?? "?"} s${blenderStand.ordner ? ` · gespeichert in ${blenderStand.ordner.replace(/^\/Users\/[^/]+/, "~")}` : ""}${dateien ? ` (${dateien})` : ""}`;
-    blenderBlatt.classList.remove("hidden");
-  });
+  let videoUrl = null;
+  let bilderUrl = new Map();   // Nummer → Bild (Object-URL)
+  let blZeigt = null;          // Nummer des großen Bildes, "video" oder null
+  let blFolgen = true;         // neuestes Bild automatisch groß zeigen, bis Kevin selbst eins antippt
+  let blAutoAuf = false;       // pro Bau nur einmal von selbst öffnen
+  const blenderVideo = blenderBlatt.querySelector("video");
+  const blImg = blenderBlatt.querySelector("img");
+  const blLeiste = blenderBlatt.querySelector(".ws-bl-leiste");
+  const blCaption = blenderBlatt.querySelector("figcaption");
+  const blenderZu = () => { blenderBlatt.classList.add("hidden"); blenderVideo.pause(); };
+  const blenderAuf = () => { blenderBlatt.classList.remove("hidden"); blenderMalen(); };
+  blenderBlatt.querySelector(".ws-blender-zu").addEventListener("click", blenderZu);
+  blenderBlatt.addEventListener("click", (e) => { if (e.target === blenderBlatt) blenderZu(); });
+  const ordnerText = () => (blenderStand?.ordner || "").replace(/^\/Users\/[^/]+/, "~");
+  const ART_ICON = { blaupause: "📐", schritt: "🔧", fertig: "✅" };
+  function blenderMalen() {
+    const st = blenderStand;
+    const bilder = st?.bilder || [];
+    blenderBlatt.querySelector(".ws-bl-titel").textContent = `BLENDER-BAURAUM${plan?.titel ? ` · ${plan.titel}` : ""}`;
+    const schritte = bilder.filter((b) => b.art === "schritt").length;
+    const v = st?.video;
+    blenderBlatt.querySelector(".ws-bl-lauf").textContent =
+      st?.status === "baut" ? (bilder.length ? `Blender arbeitet … ${schritte ? `${schritte} Schritte fertig` : "Blaupause fertig"}` : "Blender zeichnet die Blaupause …")
+        : st?.status === "wartet" ? "Blender wartet …"
+          : v?.status === "baut" ? "Blender filmt das Bauvideo …"
+            : st?.status === "fertig" ? `Fertig · ${st.engine || "Blender"} · ${st.dauer_s ?? "?"} s` : "";
+    // Leiste: ein Kästchen pro Bild, dazu das Bauvideo
+    const soll = bilder.length + (v?.status === "fertig" && v.da ? 1 : 0);
+    if (blLeiste.children.length !== soll) {
+      blLeiste.textContent = "";
+      bilder.forEach((b) => {
+        const k = document.createElement("button");
+        k.type = "button"; k.className = `ws-bl-kachel ${b.art}`; k.dataset.nr = String(b.nr); k.setAttribute("role", "listitem");
+        k.title = b.titel || "";
+        const i = document.createElement("img"); i.alt = ""; if (bilderUrl.get(b.nr)) i.src = bilderUrl.get(b.nr);
+        const t = document.createElement("span");
+        t.textContent = b.art === "blaupause" ? "📐 Blaupause" : b.art === "fertig" ? "✅ Fertig" : `🔧 ${b.nr}`;
+        k.append(i, t);
+        k.addEventListener("click", () => { blFolgen = b.art === "fertig"; zeigeGross(b.nr); });
+        blLeiste.appendChild(k);
+      });
+      if (v?.status === "fertig" && v.da) {
+        const k = document.createElement("button");
+        k.type = "button"; k.className = "ws-bl-kachel video"; k.dataset.nr = "video"; k.textContent = "🎥 Bauvideo";
+        k.addEventListener("click", () => { blFolgen = false; zeigeVideo(); });
+        blLeiste.appendChild(k);
+      }
+    } else {
+      blLeiste.querySelectorAll(".ws-bl-kachel img").forEach((i) => { const nr = Number(i.parentElement.dataset.nr); if (!i.src && bilderUrl.get(nr)) i.src = bilderUrl.get(nr); });
+    }
+    blLeiste.querySelectorAll(".ws-bl-kachel").forEach((k) => k.classList.toggle("an", k.dataset.nr === String(blZeigt)));
+    if (blZeigt === null && bilder.length) zeigeGross(bilder[bilder.length - 1].nr);
+    if (!bilder.length && blZeigt !== "video") { blImg.classList.add("hidden"); blCaption.textContent = "Gleich kommt die Blaupause, Chef."; }
+  }
+  function zeigeGross(nr) {
+    const b = (blenderStand?.bilder || []).find((x) => x.nr === nr);
+    if (!b) return;
+    blZeigt = nr;
+    blenderVideo.pause(); blenderVideo.classList.add("hidden");
+    const url = bilderUrl.get(nr);
+    blImg.classList.toggle("hidden", !url);
+    if (url) blImg.src = url;
+    const extra = b.art === "schritt" && b.teile ? ` · ${b.teile} neue Teile (orange umrandet)` : b.art === "fertig" && blenderStand?.ordner ? ` · gespeichert in ${ordnerText()}` : b.art === "blaupause" ? " · Maße, Stückliste, technische Daten" : "";
+    blCaption.textContent = `${b.titel || ""}${extra}`;
+    blLeiste.querySelectorAll(".ws-bl-kachel").forEach((k) => k.classList.toggle("an", k.dataset.nr === String(nr)));
+    blLeiste.querySelector(`.ws-bl-kachel[data-nr="${nr}"]`)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }
+  async function zeigeVideo() {
+    const v = blenderStand?.video;
+    if (v?.status !== "fertig" || !v.da || !blenderStand.jobId) return;
+    if (!videoUrl) {
+      blCaption.textContent = "Bauvideo lädt …";
+      try { videoUrl = URL.createObjectURL(await (await api(`/api/werkstatt/job/${blenderStand.jobId}/blender/video`)).blob()); }
+      catch { setCaption("Das Bauvideo ließ sich nicht laden, Chef."); return; }
+    }
+    blZeigt = "video";
+    blImg.classList.add("hidden");
+    blenderVideo.classList.remove("hidden"); blenderVideo.src = videoUrl;
+    blCaption.textContent = `So hat Friday gebaut · ${v.sekunden ?? "?"} s Video · gespeichert in ${ordnerText()} (${v.datei || "MP4"})`;
+    blLeiste.querySelectorAll(".ws-bl-kachel").forEach((k) => k.classList.toggle("an", k.dataset.nr === "video"));
+    blenderVideo.play().catch(() => {});
+  }
+  videoKnopf.addEventListener("click", () => { blenderAuf(); blFolgen = false; zeigeVideo(); });
+  blenderKnopf.addEventListener("click", () => { if (!blenderKnopf.disabled) blenderAuf(); });
   function blenderZeige(st) {
     blenderStand = st;
     const an = st && ["wartet", "baut", "fertig"].includes(st.status);
+    const zahl = st?.bilder?.length || 0;
     blenderKnopf.classList.toggle("hidden", !an);
-    blenderKnopf.classList.toggle("bereit", Boolean(st?.bild));
-    blenderKnopf.disabled = !st?.bild;
-    blenderKnopf.textContent = st?.bild ? "🎬 Blender-Bild" : st?.status === "baut" ? "🎬 Blender baut …" : "🎬 Blender wartet …";
-    blenderKnopf.title = st?.bild ? "Fotorealistisches Bild aus Blender ansehen" : "Blender baut das Modell gerade am Mac nach";
+    blenderKnopf.classList.toggle("bereit", Boolean(zahl || st?.bild));
+    blenderKnopf.disabled = !(zahl || st?.bild);
+    blenderKnopf.textContent = st?.status === "fertig" ? `🎬 Blender · ${zahl || 1} Bilder` : zahl ? `🎬 Blender baut … ${zahl}` : st?.status === "baut" ? "🎬 Blender zeichnet …" : "🎬 Blender wartet …";
+    blenderKnopf.title = zahl ? "Blaupause, jeden Bauschritt und das fertige Bild aus Blender ansehen" : "Blender baut das Modell gerade am Mac nach";
+    const v = st?.video;
+    const vAn = Boolean(v) && (v.status === "baut" || (v.status === "fertig" && v.da));
+    videoKnopf.classList.toggle("hidden", !vAn);
+    videoKnopf.classList.toggle("bereit", v?.status === "fertig" && Boolean(v?.da));
+    videoKnopf.disabled = !(v?.status === "fertig" && v?.da);
+    videoKnopf.textContent = v?.status === "fertig" ? "🎥 Bauvideo" : "🎥 Video entsteht …";
+    videoKnopf.title = v?.status === "fertig" ? "Ansehen, wie Friday gebaut hat (Blaupause, Kran und Werkzeuge)" : "Blender filmt gerade, wie Friday baut";
+    if (!blenderBlatt.classList.contains("hidden")) blenderMalen();
+  }
+  function blenderNeu() {
+    for (const u of bilderUrl.values()) URL.revokeObjectURL(u);
+    bilderUrl = new Map(); blZeigt = null; blFolgen = true; blAutoAuf = false; blLeiste.textContent = "";
+    if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
   }
   async function blenderWarten(id, run) {
-    blenderZeige(null); blenderZu();
+    blenderZeige(null); blenderZu(); blenderNeu();
     const t0 = Date.now();
-    while (run === running && Date.now() - t0 < 420000) {
+    let bildGemeldet = false, blaupauseGemeldet = false;
+    // Blaupause nach Sekunden, Schritte nacheinander, Bauvideo nach einigen Minuten (große Bauwerke bis ~15 min)
+    while (run === running && Date.now() - t0 < 2400000) {
       let st = null;
       try { st = await (await api(`/api/werkstatt/job/${id}/blender`)).json(); } catch { /* Mac oder Friday kurz weg */ }
       if (run !== running) return;
-      if (!st || st.status === "aus" || st.status === "fehler" || st.error) { blenderZeige(null); if (st?.status === "fehler") setCaption(`Blender: ${st.grund || "hat nicht geklappt"}`); return; }
+      if (!st || st.status === "aus" || st.error) { blenderZeige(null); return; }
+      st.jobId = id;
+      // neue Bilder holen (Blaupause, Schritte, Endbild)
+      for (const b of st.bilder || []) {
+        if (bilderUrl.has(b.nr)) continue;
+        try { bilderUrl.set(b.nr, URL.createObjectURL(await (await api(`/api/werkstatt/job/${id}/blender/bild/${b.nr}`)).blob())); } catch { break; }
+        if (run !== running) return;
+        if (blFolgen) blZeigt = null; // neuestes Bild groß
+        if (b.art === "blaupause" && !blaupauseGemeldet) { blaupauseGemeldet = true; setCaption("Die Blaupause steht, Chef. Jetzt baut Blender Schritt für Schritt."); ansage("Die Blaupause steht, Chef."); }
+      }
       blenderZeige(st);
-      if (st.status === "fertig") { if (st.bild) setCaption("Blender ist fertig, Chef. Unten rechts siehst du das Bild."); return; }
-      await pause(4000);
+      if ((st.bilder || []).length && !blAutoAuf) { blAutoAuf = true; blenderAuf(); }
+      if (st.status === "fehler") {
+        setCaption(`Blender: ${st.grund || "hat nicht geklappt"}`);
+        if (!(st.bilder || []).length) blenderZeige(null);
+        return;
+      }
+      if (st.status === "fertig") {
+        if (!bildGemeldet) { bildGemeldet = true; setCaption(st.bilder?.length ? `Blender ist fertig, Chef: Blaupause, ${st.bilder.filter((b) => b.art === "schritt").length} Bauschritte und das fertige Bild. Das Bauvideo kommt gleich.` : "Blender ist fertig, Chef. Unten rechts siehst du das Bild. Das Bauvideo kommt gleich."); }
+        // Älterer Mac-Agent ohne Schritt-Bilder: nur das Endbild
+        if (st.bild && !(st.bilder || []).length && !bilderUrl.has(0)) { bilderUrl.set(0, st.bild); st.bilder = [{ nr: 0, art: "fertig", titel: `Fertig: ${plan?.titel || ""}` }]; blenderZeige(st); }
+        const v = st.video;
+        if (!v || v.status === "fertig" || v.status === "fehler") {
+          if (v?.status === "fertig" && v.da) setCaption("Das Bauvideo ist fertig, Chef. Tipp auf „Bauvideo“, dann siehst du, wie ich gebaut habe.");
+          return;
+        }
+      }
+      await pause(st.status === "fertig" ? 8000 : 2500);
     }
   }
 

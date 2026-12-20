@@ -4930,18 +4930,35 @@ html.li-voll #lage-immersiv .li-fuss { display: none !important; }
   color: #fff; background: rgba(10, 12, 16, .78); border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 55%, transparent); cursor: default; backdrop-filter: blur(8px); }
 .werkstatt .ws-blender.hidden { display: none; }
 .werkstatt .ws-blender.bereit { cursor: pointer; background: linear-gradient(180deg, #ffad55, #ff7a1a); color: #1a0d02; box-shadow: 0 0 18px rgba(255, 138, 30, .45); }
-.werkstatt .ws-blender-bild { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 70px 24px 24px; background: rgba(2, 4, 8, .95); }
+.werkstatt .ws-blender-bild { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 70px 24px 16px; background: rgba(2, 4, 8, .95); }
 .werkstatt .ws-blender-bild.hidden { display: none; }
 .werkstatt .ws-blender-bild figure { margin: 0; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; gap: 8px; }
-.werkstatt .ws-blender-bild img { max-width: 100%; max-height: calc(100dvh - 160px); border-radius: 12px; border: 1px solid rgba(255, 138, 30, .35); object-fit: contain; }
+.werkstatt .ws-blender-bild figure img, .werkstatt .ws-blender-bild video { max-width: 100%; max-height: calc(100dvh - 290px); border-radius: 12px; border: 1px solid rgba(255, 138, 30, .35); object-fit: contain; background: #000; }
+.werkstatt .ws-blender-bild .hidden { display: none; }
+.werkstatt .ws-bauvideo { bottom: 74px; }
 .werkstatt .ws-blender-bild figcaption { font-size: 12px; opacity: .75; text-align: center; }
 .werkstatt .ws-blender-zu { position: absolute; top: 74px; right: 18px; width: 40px; height: 40px; border-radius: 50%; font-size: 16px; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); cursor: pointer; }
+/* v8.4.0 Blender-Bauraum: Kopfzeile + Leiste mit Blaupause, allen Bauschritten, Endbild und Bauvideo */
+.werkstatt .ws-bl-kopf { display: flex; gap: 14px; align-items: baseline; justify-content: center; flex-wrap: wrap; max-width: calc(100% - 70px); font-size: 12px; letter-spacing: .08em; }
+.werkstatt .ws-bl-titel { font-weight: 800; color: var(--cyan, #ff8a1e); text-shadow: 0 0 12px color-mix(in srgb, var(--cyan, #ff8a1e) 60%, transparent); }
+.werkstatt .ws-bl-lauf { opacity: .8; letter-spacing: .02em; }
+.werkstatt .ws-bl-leiste { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; padding: 4px 2px 6px; scrollbar-width: thin; flex: none; }
+.werkstatt .ws-bl-kachel { flex: none; width: 112px; display: flex; flex-direction: column; gap: 4px; padding: 4px; border-radius: 10px; font: inherit; font-size: 11px; font-weight: 700; color: #fff;
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .14); cursor: pointer; text-align: left; }
+.werkstatt .ws-bl-kachel img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 7px; background: #0a0d12; border: 0; max-height: none; }
+.werkstatt .ws-bl-kachel span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.werkstatt .ws-bl-kachel.blaupause img { object-fit: contain; background: #0d3b7a; }
+.werkstatt .ws-bl-kachel.video { justify-content: center; align-items: center; min-height: 82px; }
+.werkstatt .ws-bl-kachel.an { border-color: var(--cyan, #ff8a1e); box-shadow: 0 0 14px color-mix(in srgb, var(--cyan, #ff8a1e) 45%, transparent); }
 @media (max-width: 900px) {
   .werkstatt .ws-blender { right: 10px; bottom: auto; top: calc(108px + env(safe-area-inset-top)); padding: 8px 11px; font-size: 12px; }
+  .werkstatt .ws-bauvideo { top: calc(148px + env(safe-area-inset-top)); }
   .werkstatt .ws-blender-bild { padding: 60px 8px 8px; }
+  .werkstatt .ws-blender-bild figure img, .werkstatt .ws-blender-bild video { max-height: calc(100dvh - 300px); }
+  .werkstatt .ws-bl-kachel { width: 92px; }
 }
 
-/* ===== v8.3.0 Globus: Sterne, Atmosphäre, Nachtseite, ruhige Beschriftung ===== */
+/* ===== v8.5.0 Globus: Sterne, Atmosphäre, Nachtseite, ruhige Beschriftung ===== */
 #lage .lage-map-wrap { position: relative; }
 .lage-sterne { position: absolute; inset: 0; z-index: 0; pointer-events: none; background-repeat: repeat; opacity: .85; }
 .lage-sterne[hidden] { display: none; }
@@ -4958,7 +4975,7 @@ html.li-voll #lage-immersiv .li-fuss { display: none !important; }
 .lage-stadtpunkt { fill: #ffd9a0; stroke: rgba(0,0,0,.6); stroke-width: .5; filter: drop-shadow(0 0 2px rgba(255,200,120,.9)); }
 html.perf-fluessig .lage-label.da { animation: none; }
 
-/* ===== v8.3.0 Globus-Plus: Entfernung, Ländervergleich, Zeitraffer, Bildschirmschoner ===== */
+/* ===== v8.5.0 Globus-Plus: Entfernung, Ländervergleich, Zeitraffer, Bildschirmschoner ===== */
 .gp-karte { position: absolute; z-index: 30; right: 18px; top: 50%; width: min(340px, 34vw); max-height: calc(100% - 40px); overflow: auto;
   padding: 16px 18px; border-radius: 16px; color: #f4ecdf; font-size: 13px; line-height: 1.4;
   background: linear-gradient(180deg, rgba(14, 16, 22, .86), rgba(8, 10, 14, .9)); border: 1px solid rgba(var(--akzent-rgb), .38);

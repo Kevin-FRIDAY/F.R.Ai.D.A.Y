@@ -1,4 +1,4 @@
-// v8.3.0: Große Städte für die Beschriftung beim Hineinzoomen (Name, Breite, Länge, Stufe).
+// v8.5.0: Große Städte für die Beschriftung beim Hineinzoomen (Name, Breite, Länge, Stufe).
 // Stufe 1 = Weltstadt (ab etwa 2,5-facher Vergrößerung), 2 = Großstadt (ab ~4-fach), 3 = weitere Städte (ab ~7-fach).
 window.FridayStaedte = [
   ["Berlin", 52.52, 13.405, 1], ["Hamburg", 53.551, 9.994, 2], ["München", 48.137, 11.575, 2], ["Köln", 50.938, 6.96, 2],

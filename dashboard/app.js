@@ -1135,7 +1135,7 @@
   })();
   bindFlag("set-headmove", "friday_headmove", true);
   bindFlag("set-globespin", "friday_globespin", true);
-  bindFlag("set-globus-nacht", "friday_globus_nacht", true); // v8.3.0
+  bindFlag("set-globus-nacht", "friday_globus_nacht", true); // v8.5.0
   bindFlag("set-globus-wolken", "friday_globus_wolken", true);
   bindFlag("set-globus-sterne", "friday_globus_sterne", true);
   bindFlag("set-reduce", "friday_reduce", false);
