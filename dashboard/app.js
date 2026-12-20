@@ -1103,6 +1103,7 @@
     if (!el.value) el.value = "30";
     el.addEventListener("change", () => { storage.set("friday_gespraech_dauer", el.value); window.dispatchEvent(new Event("friday-settings")); });
   })();
+  bindFlag("set-hintergrund-ohr", "friday_hintergrund_ohr", true); // v8.9.0 (whisper-ohr.js)
   bindFlag("set-unterbrechen", "friday_unterbrechen", true);
   bindFlag("set-vonselbst", "friday_vonselbst", false);
   bindFlag("set-diagnose", "friday_diagnose", true);
@@ -2024,7 +2025,8 @@
 
   function ohrDarf() {
     return wakeActive && !stimmPause && !ohr.brauchtTipp && !callActive && !window.Friday?.mikroBelegt
-      && document.visibilityState !== "hidden" && !window.FridayWhisperOhr?.aktiv?.(); // v3.4.0: iPhone hört über Whisper
+      && (document.visibilityState !== "hidden" || !IST_IOS) // v8.9.0: am Mac auch im anderen Tab weiter zuhören
+      && !window.FridayWhisperOhr?.aktiv?.(); // v3.4.0: iPhone hört über Whisper (v8.9.0: Mac im anderen Tab ebenso)
   }
   function zeigeRuhe() {
     if (busy || speaking || ohr.modus === "befehl") return;
@@ -2372,7 +2374,7 @@
   // Für die Lernecke (lernen.js): eigenes Mikrofon, solange sie abfragt.
   window.Friday.wakePause = () => { befehlEnde(); ohrStopp(); };
   window.Friday.wakeWeiter = () => ohrSpaeter(300);
-  window.Friday.ohrZustand = () => ({ laeuft: ohr.laeuft, modus: ohr.modus, speaking, busy, tipp: ohr.brauchtTipp });
+  window.Friday.ohrZustand = () => ({ hinten: document.visibilityState === "hidden", laeuft: ohr.laeuft, modus: ohr.modus, speaking, busy, tipp: ohr.brauchtTipp });
   // v2.7.0: Regler „Mikrofon-Empfindlichkeit“ (Einstellungen → Stimme & Hören → Zuhören).
   const MIKRO_TEXT = ["", "Nur ein deutlich gesprochenes „Friday“ zählt. Gut bei lauter Umgebung.",
     "So wie bisher.", "Erkennt auch ähnlich klingende „Friday“ und wartet etwas länger.",
@@ -2400,7 +2402,8 @@
   setInterval(() => {
     if (!ohrDarf()) return;
     if (!ohr.laeuft) { ohrStart(); return; }
-    if (!speaking && !busy && ohr.modus === "warten" && Date.now() - ohr.lebenszeichen > 120000) { ohrStopp(); ohrSpaeter(300); }
+    // Im anderen Tab nicht frisch starten: Ein Neustart klappt dort oft nicht mehr (Safari wartet, bis Friday wieder vorne ist).
+    if (!speaking && !busy && ohr.modus === "warten" && document.visibilityState !== "hidden" && Date.now() - ohr.lebenszeichen > 120000) { ohrStopp(); ohrSpaeter(300); }
   }, 5000);
   storage.remove("friday_wake"); // alter, nie gelesener Wert
 
@@ -2477,7 +2480,10 @@
       // v1.191.1: iPhone – nach dem Hintergrund hängt die Stimme oft. Aufräumen und beim nächsten Tippen neu freischalten.
       if (IST_IOS && !speaking) { try { speechSynthesis.cancel(); if (speechSynthesis.paused) speechSynthesis.resume(); } catch { /* egal */ } tonFrei = false; }
     }
-    else { befehlEnde(); ohrStopp(); }
+    else if (IST_IOS) { befehlEnde(); ohrStopp(); }
+    // v8.9.0: Am Mac hört Friday auch im anderen Tab weiter. Hat das Whisper-Hintergrund-Ohr übernommen,
+    // schweigt Safaris Spracherkennung, sonst läuft sie einfach weiter (so lange Safari sie lässt).
+    else if (window.FridayWhisperOhr?.aktiv?.()) ohrStopp();
   });
   window.addEventListener("pageshow", () => ohrSpaeter(400));
   setTimeout(ohrStart, 800);

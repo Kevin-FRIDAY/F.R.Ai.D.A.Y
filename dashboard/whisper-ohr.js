@@ -7,6 +7,14 @@
 // • Nur iPhone/iPad, nur wenn Whisper auf dem Mac bereit ist (sonst bleibt alles wie bisher).
 // • Während Friday spricht, ist das Mikrofon aus (sonst hört sie sich selbst / iOS macht die Stimme leise).
 // • Einstellung friday_ohr: "auto" (Standard) | "safari" (alte Spracherkennung erzwingen).
+//
+// v8.9.0 Hintergrund-Ohr am Mac: Kevin: „Friday reagiert nicht, wenn ich in einem anderen Tab bin.“
+// Safaris Spracherkennung ist im verdeckten Tab unzuverlässig, und ein Mikrofon darf dort nicht NEU starten
+// (der Browser wartet, bis der Tab wieder vorne ist). Darum hält Friday am Mac das Mikrofon schon offen,
+// solange sie vorne ist, wertet es aber nur aus, wenn ihr Tab verdeckt ist – über Whisper auf dem Mac.
+// Ist sie wieder vorne, übernimmt Safaris Spracherkennung wie gewohnt. Ohne Whisper lässt Friday Safaris
+// Erkennung im Hintergrund einfach weiterlaufen (klappt, solange Safari sie nicht beendet).
+// • Einstellung friday_hintergrund_ohr: "1" (Standard) | "0" (Einstellungen → Stimme & Hören).
 (() => {
   "use strict";
   const IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -22,7 +30,13 @@
   let pausiert = false; // während Friday spricht
   const ZIEL = 16000;
 
-  const gewollt = () => IOS && kann && lies("friday_ohr") !== "safari" && whisperBereit === true;
+  const gewolltIOS = () => IOS && kann && lies("friday_ohr") !== "safari" && whisperBereit === true;
+  // v8.9.0: Mac/PC – Mikrofon bereithalten, damit Friday auch im anderen Tab hört.
+  const hinten = () => document.visibilityState === "hidden";
+  const bereitHalten = () => !IOS && kann && whisperBereit === true && !["0", "aus"].includes(lies("friday_hintergrund_ohr"));
+  const hintergrund = () => bereitHalten() && laeuft && hinten();
+  const gewollt = () => gewolltIOS() || hintergrund();
+  let ruheBis = 0; // Mac: kurz nach Fridays Stimme noch nicht wieder auswerten (Echo)
 
   // ---------- Aufnahme-Puffer + Sprach-Erkennung (Lautstärke) ----------
   let vorlauf = [];      // letzte ~0,5 s (Float32Array, 16 kHz)
@@ -125,6 +139,7 @@
   // ---------- Mikrofon an / aus ----------
   async function mikroAn() {
     if (stream || startet) return;
+    if (!IOS && hinten()) return; // im verdeckten Tab startet kein Mikrofon (der Browser wartet sonst ewig)
     startet = true;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
@@ -137,7 +152,11 @@
       const stumm = ctx.createGain(); stumm.gain.value = 0;
       quelle.connect(proz); proz.connect(stumm); stumm.connect(ctx.destination);
       laeuft = true; brauchtTipp = false; fehler = "";
-      diag("Whisper-Ohr an: warte auf „Friday“", "ok");
+      // Beendet der Browser das Mikrofon (z. B. anderes Programm, Rechte entzogen): sauber aufräumen,
+      // dann übernimmt wieder Safaris Spracherkennung.
+      stream.getAudioTracks().forEach((t) => { t.onended = () => { mikroAus(); diag("Hintergrund-Ohr: Mikrofon wurde beendet", "warn"); try { F().wakeWeiter?.(); } catch { /* egal */ } }; });
+      if (IOS) diag("Whisper-Ohr an: warte auf „Friday“", "ok");
+      else { pausiert = !hinten(); diag("Hintergrund-Ohr bereit: Friday hört auch im anderen Tab", "ok"); }
     } catch (e) {
       mikroAus();
       laeuft = false;
@@ -154,8 +173,31 @@
     laeuft = false;
   }
 
+  // v8.9.0 Mac: Mikrofon bleibt offen (im verdeckten Tab darf es nicht neu starten). Ausgewertet wird nur,
+  // wenn Friday verdeckt ist und gerade nicht selbst spricht.
+  function macTakt() {
+    if (!bereitHalten()) { if (stream) mikroAus(); pausiert = false; return; }
+    if (!stream && !startet && !brauchtTipp && !hinten()) mikroAn();
+    const z = F().ohrZustand?.() || {};
+    const jetzt = Date.now();
+    if (!hinten() || z.speaking || F().mikroBelegt) {
+      if (!pausiert) { satz = null; vorlauf = []; }
+      pausiert = true;
+      if (hinten()) ruheBis = jetzt + 700; // nach Fridays Stimme kurz warten
+      return;
+    }
+    if (pausiert && jetzt >= ruheBis) pausiert = false;
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (IOS || !bereitHalten()) return;
+    ruheBis = 0;
+    macTakt();
+    if (hinten() && laeuft) { diag("Anderer Tab: Hintergrund-Ohr hört auf „Friday“", "ok"); live("👂 Ich höre auch im anderen Tab"); }
+  });
+
   // Während Friday spricht: Mikrofon ganz aus (iOS macht sonst die Stimme leise oder sie hört sich selbst).
   setInterval(() => {
+    if (!IOS) { macTakt(); return; }
     if (!gewollt()) { if (stream) mikroAus(); return; }
     const z = F().ohrZustand?.() || {};
     const spricht = !!z.speaking || !!F().mikroBelegt || document.visibilityState === "hidden";
@@ -166,7 +208,7 @@
 
   // Erster Tipp (Geste): Ton-Motor freischalten und Mikrofon an.
   function tipp() {
-    if (!gewollt()) return;
+    if (!gewolltIOS() && !bereitHalten()) return;
     try { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume?.(); } catch { /* egal */ }
     brauchtTipp = false;
     if (!stream) mikroAn();
@@ -176,12 +218,17 @@
 
   // Ist Whisper auf dem Mac bereit? (einmal beim Start, dann alle 10 Minuten)
   async function pruefen() {
-    if (!IOS || !kann) return;
+    if (!kann) return;
     try {
       if (!F().api) return;
       const d = await (await F().api("/api/hoeren")).json();
       const vorher = whisperBereit;
       whisperBereit = d.bereit === true;
+      if (!IOS) {
+        if (whisperBereit && vorher !== true) { diag("Mac: Hintergrund-Ohr über Whisper bereit (hört auch im anderen Tab)", "ok"); macTakt(); }
+        if (!whisperBereit && vorher === null) diag(`Hintergrund-Ohr: Whisper nicht bereit${d.grund ? " (" + d.grund + ")" : ""} – im anderen Tab hört Safaris Spracherkennung weiter, so gut Safari es zulässt`, "warn");
+        return;
+      }
       if (whisperBereit && vorher !== true) {
         diag("iPhone hört jetzt über Whisper auf dem Mac (Safari-Spracherkennung aus)", "ok");
         try { F().wakePause?.(); } catch { /* egal */ }
@@ -196,8 +243,10 @@
 
   window.FridayWhisperOhr = Object.freeze({
     aktiv: () => gewollt(),
+    hintergrund: () => hintergrund(),
+    bereit: () => bereitHalten() && laeuft,
     laeuft: () => laeuft || pausiert,
-    brauchtTipp: () => gewollt() && (brauchtTipp || (!laeuft && !pausiert && !startet)),
+    brauchtTipp: () => gewolltIOS() && (brauchtTipp || (!laeuft && !pausiert && !startet)),
     fehler: () => fehler,
   });
 })();
