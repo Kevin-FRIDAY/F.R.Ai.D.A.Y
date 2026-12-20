@@ -528,7 +528,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
-  // Globus Plus (v8.0.0): „Wie weit ist es von Berlin nach Tokio?“, „Vergleich Deutschland mit Japan“, „Zeig mir die
+  // Globus Plus (v8.3.0): „Wie weit ist es von Berlin nach Tokio?“, „Vergleich Deutschland mit Japan“, „Zeig mir die
   // Erdbeben der letzten 7 Tage im Zeitraffer“, „Stadtlichter aus“, „Bildschirmschoner an“ – ohne Claude. Vor dem Steckbrief und
   // der Überwachung (die „zeig mir die Erdbeben …“ sonst als Ebene nimmt) und vor den Routen (kurze Strecken lässt es dort).
   if (mode !== "translate" && !image && text) {

@@ -1,4 +1,4 @@
-// v8.0.0 Globus Plus: Zeitraffer, Entfernung, Ländervergleich, Ansicht, Bildschirmschoner (ohne Netz, Abrufe ersetzt).
+// v8.3.0 Globus Plus: Zeitraffer, Entfernung, Ländervergleich, Ansicht, Bildschirmschoner (ohne Netz, Abrufe ersetzt).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import os from "node:os";

@@ -1,4 +1,4 @@
-# Globus 8.0: Stadtlichter, Wolken, Zeitraffer, Entfernung, Vergleich, Bildschirmschoner (v8.0.0)
+# Globus 8.3: Stadtlichter, Wolken, Zeitraffer, Entfernung, Vergleich, Bildschirmschoner (v8.3.0)
 
 Der Globus im Weltgeschehen sieht jetzt echter aus und kann mehr. Alles geht per Sprache, es gibt keine neuen Knöpfe.
 

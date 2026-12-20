@@ -4941,7 +4941,7 @@ html.li-voll #lage-immersiv .li-fuss { display: none !important; }
   .werkstatt .ws-blender-bild { padding: 60px 8px 8px; }
 }
 
-/* ===== v8.0.0 Globus: Sterne, Atmosphäre, Nachtseite, ruhige Beschriftung ===== */
+/* ===== v8.3.0 Globus: Sterne, Atmosphäre, Nachtseite, ruhige Beschriftung ===== */
 #lage .lage-map-wrap { position: relative; }
 .lage-sterne { position: absolute; inset: 0; z-index: 0; pointer-events: none; background-repeat: repeat; opacity: .85; }
 .lage-sterne[hidden] { display: none; }
@@ -4958,7 +4958,7 @@ html.li-voll #lage-immersiv .li-fuss { display: none !important; }
 .lage-stadtpunkt { fill: #ffd9a0; stroke: rgba(0,0,0,.6); stroke-width: .5; filter: drop-shadow(0 0 2px rgba(255,200,120,.9)); }
 html.perf-fluessig .lage-label.da { animation: none; }
 
-/* ===== v8.0.0 Globus-Plus: Entfernung, Ländervergleich, Zeitraffer, Bildschirmschoner ===== */
+/* ===== v8.3.0 Globus-Plus: Entfernung, Ländervergleich, Zeitraffer, Bildschirmschoner ===== */
 .gp-karte { position: absolute; z-index: 30; right: 18px; top: 50%; width: min(340px, 34vw); max-height: calc(100% - 40px); overflow: auto;
   padding: 16px 18px; border-radius: 16px; color: #f4ecdf; font-size: 13px; line-height: 1.4;
   background: linear-gradient(180deg, rgba(14, 16, 22, .86), rgba(8, 10, 14, .9)); border: 1px solid rgba(var(--akzent-rgb), .38);
