@@ -49,7 +49,7 @@ import { quickCommand as zentraleQuick } from "./zentrale.js";
 import { quickCommand as modiQuick } from "./modi.js";
 import { quickCommand as spielQuick } from "./spiele.js";
 import { quickCommand as marktplusQuick } from "./marktplus.js";
-import { quickCommand as kursQuick } from "./kursfenster.js";
+import { quickCommand as kursQuick, spaetQuick as kursSpaetQuick } from "./kursfenster.js";
 import { quickCommand as tradenQuick, berichtCommand as tradenBericht } from "./traden.js";
 import { revxMarktBericht } from "./revolut-x-bot.js";
 import { quickCommand as routenQuick } from "./routen.js";
@@ -931,6 +931,16 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (lx) { actions.push(...lx.actions); return finish(lx.answer); }
     } catch (err) {
       console.error("Lexikon:", err.message);
+    }
+  }
+
+  // Kurs-Fenster, späte Runde (v7.8.0): „zeig mir Palantir“ – erst wenn kein Land/Ort/Lexikon passte, Yahoo-Suche.
+  if (mode !== "translate" && !image && text && !satzstueck) {
+    try {
+      const ks = await kursSpaetQuick(text);
+      if (ks) { actions.push(...ks.actions); return finish(ks.answer); }
+    } catch (err) {
+      console.error("Kurs-Fenster (spät):", err.message);
     }
   }
 

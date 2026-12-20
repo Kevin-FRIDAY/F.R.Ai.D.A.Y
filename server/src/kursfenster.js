@@ -71,10 +71,14 @@ const OHNE_KURS = [
   [/^(?:diamanten?|brillanten?)$/, () => "Für Diamanten gibt es keinen öffentlichen Live-Kurs. Händler nutzen kostenpflichtige Preislisten, und jeder Stein hat einen eigenen Preis nach Karat, Farbe, Reinheit und Schliff. Ich zeige dir deshalb keine erfundenen Zahlen. Echte Live-Kurse habe ich für Gold, Silber, Platin und Palladium."],
   [/^(?:bernstein|perlen?|korallen?)$/, (n) => `Für ${n} gibt es keinen Börsenkurs, nur Händlerpreise je Stück. Erfundene Zahlen zeige ich dir nicht.`],
   [/^(?:lithium|kobalt|cobalt|nickel|zink|zinn|blei|uran|seltene erden|neodym|wolfram|mangan|titan)$/, (n) => `Für ${n} habe ich keine freie Live-Quelle mit Kursverlauf. Die Börsenpreise dafür (zum Beispiel an der Londoner Metallbörse) gibt es nur gegen Gebühr. Ich zeige dir lieber nichts Erfundenes. Echte Kurse habe ich für Kupfer, Aluminium, Eisenerz und Stahl.`],
+  // Firmen, die (Stand Ende 2026) nicht an der Börse sind – also gibt es keinen Aktienkurs.
+  [/^(?:openai|open ai|anthropic|spacex|space x|stripe|bytedance|shein|databricks|celonis|xai|mistral ai|deepl)(?: aktie)?$/, (n) => `${n} ist nicht an der Börse, darum gibt es keinen Aktienkurs. Es gibt nur Schätzungen aus Finanzierungsrunden, und die zeige ich dir nicht als Kurs. Echte Kurse habe ich zum Beispiel für Microsoft, Nvidia oder Google.`],
 ];
 export function ohneKurs(rest) {
   const r = String(rest || "").trim();
-  for (const [re, text] of OHNE_KURS) if (re.test(r)) return text(r.charAt(0).toUpperCase() + r.slice(1));
+  const SCHREIBWEISE = { openai: "OpenAI", "open ai": "OpenAI", spacex: "SpaceX", "space x": "SpaceX", bytedance: "ByteDance", deepl: "DeepL", xai: "xAI", "mistral ai": "Mistral AI" };
+  const anzeige = SCHREIBWEISE[r.replace(/ aktie$/, "")] || r.charAt(0).toUpperCase() + r.slice(1);
+  for (const [re, text] of OHNE_KURS) if (re.test(r)) return text(anzeige);
   return null;
 }
 const ART_OK = new Set(["Aktie", "ETF", "Index", "Devisen", "Krypto", "Rohstoff/Future"]);
@@ -209,6 +213,25 @@ export async function quickCommand(text) {
     }
   }
   return null;
+}
+
+/**
+ * Späte Runde (nach Ländern, Orten, Lexikon, vor Claude): „zeig mir Siemens Energy“, „zeig mir Palantir“ ohne Kurs-Wort.
+ * Nur wenn Yahoo eine Aktie, einen ETF oder eine Kryptowährung findet, deren Name zum Gesagten passt.
+ */
+export async function spaetQuick(text) {
+  const t = norm(text);
+  const m = t.match(/^(?:zeig|zeige)(?: mir| uns)?(?: mal)? (?:den |die |das )?(.+?)(?: an)?$/);
+  if (!m) return null;
+  const rest = m[1].trim();
+  if (!rest || rest.split(" ").length > 3 || rest.length < 2) return null;
+  const ohne = ohneKurs(rest);
+  if (ohne) return { answer: ohne, actions: [] };
+  if (/^(?:mein|dein|unser|das|es|alles|mal|bitte|wie|was|wo|wer|wann)\b/.test(rest)) return null;
+  const s = await mitFrist(suche(rest).catch(() => null), 8000);
+  const treffer = (s?.treffer || []).find((x) => ["Aktie", "ETF", "Krypto"].includes(x.art)
+    && (String(x.name || "").toLowerCase().includes(rest) || String(x.symbol || "").toLowerCase() === rest));
+  return treffer ? antwortFuer(treffer.symbol, treffer.name) : null;
 }
 
 async function antwortFuer(symbol, name, gesucht = "") {

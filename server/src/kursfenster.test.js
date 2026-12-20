@@ -19,7 +19,7 @@ const server = http.createServer((req, res) => {
   }
   if (u.pathname === "/v1/finance/search") {
     const q = u.searchParams.get("q");
-    const quotes = q.includes("lufthansa") ? [] : q.includes("rheinmetall") ? [{ symbol: "RHM.DE", shortname: "Rheinmetall AG", quoteType: "EQUITY" }] : [];
+    const quotes = q.includes("lufthansa") ? [] : q === "palantir" ? [{ symbol: "PLTR", shortname: "Palantir Technologies Inc.", quoteType: "EQUITY" }] : q === "paris" ? [{ symbol: "PAR.X", shortname: "Some Fund", quoteType: "MUTUALFUND" }] : q.includes("rheinmetall") ? [{ symbol: "RHM.DE", shortname: "Rheinmetall AG", quoteType: "EQUITY" }] : [];
     res.writeHead(200, { "content-type": "application/json" });
     return res.end(JSON.stringify({ quotes }));
   }
@@ -35,7 +35,7 @@ process.env.FRIDAY_MARKT_YAHOO = basis;
 process.env.FRIDAY_MARKT_BINANCE = basis;
 process.env.FRIDAY_MARKT_FRANKFURTER = basis;
 process.env.FRIDAY_KURS_NEWS = basis;
-const { quickCommand, kursfenster, ohneKurs } = await import("./kursfenster.js");
+const { quickCommand, spaetQuick, kursfenster, ohneKurs } = await import("./kursfenster.js");
 test.after(() => server.close());
 
 test("öffnet Gold auf viele Arten", async () => {
@@ -102,4 +102,18 @@ test("Fenster-Daten: Euro je Gramm, Dazu gehört, Schlagzeilen nur mit https", a
   assert.equal(r.ohneKurs, true);
   const n = await kursfenster("Gold");
   assert.equal(n.symbol, "GC=F");
+});
+
+test("OpenAI & Co.: nicht an der Börse, ehrlich", async () => {
+  for (const satz of ["zeig mir OpenAI", "OpenAI Aktie", "zeig mir SpaceX"]) {
+    const r = await quickCommand(satz);
+    assert.ok(r, satz); assert.deepEqual(r.actions, []); assert.match(r.answer, /nicht an der Börse/);
+  }
+});
+
+test("späte Runde: unbekannte Firma ohne Kurs-Wort per Yahoo, Orte nicht", async () => {
+  assert.deepEqual((await spaetQuick("zeig mir Palantir")).actions, ["kurs:PLTR"]);
+  assert.equal(await spaetQuick("zeig mir Paris"), null);
+  assert.equal(await spaetQuick("zeig mir mein Depot"), null);
+  assert.match((await spaetQuick("zeig mir openai")).answer, /nicht an der Börse/);
 });

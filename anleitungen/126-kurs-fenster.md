@@ -5,8 +5,8 @@ Sag einfach, welchen Markt du sehen willst. Friday öffnet ein großes Fenster m
 ## So sagst du es
 - „Friday, zeig mir Gold“ · „öffne den Kupferpreis“ · „Eisen Verlauf“ · „ich will Silber sehen“
 - Nur der Name reicht auch, z. B. „Gold“, wenn Friday fragt „Soll ich dir was zeigen?“
-- Aktien mit Kurs-Wort: „zeig mir die Apple-Aktie“, „Rheinmetall Kurs“, „Preis von Lufthansa“
-  (ohne „Aktie“ oder „Kurs“ könnte bei Apple/Netflix die App gemeint sein)
+- Firmen und Krypto: „zeig mir Google“, „zeige mir Solana“, „zeig mir Palantir“, „Rheinmetall Kurs“
+  („öffne Netflix“ öffnet weiter die App, „zeig mir Netflix“ zeigt den Kurs)
 
 ## Was im Fenster steht
 - Preis jetzt und Veränderung heute
@@ -26,7 +26,7 @@ Krypto, Indizes, Devisen und fast jede Aktie (Suche bei Yahoo Finance).
 
 ## Ehrlich: wo es keine echten Daten gibt
 Für Rubine, Saphire, Smaragde, Diamanten und andere Edelsteine gibt es keinen Börsenkurs. Für Lithium,
-Nickel, Kobalt, Zink, Uran usw. gibt es keine freie Live-Quelle. Friday sagt das dann so und zeigt
+Nickel, Kobalt, Zink, Uran usw. gibt es keine freie Live-Quelle. Firmen wie OpenAI, SpaceX oder Anthropic sind nicht an der Börse. Friday sagt das dann so und zeigt
 keine erfundenen Zahlen. Kommen die Kurse gerade nicht an, steht das im Fenster.
 
 Quellen: Yahoo Finance, Binance, EZB (teils 10–15 Minuten verzögert). Keine Anlageberatung.
