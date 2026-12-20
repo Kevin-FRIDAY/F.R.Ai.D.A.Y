@@ -192,13 +192,46 @@ async function blenderAufMac(job) {
       blenderBilder.set(job.id, r.bild_b64);
       for (const id of blenderBilder.keys()) if (id < job.id - 10) blenderBilder.delete(id);
     }
-    job.blender = { status: "fertig", bild: Boolean(r.bild_b64), programm: r.programm, engine: r.engine, dauer_s: r.dauer_s, ordner: r.ordner, dateien: r.dateien || [], bilder: ohneBild(liste), ...(daten.glb ? { echtesModell: true } : {}) };
+    job.blender = { status: "fertig", bild: Boolean(r.bild_b64), programm: r.programm, engine: r.engine, dauer_s: r.dauer_s, ordner: r.ordner, dateien: r.dateien || [], bilder: ohneBild(liste), ...(daten.glb ? { echtesModell: true } : {}), nachlauf: true }; // v9.3.0: FreeCAD, Godot, Video folgen
     const schritte = liste.filter((b) => b.art === "schritt").length;
     eintragen({ bereich: "werkstatt", titel: `Blender hat gebaut: ${daten.titel}`, details: `${r.teile || count} Teile · ${liste.some((b) => b.art === "blaupause") ? "Blaupause · " : ""}${schritte} Bauschritte · ${r.engine || "Blender"} · ${r.dauer_s ?? "?"} s · ${r.ordner || ""}` });
+    await freecadUndGodot(job, daten, r.ordner).catch(() => {});
     await bauvideo(job, r.ordner);
+    if (job.blender) delete job.blender.nachlauf;
   }).catch((err) => { job.blender = { status: "fehler", grund: String(err?.message || err).slice(0, 200) }; });
   blenderReihe = lauf;
   await lauf;
+}
+
+// v9.3.0 FreeCAD + Godot: Nach Blender baut FreeCAD dasselbe Modell als echtes CAD (FCStd, STEP, Maßzeichnung),
+// und Godot bekommt eine begehbare Welt aus Blenders GLB. Beides landet im selben Archiv-Ordner.
+const freecadZeichnungen = new Map(); // Job-Id → SVG-Text (nur die letzten 5)
+export function freecadZeichnung(id) { return freecadZeichnungen.get(Number(id)) || null; }
+async function freecadUndGodot(job, daten, ordner) {
+  if (!ordner || !job.blender) return;
+  if ((daten.schritte || []).length && getSettings()?.freecad !== false) {
+    job.blender.freecad = { status: "baut", seit: Date.now() };
+    const f = await sendToAgent("freecad_bau", { value: JSON.stringify({ ordner, titel: daten.titel, schritte: daten.schritte }) }, 600000).catch((err) => ({ ok: false, error: err?.message }));
+    if (f?.ok) {
+      if (f.svg) { freecadZeichnungen.set(job.id, f.svg); for (const id of freecadZeichnungen.keys()) if (id < job.id - 5) freecadZeichnungen.delete(id); }
+      job.blender.freecad = { status: "fertig", zeichnung: Boolean(f.svg), programm: f.programm, teile: f.teile, abmessungen_m: f.abmessungen_m, dateien: f.dateien || [], dauer_s: f.dauer_s };
+      eintragen({ bereich: "werkstatt", titel: `FreeCAD hat konstruiert: ${daten.titel}`, details: `${f.teile} Volumenkörper · ${(f.abmessungen_m || []).join(" × ")} m · Maßzeichnung + STEP · ${ordner}` });
+    } else {
+      job.blender.freecad = { status: "fehler", grund: String(f?.error || "Mac-Agent nicht erreichbar").slice(0, 200) };
+    }
+  }
+  if (getSettings()?.godot !== false) {
+    const g = await sendToAgent("godot_welt", { value: JSON.stringify({ ordner, titel: daten.titel }) }, 60000).catch((err) => ({ ok: false, error: err?.message }));
+    job.blender.godot = g?.ok ? { status: "fertig", programm: g.programm } : { status: g?.fehlt ? "fehlt" : "fehler", grund: String(g?.error || "").slice(0, 200) };
+  }
+}
+/** Startet die Godot-Welt eines Baus am Mac (Fenster öffnet sich dort). */
+export async function godotStarten(id) {
+  const job = getBuildJob(id);
+  const ordner = job?.blender?.ordner;
+  if (!ordner || job.blender.godot?.status !== "fertig") return { ok: false, error: "Für diesen Bau gibt es noch keine Godot-Welt." };
+  const r = await sendToAgent("godot_starten", { value: ordner }, 20000);
+  return r?.ok ? { ok: true } : { ok: false, error: String(r?.error || "Mac-Agent nicht erreichbar") };
 }
 
 // v8.4.0 Bauvideo: Nach dem Bild animiert Blender den Bau (Teil für Teil, Kran, Schweißfunken, Untertitel).

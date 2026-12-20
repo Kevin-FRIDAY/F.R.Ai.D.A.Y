@@ -306,6 +306,25 @@ const zeitArgs = (z) => (z = z || {}, [zahl(z.y, 2000, 2100, 2026), zahl(z.m, 1,
 
 
 // ---------- v3.0.0: Kalender schnell über EventKit (JavaScript for Automation) ----------
+// v9.3.0: wie run(), mit zusätzlichen Umgebungsvariablen (FreeCAD bekommt seine Pfade so).
+function runEnv(cmd, args, timeout, env) {
+  return new Promise((resolve, reject) => {
+    execFile(cmd, args, { timeout, maxBuffer: 40 * 1024 * 1024, env: { ...process.env, ...env } }, (err, stdout, stderr) => {
+      if (err && !String(stdout).includes("FRIDAY_JSON")) reject(new Error(String(stderr || err.message).replace(/\s+/g, " ").slice(-300)));
+      else resolve(String(stdout).trim());
+    });
+  });
+}
+// Nur Ordner direkt unter ~/Friday-Archiv/Blender (dort legt blender_bau jeden Bau ab).
+function archivOrdner(value) {
+  const wurzel = fs.realpathSync(path.join(HOME, "Friday-Archiv", "Blender"));
+  let ordner;
+  try { ordner = fs.realpathSync(String(value || "")); } catch { throw new Error("Archiv-Ordner nicht gefunden."); }
+  if (path.dirname(ordner) !== wurzel) throw new Error("Ungültiger Archiv-Ordner.");
+  return ordner;
+}
+const godotApp = () => ["/Applications/Godot.app", path.join(HOME, "Applications", "Godot.app")].find((a) => fs.existsSync(path.join(a, "Contents", "MacOS", "Godot"))) || null;
+
 // Liefert dieselbe Form wie das AppleScript (Sekunden ab heute 0:00), Wiederholungen sind schon aufgelöst.
 // Gibt null zurück, wenn macOS keinen vollen Lese-Zugriff erlaubt → dann AppleScript.
 const KALENDER_EVENTKIT = `
@@ -1100,6 +1119,57 @@ end try`, value, Math.round(b.x), Math.round(b.y), Math.round(b.x + b.w), Math.r
     // Der Draht zum Server trägt höchstens 15 MB; größere Videos bleiben nur im Archiv.
     const video_b64 = groesse < 9 * 1024 * 1024 ? (await fs.promises.readFile(video)).toString("base64") : null;
     return { datei: path.basename(video), sekunden: erg.sekunden, teile: erg.teile, dauer_s: erg.dauer_s, mb: Math.round(groesse / 104857.6) / 10, video_b64 };
+  },
+  // v9.3.0 FreeCAD baut den Bauplan als echtes CAD (FCStd, STEP, Maßzeichnung) in den Blender-Archivordner.
+  async freecad_bau({ value }) {
+    let d;
+    try { d = JSON.parse(String(value || "")); } catch { throw new Error("Ungültiger Bauplan."); }
+    const ordner = archivOrdner(d.ordner);
+    if (!Array.isArray(d.schritte)) throw new Error("Der Bauplan enthält keine Bauabschnitte.");
+    const count = d.schritte.reduce((n, s) => n + (Array.isArray(s?.teile) ? s.teile.length : 0), 0);
+    if (!count || count > 3000) throw new Error("Der Bauplan muss 1 bis 3000 Bauteile enthalten.");
+    const app = ["/Applications/FreeCAD.app", path.join(HOME, "Applications", "FreeCAD.app")].find((a) => fs.existsSync(path.join(a, "Contents", "Resources", "bin", "freecadcmd")));
+    if (!app) throw new Error("FreeCAD ist nicht installiert (Werkstatt → 3D-Engine → FreeCAD installieren).");
+    const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "friday-freecad-"));
+    const input = path.join(dir, "plan.json");
+    try {
+      await fs.promises.writeFile(input, JSON.stringify({ titel: d.titel, schritte: d.schritte }), { mode: 0o600 });
+      const out = await runEnv(path.join(app, "Contents", "Resources", "bin", "freecadcmd"), [path.join(here, "cad", "freecad_bau.py")], 540000, { FRIDAY_PLAN: input, FRIDAY_ZIEL: path.join(ordner, "freecad") });
+      const zeile = out.split("\n").reverse().find((z) => z.includes("FRIDAY_JSON"));
+      if (!zeile) throw new Error("FreeCAD hat kein Ergebnis gemeldet.");
+      const erg = JSON.parse(zeile.slice(zeile.indexOf("FRIDAY_JSON") + 11));
+      if (!erg.ok) throw new Error(erg.error || "FreeCAD-Bau fehlgeschlagen.");
+      let svg = null;
+      if (erg.zeichnung && fs.existsSync(erg.zeichnung) && fs.statSync(erg.zeichnung).size < 8 * 1024 * 1024) svg = await fs.promises.readFile(erg.zeichnung, "utf8");
+      return { programm: erg.programm, teile: erg.teile, abmessungen_m: erg.abmessungen_m, dauer_s: erg.dauer_s, fehler: erg.fehler || [], dateien: (erg.dateien || []).map((x) => ({ name: path.basename(x.pfad), format: x.format })), svg };
+    } finally {
+      await fs.promises.rm(dir, { recursive: true, force: true });
+    }
+  },
+  // v9.3.0 Godot: begehbare Welt aus Blenders GLB (Projektordner <ordner>/godot, Vorlage mac-agent/godot).
+  async godot_welt({ value }) {
+    const d = jsonVal(value);
+    const ordner = archivOrdner(d.ordner);
+    if (!godotApp()) return { fehlt: true, error: "Godot ist nicht installiert." };
+    const glb = fs.readdirSync(ordner).find((n) => n.endsWith(".glb"));
+    if (!glb) throw new Error("Blender hat kein GLB gespeichert.");
+    const ziel = path.join(ordner, "godot");
+    await fs.promises.mkdir(ziel, { recursive: true });
+    for (const n of ["project.godot", "welt.tscn", "welt.gd"]) await fs.promises.copyFile(path.join(here, "godot", n), path.join(ziel, n));
+    await fs.promises.copyFile(path.join(ordner, glb), path.join(ziel, "bau.glb"));
+    await fs.promises.writeFile(path.join(ziel, "bau.json"), JSON.stringify({ titel: String(d.titel || "Friday-Bau").slice(0, 80) }));
+    let programm = "Godot";
+    try { programm = `Godot ${(await run(path.join(godotApp(), "Contents", "MacOS", "Godot"), ["--version"], 15000)).split("\n").pop().split(".").slice(0, 3).join(".")}`; } catch { /* egal */ }
+    return { programm, projekt: ziel };
+  },
+  async godot_starten({ value }) {
+    const ordner = archivOrdner(value);
+    const projekt = path.join(ordner, "godot");
+    if (!fs.existsSync(path.join(projekt, "project.godot"))) throw new Error("Für diesen Bau gibt es keine Godot-Welt.");
+    if (!godotApp()) throw new Error("Godot ist nicht installiert.");
+    const kind = spawn(path.join(godotApp(), "Contents", "MacOS", "Godot"), ["--path", projekt], { detached: true, stdio: "ignore" });
+    kind.unref();
+    return { gestartet: true };
   },
   async engine3d_scan({ value }) {
     const { muster = [] } = jsonVal(value);

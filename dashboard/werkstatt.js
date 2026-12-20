@@ -757,7 +757,10 @@
           : v?.status === "baut" ? "Blender filmt das Bauvideo …"
             : st?.status === "fertig" ? `Fertig · ${st.engine || "Blender"} · ${st.dauer_s ?? "?"} s` : "";
     // Leiste: ein Kästchen pro Bild, dazu das Bauvideo
-    const soll = bilder.length + (v?.status === "fertig" && v.da ? 1 : 0);
+    // v9.3.0: FreeCAD-Maßzeichnung und Godot-Welt als eigene Kacheln
+    const fc = st?.freecad, gd = st?.godot;
+    const fcDa = fc?.status === "fertig" && fc.zeichnung, gdDa = gd?.status === "fertig";
+    const soll = bilder.length + (v?.status === "fertig" && v.da ? 1 : 0) + (fcDa ? 1 : 0) + (gdDa ? 1 : 0);
     if (blLeiste.children.length !== soll) {
       blLeiste.textContent = "";
       bilder.forEach((b) => {
@@ -775,6 +778,20 @@
         const k = document.createElement("button");
         k.type = "button"; k.className = "ws-bl-kachel video"; k.dataset.nr = "video"; k.textContent = "🎥 Bauvideo";
         k.addEventListener("click", () => { blFolgen = false; zeigeVideo(); });
+        blLeiste.appendChild(k);
+      }
+      if (fcDa) {
+        const k = document.createElement("button");
+        k.type = "button"; k.className = "ws-bl-kachel freecad"; k.dataset.nr = "freecad"; k.textContent = "📐 FreeCAD";
+        k.title = "Maßzeichnung aus FreeCAD (dazu FCStd und STEP im Archiv)";
+        k.addEventListener("click", () => { blFolgen = false; zeigeFreecad(); });
+        blLeiste.appendChild(k);
+      }
+      if (gdDa) {
+        const k = document.createElement("button");
+        k.type = "button"; k.className = "ws-bl-kachel godot"; k.dataset.nr = "godot"; k.textContent = "🎮 Godot";
+        k.title = "Am Mac in Godot über den Bau laufen";
+        k.addEventListener("click", () => godotStarten());
         blLeiste.appendChild(k);
       }
     } else {
@@ -812,6 +829,30 @@
     blLeiste.querySelectorAll(".ws-bl-kachel").forEach((k) => k.classList.toggle("an", k.dataset.nr === "video"));
     blenderVideo.play().catch(() => {});
   }
+  let freecadUrl = null;
+  async function zeigeFreecad() {
+    const fc = blenderStand?.freecad;
+    if (fc?.status !== "fertig" || !blenderStand.jobId) return;
+    if (!freecadUrl) {
+      blCaption.textContent = "Maßzeichnung lädt …";
+      try { freecadUrl = URL.createObjectURL(await (await api(`/api/werkstatt/job/${blenderStand.jobId}/freecad/zeichnung`)).blob()); }
+      catch { setCaption("Die FreeCAD-Zeichnung ließ sich nicht laden, Chef."); return; }
+    }
+    blZeigt = "freecad";
+    blenderVideo.pause(); blenderVideo.classList.add("hidden");
+    blImg.classList.remove("hidden"); blImg.src = freecadUrl;
+    const m = (fc.abmessungen_m || []).map((x) => `${x} m`).join(" × ");
+    blCaption.textContent = `${fc.programm || "FreeCAD"} · ${fc.teile ?? "?"} Volumenkörper${m ? ` · ${m}` : ""} · FCStd + STEP in ${ordnerText()}/freecad`;
+    blLeiste.querySelectorAll(".ws-bl-kachel").forEach((k) => k.classList.toggle("an", k.dataset.nr === "freecad"));
+  }
+  async function godotStarten() {
+    if (!blenderStand?.jobId) return;
+    setCaption("Godot startet am Mac, Chef …");
+    try {
+      const r = await (await api(`/api/werkstatt/job/${blenderStand.jobId}/godot`, { method: "POST" })).json();
+      setCaption(r.ok ? "Godot läuft am Mac: W A S D laufen, Maus umsehen, F fliegen, Q beenden." : `Godot: ${r.error || "hat nicht geklappt"}`);
+    } catch { setCaption("Godot ließ sich nicht starten, Chef."); }
+  }
   videoKnopf.addEventListener("click", () => { blenderAuf(); blFolgen = false; zeigeVideo(); });
   blenderKnopf.addEventListener("click", () => { if (!blenderKnopf.disabled) blenderAuf(); });
   function blenderZeige(st) {
@@ -836,6 +877,7 @@
     for (const u of bilderUrl.values()) URL.revokeObjectURL(u);
     bilderUrl = new Map(); blZeigt = null; blFolgen = true; blAutoAuf = false; blLeiste.textContent = "";
     if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
+    if (freecadUrl) { URL.revokeObjectURL(freecadUrl); freecadUrl = null; }
   }
   async function blenderWarten(id, run) {
     blenderZeige(null); blenderZu(); blenderNeu();
@@ -868,7 +910,7 @@
         // Älterer Mac-Agent ohne Schritt-Bilder: nur das Endbild
         if (st.bild && !(st.bilder || []).length && !bilderUrl.has(0)) { bilderUrl.set(0, st.bild); st.bilder = [{ nr: 0, art: "fertig", titel: `Fertig: ${plan?.titel || ""}` }]; blenderZeige(st); }
         const v = st.video;
-        if (!v || v.status === "fertig" || v.status === "fehler") {
+        if (!st.nachlauf && (!v || v.status === "fertig" || v.status === "fehler")) {
           if (v?.status === "fertig" && v.da) setCaption("Das Bauvideo ist fertig, Chef. Tipp auf „Bauvideo“, dann siehst du, wie ich gebaut habe.");
           return;
         }
