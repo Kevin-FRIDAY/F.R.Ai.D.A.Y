@@ -8,7 +8,7 @@
 // • Während Friday spricht, ist das Mikrofon aus (sonst hört sie sich selbst / iOS macht die Stimme leise).
 // • Einstellung friday_ohr: "auto" (Standard) | "safari" (alte Spracherkennung erzwingen).
 //
-// v8.1.0 Hintergrund-Ohr am Mac: Kevin: „Friday reagiert nicht, wenn ich in einem anderen Tab bin.“
+// v8.9.0 Hintergrund-Ohr am Mac: Kevin: „Friday reagiert nicht, wenn ich in einem anderen Tab bin.“
 // Safaris Spracherkennung ist im verdeckten Tab unzuverlässig, und ein Mikrofon darf dort nicht NEU starten
 // (der Browser wartet, bis der Tab wieder vorne ist). Darum hält Friday am Mac das Mikrofon schon offen,
 // solange sie vorne ist, wertet es aber nur aus, wenn ihr Tab verdeckt ist – über Whisper auf dem Mac.
@@ -31,7 +31,7 @@
   const ZIEL = 16000;
 
   const gewolltIOS = () => IOS && kann && lies("friday_ohr") !== "safari" && whisperBereit === true;
-  // v8.1.0: Mac/PC – Mikrofon bereithalten, damit Friday auch im anderen Tab hört.
+  // v8.9.0: Mac/PC – Mikrofon bereithalten, damit Friday auch im anderen Tab hört.
   const hinten = () => document.visibilityState === "hidden";
   const bereitHalten = () => !IOS && kann && whisperBereit === true && !["0", "aus"].includes(lies("friday_hintergrund_ohr"));
   const hintergrund = () => bereitHalten() && laeuft && hinten();
@@ -173,7 +173,7 @@
     laeuft = false;
   }
 
-  // v8.1.0 Mac: Mikrofon bleibt offen (im verdeckten Tab darf es nicht neu starten). Ausgewertet wird nur,
+  // v8.9.0 Mac: Mikrofon bleibt offen (im verdeckten Tab darf es nicht neu starten). Ausgewertet wird nur,
   // wenn Friday verdeckt ist und gerade nicht selbst spricht.
   function macTakt() {
     if (!bereitHalten()) { if (stream) mikroAus(); pausiert = false; return; }

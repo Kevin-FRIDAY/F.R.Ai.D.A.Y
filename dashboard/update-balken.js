@@ -111,7 +111,7 @@
     clearInterval(pollTimer); pollTimer = null;
     setTimeout(() => {
       beende(); gezeigt = 100; zeichne();
-      if (manuell) location.reload();
+      if (manuell) neuLaden();
       else setTimeout(() => box.classList.add("hidden"), 6000); // Neuladen übernimmt app.js, wenn nichts läuft
     }, 1600);
   }
@@ -166,7 +166,17 @@
     if ((u.state === "laeuft" && frisch) || neustart) zeige({ auto: u.auto, von: e.detail.version, ziel: u.ziel });
   });
 
+  // Neu laden erst nach dem Verlassen des Vollbilds: Safari zeigte sonst nach dem Update ein schwarzes Bild.
+  function neuLaden() {
+    const imVollbild = document.fullscreenElement || document.webkitFullscreenElement;
+    if (imVollbild) {
+      try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch { /* egal */ }
+      setTimeout(() => location.reload(), 700);
+    } else location.reload();
+  }
+
   window.FridayUpdate = {
+    neuLaden,
     // Vom Update-Knopf: sofort anzeigen.
     start: (info) => zeige({ ...info, manuell: true }),
     aktiv: () => aktiv,

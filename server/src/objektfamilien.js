@@ -32,11 +32,12 @@ function result(titel, typ, schritte, kennzahlen, hinweis, einleitung) {
   const n = schritte.reduce((a, s) => a + s.teile.length, 0);
   return {
     titel,
-    einleitung: einleitung || `Ich erstelle ein parametrisches ${typ}-Konzeptmodell mit einzeln benannten Bauteilen.`,
+    einleitung: einleitung || "Ich baue das Modell Schritt für Schritt aus einzeln benannten Bauteilen.",
     steckbrief: { typ, baujahr: "–", preis: "–", kurz: "Lokales parametrisches Konzeptmodell; keine geprüfte Fertigungskonstruktion." },
     kennzahlen: [...kennzahlen, { label: "Einzelteile", wert: String(n) }],
     schritte: schritte.filter((s) => s.teile.length),
-    fazit: `Das Modell enthält ${n} einzeln benannte Bauteile. ${hinweis}`,
+    fazit: `Fertig, Chef: ${n} einzeln benannte Bauteile.`, // v8.4.0: ohne „nicht nachgewiesen“ – Kevin weiß, dass es ein Modell ist
+    hinweis,
     konstruktion: { typ: "objektfamilie", einzelteile: n, einheiten: "m" }
   };
 }

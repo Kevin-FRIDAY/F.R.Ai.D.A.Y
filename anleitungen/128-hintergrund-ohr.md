@@ -1,4 +1,4 @@
-# Friday hört auch im anderen Tab (v8.1.0)
+# Friday hört auch im anderen Tab (v8.9.0)
 
 Du bist in Safari in einem anderen Tab und sagst „Friday, …“ – Friday hört trotzdem zu und antwortet.
 

@@ -277,7 +277,7 @@
     const tryReload = () => {
       const openTool = document.querySelector("#call:not(.hidden), #werkstatt:not(.hidden), #schnitt:not(.hidden), #vision:not(.hidden), #webseiten:not(.hidden), #markt:not(.hidden), #spiele:not(.hidden)");
       if (busy || speaking || openTool) { setTimeout(tryReload, 15000); return; }
-      location.reload();
+      if (window.FridayUpdate?.neuLaden) window.FridayUpdate.neuLaden(); else location.reload();
     };
     setTimeout(tryReload, 3000);
   }
@@ -955,6 +955,9 @@
         if (kursA) window.FridayKurs?.open(kursA.slice(5));
         else if (mpA && mpA.slice(10) && mpA.slice(10) !== "wache") window.FridayKurs?.open(mpA.slice(10));
         else if (mpA || hat("markt_plus")) window.FridayKurs?.open("");
+        // v8.2.0 Webseiten gelesen/verglichen → Fenster mit der ganzen Liste.
+        const wvA = aktion("webvergleich:");
+        if (wvA) window.FridayWebvergleich?.open(wvA.slice(13));
         const zentraleAktion = data.actions?.find((a) => typeof a === "string" && a.startsWith("zentrale:"));
         if (zentraleAktion) window.FridayZentrale?.open(zentraleAktion.slice(9));
         else window.FridayZentrale?.refresh();
@@ -1100,7 +1103,7 @@
     if (!el.value) el.value = "30";
     el.addEventListener("change", () => { storage.set("friday_gespraech_dauer", el.value); window.dispatchEvent(new Event("friday-settings")); });
   })();
-  bindFlag("set-hintergrund-ohr", "friday_hintergrund_ohr", true); // v8.1.0 (whisper-ohr.js)
+  bindFlag("set-hintergrund-ohr", "friday_hintergrund_ohr", true); // v8.9.0 (whisper-ohr.js)
   bindFlag("set-unterbrechen", "friday_unterbrechen", true);
   bindFlag("set-vonselbst", "friday_vonselbst", false);
   bindFlag("set-diagnose", "friday_diagnose", true);
@@ -1782,7 +1785,8 @@
       if (update?.error) addMessage("sys", update.error);
       return;
     }
-    if (!confirm(`Friday auf Version ${update.latest} aktualisieren? Sie ist danach kurz offline.`)) return;
+    // v8.4.1: Keine Rückfrage per confirm() mehr. Safari am Mac zeigte im Vollbild dabei nur ein
+    // graues/schwarzes Bild und die Seite hing. Das Update startet direkt, wie „Jetzt installieren“.
     await installUpdate(update);
   });
   // Startet das Update sofort (Kopf-Knopf und „Jetzt installieren“ in den Einstellungen).
@@ -2021,8 +2025,8 @@
 
   function ohrDarf() {
     return wakeActive && !stimmPause && !ohr.brauchtTipp && !callActive && !window.Friday?.mikroBelegt
-      && (document.visibilityState !== "hidden" || !IST_IOS) // v8.1.0: am Mac auch im anderen Tab weiter zuhören
-      && !window.FridayWhisperOhr?.aktiv?.(); // v3.4.0: iPhone hört über Whisper (v8.1.0: Mac im anderen Tab ebenso)
+      && (document.visibilityState !== "hidden" || !IST_IOS) // v8.9.0: am Mac auch im anderen Tab weiter zuhören
+      && !window.FridayWhisperOhr?.aktiv?.(); // v3.4.0: iPhone hört über Whisper (v8.9.0: Mac im anderen Tab ebenso)
   }
   function zeigeRuhe() {
     if (busy || speaking || ohr.modus === "befehl") return;
@@ -2477,7 +2481,7 @@
       if (IST_IOS && !speaking) { try { speechSynthesis.cancel(); if (speechSynthesis.paused) speechSynthesis.resume(); } catch { /* egal */ } tonFrei = false; }
     }
     else if (IST_IOS) { befehlEnde(); ohrStopp(); }
-    // v8.1.0: Am Mac hört Friday auch im anderen Tab weiter. Hat das Whisper-Hintergrund-Ohr übernommen,
+    // v8.9.0: Am Mac hört Friday auch im anderen Tab weiter. Hat das Whisper-Hintergrund-Ohr übernommen,
     // schweigt Safaris Spracherkennung, sonst läuft sie einfach weiter (so lange Safari sie lässt).
     else if (window.FridayWhisperOhr?.aktiv?.()) ohrStopp();
   });
