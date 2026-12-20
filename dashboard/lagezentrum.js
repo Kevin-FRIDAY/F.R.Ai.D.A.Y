@@ -67,7 +67,7 @@
   legende?.querySelector(".legend-zu")?.addEventListener("click", (e) => { e.stopPropagation(); legendeZu(); });
   document.addEventListener("pointerdown", (e) => { if (legende?.classList.contains("open") && !legende.contains(e.target)) legendeZu(); }, true);
   // Einstellungen (Länder-Namen, Stil) sofort übernehmen.
-  window.addEventListener("friday-settings", () => { if (projection) redrawGlobe(); });
+  window.addEventListener("friday-settings", () => { const nb = $("lage-night-on"); if (nb) nb.checked = nachtAn(); satZustand = ""; sterneSetzen(); if (projection) redrawGlobe(); });
   // Esc schließt zuerst nur das Ebenen-Fenster (vor allen anderen Esc-Wächtern abgefangen), erst danach das Weltgeschehen.
   window.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || !legende?.classList.contains("open")) return;
@@ -242,6 +242,47 @@
   let baseScale = 1, autoRaf = null, lastFrame = 0, spinning = true;
   const ZOOM_MAX = 40; // so nah geht der Globus heran (vorher 9)
   const CX = W / 2, CY = H / 2;
+  const ATMO = 1 / 0.86; // Außenradius der Atmosphäre im Verhältnis zur Kugel (Verlauf beginnt bei 84 % = an der Kante)
+
+  // ---------- v8.0.0 Sternenhimmel ----------
+  // Einmal gemalte, nahtlos kachelnde Sterne als Hintergrund. Beim Drehen wandern sie ganz leicht mit (Tiefe).
+  let sterneEl = null;
+  function sterneBild() {
+    const N = 512, c = document.createElement("canvas");
+    c.width = c.height = N;
+    const g = c.getContext("2d");
+    let seed = 7;
+    const zufall = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 260; i++) {
+      const x = zufall() * N, y = zufall() * N, hell = zufall();
+      const r = hell > 0.985 ? 1.5 : hell > 0.9 ? 1 : 0.6;
+      const farbe = zufall() < 0.15 ? "255,226,190" : zufall() < 0.2 ? "190,215,255" : "255,255,255";
+      g.fillStyle = `rgba(${farbe},${(0.25 + hell * 0.65).toFixed(2)})`;
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      if (r > 1.2) { const v = g.createRadialGradient(x, y, 0, x, y, 6); v.addColorStop(0, `rgba(${farbe},.35)`); v.addColorStop(1, `rgba(${farbe},0)`); g.fillStyle = v; g.fillRect(x - 6, y - 6, 12, 12); }
+    }
+    return c.toDataURL("image/png");
+  }
+  function sterneSetzen() {
+    const wrap = document.querySelector("#lage .lage-map-wrap");
+    if (!wrap) return;
+    const an = ansichtAn("friday_globus_sterne");
+    if (!sterneEl && an) {
+      sterneEl = document.createElement("div");
+      sterneEl.className = "lage-sterne";
+      sterneEl.setAttribute("aria-hidden", "true");
+      sterneEl.style.backgroundImage = `url(${sterneBild()})`;
+      wrap.prepend(sterneEl);
+    }
+    if (sterneEl) sterneEl.hidden = !an;
+  }
+  let sterneLetzt = "";
+  function sterneSchieben() {
+    if (!sterneEl || sterneEl.hidden || !projection) return;
+    const r = projection.rotate();
+    const pos = `${((r[0] * 1.6) % 512).toFixed(1)}px ${((r[1] * 1.6) % 512).toFixed(1)}px`;
+    if (pos !== sterneLetzt) { sterneLetzt = pos; sterneEl.style.backgroundPosition = pos; }
+  }
 
   function visible(lon, lat) {
     if (!d3geo || !projection) return true;
@@ -279,16 +320,26 @@
           <stop offset="100%" stop-color="#081d33"/>
         </radialGradient>
         <radialGradient id="lage-atmo" cx="50%" cy="50%" r="50%">
-          <stop offset="78%" stop-color="#8ec5ff" stop-opacity="0"/>
-          <stop offset="95%" stop-color="#8ec5ff" stop-opacity="0.34"/>
-          <stop offset="100%" stop-color="#8ec5ff" stop-opacity="0"/>
+          <stop offset="0%" style="stop-color:var(--atmo, #8ec5ff);stop-opacity:0"/>
+          <stop offset="83.6%" style="stop-color:var(--atmo, #8ec5ff);stop-opacity:0"/>
+          <stop offset="84.4%" style="stop-color:var(--atmo, #8ec5ff);stop-opacity:0.62"/>
+          <stop offset="87%" style="stop-color:var(--atmo, #8ec5ff);stop-opacity:0.34"/>
+          <stop offset="92%" style="stop-color:var(--atmo, #8ec5ff);stop-opacity:0.12"/>
+          <stop offset="100%" style="stop-color:var(--atmo, #8ec5ff);stop-opacity:0"/>
+        </radialGradient>
+        <radialGradient id="lage-rim" cx="50%" cy="50%" r="50%">
+          <stop offset="80%" style="stop-color:var(--atmo, #8ec5ff);stop-opacity:0"/>
+          <stop offset="94%" style="stop-color:var(--atmo, #8ec5ff);stop-opacity:0.16"/>
+          <stop offset="100%" stop-color="#d8ecff" stop-opacity="0.42"/>
         </radialGradient>
         <radialGradient id="lage-shade" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stop-color="#000" stop-opacity="0"/>
           <stop offset="72%" stop-color="#000" stop-opacity="0"/>
           <stop offset="100%" stop-color="#000" stop-opacity="0.32"/>
         </radialGradient>`;
-      const atmo = el("circle", { class: "lage-atmo", cx: CX, cy: CY, r: baseScale + 10, fill: "url(#lage-atmo)" });
+      // v8.0.0: Leuchtender Atmosphären-Rand wie im Weltall (außen) + heller Saum an der Kugelkante (innen).
+      const atmo = el("circle", { class: "lage-atmo", cx: CX, cy: CY, r: baseScale * ATMO, fill: "url(#lage-atmo)", "pointer-events": "none" });
+      const rim = el("circle", { class: "lage-rim", cx: CX, cy: CY, r: baseScale, fill: "url(#lage-rim)", "pointer-events": "none" });
       sphereNode = el("path", { class: "lage-ocean", d: geoPath({ type: "Sphere" }) });
       graticuleObj = geo.geoGraticule10();
       gratNode = el("path", { class: "lage-grat", d: geoPath(graticuleObj) });
@@ -299,7 +350,7 @@
       lakesNode = el("path", { class: "lage-lakes", d: lakesGeo ? geoPath(lakesGeo) || "" : "", "pointer-events": "none" });
       riversNode = el("path", { class: "lage-rivers", d: riversGeo ? geoPath(riversGeo) || "" : "", "pointer-events": "none" });
       const shade = el("circle", { class: "lage-shade", cx: CX, cy: CY, r: baseScale, fill: "url(#lage-shade)", "pointer-events": "none" });
-      svg.replaceChildren(defs, atmo, sphereNode, gratNode, landGroup, lakesNode, riversNode, coastNode, bordersNode, el("g", { id: "lage-labels" }), el("g", { id: "lage-night" }), el("g", { id: "lage-routes" }), el("g", { id: "lage-alarm" }), el("g", { id: "lage-hotspots" }), el("g", { id: "lage-quakes" }), el("g", { id: "lage-cities" }), el("g", { id: "lage-airports" }), el("g", { id: "lage-powerplants" }), el("g", { id: "lage-fires" }), el("g", { id: "lage-volcanoes" }), el("g", { id: "lage-storms" }), el("g", { id: "lage-weitere" }), el("g", { id: "lage-ships" }), el("g", { id: "lage-planes" }), el("g", { id: "lage-sats" }), el("g", { id: "lage-markers" }), el("g", { id: "lage-isstrail" }), el("g", { id: "lage-iss" }), shade);
+      svg.replaceChildren(defs, atmo, sphereNode, gratNode, landGroup, lakesNode, riversNode, coastNode, bordersNode, rim, el("g", { id: "lage-night" }), el("g", { id: "lage-labels" }), el("g", { id: "lage-routes" }), el("g", { id: "lage-alarm" }), el("g", { id: "lage-hotspots" }), el("g", { id: "lage-quakes" }), el("g", { id: "lage-cities" }), el("g", { id: "lage-airports" }), el("g", { id: "lage-powerplants" }), el("g", { id: "lage-fires" }), el("g", { id: "lage-volcanoes" }), el("g", { id: "lage-storms" }), el("g", { id: "lage-weitere" }), el("g", { id: "lage-ships" }), el("g", { id: "lage-planes" }), el("g", { id: "lage-sats" }), el("g", { id: "lage-markers" }), el("g", { id: "lage-isstrail" }), el("g", { id: "lage-iss" }), shade);
       landGroup.addEventListener("click", (e) => {
         if (dragMoved) return; // echter Ziehvorgang, kein Klick
         const id = e.target.getAttribute?.("data-id");
@@ -315,6 +366,8 @@
       // Mit der Maus/Finger drehen.
       enableDrag(svg);
       enableZoom(svg);
+      sterneSetzen();
+      { const nb = $("lage-night-on"); if (nb) nb.checked = nachtAn(); }
       startSpin();
       // Feinere Grenzen im Hintergrund nachladen (für die Nahansicht).
       fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json").then((r) => r.json())
@@ -369,8 +422,10 @@
     const atmo = document.querySelector(".lage-atmo");
     const shade = document.querySelector(".lage-shade");
     const s = projection.scale();
-    if (atmo) atmo.setAttribute("r", s + 10);
+    if (atmo) atmo.setAttribute("r", s * ATMO);
     if (shade) shade.setAttribute("r", s);
+    document.querySelector(".lage-rim")?.setAttribute("r", s);
+    sterneSchieben();
     // Rote Routen (nur Vorderseite sichtbar durch clipAngle).
     const rg = $("lage-routes");
     if (rg) for (const path of rg.children) { const geo = routeGeo[path.dataset.i]; if (geo) path.setAttribute("d", geoPath(geo) || ""); }
@@ -424,24 +479,41 @@
   function buildLabels() {
     const g = $("lage-labels");
     if (!g || labelsBuilt || !countries.length) return;
-    g.replaceChildren(...countries.map((c) => {
-      const big = MAJORS.has(String(c.id).padStart(3, "0"));
+    // v8.0.0: Fläche je Land (Steradiant) – daraus wird berechnet, ob der Name auf dem Bildschirm ins Land passt.
+    const flaeche = new Map();
+    for (const f of geoSets.lo?.features || []) { try { flaeche.set(String(f.id).padStart(3, "0"), d3geo.geoArea(hauptteil(f) || f)); } catch { /* ohne Fläche */ } }
+    const laender = countries.map((c) => {
+      const id = String(c.id).padStart(3, "0");
+      const big = MAJORS.has(id);
       const t = el("text", { class: "lage-label" + (big ? " big" : "") });
       t.dataset.lon = c.lon; t.dataset.lat = c.lat; t.dataset.big = big ? "1" : ""; t.dataset.id = c.id;
+      t.dataset.fl = String(flaeche.get(id) || 0);
       t.textContent = c.name;
       return t;
-    }));
+    });
+    const staedte = (window.FridayStaedte || []).map(([name, lat, lon, stufe]) => {
+      const t = el("text", { class: `lage-label stadt stufe${stufe}` });
+      t.dataset.lon = lon; t.dataset.lat = lat; t.dataset.stadt = String(stufe);
+      t.textContent = name;
+      return t;
+    });
+    g.replaceChildren(...laender, ...staedte);
     labelsBuilt = true;
   }
   // v5.0.0: Namen liegen nicht mehr unter den Länder-Punkten (Punkt bekommt den Platz, der Name
   // rückt darunter) und überlappen sich nicht mehr (wichtige Namen zuerst, Überlapper bleiben weg).
-  const labelPrio = (t) => (t.dataset.big ? 1e6 : 0) + (Number(t.dataset.meldungen) || 0);
+  // v8.0.0: Ruhiger je Zoom – weit weg nur große Länder, beim Hineinzoomen nach und nach kleinere Länder (nur wenn der
+  // Name ins Land passt) und dann Städte. Neu erscheinende Namen blenden weich ein statt aufzuploppen.
+  const labelPrio = (t) => (t.dataset.stadt ? (t.dataset.stadt === "1" ? 4e5 : 1e5 / Number(t.dataset.stadt)) : (t.dataset.big ? 1e6 : 0) + (Number(t.dataset.meldungen) || 0) + Number(t.dataset.fl || 0) * 1e4);
+  const STADT_AB = { 1: 2.4, 2: 4, 3: 7 };
   function placeLabels() {
     const g = $("lage-labels");
     if (!g || !projection) return;
     if (!labelsOn()) { g.style.display = "none"; return; }
     g.style.display = "";
-    const zoomed = projection.scale() > baseScale * 1.35; // erst beim Heranzoomen alle Namen
+    const s = projection.scale(), zoom = s / baseScale;
+    const zoomed = zoom > 1.35;
+    const wachsen = Math.max(1, Math.min(1.45, 1 + 0.22 * Math.log2(zoom)));
     // Länder-Punkte (Marker) – deren Platz ist belegt, ihr Name rückt darunter.
     const punkte = new Map(), belegt = [];
     for (const m of document.querySelectorAll("#lage-markers .marker")) {
@@ -455,30 +527,57 @@
     const kandidaten = [];
     for (const t of g.children) {
       const lon = +t.dataset.lon, lat = +t.dataset.lat;
-      if (!visible(lon, lat) || (!zoomed && !t.dataset.big)) { t.style.display = "none"; continue; }
+      let weg = !visible(lon, lat);
+      if (!weg && t.dataset.stadt) weg = zoom < STADT_AB[t.dataset.stadt];
+      else if (!weg) {
+        const basis = t.dataset.big ? 10 : 8;
+        const breite = t.textContent.length * basis * wachsen * 0.58;
+        const passt = Math.sqrt(Number(t.dataset.fl) || 0) * s > breite * 0.75;
+        weg = t.dataset.big ? false : (!zoomed || !passt);
+      }
+      if (weg) { t.style.display = "none"; t.classList.remove("da"); continue; }
       const p = projection([lon, lat]);
-      if (!p || p[0] < -60 || p[1] < -20 || p[0] > W + 60 || p[1] > H + 20) { t.style.display = "none"; continue; }
+      if (!p || p[0] < -60 || p[1] < -20 || p[0] > W + 60 || p[1] > H + 20) { t.style.display = "none"; t.classList.remove("da"); continue; }
       kandidaten.push([t, p]);
     }
     kandidaten.sort((a, b) => labelPrio(b[0]) - labelPrio(a[0]));
     for (const [t, p] of kandidaten) {
-      const gross = t.dataset.big ? 10 : 8;
+      const stadt = Boolean(t.dataset.stadt);
+      const gross = (stadt ? 7.5 : t.dataset.big ? 10 : 8) * wachsen;
       const breite = (t.textContent.length * gross * 0.58) / 2 + 1.5;
-      const r = punkte.get(t.dataset.id);
+      const r = stadt ? 2.2 : punkte.get(t.dataset.id);
       // Mit Punkt: Name darunter, sonst darüber, rechts oder links daneben. Ohne Punkt: mittig.
-      const plaetze = r
-        ? [[0, r + gross * 0.75], [0, -(r + gross * 0.75)], [r + breite + 2, 0], [-(r + breite + 2), 0]]
-        : [[0, 0], [0, gross * 1.1], [0, -gross * 1.1]];
+      const plaetze = stadt
+        ? [[r + breite + 1, 0], [-(r + breite + 1), 0], [0, -(r + gross * 0.8)], [0, r + gross * 0.8]]
+        : r
+          ? [[0, r + gross * 0.75], [0, -(r + gross * 0.75)], [r + breite + 2, 0], [-(r + breite + 2), 0]]
+          : [[0, 0], [0, gross * 1.1], [0, -gross * 1.1]];
+      if (stadt) belegt.push([p[0] - r, p[1] - r, p[0] + r, p[1] + r]);
       let frei = null;
       for (const [dx, dy] of plaetze) {
         const x = p[0] + dx, y = p[1] + dy;
         const box = [x - breite, y - gross * 0.55, x + breite, y + gross * 0.55];
         if (!belegt.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) { frei = [x, y, box]; break; }
       }
-      if (!frei) { t.style.display = "none"; continue; }
+      if (!frei) { t.style.display = "none"; t.classList.remove("da"); continue; }
       belegt.push(frei[2]);
       t.style.display = "";
+      if (!t.classList.contains("da")) t.classList.add("da"); // CSS blendet neu erscheinende Namen weich ein
       t.setAttribute("x", frei[0].toFixed(1)); t.setAttribute("y", frei[1].toFixed(1));
+      const fs = `${gross.toFixed(1)}px`;
+      if (t.style.fontSize !== fs) t.style.fontSize = fs;
+    }
+    // Städte-Punkte (kleine Lichter) an der echten Stelle.
+    let punkteG = $("lage-stadtpunkte");
+    if (!punkteG) { punkteG = el("g", { id: "lage-stadtpunkte", "pointer-events": "none" }); g.before(punkteG); }
+    const sichtbar = kandidaten.filter(([t]) => t.dataset.stadt && t.style.display !== "none");
+    while (punkteG.children.length < sichtbar.length) punkteG.append(el("circle", { r: 1.6, class: "lage-stadtpunkt" }));
+    for (let i = 0; i < punkteG.children.length; i++) {
+      const c = punkteG.children[i];
+      const e = sichtbar[i];
+      if (!e) { c.style.display = "none"; continue; }
+      c.style.display = "";
+      c.setAttribute("cx", e[1][0].toFixed(1)); c.setAttribute("cy", e[1][1].toFixed(1));
     }
   }
 
@@ -493,7 +592,7 @@
   let satCanvas = null, satCtx = null;
   const satKacheln = new Map();
   let satLaedt = 0;
-  const SAT_PARALLEL = 12, SAT_CACHE = 420, SAT_BASIS = 3;
+  const SAT_PARALLEL = 12, SAT_CACHE = 640, SAT_BASIS = 3;
   const satAn = () => { try { return localStorage.getItem("friday_globesat") !== "0"; } catch { return true; } };
 
   function satLayer() {
@@ -523,20 +622,26 @@
   }
 
   // Kachel aus dem Speicher holen – `laden` = darf neu angefragt werden.
-  function satKachel(z, x, y, laden = true) {
-    const key = `${z}/${y}/${x}`;
+  function satKachel(z, x, y, laden = true, quelle = "sat") {
+    const key = `${quelle}/${z}/${y}/${x}`;
     let k = satKacheln.get(key);
     if (k) { satKacheln.delete(key); satKacheln.set(key, k); return k; } // zuletzt benutzt nach hinten
     if (!laden || satLaedt >= SAT_PARALLEL) return null;
     if (satKacheln.size > SAT_CACHE) {
       for (const [alt, v] of satKacheln) { if (v.z > SAT_BASIS) { satKacheln.delete(alt); break; } }
     }
+    const q = QUELLEN[quelle] || QUELLEN.sat;
     const img = new Image();
-    k = { img, ok: false, z };
+    if (q.cors) img.crossOrigin = "anonymous";
+    k = { img, bild: img, ok: false, z };
     satLaedt++;
-    img.onload = () => { satLaedt--; k.ok = true; satZeichnenBald(); };
+    img.onload = () => {
+      satLaedt--;
+      if (q.machen) { const c = q.machen(img); if (!c) { k.err = true; return; } k.bild = c; }
+      k.ok = true; satZeichnenBald();
+    };
     img.onerror = () => { satLaedt--; k.err = true; setTimeout(() => satKacheln.delete(key), 30000); };
-    img.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+    img.src = q.url(z, x, y);
     satKacheln.set(key, k);
     return k;
   }
@@ -551,12 +656,50 @@
   // Web-Mercator: Kachel-Zeile (auch Bruchteile) → Breitengrad
   const satLat = (y, n) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) / RAD;
 
+  // v8.0.0: Weitere Kachel-Quellen auf derselben Kugel – Stadtlichter (NASA Black Marble) für die Nachtseite
+  // und echte Wolken von gestern (NASA VIIRS, daraus wird nur das Weiße als Wolkenschicht ausgeschnitten).
+  const gestern = () => new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+  const QUELLEN = {
+    sat: { url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}` },
+    licht: { url: (z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/${z}/${y}/${x}.png` },
+    wolken: { url: (z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA21_CorrectedReflectance_TrueColor/default/${gestern()}/GoogleMapsCompatible_Level9/${z}/${y}/${x}.jpg`, cors: true, machen: (img) => wolkenAusschneiden(img) },
+  };
+  const ansichtAn = (key, def = true) => { try { const v = localStorage.getItem(key); return v === null ? def : v !== "0"; } catch { return def; } };
+  const nachtAn = () => ansichtAn("friday_globus_nacht");
+  const wolkenAn = () => ansichtAn("friday_globus_wolken");
+  // Aus einem echten Satellitenbild nur die Wolken behalten: hell UND farblos = Wolke (Wüste ist hell, aber gelblich).
+  // Ergebnis ist ein deckendes Graustufenbild: je heller, desto dichter die Wolke; alles andere (auch schwarze Lücken
+  // zwischen den Überflügen) wird schwarz = keine Wolke.
+  function wolkenAusschneiden(img) {
+    try {
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth || 256; c.height = img.naturalHeight || 256;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+      for (let i = 0; i < p.length; i += 4) {
+        const r = p[i], gr = p[i + 1], b = p[i + 2];
+        const mn = Math.min(r, gr, b), mx = Math.max(r, gr, b);
+        const hell = Math.max(0, Math.min(1, (mn - 135) / 85));
+        const grau = Math.max(0, Math.min(1, 1 - (mx - mn - 18) / 40));
+        const a = hell * grau;
+        const v = a * a * (3 - 2 * a) * Math.min(255, 150 + mn * 0.4);
+        p[i] = v; p[i + 1] = v; p[i + 2] = Math.min(255, v * 1.03); p[i + 3] = 255;
+      }
+      g.putImageData(d, 0, 0);
+      return c;
+    } catch { return null; } // ohne Freigabe des Servers (CORS) keine Wolken
+  }
+
   let satZustand = "", satFeinTimer = 0;
+  let lichtCanvas = null, lichtMaske = null, schattenCanvas = null, wolkenCanvas = null;
+  const leinwand = (alt, w, h) => { const c = alt || document.createElement("canvas"); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return c; };
   function drawSat() {
     const karte = $("lage-map");
     if (!karte || !projection) return;
     const an = satAn();
     karte.classList.toggle("sat-an", an);
+    karte.classList.toggle("nacht-an", an && nachtAn());
     const rect = satLayer();
     if (!an || !satCtx || !rect) return;
     const cw = rect.width, ch = rect.height;
@@ -611,19 +754,112 @@
       if (x * cp0 + z0 * sp0 < 0) { const l = Math.hypot(sy, sz) || 1; sy /= l; sz /= l; }
       return [txk + sk * sy, tyk - sk * sz];
     } : null;
-    const randZellen = [];
 
     const R = projection.scale() * k;
-    // Kein Kreis-Ausschnitt (clip) mehr: der kostete beim Drehen am meisten Zeit. Es werden ohnehin
-    // nur Zellen gezeichnet, deren vier Ecken auf der Vorderseite liegen.
-    ctx.save();
-
     // Kachel-Stufe passend zur Bildschirm-Auflösung in der Mitte (Mercator wird nach Norden größer).
     const pxGrad = R * RAD / dpr * Math.min(dpr, 1.5);
     const zZiel = Math.max(SAT_BASIS - 1, Math.min(17, Math.round(Math.log2((pxGrad * 360 * Math.max(0.25, Math.cos(lat0 * RAD))) / 256))));
+    const schicht = { vorne, proj, w, h, grob, txk, tyk, sk, lon0 };
 
+    // v8.0.0: Die Kartenkacheln reichen nur bis 85° Breite – an den Polen blieb ein schwarzes Loch.
+    // Jetzt liegt dort eine Eiskappe in der Farbe der Polkacheln.
+    const pfad = d3geo.geoPath(projection, ctx);
+    ctx.setTransform(k, 0, 0, k, ox, oy);
+    ctx.fillStyle = "#dfe6ec";
+    for (const pol of [90, -90]) { ctx.beginPath(); pfad(d3geo.geoCircle().center([0, pol]).radius(5.5).precision(3)()); ctx.fill(); }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+    kachelSchicht(ctx, "sat", zZiel, SAT_BASIS, schicht);
+
+    // Wolken von gestern (grobe Kacheln genügen, Wolken sind weich).
+    // Die Wolken-Kacheln sind deckende Graustufen (schwarz = keine Wolke) und werden aufgehellt ("screen") – so gibt es
+    // an den überlappenden Zellrändern keine doppelt durchsichtigen Streifen.
+    if (wolkenAn()) {
+      const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2);
+      wolkenCanvas = leinwand(wolkenCanvas, hw, hh);
+      const wc = wolkenCanvas.getContext("2d");
+      wc.setTransform(1, 0, 0, 1, 0, 0); wc.clearRect(0, 0, hw, hh);
+      meshS = 0.5;
+      const da = kachelSchicht(wc, "wolken", Math.min(zZiel, 5), 2, schicht, 8);
+      meshS = 1;
+      if (da) {
+        ctx.globalCompositeOperation = "screen";
+        ctx.globalAlpha = 0.95;
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(wolkenCanvas, 0, 0, hw * 2, hh * 2);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+      }
+    }
+
+    // Nachtseite: echte Tag/Nacht-Grenze mit weichem Dämmerungs-Saum, darauf die Stadtlichter.
+    // Der Schatten wird je Bildpunkt einer kleinen Leinwand (1/6 Auflösung) aus dem Winkel zur Sonne berechnet und
+    // weich hochskaliert – das ist schnell und hat keine Kanten (Polygone am Kugelrand gaben harte Streifen).
+    if (nachtAn()) {
+      const [slon, slat] = subsolar();
+      const nlo = (slon + 180) * RAD, nla = -slat * RAD;
+      const nx0 = Math.cos(nla) * Math.cos(nlo), ny0 = Math.cos(nla) * Math.sin(nlo), nz0 = Math.sin(nla);
+      const nx = nx0 * cL - ny0 * sL, ny = nx0 * sL + ny0 * cL;
+      // Nachtpunkt in Blickrichtung: rechts, oben, zum Betrachter
+      const vR = ny, vO = nz0 * cp0 - nx * sp0, vT = nx * cp0 + nz0 * sp0;
+      const f = 6, sw = Math.max(2, Math.ceil(w / f)), sh = Math.max(2, Math.ceil(h / f));
+      schattenCanvas = leinwand(schattenCanvas, sw, sh);
+      lichtMaske = leinwand(lichtMaske, sw, sh);
+      const sc = schattenCanvas.getContext("2d"), lm = lichtMaske.getContext("2d");
+      const bs = sc.createImageData(sw, sh), bl = lm.createImageData(sw, sh);
+      const glatt = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      for (let j = 0; j < sh; j++) {
+        const oben = -((j + 0.5) * f - tyk) / sk;
+        for (let i = 0; i < sw; i++) {
+          let rechts = ((i + 0.5) * f - txk) / sk, o = oben;
+          let q = rechts * rechts + o * o;
+          if (q > 1.2) continue;
+          if (q > 1) { const l = Math.sqrt(q); rechts /= l; o /= l; q = 1; } // knapp außerhalb: Wert vom Rand
+          const tiefe = Math.sqrt(1 - q);
+          const cosd = rechts * vR + o * vO + tiefe * vT; // > 0 = Nacht
+          const ix = (j * sw + i) * 4;
+          bs.data[ix] = 1; bs.data[ix + 1] = 4; bs.data[ix + 2] = 14;
+          bs.data[ix + 3] = Math.round(212 * glatt(-0.13, 0.22, cosd));
+          bl.data[ix + 3] = Math.round(255 * glatt(-0.03, 0.18, cosd));
+        }
+      }
+      sc.putImageData(bs, 0, 0);
+      lm.putImageData(bl, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.globalCompositeOperation = "source-atop"; // nur auf der Kugel, nicht auf den Sternen
+      ctx.drawImage(schattenCanvas, 0, 0, sw * f, sh * f);
+      ctx.globalCompositeOperation = "source-over";
+      const lw = Math.ceil(w / 2), lh = Math.ceil(h / 2);
+      lichtCanvas = leinwand(lichtCanvas, lw, lh);
+      const lc = lichtCanvas.getContext("2d");
+      lc.setTransform(1, 0, 0, 1, 0, 0); lc.globalCompositeOperation = "source-over"; lc.clearRect(0, 0, lw, lh);
+      meshS = 0.5;
+      const lichtDa = kachelSchicht(lc, "licht", Math.min(zZiel, 8), 2, schicht, grob ? 6 : 10);
+      meshS = 1;
+      if (lichtDa) {
+        lc.setTransform(1, 0, 0, 1, 0, 0);
+        lc.globalCompositeOperation = "destination-in";
+        lc.imageSmoothingEnabled = true;
+        lc.drawImage(lichtMaske, 0, 0, sw * f / 2, sh * f / 2);
+        lc.globalCompositeOperation = "source-over";
+        ctx.globalCompositeOperation = "screen";
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(lichtCanvas, 0, 0, lw * 2, lh * 2);
+        ctx.globalCompositeOperation = "source-over";
+      }
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  // Eine Kachel-Quelle auf die Kugel malen (alle sichtbaren Kacheln, feine zuerst in der Mitte, gröbere als Ersatz).
+  // Gibt zurück, ob überhaupt etwas gezeichnet wurde.
+  // v8.0.0: Wolken und Stadtlichter sind weich – sie werden auf halber Auflösung gemalt (meshS = 0.5) und hochskaliert.
+  let meshS = 1;
+  function kachelSchicht(ctx, quelle, zZiel, basis, { vorne, proj, w, h, grob, txk, tyk, sk, lon0 }, nMax = 12) {
     const RAND = 0.03;
+    const randZellen = [];
     const zeichnen = [];
+    let etwas = false;
     // Ist (ein Teil) der Kachel sichtbar? 5×5 Stichproben, Rahmen der sichtbaren Punkte gegen den Bildschirm.
     const imBild = (z, x, y) => {
       const n = 2 ** z;
@@ -645,53 +881,54 @@
     };
     const suche = (z, x, y) => {
       if (!imBild(z, x, y)) return;
-      if (z <= SAT_BASIS) satKachel(z, x, y); // grobe Grundkacheln immer laden (Ersatz, solange feine fehlen)
+      if (z <= basis) satKachel(z, x, y, true, quelle); // grobe Grundkacheln immer laden (Ersatz, solange feine fehlen)
       if (z >= zZiel) { zeichnen.push([z, x, y]); return; }
       for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) suche(z + 1, x * 2 + dx, y * 2 + dy);
     };
     suche(0, 0, 0);
     // Mitte zuerst laden – dort schaut man hin.
-    const n0 = 2 ** zZiel, mxT = (lon0 + 180) / 360 * n0;
+    const mxT = (lon0 + 180) / 360 * 2 ** zZiel;
     zeichnen.sort((a, b) => Math.abs(a[1] - mxT) - Math.abs(b[1] - mxT));
 
     // v5.3.3: Grundschicht aus groben Kacheln zuerst – fehlt irgendwo eine feine Kachel (noch nicht geladen,
     // leer geliefert, Zelle ausgelassen), sieht man dort ein etwas unschärferes Bild statt eines dunklen Rechtecks.
-    if (zZiel > SAT_BASIS) {
-      const nB = 2 ** SAT_BASIS;
+    if (zZiel > basis) {
+      const nB = 2 ** basis;
       for (let yB = 0; yB < nB; yB++) for (let xB = 0; xB < nB; xB++) {
-        if (!imBild(SAT_BASIS, xB, yB)) continue;
-        const kachel = satKachel(SAT_BASIS, xB, yB, false);
-        if (kachel?.ok) satMesh(ctx, kachel.img, 0, 0, 256, SAT_BASIS, xB, yB, vorne, proj, true, randZellen, 8);
+        if (!imBild(basis, xB, yB)) continue;
+        const kachel = satKachel(basis, xB, yB, false, quelle);
+        if (kachel?.ok) { satMesh(ctx, kachel.bild, 0, 0, 256, basis, xB, yB, vorne, proj, true, randZellen, 8); etwas = true; }
       }
     }
     for (const [z, x, y] of zeichnen) {
-      let kz = z, kx = x, ky = y, kachel = satKachel(z, x, y);
+      let kz = z, kx = x, ky = y, kachel = satKachel(z, x, y, true, quelle);
       // Fehlt die Kachel noch: die nächstgröbere geladene nehmen (Ausschnitt daraus).
       while ((!kachel || !kachel.ok) && kz > 0) {
         kz--; kx >>= 1; ky >>= 1;
-        kachel = satKachel(kz, kx, ky, false);
+        kachel = satKachel(kz, kx, ky, false, quelle);
       }
       if (!kachel?.ok) continue;
       const teil = 2 ** (z - kz);
       const sw = 256 / teil;
       const sx = (x - kx * teil) * sw, sy = (y - ky * teil) * sw;
-      satMesh(ctx, kachel.img, sx, sy, sw, z, x, y, vorne, proj, grob, randZellen);
+      satMesh(ctx, kachel.bild, sx, sy, sw, z, x, y, vorne, proj, grob, randZellen, nMax);
+      etwas = true;
     }
-    ctx.restore();
     // Randzellen in einem eigenen Durchgang mit Kreis-Ausschnitt (nur für diese wenigen Zellen – billig).
     if (randZellen.length) {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.setTransform(meshS, 0, 0, meshS, 0, 0);
       ctx.save();
       ctx.beginPath();
       ctx.arc(txk, tyk, sk, 0, Math.PI * 2);
       ctx.clip();
       for (const [img, qx, qy, qs, ux, uy, vx, vy, ex, ey, eu, ev] of randZellen) {
-        ctx.setTransform(ux, uy, vx, vy, ex, ey);
+        ctx.setTransform(ux * meshS, uy * meshS, vx * meshS, vy * meshS, ex * meshS, ey * meshS);
         try { ctx.drawImage(img, qx, qy, qs, qs, -eu, -ev, qs + 2 * eu, qs + 2 * ev); } catch { /* s. o. */ }
       }
       ctx.restore();
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    return etwas;
   }
 
   // Eine Kachel in Zellen teilen und jede Zelle per affiner Abbildung zeichnen (Mesh).
@@ -748,24 +985,25 @@
         const ue = grob ? 2.4 : 1.4; // Überlappung gegen Nähte
         const eu = Math.min(ue / su, zs * 0.25), ev = Math.min(ue / sv, zs * 0.25); // am Rand nicht ausufern
         if (!ganz) { randZellen.push([img, sx + j * zs, sy + i * zs, zs, ux, uy, vx, vy, tl[0], tl[1], eu, ev]); continue; }
-        ctx.setTransform(ux, uy, vx, vy, tl[0], tl[1]);
+        ctx.setTransform(ux * meshS, uy * meshS, vx * meshS, vy * meshS, tl[0] * meshS, tl[1] * meshS);
         try { ctx.drawImage(img, sx + j * zs, sy + i * zs, zs, zs, -eu, -ev, zs + 2 * eu, zs + 2 * ev); } catch { /* defektes Bild: Grundschicht bleibt sichtbar */ }
       }
     }
   }
 
   // ---------- Drehen ----------
+  let spinErzwungen = false, spinTempo = 1; // v8.0.0: Bildschirmschoner dreht immer (langsam), auch wenn die Drehung aus ist
   function startSpin() {
     spinning = true;
     cancelAnimationFrame(autoRaf);
     lastFrame = performance.now();
     const tick = (now) => {
       const dt = now - lastFrame;
-      const spinOn = (() => { try { return localStorage.getItem("friday_globespin") !== "0"; } catch { return true; } })();
+      const spinOn = spinErzwungen || (() => { try { return localStorage.getItem("friday_globespin") !== "0"; } catch { return true; } })();
       if (spinning && spinOn && !selected && dt >= (window.FridayLeistung?.globusMs || 30)) { // ~30 fps (Handy ~15), schont ältere Geräte
         lastFrame = now;
         const r = projection.rotate();
-        projection.rotate([r[0] + Math.min(100, dt) * 0.004, r[1], r[2]]); // langsame Erddrehung
+        projection.rotate([r[0] + Math.min(100, dt) * 0.004 * spinTempo, r[1], r[2]]); // langsame Erddrehung
         redrawGlobe();
       }
       autoRaf = requestAnimationFrame(tick);
@@ -773,20 +1011,35 @@
     autoRaf = requestAnimationFrame(tick);
   }
 
+  // v8.0.0: Flüge laufen auf dem Großkreis (kürzester Weg über die Kugel) statt Länge/Breite getrennt zu schieben,
+  // weite Flüge holen in der Mitte etwas Abstand (weicher Bogen) und dauern etwas länger. Zoom wechselt gleichmäßig
+  // (logarithmisch), damit tiefes Hineinzoomen nicht am Ende "springt".
   function animateGlobe(toRotate, toScale, ms = 1000, done) {
     const fromR = projection.rotate(), fromS = projection.scale();
+    const von = [-fromR[0], -fromR[1]], nach = [-toRotate[0], -toRotate[1]];
+    const grad = d3geo ? d3geo.geoDistance(von, nach) / RAD : 0;
+    const weg = d3geo && grad > 0.01 ? d3geo.geoInterpolate(von, nach) : null;
+    const dauer = ms * (grad > 40 ? 1 + Math.min(0.7, (grad - 40) / 140 * 0.7) : 1);
+    const bogen = grad > 20 ? Math.min(0.5, grad / 180 * 0.65) : 0;
+    const boden = Math.min(fromS, toScale, baseScale) * 0.86;
     const start = performance.now();
     cancelAnimationFrame(viewAnim);
+    stoppeSchwung();
+    zielScale = null;
     spinning = false;
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const short = (a, b) => { let d = (b - a) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; return a + d; };
-    const tgt = [short(fromR[0], toRotate[0]), toRotate[1], 0];
-    const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+    const lonZiel = short(fromR[0], toRotate[0]);
     const step = (now) => {
-      const p = Math.min(1, (now - start) / ms), e = ease(p);
-      projection.rotate([fromR[0] + (tgt[0] - fromR[0]) * e, fromR[1] + (tgt[1] - fromR[1]) * e, 0]);
-      projection.scale(fromS + (toScale - fromS) * e);
+      const p = Math.min(1, (now - start) / dauer), e = ease(p);
+      if (weg) { const c = weg(e); projection.rotate([-c[0], -c[1], 0]); }
+      else projection.rotate([fromR[0] + (lonZiel - fromR[0]) * e, fromR[1] + (toRotate[1] - fromR[1]) * e, 0]);
+      let sc = fromS * Math.pow(toScale / fromS, e);
+      if (bogen) sc = Math.max(boden, sc * (1 - bogen * Math.sin(Math.PI * p)));
+      projection.scale(sc);
       redrawGlobe();
-      if (p < 1) viewAnim = requestAnimationFrame(step); else if (done) done();
+      if (p < 1) viewAnim = requestAnimationFrame(step);
+      else { projection.rotate([toRotate[0], toRotate[1], 0]); projection.scale(toScale); if (done) done(); }
     };
     viewAnim = requestAnimationFrame(step);
   }
@@ -972,6 +1225,16 @@
     // v4.8.0: Vollbild-Ansicht – der Globus soll die ganze Bühne füllen (statt sich einzupassen).
     fuellen: (v) => $("lage-map")?.setAttribute("preserveAspectRatio", v ? "xMidYMid slice" : "xMidYMid meet"),
     landWaehlen: (id) => select(id),
+    // v8.0.0 (globus-plus.js): weicher Flug zu Drehung/Zoom, d3-geo, Land-Umriss, Drehung für den Bildschirmschoner
+    flug: (rot, scale, ms = 1400, done) => { if (projection) { detailAus(); $("lage-world")?.classList.remove("hidden"); animateGlobe(rot, scale, ms, done); } },
+    d3: () => d3geo,
+    landUmriss: (id) => landFeature(String(id).padStart(3, "0")),
+    hauptteil: (f) => hauptteil(f),
+    drehen: (an, { erzwingen = false, tempo = 1 } = {}) => {
+      spinErzwungen = Boolean(an && erzwingen); spinTempo = tempo;
+      if (an) { if (!selected && projection) startSpin(); } else spinning = false;
+    },
+    gewaehlt: () => selected,
     // Detailkarte (Leaflet) + Umriss des gewählten Landes – für das 3D-Gelände (gelaende.js)
     detailKarte: () => detailMap,
     detailUmriss: () => {
@@ -989,14 +1252,34 @@
   // Mit Maus oder Finger drehen.
   let dragMoved = false;
   // Zoomen (Mausrad + Knöpfe)
-  function zoomBy(factor) {
+  // v8.0.0: Zoom gleitet weich zum Ziel (Mausrad, Sprache, Knöpfe); zwei Finger zoomen direkt.
+  let zielScale = null, zoomRaf = 0;
+  function zoomBy(factor, sofort = false) {
     if (!projection) return;
     const min = baseScale * 0.85, max = baseScale * ZOOM_MAX;
-    projection.scale(Math.max(min, Math.min(max, projection.scale() * factor)));
-    // Trackpad/Mausrad feuern viele Ereignisse pro Bild → nur einmal pro Bild zeichnen.
-    if (!zoomRaf) zoomRaf = requestAnimationFrame(() => { zoomRaf = 0; redrawGlobe(); });
+    if (sofort) {
+      zielScale = null;
+      projection.scale(Math.max(min, Math.min(max, projection.scale() * factor)));
+      if (!zoomRaf) zoomRaf = requestAnimationFrame(() => { zoomRaf = 0; redrawGlobe(); });
+      return;
+    }
+    cancelAnimationFrame(viewAnim);
+    zielScale = Math.max(min, Math.min(max, (zielScale || projection.scale()) * factor));
+    if (zoomRaf) return;
+    let letzt = performance.now();
+    const schritt = (now) => {
+      zoomRaf = 0;
+      if (zielScale == null) return;
+      const dt = Math.min(64, now - letzt); letzt = now;
+      const s = projection.scale();
+      const neu = s * Math.pow(zielScale / s, Math.min(1, dt / 110));
+      projection.scale(Math.abs(neu / zielScale - 1) < 0.003 ? zielScale : neu);
+      redrawGlobe();
+      if (projection.scale() === zielScale) { zielScale = null; return; }
+      zoomRaf = requestAnimationFrame(schritt);
+    };
+    zoomRaf = requestAnimationFrame(schritt);
   }
-  let zoomRaf = 0;
   function enableZoom(svg) {
     svg.addEventListener("wheel", (e) => { e.preventDefault(); spinning = false; zoomBy(e.deltaY < 0 ? 1.12 : 0.89); }, { passive: false });
     $("lage-zoom-in")?.addEventListener("click", () => { spinning = false; zoomBy(1.3); });
@@ -1004,6 +1287,28 @@
     $("lage-zoom-reset")?.addEventListener("click", () => flyToWorld());
   }
 
+  // Schwung nach dem Loslassen: Geschwindigkeit (Grad pro ms) klingt weich ab.
+  let schwungRaf = 0;
+  const spuren = [];
+  function stoppeSchwung() { cancelAnimationFrame(schwungRaf); schwungRaf = 0; }
+  function schwung(vx, vy, danachDrehen) {
+    stoppeSchwung();
+    const max = 0.9; // Grad/ms, sonst fliegt der Globus bei einem schnellen Wisch davon
+    vx = Math.max(-max, Math.min(max, vx)); vy = Math.max(-max, Math.min(max, vy));
+    if (Math.hypot(vx, vy) < 0.004) { if (danachDrehen) spinning = true; return; }
+    let letzt = performance.now();
+    const schritt = (now) => {
+      const dt = Math.min(48, now - letzt); letzt = now;
+      const r = projection.rotate();
+      projection.rotate([r[0] + vx * dt, Math.max(-85, Math.min(85, r[1] + vy * dt)), 0]);
+      redrawGlobe();
+      const f = Math.exp(-dt / 420);
+      vx *= f; vy *= f;
+      if (Math.hypot(vx, vy) < 0.003) { schwungRaf = 0; if (danachDrehen) spinning = true; return; }
+      schwungRaf = requestAnimationFrame(schritt);
+    };
+    schwungRaf = requestAnimationFrame(schritt);
+  }
   function enableDrag(svg) {
     let drag = null, ziehRaf = 0;
     const toUser = (e) => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
@@ -1012,6 +1317,8 @@
     let pinch = 0;
     const abstand = () => { const [a, b] = [...finger.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
     svg.addEventListener("pointerdown", (e) => {
+      stoppeSchwung();
+      spuren.length = 0;
       finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (finger.size === 2) { pinch = abstand(); drag = null; spinning = false; return; }
       drag = { ...toUser(e), r: projection.rotate(), moved: false }; spinning = false;
@@ -1020,7 +1327,7 @@
       if (finger.has(e.pointerId)) finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (finger.size === 2 && pinch) {
         const d = abstand();
-        if (d > 0 && Math.abs(d / pinch - 1) > 0.02) { zoomBy(d / pinch); pinch = d; }
+        if (d > 0 && Math.abs(d / pinch - 1) > 0.02) { zoomBy(d / pinch, true); pinch = d; }
         return;
       }
       if (!drag) return;
@@ -1029,13 +1336,23 @@
       if (!drag.moved) return;
       const k = 0.3 * (baseScale / projection.scale());
       projection.rotate([drag.r[0] + (p.x - drag.x) * k, Math.max(-85, Math.min(85, drag.r[1] - (p.y - drag.y) * k)), 0]);
+      const jetzt = performance.now(), rr = projection.rotate();
+      spuren.push([jetzt, rr[0], rr[1]]);
+      while (spuren.length > 2 && jetzt - spuren[0][0] > 90) spuren.shift();
       // Höchstens einmal pro Bild neu zeichnen (Maus/Trackpad melden oft 120+ Bewegungen pro Sekunde).
       if (!ziehRaf) ziehRaf = requestAnimationFrame(() => { ziehRaf = 0; redrawGlobe(); });
     });
     const end = () => {
       dragMoved = Boolean(drag && drag.moved);
       if (dragMoved) setTimeout(() => { dragMoved = false; }, 0); // Klick nach echtem Ziehen unterdrücken
-      if (drag && !selected && !document.querySelector(".lage-region-tab.active")) spinning = true;
+      const weiterDrehen = drag && !selected && !document.querySelector(".lage-region-tab.active");
+      // v8.0.0: Loslassen mit Schwung – der Globus läuft sanft aus, statt hart stehenzubleiben.
+      if (dragMoved && spuren.length >= 2 && performance.now() - spuren.at(-1)[0] < 60) {
+        const [t0, a0, b0] = spuren[0], [t1, a1, b1] = spuren.at(-1);
+        const dt = Math.max(8, t1 - t0);
+        schwung((a1 - a0) / dt, (b1 - b0) / dt, weiterDrehen);
+      } else if (weiterDrehen) spinning = true;
+      spuren.length = 0;
       drag = null;
     };
     const los = (e) => { finger.delete(e.pointerId); if (finger.size < 2) pinch = 0; end(); };
@@ -1111,8 +1428,9 @@
     // Länderflächen einfärben: nach Einschätzung, sonst nach Aktivität (Hitze).
     document.querySelectorAll("#lage-map .land").forEach((p) => {
       const c = countries.find((x) => x.id === p.getAttribute("data-id"));
-      if (!c) { p.setAttribute("class", "land"); p.style.fillOpacity = ""; return; }
-      const cls = `land watched ${c.bewertung || "aktiv"}${selected === c.id ? " selected" : ""}`;
+      const plus = [...p.classList].filter((k) => k.startsWith("gp-")).map((k) => ` ${k}`).join(""); // v8.0.0 Vergleich-Markierung behalten
+      if (!c) { p.setAttribute("class", `land${plus}`); p.style.fillOpacity = ""; return; }
+      const cls = `land watched ${c.bewertung || "aktiv"}${selected === c.id ? " selected" : ""}${plus}`;
       p.setAttribute("class", cls);
       if (!c.bewertung) p.style.fillOpacity = heat(c).toFixed(2);
       else p.style.fillOpacity = "";
@@ -1199,7 +1517,8 @@
   function drawNight() {
     const g = $("lage-night");
     if (!g || !d3geo || !geoPath) return;
-    if (!$("lage-night-on")?.checked) { g.replaceChildren(); return; }
+    // v8.0.0: Mit Satellitenbild malt drawSat die Nachtseite (mit Stadtlichtern) – hier nur noch der Schatten fürs Kartenbild.
+    if (!nachtAn() || satAn()) { g.replaceChildren(); return; }
     const [slon, slat] = subsolar();
     const circle = d3geo.geoCircle().center([slon + 180, -slat]).radius(90)();
     let p = g.firstElementChild;
@@ -1527,7 +1846,7 @@
       else if (planeParams && !window.FridayFlugzeuge) loadPlanesFor(planeParams);
     }
     if (["lage-fires-on", "lage-volc-on", "lage-storms-on", "lage-weitere-on"].includes(e.target?.id)) renderEvents();
-    if (e.target?.id === "lage-night-on") drawNight();
+    if (e.target?.id === "lage-night-on") { try { localStorage.setItem("friday_globus_nacht", e.target.checked ? "1" : "0"); } catch { /* egal */ } satZustand = ""; redrawGlobe(); }
     if (e.target?.id === "lage-city-on") loadInfra("staedte", "lage-cities", "city", "lage-city-on");
     if (e.target?.id === "lage-air-on") loadInfra("flughaefen", "lage-airports", "airport", "lage-air-on");
     if (e.target?.id === "lage-kw-on") loadInfra("kraftwerke", "lage-powerplants", "plant", "lage-kw-on");

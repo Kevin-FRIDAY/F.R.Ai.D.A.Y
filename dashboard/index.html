@@ -758,7 +758,7 @@
             <div class="set-pane" data-pane="welt" role="tabpanel">
               <div class="set-pane-kopf"><span>🌍</span><div><h3 class="set-pane-titel">Welt &amp; Werkzeuge</h3><small>Globus, Traden, Vision, Schnitt und Werkstatt.</small></div></div>
               <div class="set-group">
-                <div class="set-g-head"><span class="set-g-ico">🌍</span><div class="set-g-txt"><h3>Globus (Weltgeschehen)</h3><small>Stil, Länder-Namen, Drehung, Alarm</small></div></div>
+                <div class="set-g-head"><span class="set-g-ico">🌍</span><div class="set-g-txt"><h3>Globus (Weltgeschehen)</h3><small>Stil, Stadtlichter, Wolken, Schoner, Alarm</small></div></div>
                 <div class="set-g-body">
                   <label class="row-field"><span>Stil</span>
                     <select id="globe-style">
@@ -768,6 +768,18 @@
                   </label>
                   <label class="switch"><input type="checkbox" id="set-globelabels" checked><span>Länder-Namen anzeigen</span></label>
                   <label class="switch"><input type="checkbox" id="set-globespin" checked><span>Globus dreht automatisch</span></label>
+                  <label class="switch"><input type="checkbox" id="set-globus-nacht" checked><span>Nachtseite mit Stadtlichtern<small>Echter Tag/Nacht-Verlauf nach Sonnenstand</small></span></label>
+                  <label class="switch"><input type="checkbox" id="set-globus-wolken" checked><span>Echte Wolken<small>Aus dem neuesten NASA-Satellitenbild (gestern)</small></span></label>
+                  <label class="switch"><input type="checkbox" id="set-globus-sterne" checked><span>Sternenhimmel hinter der Erde</span></label>
+                  <label class="row-field"><span>Bildschirmschoner</span>
+                    <select id="set-schoner">
+                      <option value="0">Aus</option>
+                      <option value="5">nach 5 Minuten</option>
+                      <option value="10">nach 10 Minuten</option>
+                      <option value="20">nach 20 Minuten</option>
+                      <option value="30">nach 30 Minuten</option>
+                    </select>
+                  </label>
                   <label class="switch"><input type="checkbox" id="set-ticker" checked><span>Live-Ticker einblenden</span></label>
                   <label class="switch"><input type="checkbox" id="set-alarmauto"><span>Welt-Alarm beim Öffnen abspielen<small>Höchstens alle 30 Minuten</small></span></label>
                   <label class="switch"><input type="checkbox" id="set-lagedetail"><span>Beim Land tief hineinzoomen<small>Wechselt auf die Detailkarte mit Städten und Straßen</small></span></label>
@@ -1708,6 +1720,7 @@
   <script src="fenster.js"></script>
   <script src="sprechweise.js"></script>
   <script src="app.js"></script>
+  <script src="globus-staedte.js"></script>
   <script src="lagezentrum.js"></script>
   <script src="agenten.js"></script>
   <script src="energie.js"></script>
@@ -1822,6 +1835,7 @@
   <script src="lage-ebenen.js"></script>
   <script src="livecams.js"></script>
   <script src="globus-fokus.js"></script>
+  <script src="globus-plus.js"></script>
   <script src="steckbrief.js"></script>
   <script src="zentralen.js"></script>
   <script src="uhr.js"></script>
