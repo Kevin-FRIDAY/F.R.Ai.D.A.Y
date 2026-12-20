@@ -984,3 +984,15 @@ html[data-design="command"] #cc-lage .ccl-marke b {
 }
 html[data-design="command"] #cc-lage .ccl-marke b { font-size: 22px !important; }
 @media (max-width: 900px) { html[data-design="command"] .cc-marke b { font-size: 16px !important; } html[data-design="command"] .cc-logo-orig { width: 36px; height: 36px; } }
+/* Kevin (20.12.): Friday-Kasten rechts schmaler, Erde bekommt mehr Breite */
+@media (min-width: 901px) {
+  html[data-design="command"][data-aufbau="bild"] #app .center {
+    grid-template-areas:
+      "sk sk sk sk sk sk sk sk sk as as as"
+      "hero hero hero hero hero hero hero hero hero as as as"
+      "wet wet wet wet mod mod mod mod mac mac mac mac" !important;
+  }
+  html[data-design="command"] #cc-assist { padding: 16px; }
+  html[data-design="command"] #cc-assist .cc-as-knoepfe button { font-size: 13px; padding-left: 10px; padding-right: 8px; }
+}
+@media (min-width: 901px) { html[data-design="command"] #cc-assist .cc-as-knoepfe { grid-template-columns: 1fr !important; gap: 8px; } }
