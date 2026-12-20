@@ -1,7 +1,10 @@
-"""Friday baut mit Blender (v7.3.0, Bauvideo-Daten seit v7.6.0).
+"""Friday baut mit Blender (v7.3.0, Bauvideo-Daten seit v7.10.0).
 
 Läuft IN Blender:  Blender -b --factory-startup --python blender_bau.py -- <plan.json> <zielordner>
 (oder mit dem bpy-Modul: python blender_bau.py <plan.json> <zielordner>)
+
+v7.10.0: zuerst eine Blaupause (eigene Szene), dann ein Bild pro Bauschritt, dann das fertige Bild –
+jedes Bild steht sofort in <zielordner>/stand.json. Statt Bauteilen geht auch ein echtes 3D-Modell ("glb": Pfad).
 
 Liest einen Friday-Bauplan (dieselben Bauteile wie die 3D-Werkstatt: box, zylinder, kugel, profil, flaeche, rohr),
 baut daraus echte Blender-Objekte mit Materialien, stellt Sonne, Himmel und Kamera auf und speichert:
@@ -12,6 +15,9 @@ Ausgabe: eine JSON-Zeile mit FRIDAY_JSON-Präfix. Nur Daten aus dem Plan, kein P
 """
 import bpy, bmesh, json, math, os, sys, time
 from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from blender_blaupause import blaupause, gruppen_bilden, schritt_bilder  # noqa: E402  (v7.10.0)
 
 MAX_TEILE = 3000
 MAX_KOORD = 5000.0
@@ -272,7 +278,7 @@ def kamera(objs):
     bpy.context.scene.collection.objects.link(cam)
     cam.data.lens = 35
     richtung = Vector((0.5, -0.8, 0.42 if flach else 0.45)).normalized()
-    cam.location = mitte + richtung * gross * (0.98 if flach else 0.95)
+    cam.location = mitte + richtung * gross * (0.98 if flach else 1.12)  # v7.10.0: etwas weiter weg, nichts abgeschnitten
     cam.rotation_euler = (mitte - cam.location).to_track_quat("-Z", "Y").to_euler()
     cam.data.clip_start = max(0.01, gross / 2000); cam.data.clip_end = gross * 30
     bpy.context.scene.camera = cam
@@ -289,14 +295,17 @@ def boden(lo, mitte, gross, wiese=False):
     me.materials.append(m)
 
 
-def rendern(pfad, schnell=False):
-    sc = bpy.context.scene
-    sc.render.resolution_x, sc.render.resolution_y = (1600, 900)
+def rendern(pfad, schnell=False, sc=None, aufloesung=(1600, 900), flach=False):
+    """Bild rendern: Eevee, sonst Cycles. flach = Blaupause (nur flache Farben, Standard-Farbraum)."""
+    sc = sc or bpy.context.scene
+    if aufloesung: sc.render.resolution_x, sc.render.resolution_y = aufloesung
+    sc.render.resolution_percentage = 100
     sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 90
-    sc.view_settings.view_transform = "AgX" if "AgX" in [i.identifier for i in sc.view_settings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
-    try: sc.view_settings.look = "AgX - Medium High Contrast" if sc.view_settings.view_transform == "AgX" else "None"
-    except TypeError: pass
-    sc.view_settings.exposure = -0.3
+    if not flach:
+        sc.view_settings.view_transform = "AgX" if "AgX" in [i.identifier for i in sc.view_settings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
+        try: sc.view_settings.look = "AgX - Medium High Contrast" if sc.view_settings.view_transform == "AgX" else "None"
+        except TypeError: pass
+        sc.view_settings.exposure = -0.3
     sc.render.filepath = pfad
     fehler = []
     if not schnell:
@@ -306,17 +315,54 @@ def rendern(pfad, schnell=False):
             except TypeError:
                 continue
             try:
-                bpy.ops.render.render(write_still=True)
+                bpy.ops.render.render(write_still=True, scene=sc.name)
                 if os.path.exists(pfad): return "Eevee", fehler
             except Exception as e:
                 fehler.append(f"Eevee: {str(e)[:120]}")
             break
     sc.render.engine = "CYCLES"
-    sc.cycles.samples = 24 if schnell else 64
-    try: sc.cycles.use_denoising = True
+    sc.cycles.samples = 8 if flach else 24 if schnell else 64
+    try: sc.cycles.use_denoising = not flach
     except Exception: pass
-    bpy.ops.render.render(write_still=True)
+    bpy.ops.render.render(write_still=True, scene=sc.name)
     return "Cycles", fehler
+
+
+GLB_ABSCHNITTE = ["Fundament und Unterbau", "Tragende Struktur", "Hauptkörper", "Verkleidung", "Aufbauten", "Details und Feinschliff"]
+
+
+def glb_laden(pfad, laenge, sammlung):
+    """v7.10.0: Echtes 3D-Modell (GLB) importieren, auf echte Länge bringen und von unten nach oben in Bauabschnitte teilen."""
+    vorher = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=pfad)
+    neu = [o for o in bpy.data.objects if o not in vorher]
+    meshes = [o for o in neu if o.type == "MESH"]
+    if not meshes:
+        raise ValueError("Im 3D-Modell sind keine Flächen.")
+    if len(meshes) > MAX_TEILE:
+        raise ValueError(f"Das 3D-Modell hat zu viele Einzelteile ({len(meshes)}, höchstens {MAX_TEILE}).")
+    for o in meshes:  # Eltern lösen, Lage behalten (die Blaupause zeigt Kopien ohne Eltern)
+        mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
+    for o in neu:
+        for c in list(o.users_collection): c.objects.unlink(o)
+        if o.type == "MESH": sammlung.objects.link(o)
+        else: bpy.data.objects.remove(o)
+    pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
+    lo = Vector((min(v.x for v in pts), min(v.y for v in pts), min(v.z for v in pts)))
+    hi = Vector((max(v.x for v in pts), max(v.y for v in pts), max(v.z for v in pts)))
+    lang = max(hi.x - lo.x, hi.y - lo.y, 1e-6)
+    f = zahl(laenge, 0, 0, MAX_KOORD) / lang if zahl(laenge, 0, 0, MAX_KOORD) > 0 else 1.0
+    if f * lang > MAX_KOORD or f * lang < 0.05: f = 1.0
+    m = Matrix.Scale(f, 4) @ Matrix.Translation((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))
+    for o in meshes: o.matrix_world = m @ o.matrix_world
+    hoehe = lambda o: min((o.matrix_world @ Vector(c)).z for c in o.bound_box)
+    reihe = sorted(meshes, key=hoehe)
+    n_gr = max(1, min(len(GLB_ABSCHNITTE), len(reihe)))
+    for i, o in enumerate(reihe):
+        o["friday_nr"] = i
+        o["friday_abschnitt"] = min(n_gr - 1, i * n_gr // len(reihe))
+        o["friday_mat"] = o.active_material.name if o.active_material else ""
+    return reihe, GLB_ABSCHNITTE[:n_gr] if n_gr > 1 else ["Modell"]
 
 
 def main():
@@ -324,20 +370,25 @@ def main():
         plan = json.load(f)
     schritte = [s for s in (plan.get("schritte") or []) if isinstance(s, dict)]
     teile = [(si, t) for si, s in enumerate(schritte) for t in (s.get("teile") or []) if isinstance(t, dict)]
-    if not teile or len(teile) > MAX_TEILE:
+    glb_quelle = plan.get("glb") if isinstance(plan.get("glb"), str) else None
+    if not glb_quelle and (not teile or len(teile) > MAX_TEILE):
         raise ValueError(f"Der Bauplan muss 1 bis {MAX_TEILE} Bauteile haben.")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sammlung = bpy.data.collections.new(str(plan.get("titel") or "Friday")[:60]); sc.collection.children.link(sammlung)
     objs = []
-    for i, (si, t) in enumerate(teile):
-        if str(t.get("form", "")).lower() == "text": continue
-        ob = teil_bauen(t, i + 1)
-        if ob:
-            sammlung.objects.link(ob); objs.append(ob)
-            # v7.6.0 Bauvideo: Reihenfolge, Bauabschnitt und Material merken (blender_video.py liest das aus der .blend)
-            ob["friday_nr"] = i; ob["friday_abschnitt"] = si; ob["friday_mat"] = str(t.get("mat") or t.get("farbe") or "")
-    sc["friday_abschnitte"] = json.dumps([str(s.get("status") or s.get("titel") or f"Abschnitt {k + 1}")[:60] for k, s in enumerate(schritte)], ensure_ascii=False)
+    if glb_quelle:
+        objs, abschnitte = glb_laden(glb_quelle, plan.get("laenge"), sammlung)
+    else:
+        for i, (si, t) in enumerate(teile):
+            if str(t.get("form", "")).lower() == "text": continue
+            ob = teil_bauen(t, i + 1)
+            if ob:
+                sammlung.objects.link(ob); objs.append(ob)
+                # v7.10.0 Bauvideo: Reihenfolge, Bauabschnitt und Material merken (blender_video.py liest das aus der .blend)
+                ob["friday_nr"] = i; ob["friday_abschnitt"] = si; ob["friday_mat"] = str(t.get("mat") or t.get("farbe") or "")
+        abschnitte = [str(s.get("status") or s.get("titel") or f"Abschnitt {k + 1}")[:60] for k, s in enumerate(schritte)]
+    sc["friday_abschnitte"] = json.dumps(abschnitte, ensure_ascii=False)
     sc["friday_titel"] = str(plan.get("titel") or "")[:60]
     if not objs:
         raise ValueError("Keins der Bauteile ließ sich bauen.")
@@ -345,20 +396,61 @@ def main():
     welt_und_licht(gross, mitte)
     if not plan.get("bauwerk"): boden(lo, mitte, gross)  # Brücken bringen ihr Gelände selbst mit
     name = "".join(c if c.isalnum() or c in "-_" else "-" for c in str(plan.get("titel") or "friday-bau").lower()).strip("-")[:50] or "friday-bau"
-    erg = {"ok": True, "programm": "Blender " + bpy.app.version_string, "teile": len(objs), "dateien": [], "fehler": []}
-    bild = os.path.join(ziel, name + ".jpg")
-    engine, f = rendern(bild, schnell=bool(os.environ.get("FRIDAY_BLENDER_SCHNELL")))
-    erg["engine"] = engine; erg["fehler"] += f
-    if os.path.exists(bild): erg["bild"] = bild; erg["dateien"].append({"pfad": bild, "format": "JPG (Blender-Bild)"})
+    programm = "Blender " + bpy.app.version_string
+    erg = {"ok": True, "programm": programm, "teile": len(objs), "dateien": [], "fehler": []}
+    schnell = bool(os.environ.get("FRIDAY_BLENDER_SCHNELL"))
+
+    # v7.10.0: Fortschritt für Friday – jedes fertige Bild steht sofort in stand.json (Blaupause, Schritte, Endbild).
+    stand = {"bilder": [], "fertig": False, "titel": sc["friday_titel"]}
+    def melde(art, titel, pfad, **extra):
+        stand["bilder"].append({"nr": len(stand["bilder"]), "art": art, "titel": titel, "datei": os.path.relpath(pfad, ziel), **extra})
+        tmp = os.path.join(ziel, ".stand.json")
+        with open(tmp, "w", encoding="utf-8") as f: json.dump(stand, f, ensure_ascii=False)
+        os.replace(tmp, os.path.join(ziel, "stand.json"))
+
+    # GLB gleich zu Anfang (nur die Bau-Szene, bevor die Blaupause als zweite Szene dazukommt)
     glb = os.path.join(ziel, name + ".glb")
     try:
-        bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_apply=True, use_selection=False)
-        erg["glb"] = glb; erg["dateien"].append({"pfad": glb, "format": "GLB"})
+        try: bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_apply=True, use_selection=False, use_active_scene=True)
+        except TypeError: bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_apply=True, use_selection=False)
+        erg["glb"] = glb
     except Exception as e:
         erg["fehler"].append("GLB: " + str(e)[:150])
+
+    gruppen = gruppen_bilden(objs, abschnitte)
+    # 1. Blaupause
+    blaupause_bild = os.path.join(ziel, name + "-blaupause.jpg")
+    try:
+        _, f = blaupause(objs, plan, gruppen, abschnitte, blaupause_bild, programm,
+                         lambda s, p, flach: rendern(p, schnell, sc=s, aufloesung=None, flach=flach))
+        erg["fehler"] += f
+        if os.path.exists(blaupause_bild):
+            melde("blaupause", f"Blaupause: {sc['friday_titel'] or 'Friday-Bau'}", blaupause_bild)
+            erg["dateien"].append({"pfad": blaupause_bild, "format": "JPG (Blaupause)"})
+    except Exception as e:
+        erg["fehler"].append("Blaupause: " + str(e)[:150])
+    # 2. Jeder Bauschritt
+    if os.environ.get("FRIDAY_BLENDER_SCHRITTE", "1") != "0":
+        erg["fehler"] += schritt_bilder(sc, objs, gruppen, os.path.join(ziel, "schritte"),
+                                        lambda s, p, flach: rendern(p, schnell, sc=s, aufloesung=None), melde)
+        n_schritte = sum(1 for b in stand["bilder"] if b["art"] == "schritt")
+        if n_schritte: erg["dateien"].append({"pfad": os.path.join(ziel, "schritte"), "format": f"{n_schritte} Schritt-Bilder"})
+    # 3. Fertiges Bild
+    bild = os.path.join(ziel, name + ".jpg")
+    engine, f = rendern(bild, schnell=schnell)
+    erg["engine"] = engine; erg["fehler"] += f
+    if os.path.exists(bild):
+        erg["bild"] = bild; erg["dateien"].append({"pfad": bild, "format": "JPG (Blender-Bild)"})
+        melde("fertig", f"Fertig: {sc['friday_titel'] or 'Friday-Bau'}", bild)
+    if erg.get("glb"): erg["dateien"].append({"pfad": glb, "format": "GLB"})
     blend = os.path.join(ziel, name + ".blend")
+    bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=blend)
-    erg["dateien"].append({"pfad": blend, "format": "BLEND (Blender)"})
+    erg["dateien"].append({"pfad": blend, "format": "BLEND (Blender, mit Blaupause als zweite Szene)"})
+    stand["fertig"] = True
+    melde_ende = os.path.join(ziel, "stand.json")
+    with open(melde_ende, "w", encoding="utf-8") as f: json.dump(stand, f, ensure_ascii=False)
+    erg["bilder"] = stand["bilder"]
     erg["dauer_s"] = round(time.time() - start, 1)
     return erg
 

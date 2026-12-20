@@ -1,4 +1,4 @@
-"""Friday-Bauvideo (v7.6.0): man sieht, wie Friday baut – Teil für Teil, mit Werkzeugen.
+"""Friday-Bauvideo (v7.10.0): man sieht, wie Friday baut – Teil für Teil, mit Werkzeugen.
 
 Läuft IN Blender:  Blender -b <bau.blend> --python blender_video.py -- <video.mp4>
 
@@ -84,7 +84,7 @@ def main():
     sc = bpy.context.scene
     cam = sc.camera
     teile = sorted([o for o in sc.objects if o.type == "MESH" and "friday_nr" in o], key=lambda o: o["friday_nr"])
-    if not teile:  # ältere .blend (vor v7.6.0): Teile aus Fridays Sammlung, in ihrer Reihenfolge, ein Abschnitt
+    if not teile:  # ältere .blend (vor v7.10.0): Teile aus Fridays Sammlung, in ihrer Reihenfolge, ein Abschnitt
         for k, o in enumerate(o for c in sc.collection.children for o in c.all_objects if o.type == "MESH"):
             o["friday_nr"] = k; o["friday_abschnitt"] = 0
             o["friday_mat"] = o.active_material.name if o.active_material else ""
@@ -113,7 +113,10 @@ def main():
     gewicht = {a: len(je_abschnitt[a]) for a in reihen}
     rest = max(0, bau - min_len * len(reihen))
     summe = sum(gewicht.values()) or 1
-    f = 14
+    # v7.10.0: Das Video beginnt mit Fridays Blaupause (3,5 s), dann wird gebaut
+    blaupausen = sorted(glob.glob(os.path.join(os.path.dirname(bpy.data.filepath), "*-blaupause.jpg")))
+    INTRO = 84 if blaupausen else 0
+    f = 14 + INTRO
     plan_f = {}  # Objekt -> (start, landung)
     abschnitt_f = {}
     for a in reihen:
@@ -281,7 +284,35 @@ def main():
         if hasattr(ob, "visible_shadow"): ob.visible_shadow = False
         zeigen(ob, ab, bis)
 
-    untertitel(f"Friday baut: {titel}\nWerkzeug: Kran wird aufgestellt", 1, abschnitt_f[reihen[0]][0])
+    if INTRO:
+        bild = bpy.data.images.load(blaupausen[-1])
+        def leucht(name, farbe=None):  # reines Leuchten: das Blatt sieht aus wie gezeichnet, kein Licht der Szene
+            m = bpy.data.materials.new(name); m.use_nodes = True
+            nt = m.node_tree
+            for n in list(nt.nodes): nt.nodes.remove(n)
+            em = nt.nodes.new("ShaderNodeEmission"); em.inputs[1].default_value = 1.0
+            nt.links.new(em.outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs[0])
+            if farbe: em.inputs[0].default_value = farbe
+            else:
+                tex = nt.nodes.new("ShaderNodeTexImage"); tex.image = bild
+                nt.links.new(tex.outputs[0], em.inputs[0])
+            return m
+        bm_ = leucht("Blaupause")
+        hinter = klotz("Blaupause Hintergrund", (hb * 2.4, hh * 2.4, d * 0.001), (0, 0, -d * 1.004), leucht("Blaupapier", (0.004, 0.03, 0.12, 1)), cam)
+        # Platz zwischen oberem Bildrand und der Untertitel-Leiste
+        hoch = hh * 1.5; breit = hoch * bild.size[0] / max(1, bild.size[1])
+        if breit > hb * 1.9: breit = hb * 1.9; hoch = breit * bild.size[1] / max(1, bild.size[0])
+        me = bpy.data.meshes.new("Blaupause"); me.from_pydata([(-breit / 2, -hoch / 2, 0), (breit / 2, -hoch / 2, 0), (breit / 2, hoch / 2, 0), (-breit / 2, hoch / 2, 0)], [], [(0, 1, 2, 3)])
+        me.uv_layers.new(); uv = me.uv_layers[0].data
+        for i, (u, v) in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): uv[i].uv = (u, v)
+        me.materials.append(bm_)
+        blatt = bpy.data.objects.new("Blaupause", me); sc.collection.objects.link(blatt); blatt.parent = cam
+        blatt.location = (0, hh * 0.2, -d * 1.003)
+        for ob in (hinter, blatt):
+            if hasattr(ob, "visible_shadow"): ob.visible_shadow = False
+            zeigen(ob, 1, INTRO)
+        untertitel(f"Friday zeichnet die Blaupause: {titel}\nWerkzeug: Blender", 1, INTRO)
+    untertitel(f"Friday baut: {titel}\nWerkzeug: Kran wird aufgestellt", INTRO + 1, abschnitt_f[reihen[0]][0])
     for k, a in enumerate(reihen):
         name = abschnitte[a] if a < len(abschnitte) else f"Abschnitt {a + 1}"
         wz = ", ".join(sorted(werkzeuge[a], key=["Kran", "Bagger", "Betonpumpe", "Schweißgerät", "Akkuschrauber"].index)) or "Hände"

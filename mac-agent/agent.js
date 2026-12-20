@@ -43,7 +43,8 @@ function osa(script, ...args) {
   return run("osascript", ["-e", `on run argv\n${script}\nend run`, ...args.map(String)]);
 }
 
-const LEISE_AKTIONEN = new Set(["system_info"]);
+const blenderLaeufe = new Map(); // v7.10.0: Schlüssel vom Server → Blender-Ordner (für blender_stand)
+const LEISE_AKTIONEN = new Set(["system_info", "blender_stand"]);
 
 // ---------- Dateisuche (v1.176.0) ----------
 // Merkt sich, was find_file gefunden hat. Öffnen/Holen geht NUR für diese Pfade.
@@ -1025,30 +1026,60 @@ end try`, value, Math.round(b.x), Math.round(b.y), Math.round(b.x + b.w), Math.r
     let plan;
     try { plan = JSON.parse(String(value || "")); } catch { throw new Error("Ungültiger Bauplan."); }
     if (!plan || !Array.isArray(plan.schritte)) throw new Error("Der Bauplan enthält keine Bauabschnitte.");
+    // v7.10.0: statt Bauteilen ein echtes 3D-Modell aus Fridays Bibliothek (nur Dateien unter ~/Friday-Modelle)
+    let glb = null;
+    if (plan.glb) {
+      const wurzel = path.join(HOME, "Friday-Modelle");
+      try { glb = fs.realpathSync(String(plan.glb)); } catch { throw new Error("Das 3D-Modell liegt nicht mehr in der Bibliothek."); }
+      if (!fs.existsSync(wurzel) || !glb.startsWith(fs.realpathSync(wurzel) + path.sep) || !/\.glb$/i.test(glb)) throw new Error("Ungültige Modell-Datei.");
+    }
     const count = plan.schritte.reduce((n, s) => n + (Array.isArray(s.teile) ? s.teile.length : 0), 0);
-    if (!count || count > 3000) throw new Error("Der Bauplan muss 1 bis 3000 Bauteile enthalten.");
+    if (!glb && (!count || count > 3000)) throw new Error("Der Bauplan muss 1 bis 3000 Bauteile enthalten.");
     const app = ["/Applications/Blender.app", path.join(HOME, "Applications", "Blender.app")].find((a) => fs.existsSync(path.join(a, "Contents", "MacOS", "Blender")));
     if (!app) throw new Error("Blender ist nicht installiert (Werkstatt → 3D-Engine → Blender installieren).");
     const stempel = new Date().toISOString().slice(0, 16).replace(/[T:]/g, "-");
     const slug = String(plan.titel || "bau").toLowerCase().replace(/[^a-z0-9äöüß]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "bau";
     const ziel = path.join(HOME, "Friday-Archiv", "Blender", `${stempel}-${slug}`);
     await fs.promises.mkdir(ziel, { recursive: true });
+    const schluessel = String(plan.schluessel || "").replace(/[^a-z0-9-]/gi, "").slice(0, 40);
+    if (schluessel) { blenderLaeufe.set(schluessel, ziel); while (blenderLaeufe.size > 20) blenderLaeufe.delete(blenderLaeufe.keys().next().value); }
     const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "friday-blender-"));
     const input = path.join(dir, "plan.json");
     try {
-      await fs.promises.writeFile(input, JSON.stringify({ titel: plan.titel, bauwerk: Boolean(plan.bauwerk), schritte: plan.schritte }), { mode: 0o600 });
-      const out = await run(path.join(app, "Contents", "MacOS", "Blender"), ["-b", "--factory-startup", "--python", path.join(here, "cad", "blender_bau.py"), "--", input, ziel], 330000);
+      const kennzahlen = (Array.isArray(plan.kennzahlen) ? plan.kennzahlen : []).slice(0, 10).map((k) => ({ label: String(k?.label || "").slice(0, 30), wert: String(k?.wert || "").slice(0, 40) }));
+      await fs.promises.writeFile(input, JSON.stringify({ titel: plan.titel, bauwerk: Boolean(plan.bauwerk), kennzahlen, schritte: glb ? [] : plan.schritte, ...(glb ? { glb, laenge: Number(plan.laenge) || 0 } : {}) }), { mode: 0o600 });
+      // Blaupause + ein Bild pro Bauschritt + Endbild: bis zu 15 Minuten bei großen Bauten
+      const out = await run(path.join(app, "Contents", "MacOS", "Blender"), ["-b", "--factory-startup", "--python", path.join(here, "cad", "blender_bau.py"), "--", input, ziel], 900000);
       const zeile = out.split("\n").reverse().find((z) => z.includes("FRIDAY_JSON"));
       if (!zeile) throw new Error("Blender hat kein Ergebnis gemeldet.");
       const erg = JSON.parse(zeile.slice(zeile.indexOf("FRIDAY_JSON") + 11));
       if (!erg.ok) throw new Error(erg.error || "Blender-Bau fehlgeschlagen.");
       const bild = erg.bild && fs.existsSync(erg.bild) ? (await fs.promises.readFile(erg.bild)).toString("base64") : null;
-      return { programm: erg.programm, engine: erg.engine, teile: erg.teile, dauer_s: erg.dauer_s, ordner: ziel, dateien: (erg.dateien || []).map((d) => ({ name: path.basename(d.pfad), format: d.format })), fehler: erg.fehler || [], bild_b64: bild };
+      return { programm: erg.programm, engine: erg.engine, teile: erg.teile, dauer_s: erg.dauer_s, ordner: ziel, dateien: (erg.dateien || []).map((d) => ({ name: path.basename(d.pfad), format: d.format })), fehler: erg.fehler || [], bild_b64: bild, bilder: (erg.bilder || []).length };
     } finally {
       await fs.promises.rm(dir, { recursive: true, force: true });
     }
   },
-  // v7.6.0 Bauvideo: Blender animiert den fertigen Bau (Teil für Teil, Kran, Funken, Untertitel) → MP4.
+  // v7.10.0: Was hat Blender schon gezeichnet? Liefert die Bilder ab Nummer "ab" (Blaupause, Schritte, Endbild),
+  // höchstens 3 pro Abfrage, damit eine Nachricht klein bleibt. value = {"schluessel": "...", "ab": 0}
+  async blender_stand({ value }) {
+    let anfrage;
+    try { anfrage = JSON.parse(String(value || "{}")); } catch { throw new Error("Ungültige Anfrage."); }
+    const ziel = blenderLaeufe.get(String(anfrage.schluessel || ""));
+    if (!ziel) return { bilder: [], fertig: false, unbekannt: true };
+    let stand;
+    try { stand = JSON.parse(await fs.promises.readFile(path.join(ziel, "stand.json"), "utf8")); } catch { return { bilder: [], fertig: false }; }
+    const ab = Math.max(0, Number(anfrage.ab) || 0);
+    const bilder = [];
+    for (const b of (stand.bilder || []).filter((x) => x.nr >= ab).slice(0, 3)) {
+      const datei = path.resolve(ziel, String(b.datei || ""));
+      if (!datei.startsWith(ziel + path.sep) || !fs.existsSync(datei)) continue;
+      bilder.push({ nr: b.nr, art: b.art, titel: String(b.titel || "").slice(0, 120), teile: b.teile || null, b64: (await fs.promises.readFile(datei)).toString("base64") });
+    }
+    const gesamt = (stand.bilder || []).length;
+    return { bilder, gesamt, fertig: Boolean(stand.fertig) && ab + bilder.length >= gesamt };
+  },
+  // v7.10.0 Bauvideo: Blender animiert den fertigen Bau (Teil für Teil, Kran, Funken, Untertitel) → MP4.
   // value = Ordner aus blender_bau; nur Ordner unter ~/Friday-Archiv/Blender sind erlaubt.
   async blender_video({ value }) {
     const wurzel = fs.realpathSync(path.join(HOME, "Friday-Archiv", "Blender"));

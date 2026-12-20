@@ -1,4 +1,4 @@
-# Bauvideo: zusehen, wie Friday baut (v7.6.0)
+# Bauvideo: zusehen, wie Friday baut (v7.10.0)
 
 Nach jedem Bau in der 3D-Werkstatt macht **Blender** auf dem Mac jetzt nicht nur das fertige Bild,
 sondern auch ein **Video vom Bauen**:
@@ -13,7 +13,7 @@ sondern auch ein **Video vom Bauen**:
 ## So siehst du es
 
 1. Baue etwas in der Werkstatt, z. B. „Friday, baue eine Hängebrücke“.
-2. Nach ein paar Sekunden erscheint unten rechts **🎬 Blender-Bild**.
+2. Nach ein paar Sekunden öffnet sich der **Blender-Bauraum** mit der Blaupause (siehe Anleitung 126).
 3. Darüber steht **🎥 Video entsteht …**. Das dauert ein paar Minuten (Hängebrücke: gut 4 Minuten).
 4. Sobald dort **🎥 Bauvideo** steht: antippen, dann läuft das Video.
 
