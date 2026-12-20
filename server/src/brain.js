@@ -49,6 +49,7 @@ import { quickCommand as zentraleQuick } from "./zentrale.js";
 import { quickCommand as modiQuick } from "./modi.js";
 import { quickCommand as spielQuick } from "./spiele.js";
 import { quickCommand as marktplusQuick } from "./marktplus.js";
+import { quickCommand as kursQuick } from "./kursfenster.js";
 import { quickCommand as tradenQuick, berichtCommand as tradenBericht } from "./traden.js";
 import { revxMarktBericht } from "./revolut-x-bot.js";
 import { quickCommand as routenQuick } from "./routen.js";
@@ -484,6 +485,17 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (sp) { actions.push(...sp.actions); return finish(sp.answer); }
     } catch (err) {
       console.error("Spiele-Werkstatt:", err.message);
+    }
+  }
+
+  // Kurs-Fenster (v7.8.0): „zeig mir Gold“, „Kupferpreis“, „Gold“ (Antwort auf „Soll ich dir was zeigen?“) → Fenster mit
+  // Verlauf, Preis, Schwankung. Rubin, Diamant, Lithium … → ehrliche Antwort, dass es keinen freien Live-Kurs gibt.
+  if (mode !== "translate" && !image && text) {
+    try {
+      const kf = await kursQuick(text);
+      if (kf) { actions.push(...kf.actions); return finish(kf.answer); }
+    } catch (err) {
+      console.error("Kurs-Fenster:", err.message);
     }
   }
 
@@ -1027,6 +1039,10 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     const results = await Promise.all(
       toolUses.map(async (tool) => {
         actions.push(tool.name === "mac" ? `mac:${tool.input?.action}` : tool.name);
+        // v7.8.0: Fragt Claude einen Markt ab, zeigt das Kurs-Fenster ihn gleich mit Verlauf.
+        if (tool.name === "markt_plus" && ["analyse", "prognose"].includes(tool.input?.action) && (tool.input?.symbol || tool.input?.name)) {
+          actions.push(`kurs:${String(tool.input.symbol || tool.input.name).slice(0, 40)}${tool.input.action === "prognose" ? "|prognose" : ""}`);
+        }
         try {
           const result = await runTool(tool.name, tool.input, { quelle: "claude", kanal: channel, auftrag: auftragId });
           protokoll.eintragen(tool.name, result);
