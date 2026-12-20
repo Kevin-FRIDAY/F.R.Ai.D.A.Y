@@ -4,7 +4,7 @@ import { kiClient, kostenlosBereit } from "./ki-client.js";
 import { config } from "./config.js";
 import { toolDefinitions, runTool } from "./tools.js";
 import * as store from "./store.js";
-import { isAgentOnline } from "./agent-hub.js";
+import { isAgentOnline, sendToAgent } from "./agent-hub.js";
 import { agentsBrief } from "./agents.js";
 import { quickCommand as alexaQuick } from "./alexa.js";
 import { quickCommand as anrufQuick } from "./anrufe.js";
@@ -50,6 +50,7 @@ import { quickCommand as modiQuick } from "./modi.js";
 import { quickCommand as spielQuick } from "./spiele.js";
 import { quickCommand as marktplusQuick } from "./marktplus.js";
 import { quickCommand as kursQuick, spaetQuick as kursSpaetQuick } from "./kursfenster.js";
+import { quickCommand as webvergleichQuick } from "./webvergleich.js";
 import { quickCommand as tradenQuick, berichtCommand as tradenBericht } from "./traden.js";
 import { revxMarktBericht } from "./revolut-x-bot.js";
 import { quickCommand as routenQuick } from "./routen.js";
@@ -154,6 +155,7 @@ Aufträge:
 - Listen, Pläne, Texte, Rezepte und Ideen, die man aufheben will, speicherst du mit dokument_erstellen (gesuchte Infos und Erklärungen erzählst du dagegen direkt). Fragebögen erstellst du mit fragebogen_erstellen, mit genau so vielen Fragen wie gewünscht. Danach erzählst du in zwei, drei Sätzen, was drinsteht, und dass es im Dashboard liegt.
 - Spiele baust du nie als Dokument und schreibst ihren Code nie in die Antwort: benutze spiel_bauen. Das Dashboard zeigt dann live, wie du programmierst, und startet das Spiel.
 - Soll ein neues Video entstehen ("mach mir ein 20-Sekunden-Video über …"), benutze video_erstellen. Vorhandene Clips mit Untertiteln schneiden ist video_schnitt.
+- Webseiten öffnen, lesen und vergleichen kannst du selbst: webseite_lesen für eine Seite ("lies mir sushiforyou.de vor", "was kostet X auf …"), webseiten_vergleichen für zwei oder mehr ("vergleiche die Preise von sushiforyou.de mit Lieferando", "gibt es Unstimmigkeiten?"). Seiten gehen als Adresse oder als "Plattform Name" ("Lieferando Sushiforyou"), die Adresse sucht das Werkzeug selbst. Hat Boss "öffne" gesagt, setz im_browser_oeffnen. Sag nie, dass du keine Webseiten öffnen oder lesen kannst.
 - Wenn etwas wirklich nicht geht, sag ehrlich und kurz, warum.
 - Mehrere Aufträge in einem Satz ("mach X und dann Y"): erledige alle in dieser Reihenfolge und bestätige jeden kurz. Keinen weglassen.
 - Folgefragen wie "und morgen?", "und in Hamburg?" oder "nein, ich meinte …" beziehen sich auf die letzte Frage im Verlauf. Bei einer Korrektur nimm das Falsche zurück, wenn das geht, und mach es richtig.
@@ -289,6 +291,22 @@ async function askVerstanden(opts) {
       if (ga) return ga;
     } catch (err) {
       console.error("Großauftrag:", err.message);
+    }
+  }
+  // v8.2.0 Webseiten lesen/vergleichen ("öffne sushiforyou.de und Lieferando Sushiforyou und vergleiche die Preise") –
+  // vor dem Zerlegen, sonst würde "öffne sushiforyou.de" allein als App-/Seiten-Befehl laufen und der Vergleich fehlen.
+  if (opts.mode !== "translate" && !opts.image && text && !sternVorrang() && !kennenlernen.laeuft()) {
+    try {
+      const wv = await webvergleichQuick(text, {
+        oeffneAmMac: isAgentOnline() ? (url) => sendToAgent("open_url", { value: url }) : null,
+        fortschritt: (t) => setzeAuftrag(kanal, "arbeiten", 45, t),
+      });
+      if (wv) {
+        auftragFertig(kanal);
+        return { answer: wv.answer, actions: wv.actions };
+      }
+    } catch (err) {
+      console.error("Webvergleich:", err.message);
     }
   }
   if (opts.mode === "translate" || opts.image || !text || opts.keepHistory === false) return askIntern(opts);
@@ -1074,6 +1092,8 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
             && result.ort && Number.isFinite(result.breitengrad) && Number.isFinite(result.laengengrad)) {
             actions.push(`wetter_ort:${result.ort}|${result.breitengrad}|${result.laengengrad}`);
           }
+          // v8.2.0: Webseiten gelesen/verglichen → Fenster mit der ganzen Liste.
+          if ((tool.name === "webseiten_vergleichen" || tool.name === "webseite_lesen") && result?.id) actions.push(`webvergleich:${result.id}`);
           if (result && Array.isArray(result.content)) return { type: "tool_result", tool_use_id: tool.id, content: result.content };
           const isError = Boolean(result && result.error);
           return { type: "tool_result", tool_use_id: tool.id, content: JSON.stringify(result ?? {}), is_error: isError };

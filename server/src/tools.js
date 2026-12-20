@@ -39,6 +39,8 @@ import { gesundheitUebersicht } from "./apple.js";
 // Werkzeugkasten (v1.161.0): 100 Rechner, Generatoren und Prüfer hinter EINEM Claude-Werkzeug (spart Tokens).
 import { toolDefinition as werkzeugkastenTool, runClaudeTool as runWerkzeugkasten } from "./werkzeugkasten.js";
 import { toolDefinition as datenTool, runClaudeTool as runDaten } from "./oeffentlich.js";
+// v8.2.0: Webseiten selbst öffnen, lesen und vergleichen (Preise, Unstimmigkeiten).
+import { WERKZEUGE as WEB_WERKZEUGE, webVergleich, fuerClaude as webFuerClaude } from "./webvergleich.js";
 
 import { EINSATZ_IDS } from "./agenten-einsatz.js";
 import * as dateisuche from "./dateisuche.js";
@@ -51,6 +53,7 @@ const MAC_ACTIONS = [
 ];
 
 export const toolDefinitions = [
+  ...WEB_WERKZEUGE,
   {
     name: "spiel_bauen",
     description: "Programmiert ein spielbares Browser-Spiel für Boss (Spiele-Werkstatt). Das Dashboard zeigt live, wie der Code entsteht, und startet das Spiel danach automatisch; es wird gespeichert und ist später wieder spielbar. Benutze es immer, wenn Boss ein Spiel will – schreib den Code nie selbst in die Antwort oder in ein Dokument. Mit basis_id änderst du ein vorhandenes Spiel.",
@@ -626,6 +629,15 @@ async function runToolIntern(name, input = {}, wer = {}) {
   if (name === "werkzeugkasten") return runWerkzeugkasten(input, wer);
   if (name === "oeffentliche_daten") return runDaten(input);
   switch (name) {
+    case "webseiten_vergleichen":
+    case "webseite_lesen": {
+      const seiten = name === "webseite_lesen" ? [input.seite] : (Array.isArray(input.seiten) ? input.seiten : [input.seiten]);
+      const erg = await webVergleich({ seiten: seiten.filter(Boolean).slice(0, 5).map((s) => String(s).slice(0, 300)), art: name === "webseite_lesen" ? "lesen" : "vergleich" });
+      if (input.im_browser_oeffnen && isAgentOnline()) {
+        for (const s of erg.seiten || []) if (s.ok && s.url) await sendToAgent("open_url", { value: s.url }).catch(() => {});
+      }
+      return webFuerClaude(erg);
+    }
     case "world_news": {
       if (!input.country) {
         const list = getOverview().laender;
