@@ -9,7 +9,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-  const KACHEL_DESIGNS = new Set(["royal", "platinum", "kommando", "command"]); // v5.5.0: + Kommandozentrale, v7.6.0: + Command Center
+  const KACHEL_DESIGNS = new Set(["royal", "platinum", "kommando", "command"]); // v5.5.0: + Kommandozentrale, v7.9.0: + Command Center
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   function modus() {

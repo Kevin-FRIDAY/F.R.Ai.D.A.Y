@@ -1,4 +1,4 @@
-# Design „Command Center“ (v7.6.0)
+# Design „Command Center“ (v7.9.0)
 
 Friday hat ein neues Aussehen nach deinen sechs Vorlagebildern: tiefes Schwarz, Orange-Glas mit feiner
 Leuchtkante, klare Schrift. Es ist ab dem Update automatisch eingeschaltet (einmalig). Die alten Designs

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Design „Command Center“ (06, v7.6.0) nach Kevins sechs Vorlagebildern
+   Design „Command Center“ (06, v7.9.0) nach Kevins sechs Vorlagebildern
    html[data-design="command"]: tiefes Schwarz, Orange-Glas mit feiner Neon-Kante und Glow an der Unterkante,
    klare Schrift (SF Pro auf Mac/iPhone), Kopfleiste oben, flache Seitenleiste, Assistent rechts.
    Gilt für die Startseite UND alle Fenster (Markt, Einstellungen, Lagezentrum, Werkstatt …).
@@ -849,7 +849,7 @@ html[data-design="command"] #lage-map:not(.sat-an) .lage-ocean { fill: url(#lage
   filter: drop-shadow(0 0 18px rgba(80, 160, 255, .75)) drop-shadow(0 0 40px rgba(60, 130, 255, .35)) !important; }
 html[data-design="command"] #lage-map:not(.sat-an) .lage-countries .land:not(.aktiv):not(.gut):not(.schlecht) { fill: var(--biome, #4e7a35) !important; fill-opacity: .9; stroke: rgba(255, 190, 120, .25) !important; }
 
-/* ---------- Kräftigere Farben (v7.6.0, Kevins Wunsch „Farben kräftiger“ + „geht noch mehr“) ----------
+/* ---------- Kräftigere Farben (v7.9.0, Kevins Wunsch „Farben kräftiger“ + „geht noch mehr“) ----------
    Satteres Orange kommt aus command.js (--akzent-rgb 255,118,8 beim Standard-Orange).
    Hier: Seitenleiste, Kopfleiste, Titel und Werte leuchten stärker. */
 html[data-design="command"] .nav-item.active {
@@ -874,7 +874,7 @@ html[data-design="command"] body::after {
   background: linear-gradient(90deg, transparent, rgba(var(--akzent-rgb), 1), transparent);
 }
 
-/* ---------- Noch näher an die Vorlage (v7.6.0): Eck-Winkel, dicke Leuchtrahmen, Technik-Schrift, Kamera-Vorschau ----------
+/* ---------- Noch näher an die Vorlage (v7.9.0): Eck-Winkel, dicke Leuchtrahmen, Technik-Schrift, Kamera-Vorschau ----------
    Leuchtende Eck-Winkel als Hintergrund-Ebenen (kein clip-path, damit das Leuchten nach außen bleibt). */
 html[data-design="command"] {
   --cc-eck-farbe: rgba(255, 176, 92, 1);

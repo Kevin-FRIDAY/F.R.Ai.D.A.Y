@@ -1,4 +1,4 @@
-// Design „Command Center“ (v7.6.0) nach Kevins sechs Vorlagebildern (Dashboard, Markt & Trading,
+// Design „Command Center“ (v7.9.0) nach Kevins sechs Vorlagebildern (Dashboard, Markt & Trading,
 // Einstellungen, Lagezentrum, Werkstatt): Schwarz + Neon-Orange-Glas, feine Kanten mit Glow, klare Schrift.
 //
 // Aufbau der Startseite (nur bei html[data-design="command"]):
@@ -328,7 +328,7 @@
     window.matchMedia("(min-width: 901px)").addEventListener("change", anordnen);
     document.addEventListener("visibilitychange", () => { if (!document.hidden && aktiv()) laden(); });
   }
-  // Fenster im Rahmen (v7.6.0): Wer in der Seitenleiste etwas anderes wählt, schließt zuerst das offene Vollfenster.
+  // Fenster im Rahmen (v7.9.0): Wer in der Seitenleiste etwas anderes wählt, schließt zuerst das offene Vollfenster.
   document.addEventListener("click", (e) => {
     if (!aktiv() || !window.matchMedia("(min-width: 1100px)").matches) return;
     if (!e.target.closest(".sidebar .nav-item, .sidebar .cc-nav")) return;
@@ -358,7 +358,7 @@
   setInterval(wetterExtra, 10 * 60 * 1000);
   new MutationObserver(() => { if (aktiv()) wetterExtra(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-design"] });
 
-  // Kräftige Farben (v7.6.0, Kevins Wunsch): Beim Standard-Orange nutzt dieses Design ein satteres Neon-Orange.
+  // Kräftige Farben (v7.9.0, Kevins Wunsch): Beim Standard-Orange nutzt dieses Design ein satteres Neon-Orange.
   // Andere Akzentfarben bleiben unangetastet; beim Wechsel in ein anderes Design stellt FridayTheme die alte Farbe zurück.
   const CC_ORANGE = [255, 106, 0];
   let ccFarbeAn = false;
