@@ -60,11 +60,24 @@
     const g = c.getContext("2d");
     const punkte = [[1.2, 1.5], [4.8, 0.8], [3.2, 4.2], [6.2, 5.6], [0.8, 5.8], [5.2, 3]];
     for (const [x, y] of punkte) {
-      g.fillStyle = `rgba(255, ${150 + Math.round(Math.random() * 80)}, 70, ${0.55 + Math.random() * 0.45})`;
+      g.fillStyle = rgba(mix(0, 0.3 + Math.random() * 0.35), 0.55 + Math.random() * 0.45);
       g.beginPath(); g.arc(x * px, y * px, (0.45 + Math.random() * 0.5) * px, 0, Math.PI * 2); g.fill();
     }
     return ctx.createPattern(c, "repeat");
   }
+
+  // Farben folgen der Akzentfarbe (Einstellungen → Aussehen); Standard Neon-Orange.
+  let farbe = [255, 106, 0], farbeKey = "";
+  function farbeLesen() {
+    const t = getComputedStyle(html).getPropertyValue("--akzent-rgb").split(",").map((n) => parseInt(n, 10));
+    if (t.length === 3 && t.every(Number.isFinite)) farbe = t;
+    const k = farbe.join(",");
+    if (k !== farbeKey) { farbeKey = k; muster = null; }
+  }
+  const mix = (f, w) => farbe.map((c) => Math.round(c + (255 - c) * w)); // w>0 heller
+  const dunkel = (f) => farbe.map((c) => Math.round(c * f));
+  const rgba = (c, a) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
+  const hex = (c) => "#" + c.map((n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, "0")).join("");
 
   function groesse() {
     const r = cv.getBoundingClientRect();
@@ -77,6 +90,7 @@
   function zeichne() {
     if (!ctx || !geo || !land) return;
     const { w, h, px } = groesse();
+    farbeLesen();
     if (!muster) muster = lichter(px);
     const r = Math.min(w, h) * 0.42, cx = w / 2, cy = h / 2;
     const proj = geo.geoOrthographic().translate([cx, cy]).scale(r).rotate([lambda, -18, 0]).clipAngle(90).precision(0.6);
@@ -85,35 +99,35 @@
 
     // Leuchten um die Erde
     const halo = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 1.25);
-    halo.addColorStop(0, "rgba(255, 106, 0, .95)");
-    halo.addColorStop(0.35, "rgba(255, 100, 0, .42)");
-    halo.addColorStop(1, "rgba(255, 100, 0, 0)");
+    halo.addColorStop(0, rgba(farbe, .95));
+    halo.addColorStop(0.35, rgba(farbe, .42));
+    halo.addColorStop(1, rgba(farbe, 0));
     ctx.fillStyle = halo;
     ctx.beginPath(); ctx.arc(cx, cy, r * 1.25, 0, Math.PI * 2); ctx.fill();
 
     // Meer: fast schwarz mit warmem Schimmer
     const meer = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.1, cx, cy, r);
-    meer.addColorStop(0, "#1a0d05"); meer.addColorStop(0.7, "#080402"); meer.addColorStop(1, "#000");
+    meer.addColorStop(0, hex(dunkel(0.1))); meer.addColorStop(0.7, hex(dunkel(0.03))); meer.addColorStop(1, "#000");
     ctx.fillStyle = meer;
     ctx.beginPath(); pfad({ type: "Sphere" }); ctx.fill();
 
     // Gradnetz
-    ctx.strokeStyle = "rgba(255, 140, 40, .09)"; ctx.lineWidth = 0.8 * px;
+    ctx.strokeStyle = rgba(mix(0, .2), .09); ctx.lineWidth = 0.8 * px;
     ctx.beginPath(); pfad(geo.geoGraticule10()); ctx.stroke();
 
     // Land: glühendes Orange + Stadtlichter
     const lg = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-    lg.addColorStop(0, "#8a3002"); lg.addColorStop(0.5, "#4c1a00"); lg.addColorStop(1, "#1c0800");
+    lg.addColorStop(0, hex(dunkel(0.54))); lg.addColorStop(0.5, hex(dunkel(0.3))); lg.addColorStop(1, hex(dunkel(0.11)));
     ctx.fillStyle = lg;
     ctx.beginPath(); pfad(land); ctx.fill();
     ctx.save();
     ctx.beginPath(); pfad(land); ctx.clip();
     ctx.fillStyle = muster; ctx.fillRect(0, 0, w, h);
     ctx.restore();
-    ctx.strokeStyle = "rgba(255, 130, 20, .6)"; ctx.lineWidth = 0.6 * px;
+    ctx.strokeStyle = rgba(mix(0, .15), .6); ctx.lineWidth = 0.6 * px;
     ctx.beginPath(); pfad(grenzen); ctx.stroke();
-    ctx.shadowColor = "rgba(255, 130, 30, .9)"; ctx.shadowBlur = 6 * px;
-    ctx.strokeStyle = "rgba(255, 140, 30, 1)"; ctx.lineWidth = 1 * px;
+    ctx.shadowColor = rgba(mix(0, .15), .9); ctx.shadowBlur = 6 * px;
+    ctx.strokeStyle = rgba(mix(0, .2), 1); ctx.lineWidth = 1 * px;
     ctx.beginPath(); pfad(land); ctx.stroke();
     ctx.shadowBlur = 0;
 
@@ -123,9 +137,9 @@
     ctx.fillStyle = schatten;
     ctx.beginPath(); pfad({ type: "Sphere" }); ctx.fill();
     const kante = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
-    kante.addColorStop(0, "rgba(255, 112, 10, .4)"); kante.addColorStop(1, "rgba(255, 180, 70, 1)");
+    kante.addColorStop(0, rgba(farbe, .4)); kante.addColorStop(1, rgba(mix(0, .4), 1));
     ctx.strokeStyle = kante; ctx.lineWidth = 2.8 * px;
-    ctx.shadowColor = "rgba(255, 112, 0, 1)"; ctx.shadowBlur = 28 * px;
+    ctx.shadowColor = rgba(farbe, 1); ctx.shadowBlur = 28 * px;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
     ctx.shadowBlur = 0;
   }
@@ -164,6 +178,7 @@
     zustand();
     new MutationObserver(zustand).observe(html, { attributes: true, attributeFilter: ["data-design", "class"] });
     window.addEventListener("storage", (e) => { if (e.key === "friday_cc_mitte") zustand(); });
+    window.addEventListener("friday-theme", () => setTimeout(() => { if (an()) zeichne(); }, 40)); // neue Akzentfarbe sofort
     window.addEventListener("friday-settings", zustand);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) schleife(); });
     window.addEventListener("resize", () => { if (an()) zeichne(); });

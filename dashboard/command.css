@@ -996,3 +996,8 @@ html[data-design="command"] #cc-lage .ccl-marke b { font-size: 22px !important; 
   html[data-design="command"] #cc-assist .cc-as-knoepfe button { font-size: 13px; padding-left: 10px; padding-right: 8px; }
 }
 @media (min-width: 901px) { html[data-design="command"] #cc-assist .cc-as-knoepfe { grid-template-columns: 1fr !important; gap: 8px; } }
+/* Akzentfarbe (Einstellungen → Aussehen) färbt auch Glas und Eck-Winkel mit – Standard bleibt Neon-Orange */
+html[data-design="command"] {
+  --cc-eck-farbe: color-mix(in srgb, rgb(var(--akzent-rgb)) 72%, white);
+  --cc-glas: linear-gradient(180deg, rgba(var(--akzent-rgb), .16), rgba(var(--akzent-rgb), .04)), linear-gradient(180deg, rgba(14, 10, 8, .82), rgba(6, 5, 4, .9));
+}
