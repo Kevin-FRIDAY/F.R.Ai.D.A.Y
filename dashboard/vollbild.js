@@ -66,6 +66,9 @@
   // "Immer im Vollbild": beim ersten Klick oder Tastendruck nach dem Öffnen umschalten.
   function ersterKontakt(e) {
     if (e.target?.closest?.("#hb-vollbild, .vb-tipp")) return; // die Knöpfe schalten selbst
+    // v8.2.1: Ein Tipp aufs Update (Knopf, Hinweis am Kreis, Update-Karten) schaltet nicht ins Vollbild.
+    // Sonst sprang Friday am Mac beim ersten Tipp ins Vollbild statt das Update zu starten.
+    if (e.target?.closest?.("#update-btn, .ring-schild, .upd-bar, #upd-install, #upd-check")) return;
     if (e.type === "keydown" && (e.key === "f" || e.key === "F" || e.key === "Escape")) return;
     document.removeEventListener("pointerdown", ersterKontakt, true);
     document.removeEventListener("keydown", ersterKontakt, true);

@@ -4940,3 +4940,9 @@ html.li-voll #lage-immersiv .li-fuss { display: none !important; }
   .werkstatt .ws-blender { right: 10px; bottom: auto; top: calc(108px + env(safe-area-inset-top)); padding: 8px 11px; font-size: 12px; }
   .werkstatt .ws-blender-bild { padding: 60px 8px 8px; }
 }
+
+/* v8.2.1: Update-Abfrage als eigene Karte statt confirm() (Safari-Vollbild hing sonst grau/schwarz). */
+.upd-bar.upd-frage { z-index: 2147483000; top: 50%; transform: translate(-50%, -50%); }
+.upd-frage .uf-knoepfe { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
+.upd-frage .uf-nein { padding: 9px 16px; border-radius: 12px; border: 1px solid rgba(var(--akzent-rgb), 0.4); background: rgba(var(--akzent-rgb), 0.08); color: var(--text); font: inherit; cursor: pointer; }
+.upd-frage .uf-nein:hover { background: rgba(var(--akzent-rgb), 0.18); }
