@@ -68,7 +68,7 @@
     const kopf = document.createElement("header");
     kopf.id = "cc-kopf"; kopf.className = "cc-nur";
     kopf.innerHTML = `
-      <div class="cc-marke"><img src="/icon.svg" class="cc-logo-orig" alt="" aria-hidden="true"><div><b>F.R.Ai.D.A.Y</b><small>AI Command Center</small></div></div>
+      <div class="cc-marke"><img src="/icon.svg" class="cc-logo-orig" alt="" aria-hidden="true"><div><b>F.R.Ai.D.A.Y</b></div></div>
       <div class="cc-trenn"></div>
       <div class="cc-zeit"><span id="cc-datum">–</span><b id="cc-uhr">--:--</b></div>
       <div class="cc-trenn cc-weg-klein"></div>
