@@ -82,6 +82,7 @@ import { waybackRouten } from "./wayback.js";
 import { amtsdokumenteRouten } from "./amtsdokumente.js";
 import { globusFokusRouten } from "./globus-fokus.js";
 import { steckbriefRouten } from "./steckbrief.js";
+import { globusPlusRouten } from "./globus-plus.js";
 import { beamerRouten, beamerAnmeldeRoute } from "./beamer.js";
 import { appsRouten } from "./appzentrale.js";
 import { zerlegeRouten } from "./teilebank.js";
@@ -601,6 +602,7 @@ waybackRouten(app, asyncRoute);
 amtsdokumenteRouten(app, asyncRoute);
 globusFokusRouten(app, asyncRoute);
 steckbriefRouten(app, asyncRoute);
+globusPlusRouten(app, asyncRoute);
 beamerRouten(app, asyncRoute); // v6.9.0 Beamer-Modus (/beamer.html)
 starteDossierWache();
 app.get("/api/lage-alarm", asyncRoute(async (req, res) => res.json(await getAlarm())));
