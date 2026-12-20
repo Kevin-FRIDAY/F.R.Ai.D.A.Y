@@ -56,6 +56,7 @@ import { revxMarktBericht } from "./revolut-x-bot.js";
 import { quickCommand as routenQuick } from "./routen.js";
 import { quickCommand as fokusQuick } from "./globus-fokus.js";
 import { quickCommand as steckbriefQuick } from "./steckbrief.js";
+import { quickCommand as globusPlusQuick } from "./globus-plus.js";
 import { quickCommand as amtsdokQuick } from "./amtsdokumente.js";
 import { quickCommand as zentralenQuick } from "./zentralen.js";
 import { quickCommand as helferQuick } from "./helfer.js";
@@ -524,6 +525,18 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (mp) { actions.push(...mp.actions); return finish(mp.answer); }
     } catch (err) {
       console.error("Markt-Radar Plus:", err.message);
+    }
+  }
+
+  // Globus Plus (v8.10.0): „Wie weit ist es von Berlin nach Tokio?“, „Vergleich Deutschland mit Japan“, „Zeig mir die
+  // Erdbeben der letzten 7 Tage im Zeitraffer“, „Stadtlichter aus“, „Bildschirmschoner an“ – ohne Claude. Vor dem Steckbrief und
+  // der Überwachung (die „zeig mir die Erdbeben …“ sonst als Ebene nimmt) und vor den Routen (kurze Strecken lässt es dort).
+  if (mode !== "translate" && !image && text) {
+    try {
+      const gp = await globusPlusQuick(text);
+      if (gp) { actions.push(...gp.actions); return finish(gp.answer); }
+    } catch (err) {
+      console.error("Globus Plus:", err.message);
     }
   }
 
