@@ -1,0 +1,118 @@
+/* F.R.Ai.D.A.Y Bearbeitungsmodus (v9.1.0) – Knopf, Funktionsliste, Sperr-Banner, Chat-Dock. Farben folgen --akzent-rgb. */
+#bm-knopf { --bm-a: var(--akzent-rgb, 255, 106, 0); }
+#bm-knopf .bm-stift { font-size: 13px; margin-right: 4px; color: rgb(var(--bm-a)); }
+#bm-knopf.bm-aktiv { background: rgba(var(--bm-a), .22); border-color: rgba(var(--bm-a), .9); box-shadow: 0 0 14px rgba(var(--bm-a), .55); }
+#bm-knopf.bm-frei {
+  position: fixed; z-index: 6; top: calc(env(safe-area-inset-top, 0px) + 10px); right: 12px;
+  display: inline-flex; align-items: center; gap: 2px; padding: 6px 11px; border-radius: 999px; font: 600 12px/1 system-ui, sans-serif;
+  color: #fff; background: rgba(8, 12, 18, .78); border: 1px solid rgba(var(--bm-a), .6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+
+#bm-wahl .bm-box { max-width: 860px; }
+#bm-wahl .bm-intro { margin: 0 0 10px; opacity: .85; line-height: 1.45; }
+#bm-wahl .bm-bereit { font-size: 13px; line-height: 1.45; padding: 9px 12px; border-radius: 10px; margin-bottom: 10px; }
+#bm-wahl .bm-bereit.ok { background: rgba(69, 227, 139, .1); border: 1px solid rgba(69, 227, 139, .45); }
+#bm-wahl .bm-bereit.warn { background: rgba(255, 190, 60, .1); border: 1px solid rgba(255, 190, 60, .5); }
+#bm-wahl .bm-bereit small { opacity: .75; }
+#bm-wahl .bm-schalter { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 0 0 10px; cursor: pointer; }
+#bm-wahl #bm-suche { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; font-size: 16px; margin-bottom: 12px; }
+#bm-wahl .bm-liste { display: flex; flex-direction: column; gap: 14px; }
+#bm-wahl .bm-gruppe h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--bm-c); }
+#bm-wahl .bm-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+#bm-wahl .bm-kachel {
+  text-align: left; padding: 10px 12px; border-radius: 12px; cursor: pointer; color: inherit; display: flex; flex-direction: column; gap: 3px;
+  background: rgba(255, 255, 255, .04); border: 1px solid color-mix(in srgb, var(--bm-c) 45%, transparent); border-left: 3px solid var(--bm-c);
+}
+#bm-wahl .bm-kachel:hover, #bm-wahl .bm-kachel:focus-visible { background: color-mix(in srgb, var(--bm-c) 16%, transparent); }
+#bm-wahl .bm-kachel b { font-size: 14px; }
+#bm-wahl .bm-kachel span { font-size: 11.5px; opacity: .7; line-height: 1.35; }
+#bm-wahl .bm-leer { opacity: .7; }
+
+#bm-knopf { white-space: nowrap; }
+#bm-banner {
+  --bm-a: var(--akzent-rgb, 255, 106, 0);
+  position: fixed; z-index: 9990; left: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; max-width: 330px;
+  padding: 10px 12px; border-radius: 14px; font: 600 12px/1.2 system-ui, sans-serif; color: #fff;
+  background: rgba(10, 8, 6, .9); border: 1px solid rgba(var(--bm-a), .9); box-shadow: 0 0 22px rgba(var(--bm-a), .45);
+}
+#bm-banner.hidden, #bm-dock.hidden, #bm-toast.hidden { display: none; }
+#bm-banner .bm-b-titel { letter-spacing: .14em; color: rgb(var(--bm-a)); }
+#bm-banner .bm-b-name { font-size: 13px; }
+#bm-banner .bm-b-schloss { opacity: .7; font-weight: 500; }
+#bm-banner button { font: inherit; color: #fff; cursor: pointer; padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .25); }
+#bm-banner #bm-beenden { border-color: rgba(255, 90, 90, .7); }
+
+/* Gesperrte Bereiche sichtbar abdunkeln */
+html.bm-an .side-nav, html.bm-an .side-panel, html.bm-an #menu-fab, html.bm-an .cc-nav, html.bm-an .hud-bar > :not(#bm-knopf), html.bm-an .quick {
+  opacity: .35; filter: grayscale(.8); transition: opacity .3s;
+}
+
+#bm-dock {
+  --bm-a: var(--akzent-rgb, 255, 106, 0);
+  position: fixed; z-index: 9989; right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  width: min(400px, calc(100vw - 28px)); max-height: min(560px, 70vh); display: flex; flex-direction: column;
+  border-radius: 16px; overflow: hidden; color: #f3f6fa; font: 14px/1.45 system-ui, sans-serif;
+  background: rgba(10, 12, 16, .94); border: 1px solid rgba(var(--bm-a), .75); box-shadow: 0 12px 40px rgba(0, 0, 0, .55), 0 0 18px rgba(var(--bm-a), .3);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+#bm-dock .bm-d-kopf { display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: rgba(var(--bm-a), .14); border-bottom: 1px solid rgba(var(--bm-a), .35); }
+#bm-dock .bm-d-titel { font-weight: 700; letter-spacing: .04em; }
+#bm-dock .bm-d-fn { flex: 1; opacity: .75; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#bm-dock .bm-d-mini { font: 600 11.5px system-ui, sans-serif; color: #fff; cursor: pointer; padding: 4px 9px; border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .25); }
+#bm-dock .bm-d-mini.rot { border-color: rgba(255, 90, 90, .7); }
+#bm-dock .bm-d-mini.hidden { display: none; }
+@media (min-width: 901px) { #bm-dock .bm-d-mini { display: none; } }
+#bm-dock #bm-klein { background: none; border: 0; color: inherit; font-size: 16px; cursor: pointer; transition: transform .2s; }
+#bm-dock.bm-zu #bm-klein { transform: rotate(180deg); }
+#bm-dock.bm-zu .bm-d-verlauf, #bm-dock.bm-zu .bm-d-knoepfe, #bm-dock.bm-zu .bm-d-form { display: none; }
+#bm-dock .bm-d-verlauf { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; min-height: 90px; }
+#bm-dock .bm-n { padding: 7px 10px; border-radius: 12px; max-width: 92%; white-space: pre-wrap; word-wrap: break-word; }
+#bm-dock .bm-n em { display: block; font-style: normal; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; opacity: .6; margin-bottom: 2px; }
+#bm-dock .bm-n.kevin { align-self: flex-end; background: rgba(var(--bm-a), .2); border: 1px solid rgba(var(--bm-a), .45); }
+#bm-dock .bm-n.friday { background: rgba(255, 255, 255, .06); }
+#bm-dock .bm-n.claude { background: rgba(120, 170, 255, .1); border: 1px solid rgba(120, 170, 255, .35); }
+#bm-dock .bm-n.fehler { border: 1px solid rgba(255, 110, 90, .6); background: rgba(255, 90, 70, .1); }
+#bm-dock .bm-n a { color: rgb(var(--bm-a)); }
+#bm-dock .bm-d-arbeit { padding: 6px 12px 8px; font-size: 12px; opacity: .9; }
+#bm-dock .bm-d-arbeit.hidden { display: none; }
+#bm-dock .bm-d-balken { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .1); overflow: hidden; margin-bottom: 4px; }
+#bm-dock .bm-d-balken i { display: block; height: 100%; width: 3%; background: rgb(var(--bm-a)); box-shadow: 0 0 8px rgba(var(--bm-a), .8); transition: width .6s; }
+#bm-dock .bm-d-knoepfe { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 12px; }
+#bm-dock .bm-d-knoepfe:not(:empty) { padding-bottom: 8px; }
+#bm-dock .bm-k { font: 600 12.5px system-ui, sans-serif; padding: 6px 12px; border-radius: 999px; cursor: pointer; color: #fff; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .25); }
+#bm-dock .bm-k.gruen { border-color: rgba(69, 227, 139, .8); background: rgba(69, 227, 139, .18); }
+#bm-dock .bm-k.rot { border-color: rgba(255, 90, 90, .8); background: rgba(255, 90, 90, .15); }
+#bm-dock .bm-d-form { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid rgba(255, 255, 255, .1); }
+#bm-dock textarea { flex: 1; resize: none; font: 16px/1.35 system-ui, sans-serif; padding: 8px 10px; border-radius: 10px; color: inherit; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .2); }
+#bm-dock #bm-senden { width: 44px; border-radius: 10px; cursor: pointer; font-size: 18px; color: #fff; background: rgba(var(--bm-a), .35); border: 1px solid rgba(var(--bm-a), .9); }
+#bm-dock #bm-senden:disabled, #bm-dock textarea:disabled { opacity: .45; }
+
+#bm-toast {
+  position: fixed; z-index: 9995; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 56px); transform: translateX(-50%);
+  padding: 9px 16px; border-radius: 12px; font: 600 13px system-ui, sans-serif; color: #fff; max-width: calc(100vw - 30px); text-align: center;
+  background: rgba(30, 10, 10, .94); border: 1px solid rgba(255, 90, 90, .8); box-shadow: 0 0 18px rgba(255, 60, 60, .4);
+}
+#bm-toast.bm-wackel { animation: bm-wackel .35s; }
+@keyframes bm-wackel { 25% { transform: translateX(calc(-50% - 6px)); } 75% { transform: translateX(calc(-50% + 6px)); } }
+
+@media (max-width: 900px) {
+  #bm-banner { display: none; } /* auf dem iPhone stehen Name, ↺ und Beenden oben im Chat */
+  /* iPhone: runder Stift oben rechts direkt unter der Kopfzeile (dort ist Platz, Uhr/Profil bleiben frei) */
+  #bm-knopf.bm-frei { top: calc(env(safe-area-inset-top, 0px) + 74px); right: 12px; width: 40px; height: 40px; padding: 0; justify-content: center; }
+  #bm-knopf.bm-frei b { display: none; }
+  #bm-knopf.bm-frei .bm-stift { margin: 0; font-size: 17px; }
+  html.bm-an #bm-knopf.bm-frei { display: none; }
+  #bm-dock { right: 8px; left: 8px; width: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 78px); max-height: 46vh; }
+}
+
+/* Command-Center-Kopfleiste ist voll: dort nur der Stift (Name im Tooltip), aktiv mit Punkt */
+html[data-design="command"] #bm-knopf:not(.bm-frei) { padding-left: 9px; padding-right: 9px; }
+html[data-design="command"] #bm-knopf:not(.bm-frei) b { display: none; }
+html[data-design="command"] #bm-knopf:not(.bm-frei) .bm-stift { margin: 0; font-size: 15px; }
+html[data-design="command"] #bm-knopf.bm-aktiv:not(.bm-frei)::after { content: ""; width: 6px; height: 6px; border-radius: 50%; margin-left: 5px; background: rgb(var(--bm-a)); box-shadow: 0 0 6px rgb(var(--bm-a)); }
+/* Damit der Stift zwischen 1381 und 1520 px Breite noch in die Kopfleiste passt: dort die Speicher-Anzeige weglassen
+   (steht weiter in der System-Zentrale). Darunter blendet command.css CPU/RAM/Speicher ohnehin aus. */
+@media (min-width: 1381px) and (max-width: 1520px) {
+  html[data-design="command"] #cc-kopf .cc-wert.cc-weg-klein ~ .cc-wert.cc-weg-klein ~ .cc-wert.cc-weg-klein { display: none; }
+}
