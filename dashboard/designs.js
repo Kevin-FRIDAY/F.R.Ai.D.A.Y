@@ -19,8 +19,10 @@
     { id: "kommando", nr: "05", name: "Kommandozentrale", info: "Stadt-Skyline, kräftige Neon-Rahmen, Ampel-Ringe", theme: "orange", farben: ["#030201", "#ff8a1e", "#ffffff"], neuBis: "2027-02-01" },
     // v7.9.0 nach Kevins sechs Vorlagebildern: Kopfleiste, Assistent rechts, feines Orange-Glas überall (command.js/.css)
     { id: "command", nr: "06", name: "Command Center", info: "Schwarz + Orange-Glas, Kopfleiste, Assistent, alle Bereiche", theme: "orange", farben: ["#050302", "#ff7a12", "#ffffff"], neuBis: "2027-02-15" },
+    // v7.7.0 Kevins Wunsch „komplett neu, schwarz-rot, nicht an die anderen angelehnt“ (crimson.css/.js)
+    { id: "crimson", nr: "07", name: "Crimson", info: "Schwarz-Rot: Kopf im Arc-Reaktor, Holo-Tafeln", theme: "crimson", farben: ["#050102", "#ff1f3d", "#ffffff"], neuBis: "2027-02-15" },
   ];
-  const META = { standard: "#050403", royal: "#07020f", platinum: "#05070b", kommando: "#030201", command: "#050302" };
+  const META = { standard: "#050403", royal: "#07020f", platinum: "#05070b", kommando: "#030201", command: "#050302", crimson: "#050102" };
   const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 
   // ---- v2.4.0: Atelier-Design (vom Design-Atelier-Agenten entworfen, per Knopf übernommen) ----
@@ -81,6 +83,17 @@ html[data-design="atelier"] body::before { background: radial-gradient(ellipse a
     if (localStorage.getItem("friday_cc_blau") !== "1" && localStorage.getItem("friday_design") === "command") {
       localStorage.setItem("friday_cc_blau", "1");
       localStorage.setItem("friday_theme", "cyan");
+    }
+  } catch { /* privat */ }
+
+  // v7.7.0: Einmalig auf „Crimson“ umstellen (Kevin hat es sich gewünscht). Danach gilt wieder seine eigene Wahl.
+  // Gleiches Vorgehen wie oben (Merker "0" → "1", damit der Mac-Abgleich ihn mitnimmt).
+  try {
+    // v9.2.0: KEINE automatische Umstellung – Kevin wählt Crimson selbst in Einstellungen → Aussehen → Design.
+    // Den Merker trotzdem setzen, damit ein älterer Stand (der noch umstellen würde) es nicht nachholt.
+    if (!localStorage.getItem("friday_design_crimson")) {
+      localStorage.setItem("friday_design_crimson", "0");
+      localStorage.setItem("friday_design_crimson", "1");
     }
   } catch { /* privat */ }
 
