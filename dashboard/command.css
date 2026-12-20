@@ -1016,3 +1016,55 @@ html[data-design="command"] .ccm-raster > .ccm-analyst { display: none !importan
   html[data-design="command"] #markt.mx .mx-titel, html[data-design="command"] #markt.mx .mx-top > :is(.mx-icon, .markt-title, .markt-logo, svg, img, i) { display: none !important; }
   html[data-design="command"] #markt.mx .mx-tabs { padding-right: 360px; }
 }
+
+/* ---------- Alles anklickbar (v7.9.0, Kevin 20.12.): Info-Fenster #cc-info + Klick-Rückmeldung ---------- */
+html[data-design="command"] #cc-info, html[data-design="command"] #kurs { z-index: 80; }
+#cc-info .cci-box { width: min(720px, 100%); max-height: 88vh; display: flex; flex-direction: column; gap: 12px; font-family: var(--cc-font, system-ui);
+  border: 1px solid rgba(var(--akzent-rgb, 255,106,0), .6); box-shadow: 0 0 34px rgba(var(--akzent-rgb, 255,106,0), .28), inset 0 0 40px rgba(var(--akzent-rgb, 255,106,0), .06);
+  background: linear-gradient(160deg, rgba(var(--akzent-rgb, 255,106,0), .09), rgba(0,0,0,.6) 50%), rgba(4,8,12,.92); }
+#cc-info .sheet-top h2 { font-family: Rajdhani, var(--cc-font, system-ui); font-weight: 700; letter-spacing: .04em; color: #fff; text-shadow: 0 0 14px rgba(var(--akzent-rgb, 255,106,0), .6); }
+#cc-info .cci-inhalt { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; color: var(--text, #e8f4ff); font-size: 15px; line-height: 1.45; }
+#cc-info .cci-inhalt p { margin: 0; }
+#cc-info h3 { margin: 6px 0 0; font: 700 12px/1 Rajdhani, var(--cc-font, system-ui); letter-spacing: .16em; text-transform: uppercase; color: rgb(var(--akzent-rgb, 255,106,0)); }
+#cc-info .cci-gross { display: flex; align-items: baseline; gap: 14px; }
+#cc-info .cci-gross b { font-size: 46px; font-weight: 700; color: #fff; text-shadow: 0 0 18px rgba(var(--akzent-rgb, 255,106,0), .55); }
+#cc-info .cci-gross span { color: var(--muted, #9ab); font-size: 18px; }
+#cc-info .cci-werte { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 0; }
+#cc-info .cci-werte div { border: 1px solid rgba(var(--akzent-rgb, 255,106,0), .3); border-radius: 10px; padding: 8px 11px; background: rgba(var(--akzent-rgb, 255,106,0), .05); }
+#cc-info .cci-werte dt { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted, #9ab); }
+#cc-info .cci-werte dd { margin: 3px 0 0; font-weight: 600; color: #fff; }
+#cc-info .cci-tabelle { width: 100%; border-collapse: collapse; font-size: 14px; }
+#cc-info .cci-tabelle td { padding: 7px 6px; border-bottom: 1px solid rgba(var(--akzent-rgb, 255,106,0), .14); }
+#cc-info .cci-r { text-align: right; white-space: nowrap; }
+#cc-info .plus { color: #35e07a; } #cc-info .minus { color: #ff5a5a; }
+#cc-info .cci-kurse tr { cursor: pointer; }
+#cc-info .cci-kurse tr:hover td { background: rgba(var(--akzent-rgb, 255,106,0), .1); }
+#cc-info .cci-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#cc-info .cci-liste button { width: 100%; display: flex; gap: 10px; align-items: flex-start; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  border: 1px solid rgba(var(--akzent-rgb, 255,106,0), .25); border-radius: 10px; padding: 8px 10px; background: rgba(0,0,0,.3); }
+#cc-info .cci-liste button:hover { border-color: rgba(var(--akzent-rgb, 255,106,0), .7); box-shadow: 0 0 12px rgba(var(--akzent-rgb, 255,106,0), .25); }
+#cc-info .cci-liste b { display: block; font-weight: 600; } #cc-info .cci-liste small { color: var(--muted, #9ab); }
+#cc-info .cci-p { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: #f5a623; }
+#cc-info .cci-p[data-b="schlecht"] { background: #ff4d4d; } #cc-info .cci-p[data-b="gut"] { background: #35e07a; }
+#cc-info .cci-bild { width: 100%; max-height: 260px; object-fit: cover; border-radius: 12px; border: 1px solid rgba(var(--akzent-rgb, 255,106,0), .35); }
+#cc-info .cci-klein { font-size: 12px; color: var(--muted, #9ab); }
+#cc-info .cci-klein a { color: rgb(var(--akzent-rgb, 255,106,0)); }
+#cc-info .cci-leer { color: var(--muted, #9ab); }
+#cc-info .cci-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; }
+#cc-info .cci-knoepfe:empty { display: none; }
+#cc-info .cci-btn { border-color: rgba(var(--akzent-rgb, 255,106,0), .7); background: rgba(var(--akzent-rgb, 255,106,0), .14); }
+#cc-info .cci-btn:hover { box-shadow: 0 0 14px rgba(var(--akzent-rgb, 255,106,0), .4); }
+
+/* Was man antippen kann, zeigt es: Hand-Zeiger und sanftes Aufleuchten */
+html[data-design="command"] :is(#cc-mod-liste li[data-modul], #ccl-echt li[data-ev], #ccl-markt tr[data-kurs], #ccl-auf li, #ccm-beweg li[data-sym], #ccm-watch tr[data-sym], .ccm-info,
+  #ka-wetter, #weather, #ka-mac, #ccl-wetter, #ccl-sys, #cc-kopf .cc-wert, #cc-status) { cursor: pointer; }
+html[data-design="command"] :is(#cc-mod-liste li[data-modul], #ccl-echt li[data-ev], #ccl-auf li, #ccm-beweg li[data-sym]) { border-radius: 8px; transition: background .15s, box-shadow .15s; }
+html[data-design="command"] :is(#cc-mod-liste li[data-modul], #ccl-echt li[data-ev], #ccl-auf li, #ccm-beweg li[data-sym]):hover,
+html[data-design="command"] :is(#ccl-markt tr[data-kurs], #ccm-watch tr[data-sym]):hover td { background: rgba(var(--akzent-rgb, 255,106,0), .12); }
+html[data-design="command"] :is(#cc-mod-liste li[data-modul], #ccl-echt li[data-ev], #ccl-markt tr[data-kurs]):focus-visible { outline: 1px solid rgb(var(--akzent-rgb, 255,106,0)); outline-offset: 1px; }
+html[data-design="command"] :is(#ka-wetter, #weather, #ka-mac, #ccm-kennz):hover { box-shadow: 0 0 22px rgba(var(--akzent-rgb, 255,106,0), .3); }
+html[data-design="command"] :is(#ccl-wetter, #ccl-sys):hover { filter: brightness(1.15); }
+html[data-design="command"] #ccm-info { margin-left: 4px; padding: 4px 10px; border-radius: 999px; font: 600 12px var(--cc-font, system-ui); cursor: pointer; color: #fff;
+  border: 1px solid rgba(var(--akzent-rgb, 255,106,0), .6); background: rgba(var(--akzent-rgb, 255,106,0), .12); }
+html[data-design="command"] #ccm-info:hover { box-shadow: 0 0 12px rgba(var(--akzent-rgb, 255,106,0), .45); }
+html:not([data-design="command"]) #ccm-info { display: none; }

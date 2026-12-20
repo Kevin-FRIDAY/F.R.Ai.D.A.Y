@@ -82,7 +82,7 @@
       <button type="button" class="cc-profil" id="cc-profil" title="Mein Profil">${svg(I.profil)}</button>`;
     app.insertBefore(kopf, app.firstChild);
     $("cc-profil").addEventListener("click", () => { $("settings-btn")?.click(); setTimeout(() => document.querySelector('.set-tab[data-set-tab="profil"]')?.click(), 150); });
-    $("cc-wetter").addEventListener("click", () => window.Friday?.send?.("Wie wird das Wetter?"));
+    $("cc-wetter").addEventListener("click", () => (window.FridayCCInfo ? window.FridayCCInfo.wetter() : window.Friday?.send?.("Wie wird das Wetter?")));
 
     // Seitenleiste: fehlende Bereiche aus dem Vorlagebild ergänzen (öffnen die echten Fenster)
     const nav = app.querySelector(".side-nav .side-panel");
@@ -147,7 +147,7 @@
     mod.id = "cc-module"; mod.className = "panel ka-karte cc-nur";
     mod.innerHTML = `<div class="ka-kopf"><span class="ka-ico">${svg(I.module, "")}</span><b>Module</b><button type="button" class="ka-link" data-cc="check">Prüfen →</button></div><ul class="cc-mod-liste" id="cc-mod-liste"><li class="muted">Lade …</li></ul>`;
     center.appendChild(mod);
-    mod.addEventListener("click", (e) => { if (e.target.closest("[data-cc]")) oeffne("check"); });
+    mod.addEventListener("click", (e) => { if (e.target.closest(".ka-link[data-cc]")) oeffne("check"); });
 
     // Zustand (#state) in den Assistenten spiegeln
     const st = $("state");
@@ -233,7 +233,7 @@
   function moduleMalen(s) {
     const ul = $("cc-mod-liste");
     if (!ul) return;
-    const z = (name, an, txt) => `<li><i data-an="${an}"></i><span>${esc(name)}</span><b data-an="${an}">${esc(txt)}</b></li>`;
+    const z = (name, an, txt) => `<li data-modul="${esc(name)}" tabindex="0" role="button" title="Infos zu ${esc(name)}"><i data-an="${an}"></i><span>${esc(name)}</span><b data-an="${an}">${esc(txt)}</b></li>`;
     const welt = weltStand ? (weltStand.geladen > 0 ? ["1", `${weltStand.geladen}/${weltStand.gesamt} Länder`] : ["0", "lädt"]) : ["", "–"];
     ul.innerHTML = [
       z("Friday-Kern", "1", "Aktiv"),

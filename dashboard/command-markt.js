@@ -41,6 +41,7 @@
         <article class="ccm-karte ccm-watch"><h3>★ Watchlist</h3><table id="ccm-watch"><tr><td class="ccm-leer">Lade Kurse …</td></tr></table></article>
         <article class="ccm-karte ccm-chart">
           <div class="ccm-chart-kopf"><b id="ccm-sym">DAX</b><span id="ccm-kurs"></span><span id="ccm-tag"></span>
+            <button type="button" class="ccm-info ccm-info-knopf" id="ccm-info" data-sym="" title="Kurs-Fenster mit Verlauf, Nachrichten und Infos">ⓘ Details</button>
             <div class="ccm-zr" id="ccm-zr">${ZR.map(([k, t]) => `<button type="button" data-zr="${k}"${k === zeitraum ? ' class="an"' : ""}>${t}</button>`).join("")}</div></div>
           <div class="ccm-chart-box"><canvas id="ccm-canvas" aria-label="Kursverlauf"></canvas><p id="ccm-chart-leer" class="ccm-leer"></p></div>
           <div class="ccm-legende" id="ccm-legende"></div>
@@ -154,6 +155,7 @@
     letzteMarkt = d?.ok ? d : null;
     $("ccm-sym").textContent = d?.name || watchliste().find((m) => m.symbol === symbol)?.name || symbol;
     $("ccm-kurs").textContent = d?.ok ? zahl(d.jetzt) : "";
+    $("ccm-info").dataset.sym = symbol; // „Details“ öffnet das Kurs-Fenster (command-info.js)
     const t = $("ccm-tag");
     t.textContent = d?.tag ? pz(d.tag.veraenderung) : ""; t.className = kl(d?.tag?.veraenderung);
     chartMalen(); analyst(); kennzahlen();
@@ -233,6 +235,7 @@
     const a = letzteMarkt?.analyse;
     if (!a) { box.innerHTML = '<p class="ccm-leer">Keine Kennzahlen</p>'; return; }
     const v = a.veraenderung || {};
+    box.classList.add("ccm-info"); box.dataset.sym = symbol; box.title = "Antippen: Kurs-Fenster mit allen Infos";
     box.innerHTML = `<ul class="ccm-liste">${[["1 Woche", v["1W"]], ["1 Monat", v["1M"]], ["3 Monate", v["3M"]], ["1 Jahr", v["1J"]], ["Max. Rückgang", a.maxRueckgang]]
       .map(([n, x]) => `<li><i class="ccm-p ${kl(x)}"></i><span>${n}</span><b class="${kl(x)}">${esc(pz(x))}</b></li>`).join("")}</ul>`;
   }

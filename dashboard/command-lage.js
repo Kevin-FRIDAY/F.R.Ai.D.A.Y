@@ -176,12 +176,12 @@
     const ul = $("ccl-echt");
     if (!ul) return;
     const zeilen = [];
-    for (const e of (alarm?.ereignisse || []).slice(0, 3)) {
+    for (const [nr, e] of (alarm?.ereignisse || []).slice(0, 3).entries()) {
       const stufe = String(e.stufe || "");
-      zeilen.push(`<li><i class="ccl-st" data-st="${esc(stufe.toLowerCase())}"></i><span><b>${esc(e.titel || e.name || TYP[e.typ] || "Ereignis")}</b><small>${esc(TYP[e.typ] || "Ereignis")} · Stufe ${esc(STUFE[stufe] || stufe || "?")}</small></span></li>`);
+      zeilen.push(`<li data-ev="${nr}" tabindex="0" role="button"><i class="ccl-st" data-st="${esc(stufe.toLowerCase())}"></i><span><b>${esc(e.titel || e.name || TYP[e.typ] || "Ereignis")}</b><small>${esc(TYP[e.typ] || "Ereignis")} · Stufe ${esc(STUFE[stufe] || stufe || "?")}</small></span></li>`);
     }
     const q = Array.isArray(beben) ? beben[0] : null;
-    if (q) zeilen.push(`<li><i class="ccl-st" data-st="beben"></i><span><b>Erdbeben M ${esc(Number(q.staerke).toFixed(1))}</b><small>${esc(q.ort || "")}${q.zeit ? ` · ${esc(vor(Date.parse(q.zeit)))}` : ""}</small></span></li>`);
+    if (q) zeilen.push(`<li data-ev="beben" tabindex="0" role="button"><i class="ccl-st" data-st="beben"></i><span><b>Erdbeben M ${esc(Number(q.staerke).toFixed(1))}</b><small>${esc(q.ort || "")}${q.zeit ? ` · ${esc(vor(Date.parse(q.zeit)))}` : ""}</small></span></li>`);
     const pill = $("ccl-beben-pill");
     if (pill) pill.textContent = Array.isArray(beben) ? `${beben.length} Erdbeben (24 Std.)` : "";
     ul.innerHTML = zeilen.length ? zeilen.join("") : '<li class="ccl-leer">Welt-Alarm und Erdbeben gerade nicht erreichbar</li>';
@@ -196,7 +196,7 @@
       ? reihen.map((m) => {
         const v = Number(m.veraenderung);
         const kl = !Number.isFinite(v) ? "" : v >= 0 ? "plus" : "minus";
-        return `<tr><td>${esc(m.name)}</td><td>${esc(zahl(m.jetzt))}</td><td class="${kl}">${Number.isFinite(v) ? `${v >= 0 ? "▲ +" : "▼ "}${esc(zahl(v))} %` : "–"}</td></tr>`;
+        return `<tr data-kurs="${esc(m.symbol)}" tabindex="0" title="Verlauf und Infos zu ${esc(m.name)}"><td>${esc(m.name)}</td><td>${esc(zahl(m.jetzt))}</td><td class="${kl}">${Number.isFinite(v) ? `${v >= 0 ? "▲ +" : "▼ "}${esc(zahl(v))} %` : "–"}</td></tr>`;
       }).join("")
       : '<tr><td class="ccl-leer">Kurse gerade nicht erreichbar</td></tr>';
   }
