@@ -94,6 +94,7 @@ import { revolutXBotRouten, revxBotStartBeiNeustart } from "./revolut-x-bot.js";
 import { marktplusRouten, marktWacheStart } from "./marktplus.js";
 import { kursfensterRouten } from "./kursfenster.js";
 import { webvergleichRouten } from "./webvergleich.js";
+import { bearbeitungRouten } from "./bearbeitung.js";
 import { tradingSuiteRouten } from "./trading-suite-api.js";
 import { speicherStart, speicherBericht, aufraeumen as speicherAufraeumen } from "./speicher.js";
 import * as produkt from "./produkt.js";
@@ -927,6 +928,7 @@ revolutXBotRouten(app);
 marktplusRouten(app, asyncRoute);
 kursfensterRouten(app, asyncRoute); // v7.8.0 Kurs-Fenster
 webvergleichRouten(app, asyncRoute); // v8.2.0 Webseiten lesen und vergleichen
+bearbeitungRouten(app, asyncRoute); // v9.1.0 Bearbeitungsmodus (Funktion wählen, Rest gesperrt, Wünsche an Claude Code)
 // v3.9.0: Traden-Zentrale (Beitrag #14) – Strategie-Labor, Preis-Alarme, KI-Vergleich. v5.8.0: Paper-Depot (Spielgeld) entfernt.
 tradingSuiteRouten(app);
 wacheRouten(app, asyncRoute);
