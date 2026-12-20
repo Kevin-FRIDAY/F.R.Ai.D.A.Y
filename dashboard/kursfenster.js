@@ -30,7 +30,7 @@
   #kurs .kf-preis { text-align: right; }
   #kurs .kf-preis b { display: block; font: 700 clamp(24px, 3.4vw, 36px)/1 ui-monospace, Menlo, monospace; color: #fff; }
   #kurs .kf-preis em { font: 600 14px ui-monospace, Menlo, monospace; font-style: normal; }
-  #kurs .pos { color: #4dffa6; } #kurs .neg { color: #ff5d6c; }
+  #kurs .pos, #kurs .kf-kacheln b.pos { color: #4dffa6; } #kurs .neg, #kurs .kf-kacheln b.neg { color: #ff5d6c; }
   #kurs .kf-kopf { position: relative; padding-right: 44px; }
   #kurs .kf-x { position: absolute; top: 0; right: 0; }
   #kurs .kf-zeit { display: flex; gap: 6px; flex-wrap: wrap; margin: 16px 0 8px; align-items: center; }
@@ -162,13 +162,22 @@
       g.fillStyle = "rgba(255,255,255,.38)";
       g.fillText(new Date(t).toLocaleString("de-DE", kurz ? (zeitraum === "1T" ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", day: "2-digit" }) : { day: "2-digit", month: "short" }), Math.min(Math.max(x(t), L + 20), W - R - 20), H - 7);
     }
-    // Fläche + Linie
+    // Fläche + Linie, Stück für Stück gefärbt (Kevin: grün = plus, rot = minus)
+    const GRUEN = "#4dffa6", ROT = "#ff5d6c";
+    const laeufe = []; // zusammenhängende Stücke gleicher Richtung
+    for (let i = 1; i < punkte.length; i++) {
+      const hoch = punkte[i][1] >= punkte[i - 1][1];
+      const letzter = laeufe.at(-1);
+      if (letzter && letzter.hoch === hoch) letzter.bis = i; else laeufe.push({ hoch, von: i - 1, bis: i });
+    }
+    const pfad = (l) => { g.beginPath(); for (let i = l.von; i <= l.bis; i++) (i === l.von ? g.moveTo : g.lineTo).call(g, x(punkte[i][0]), y(punkte[i][1])); };
     const grad = g.createLinearGradient(0, T, 0, H - B);
-    grad.addColorStop(0, steigt ? "rgba(77,255,166,.30)" : "rgba(255,93,108,.30)"); grad.addColorStop(1, "rgba(0,0,0,0)");
+    grad.addColorStop(0, steigt ? "rgba(77,255,166,.18)" : "rgba(255,93,108,.18)"); grad.addColorStop(1, "rgba(0,0,0,0)");
     g.beginPath(); punkte.forEach((p, i) => (i ? g.lineTo(x(p[0]), y(p[1])) : g.moveTo(x(p[0]), y(p[1]))));
     g.lineTo(x(t1), H - B); g.lineTo(x(t0), H - B); g.closePath(); g.fillStyle = grad; g.fill();
-    g.beginPath(); punkte.forEach((p, i) => (i ? g.lineTo(x(p[0]), y(p[1])) : g.moveTo(x(p[0]), y(p[1]))));
-    g.strokeStyle = farbe; g.lineWidth = 2; g.shadowColor = farbe; g.shadowBlur = 8; g.stroke(); g.shadowBlur = 0;
+    g.lineWidth = 2; g.lineJoin = "round"; g.lineCap = "round"; g.shadowBlur = 8;
+    for (const l of laeufe) { const f = l.hoch ? GRUEN : ROT; pfad(l); g.strokeStyle = f; g.shadowColor = f; g.stroke(); }
+    g.shadowBlur = 0;
     // Hoch/Tief markieren
     const iH = ys.indexOf(Math.max(...ys)), iT = ys.indexOf(Math.min(...ys));
     for (const [i, txt, oben] of [[iH, "H", true], [iT, "T", false]]) {
@@ -232,7 +241,7 @@
       k.push(["1 WOCHE", pz(a.veraenderung?.["1W"]), kl(a.veraenderung?.["1W"])], ["1 JAHR", pz(a.veraenderung?.["1J"]), kl(a.veraenderung?.["1J"])]);
       k.push(["TREND", a.trend === "aufwärts" ? "↗ aufwärts" : a.trend === "abwärts" ? "↘ abwärts" : "→ seitwärts", a.trend === "aufwärts" ? "pos" : a.trend === "abwärts" ? "neg" : ""]);
       if (a.rsi != null) k.push(["RSI 14", `${Math.round(a.rsi)}${a.rsi >= 70 ? " heiß" : a.rsi <= 30 ? " kalt" : ""}`]);
-      if (a.schwankung != null) k.push(["SCHWANKUNG / JAHR", `${Math.round(a.schwankung)} % ${a.schwankungStufe}`]);
+      if (a.schwankung != null) k.push(["SCHWANKUNG", `${Math.round(a.schwankung)} % ${a.schwankungStufe}`]);
     }
     let html = k.map(([l, w, c]) => `<div><small>${l}</small><b class="${c || ""}">${esc(w)}</b></div>`).join("");
     if (a) html += `<div title="Wo der Kurs in der 52-Wochen-Spanne liegt"><small>52 WOCHEN</small><b>${fmt(a.tief52)} – ${fmt(a.hoch52)}</b><span class="kf-spanne"></span><span class="kf-marke" style="left:calc(${Math.max(0, Math.min(100, a.lage52)).toFixed(1)}% - 1px)"></span></div>`;
