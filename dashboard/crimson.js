@@ -95,7 +95,7 @@
       // Heranfliegen: jeder Punkt startet weit hinten (klein, unscharf) und kommt nacheinander nach vorne
       const f = Math.min(1, Math.max(0, (t - kar.start - i * 140) / 900));
       const e = 1 - Math.pow(1 - f, 3);
-      const flugY = (1 - e) * -120, flugS = 0.15 + 0.85 * e;
+      const flugY = (1 - e) * 160, flugS = 0.15 + 0.85 * e;   // Kevin: von unten nach oben
       b.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${(y + flugY).toFixed(1)}px) scale(${(s * flugS).toFixed(3)})`;
       b.style.opacity = (o * e).toFixed(3);
       b.style.filter = e < 1 ? `blur(${((1 - e) * 6).toFixed(1)}px)` : (z < -0.2 ? "blur(.6px)" : "");

@@ -674,7 +674,7 @@ html[data-design="crimson"] #chat-form #camera-btn { border-radius: 50% !importa
 }
 
 /* ---------- Werkzeug-Menü: Kacheln fliegen beim Öffnen nacheinander von hinten heran ---------- */
-@keyframes cr-heran { from { opacity: 0; transform: perspective(700px) translateZ(-420px) translateY(-14px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes cr-heran { from { opacity: 0; transform: perspective(700px) translateZ(-420px) translateY(60px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 html[data-design="crimson"] .menu-pop:not(.hidden) .wz-modi-raster > *,
 html[data-design="crimson"] .menu-pop:not(.hidden) .wz-gruppe { animation: cr-heran .55s cubic-bezier(.2, .8, .2, 1) both; }
 html[data-design="crimson"] .menu-pop:not(.hidden) :is(.wz-modi-raster > *, .wz-gruppe):nth-child(2) { animation-delay: .04s; }

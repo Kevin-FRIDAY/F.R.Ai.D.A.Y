@@ -47,8 +47,8 @@ Tipp: Unter **Akzentfarbe** kannst du Crimson auch mit einer anderen Farbe verwe
 
 ## Bewegte Navigation (Karussell)
 
-- **Am Mac** fliegen die Menüpunkte unten beim Start nacheinander **von hinten nach vorne** heran und drehen sich dann langsam **im Kreis** auf einer leuchtenden Bahn (eine Runde dauert etwa 30 Sekunden). Der Punkt ganz vorne leuchtet.
+- **Am Mac** steigen die Menüpunkte unten beim Start nacheinander **von unten nach oben** auf (klein und unscharf → groß und scharf) und drehen sich dann langsam **im Kreis** auf einer leuchtenden Bahn (eine Runde dauert etwa 30 Sekunden). Der Punkt ganz vorne leuchtet.
 - **Maus drüber → das Karussell hält an**, damit du in Ruhe klicken kannst. Maus weg → es dreht weiter.
-- **Werkzeug-Menü:** beim Öffnen fliegen die Modi-Kacheln und Gruppen von hinten heran.
+- **Werkzeug-Menü:** beim Öffnen steigen die Modi-Kacheln und Gruppen von unten nach oben auf.
 - Bei **Leistung → Flüssig** (oder wenn am Gerät „Bewegung reduzieren“ an ist) bleibt das Karussell stehen.
 - Am iPhone bleibt die normale Navi-Leiste unten, damit man sie sicher mit dem Daumen trifft.
