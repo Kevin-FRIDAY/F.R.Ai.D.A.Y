@@ -1,4 +1,4 @@
-# Bauvideo: zusehen, wie Friday baut (v7.10.0)
+# Bauvideo: zusehen, wie Friday baut (v8.4.0)
 
 Nach jedem Bau in der 3D-Werkstatt macht **Blender** auf dem Mac jetzt nicht nur das fertige Bild,
 sondern auch ein **Video vom Bauen**:

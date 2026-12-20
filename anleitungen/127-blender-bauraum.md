@@ -1,4 +1,4 @@
-# Blender-Bauraum: Friday baut alles mit Blender – mit Blaupause und jedem Schritt (v7.10.0)
+# Blender-Bauraum: Friday baut alles mit Blender – mit Blaupause und jedem Schritt (v8.4.0)
 
 Alles, was Friday in der Werkstatt baut, baut **Blender** auf dem Mac nach – und du siehst dabei zu:
 

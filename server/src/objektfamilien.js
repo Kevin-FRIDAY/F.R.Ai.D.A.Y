@@ -36,7 +36,7 @@ function result(titel, typ, schritte, kennzahlen, hinweis, einleitung) {
     steckbrief: { typ, baujahr: "–", preis: "–", kurz: "Lokales parametrisches Konzeptmodell; keine geprüfte Fertigungskonstruktion." },
     kennzahlen: [...kennzahlen, { label: "Einzelteile", wert: String(n) }],
     schritte: schritte.filter((s) => s.teile.length),
-    fazit: `Fertig, Chef: ${n} einzeln benannte Bauteile.`, // v7.10.0: ohne „nicht nachgewiesen“ – Kevin weiß, dass es ein Modell ist
+    fazit: `Fertig, Chef: ${n} einzeln benannte Bauteile.`, // v8.4.0: ohne „nicht nachgewiesen“ – Kevin weiß, dass es ein Modell ist
     hinweis,
     konstruktion: { typ: "objektfamilie", einzelteile: n, einheiten: "m" }
   };

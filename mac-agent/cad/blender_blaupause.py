@@ -1,4 +1,4 @@
-"""Blaupause und Bauschritte für Friday (v7.10.0) – wird von blender_bau.py importiert, läuft IN Blender.
+"""Blaupause und Bauschritte für Friday (v8.4.0) – wird von blender_bau.py importiert, läuft IN Blender.
 
 blaupause(...)      zeichnet ein technisches Blatt in einer eigenen Szene „Blaupause“:
                     Seitenansicht, Vorderansicht, Draufsicht und Schrägbild mit weißen Kanten auf Blau,

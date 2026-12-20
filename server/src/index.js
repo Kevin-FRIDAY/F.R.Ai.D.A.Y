@@ -92,6 +92,7 @@ import { revolutXRouten } from "./revolut-x.js";
 import { revolutXBotRouten, revxBotStartBeiNeustart } from "./revolut-x-bot.js";
 import { marktplusRouten, marktWacheStart } from "./marktplus.js";
 import { kursfensterRouten } from "./kursfenster.js";
+import { webvergleichRouten } from "./webvergleich.js";
 import { tradingSuiteRouten } from "./trading-suite-api.js";
 import { speicherStart, speicherBericht, aufraeumen as speicherAufraeumen } from "./speicher.js";
 import * as produkt from "./produkt.js";
@@ -703,7 +704,7 @@ app.post("/api/werkstatt", asyncRoute(async (req, res) => {
 app.post("/api/werkstatt/modell", (req, res) => { const r = startWerkstattModell(String(req.body?.id || "")); res.status(r.ok ? 200 : 404).json(r); });
 app.get("/api/werkstatt/latest", (req, res) => res.json(getLatestBuild() || {}));
 app.get("/api/werkstatt/job/:id/blender", (req, res) => { const j = getBuildJob(req.params.id); if (!j) return res.status(404).json({ error: "Unbekannter Bau." }); const b = blenderBild(j.id); res.json({ ...(j.blender || { status: "aus" }), bild: b ? `data:image/jpeg;base64,${b}` : null }); });
-// v7.10.0: Blaupause, Bauschritte und Endbild aus Blender (Nummer wie in job.blender.bilder)
+// v8.4.0: Blaupause, Bauschritte und Endbild aus Blender (Nummer wie in job.blender.bilder)
 app.get("/api/werkstatt/job/:id/blender/bild/:nr", (req, res) => { const j = getBuildJob(req.params.id); const b = j && blenderSchrittBild(j.id, req.params.nr); if (!b) return res.status(404).json({ error: "Kein Bild." }); res.type("image/jpeg").setHeader("Cache-Control", "private, max-age=3600"); res.send(Buffer.from(b, "base64")); });
 app.get("/api/werkstatt/job/:id/blender/video", (req, res) => { const j = getBuildJob(req.params.id); const v = j && blenderVideo(j.id); if (!v) return res.status(404).json({ error: "Kein Bauvideo." }); res.type("video/mp4").setHeader("Cache-Control", "private, max-age=3600"); res.send(v); });
 app.get("/api/werkstatt/job/:id", (req, res) => { const j = getBuildJob(req.params.id); if (!j) return res.status(404).json({ error: "Unbekannter Bau." }); res.json(j); });
@@ -923,6 +924,7 @@ revolutXRouten(app, asyncRoute);
 revolutXBotRouten(app);
 marktplusRouten(app, asyncRoute);
 kursfensterRouten(app, asyncRoute); // v7.8.0 Kurs-Fenster
+webvergleichRouten(app, asyncRoute); // v8.2.0 Webseiten lesen und vergleichen
 // v3.9.0: Traden-Zentrale (Beitrag #14) – Strategie-Labor, Preis-Alarme, KI-Vergleich. v5.8.0: Paper-Depot (Spielgeld) entfernt.
 tradingSuiteRouten(app);
 wacheRouten(app, asyncRoute);

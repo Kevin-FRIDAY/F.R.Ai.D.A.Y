@@ -4938,7 +4938,7 @@ html.li-voll #lage-immersiv .li-fuss { display: none !important; }
 .werkstatt .ws-bauvideo { bottom: 74px; }
 .werkstatt .ws-blender-bild figcaption { font-size: 12px; opacity: .75; text-align: center; }
 .werkstatt .ws-blender-zu { position: absolute; top: 74px; right: 18px; width: 40px; height: 40px; border-radius: 50%; font-size: 16px; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); cursor: pointer; }
-/* v7.10.0 Blender-Bauraum: Kopfzeile + Leiste mit Blaupause, allen Bauschritten, Endbild und Bauvideo */
+/* v8.4.0 Blender-Bauraum: Kopfzeile + Leiste mit Blaupause, allen Bauschritten, Endbild und Bauvideo */
 .werkstatt .ws-bl-kopf { display: flex; gap: 14px; align-items: baseline; justify-content: center; flex-wrap: wrap; max-width: calc(100% - 70px); font-size: 12px; letter-spacing: .08em; }
 .werkstatt .ws-bl-titel { font-weight: 800; color: var(--cyan, #ff8a1e); text-shadow: 0 0 12px color-mix(in srgb, var(--cyan, #ff8a1e) 60%, transparent); }
 .werkstatt .ws-bl-lauf { opacity: .8; letter-spacing: .02em; }

@@ -1,9 +1,9 @@
-"""Friday baut mit Blender (v7.3.0, Bauvideo-Daten seit v7.10.0).
+"""Friday baut mit Blender (v7.3.0, Bauvideo-Daten seit v8.4.0).
 
 Läuft IN Blender:  Blender -b --factory-startup --python blender_bau.py -- <plan.json> <zielordner>
 (oder mit dem bpy-Modul: python blender_bau.py <plan.json> <zielordner>)
 
-v7.10.0: zuerst eine Blaupause (eigene Szene), dann ein Bild pro Bauschritt, dann das fertige Bild –
+v8.4.0: zuerst eine Blaupause (eigene Szene), dann ein Bild pro Bauschritt, dann das fertige Bild –
 jedes Bild steht sofort in <zielordner>/stand.json. Statt Bauteilen geht auch ein echtes 3D-Modell ("glb": Pfad).
 
 Liest einen Friday-Bauplan (dieselben Bauteile wie die 3D-Werkstatt: box, zylinder, kugel, profil, flaeche, rohr),
@@ -17,7 +17,7 @@ import bpy, bmesh, json, math, os, sys, time
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from blender_blaupause import blaupause, gruppen_bilden, schritt_bilder  # noqa: E402  (v7.10.0)
+from blender_blaupause import blaupause, gruppen_bilden, schritt_bilder  # noqa: E402  (v8.4.0)
 
 MAX_TEILE = 3000
 MAX_KOORD = 5000.0
@@ -278,7 +278,7 @@ def kamera(objs):
     bpy.context.scene.collection.objects.link(cam)
     cam.data.lens = 35
     richtung = Vector((0.5, -0.8, 0.42 if flach else 0.45)).normalized()
-    cam.location = mitte + richtung * gross * (0.98 if flach else 1.12)  # v7.10.0: etwas weiter weg, nichts abgeschnitten
+    cam.location = mitte + richtung * gross * (0.98 if flach else 1.12)  # v8.4.0: etwas weiter weg, nichts abgeschnitten
     cam.rotation_euler = (mitte - cam.location).to_track_quat("-Z", "Y").to_euler()
     cam.data.clip_start = max(0.01, gross / 2000); cam.data.clip_end = gross * 30
     bpy.context.scene.camera = cam
@@ -332,7 +332,7 @@ GLB_ABSCHNITTE = ["Fundament und Unterbau", "Tragende Struktur", "Hauptkörper",
 
 
 def glb_laden(pfad, laenge, sammlung):
-    """v7.10.0: Echtes 3D-Modell (GLB) importieren, auf echte Länge bringen und von unten nach oben in Bauabschnitte teilen."""
+    """v8.4.0: Echtes 3D-Modell (GLB) importieren, auf echte Länge bringen und von unten nach oben in Bauabschnitte teilen."""
     vorher = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=pfad)
     neu = [o for o in bpy.data.objects if o not in vorher]
@@ -385,7 +385,7 @@ def main():
             ob = teil_bauen(t, i + 1)
             if ob:
                 sammlung.objects.link(ob); objs.append(ob)
-                # v7.10.0 Bauvideo: Reihenfolge, Bauabschnitt und Material merken (blender_video.py liest das aus der .blend)
+                # v8.4.0 Bauvideo: Reihenfolge, Bauabschnitt und Material merken (blender_video.py liest das aus der .blend)
                 ob["friday_nr"] = i; ob["friday_abschnitt"] = si; ob["friday_mat"] = str(t.get("mat") or t.get("farbe") or "")
         abschnitte = [str(s.get("status") or s.get("titel") or f"Abschnitt {k + 1}")[:60] for k, s in enumerate(schritte)]
     sc["friday_abschnitte"] = json.dumps(abschnitte, ensure_ascii=False)
@@ -400,7 +400,7 @@ def main():
     erg = {"ok": True, "programm": programm, "teile": len(objs), "dateien": [], "fehler": []}
     schnell = bool(os.environ.get("FRIDAY_BLENDER_SCHNELL"))
 
-    # v7.10.0: Fortschritt für Friday – jedes fertige Bild steht sofort in stand.json (Blaupause, Schritte, Endbild).
+    # v8.4.0: Fortschritt für Friday – jedes fertige Bild steht sofort in stand.json (Blaupause, Schritte, Endbild).
     stand = {"bilder": [], "fertig": False, "titel": sc["friday_titel"]}
     def melde(art, titel, pfad, **extra):
         stand["bilder"].append({"nr": len(stand["bilder"]), "art": art, "titel": titel, "datei": os.path.relpath(pfad, ziel), **extra})

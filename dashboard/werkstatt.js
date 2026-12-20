@@ -634,7 +634,7 @@
           try { st = (await (await api(`/api/werkstatt/job/${entry.id}`)).json()).plan?.studio || {}; } catch { /* weiter warten */ }
         }
         if (run === running && st.datei) window.FridayStudio.echt(st.datei);
-        if (run === running) blenderWarten(entry.id, run); // v7.10.0: Blender baut das Studio-Auto mit Blaupause nach
+        if (run === running) blenderWarten(entry.id, run); // v8.4.0: Blender baut das Studio-Auto mit Blaupause nach
         return;
       }
     }
@@ -716,7 +716,7 @@
   }
 
   // v7.3.0 Friday baut mit Blender: der Mac baut dasselbe Modell in Blender nach (Bild, GLB, .blend).
-  // v7.10.0 Blender-Bauraum: Blaupause → jeder Bauschritt → Endbild → Bauvideo, live, sobald Blender ein Bild fertig hat.
+  // v8.4.0 Blender-Bauraum: Blaupause → jeder Bauschritt → Endbild → Bauvideo, live, sobald Blender ein Bild fertig hat.
   // Öffnet sich von selbst mit der Blaupause; unten eine Leiste mit allen Bildern zum Antippen. Knopf „Blender“ = wieder öffnen.
   const blenderKnopf = document.createElement("button");
   blenderKnopf.type = "button"; blenderKnopf.className = "ws-blender hidden"; blenderKnopf.id = "werkstatt-blender";
@@ -725,7 +725,7 @@
   blenderBlatt.className = "ws-blender-bild hidden"; blenderBlatt.id = "werkstatt-blender-bild";
   blenderBlatt.innerHTML = '<div class="ws-bl-kopf"><span class="ws-bl-titel"></span><span class="ws-bl-lauf"></span></div><figure><img alt="Blender-Bild"><video class="hidden" controls playsinline muted loop></video><figcaption></figcaption></figure><div class="ws-bl-leiste" role="list"></div><button type="button" class="ws-blender-zu" aria-label="Schließen">✕</button>';
   box.appendChild(blenderBlatt);
-  // v7.10.0 Bauvideo: Blender zeigt, wie Friday baut – Teil für Teil, mit Kran, Schweißgerät & Co.
+  // v8.4.0 Bauvideo: Blender zeigt, wie Friday baut – Teil für Teil, mit Kran, Schweißgerät & Co.
   const videoKnopf = document.createElement("button");
   videoKnopf.type = "button"; videoKnopf.className = "ws-blender ws-bauvideo hidden"; videoKnopf.id = "werkstatt-bauvideo";
   box.appendChild(videoKnopf);

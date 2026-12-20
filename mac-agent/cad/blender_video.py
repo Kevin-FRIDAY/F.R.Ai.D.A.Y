@@ -1,4 +1,4 @@
-"""Friday-Bauvideo (v7.10.0): man sieht, wie Friday baut – Teil für Teil, mit Werkzeugen.
+"""Friday-Bauvideo (v8.4.0): man sieht, wie Friday baut – Teil für Teil, mit Werkzeugen.
 
 Läuft IN Blender:  Blender -b <bau.blend> --python blender_video.py -- <video.mp4>
 
@@ -84,7 +84,7 @@ def main():
     sc = bpy.context.scene
     cam = sc.camera
     teile = sorted([o for o in sc.objects if o.type == "MESH" and "friday_nr" in o], key=lambda o: o["friday_nr"])
-    if not teile:  # ältere .blend (vor v7.10.0): Teile aus Fridays Sammlung, in ihrer Reihenfolge, ein Abschnitt
+    if not teile:  # ältere .blend (vor v8.4.0): Teile aus Fridays Sammlung, in ihrer Reihenfolge, ein Abschnitt
         for k, o in enumerate(o for c in sc.collection.children for o in c.all_objects if o.type == "MESH"):
             o["friday_nr"] = k; o["friday_abschnitt"] = 0
             o["friday_mat"] = o.active_material.name if o.active_material else ""
@@ -113,7 +113,7 @@ def main():
     gewicht = {a: len(je_abschnitt[a]) for a in reihen}
     rest = max(0, bau - min_len * len(reihen))
     summe = sum(gewicht.values()) or 1
-    # v7.10.0: Das Video beginnt mit Fridays Blaupause (3,5 s), dann wird gebaut
+    # v8.4.0: Das Video beginnt mit Fridays Blaupause (3,5 s), dann wird gebaut
     blaupausen = sorted(glob.glob(os.path.join(os.path.dirname(bpy.data.filepath), "*-blaupause.jpg")))
     INTRO = 84 if blaupausen else 0
     f = 14 + INTRO

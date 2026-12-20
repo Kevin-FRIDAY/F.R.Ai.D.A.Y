@@ -121,7 +121,7 @@ function compact(plan) {
 // Native CAD: Der Mac-Agent erzeugt aus demselben Bauplan echte OCCT-Körper und STEP/STL-Dateien.
 const CAD_MAX_TEILE = 1200; // gleiche Grenze wie mac-agent cad_export und worker.py
 // v7.3.0: Nach dem CAD-Export baut Blender auf dem Mac dasselbe Modell nach (Bild + GLB + .blend).
-// v7.10.0: Blender ohne CAD-Export (echte 3D-Modelle, Auto-Studio) – im Hintergrund, Fehler landen in job.blender.
+// v8.4.0: Blender ohne CAD-Export (echte 3D-Modelle, Auto-Studio) – im Hintergrund, Fehler landen in job.blender.
 function blenderStarten(job) {
   if (blenderAuftrag(job)) job.blender = { status: "wartet" };
   blenderAufMac(job).catch((err) => { job.blender = { status: "fehler", grund: String(err?.message || err).slice(0, 200) }; });
@@ -135,7 +135,7 @@ async function cadAufMac(job) {
 }
 
 const blenderBilder = new Map(); // Job-Id → JPG als Base64 (nur die letzten 10 Baus)
-// v7.10.0: Blaupause + Bild je Bauschritt + Endbild, schon während Blender arbeitet (nur die letzten 5 Baus)
+// v8.4.0: Blaupause + Bild je Bauschritt + Endbild, schon während Blender arbeitet (nur die letzten 5 Baus)
 const blenderSchritte = new Map(); // Job-Id → [{ nr, art, titel, teile, b64 }]
 let blenderReihe = Promise.resolve();
 export function blenderBild(id) { return blenderBilder.get(Number(id)) || null; }
@@ -201,7 +201,7 @@ async function blenderAufMac(job) {
   await lauf;
 }
 
-// v7.10.0 Bauvideo: Nach dem Bild animiert Blender den Bau (Teil für Teil, Kran, Schweißfunken, Untertitel).
+// v8.4.0 Bauvideo: Nach dem Bild animiert Blender den Bau (Teil für Teil, Kran, Schweißfunken, Untertitel).
 const blenderVideos = new Map(); // Job-Id → MP4 als Buffer (nur die letzten 3)
 export function blenderVideo(id) { return blenderVideos.get(Number(id)) || null; }
 async function bauvideo(job, ordner) {
@@ -279,7 +279,7 @@ function planTyp(text, typ, opt = {}, hinweis = "") {
   return { ok: true, ...job };
 }
 
-// v7.10.0: Karosserie aus dem Auto-Studio → passende Fahrzeug-Vorlage mit den echten Maßen (für Blender).
+// v8.4.0: Karosserie aus dem Auto-Studio → passende Fahrzeug-Vorlage mit den echten Maßen (für Blender).
 const KAROSSERIE_ART = { suv: "suv", suvcoupe: "suv", gelaende: "suv", coupe: "sportwagen", elfer: "sportwagen" };
 function studioVorlage(treffer, farbe) {
   const mo = { ...treffer.modell, ...(treffer.gen || {}) };
@@ -298,7 +298,7 @@ function planStudio(text, treffer) {
   Object.assign(job, { plan, status: "fertig", ohneClaude: true, studio: true });
   eintragen({ bereich: "werkstatt", titel: `Auto-Studio: ${plan.titel}`, details: `Wunsch: ${text}${eckdaten(plan)}` });
   if (treffer.art === "modell") {
-    // v7.10.0: Blender baut auch das Studio-Auto – mit echtem 3D-Modell, sonst Fridays Vorlage in den echten Maßen
+    // v8.4.0: Blender baut auch das Studio-Auto – mit echtem 3D-Modell, sonst Fridays Vorlage in den echten Maßen
     // nicht aufzählbar: geht nicht bei jeder Abfrage mit ans Dashboard
     Object.defineProperty(job, "blenderVorlage", { value: studioVorlage(treffer, erkenneFarbe(text)), enumerable: false });
     const suche = `${treffer.marke.marke} ${treffer.modell.name}${treffer.gen ? ` ${treffer.gen.code}` : ""}`; // v6.0.0: "BMW M5 E34" sucht das richtige Auto
@@ -615,7 +615,7 @@ function planSketchfab(text, art, opt) {
   })().catch((err) => { job.status = "fehler"; job.error = String(err?.message || err).slice(0, 300); })
     .finally(() => {
       job.dauer_ms = Date.now() - job.start;
-      // v7.10.0: auch Vorlage/Claude-Entwurf nach erfolgloser Suche baut Blender nach
+      // v8.4.0: auch Vorlage/Claude-Entwurf nach erfolgloser Suche baut Blender nach
       if (job.status === "fertig" && !job.blender) cadAufMac(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
     });
   return { ok: true, ...job };

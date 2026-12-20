@@ -43,7 +43,7 @@ function osa(script, ...args) {
   return run("osascript", ["-e", `on run argv\n${script}\nend run`, ...args.map(String)]);
 }
 
-const blenderLaeufe = new Map(); // v7.10.0: Schlüssel vom Server → Blender-Ordner (für blender_stand)
+const blenderLaeufe = new Map(); // v8.4.0: Schlüssel vom Server → Blender-Ordner (für blender_stand)
 const LEISE_AKTIONEN = new Set(["system_info", "blender_stand"]);
 
 // ---------- Dateisuche (v1.176.0) ----------
@@ -1026,7 +1026,7 @@ end try`, value, Math.round(b.x), Math.round(b.y), Math.round(b.x + b.w), Math.r
     let plan;
     try { plan = JSON.parse(String(value || "")); } catch { throw new Error("Ungültiger Bauplan."); }
     if (!plan || !Array.isArray(plan.schritte)) throw new Error("Der Bauplan enthält keine Bauabschnitte.");
-    // v7.10.0: statt Bauteilen ein echtes 3D-Modell aus Fridays Bibliothek (nur Dateien unter ~/Friday-Modelle)
+    // v8.4.0: statt Bauteilen ein echtes 3D-Modell aus Fridays Bibliothek (nur Dateien unter ~/Friday-Modelle)
     let glb = null;
     if (plan.glb) {
       const wurzel = path.join(HOME, "Friday-Modelle");
@@ -1060,7 +1060,7 @@ end try`, value, Math.round(b.x), Math.round(b.y), Math.round(b.x + b.w), Math.r
       await fs.promises.rm(dir, { recursive: true, force: true });
     }
   },
-  // v7.10.0: Was hat Blender schon gezeichnet? Liefert die Bilder ab Nummer "ab" (Blaupause, Schritte, Endbild),
+  // v8.4.0: Was hat Blender schon gezeichnet? Liefert die Bilder ab Nummer "ab" (Blaupause, Schritte, Endbild),
   // höchstens 3 pro Abfrage, damit eine Nachricht klein bleibt. value = {"schluessel": "...", "ab": 0}
   async blender_stand({ value }) {
     let anfrage;
@@ -1079,7 +1079,7 @@ end try`, value, Math.round(b.x), Math.round(b.y), Math.round(b.x + b.w), Math.r
     const gesamt = (stand.bilder || []).length;
     return { bilder, gesamt, fertig: Boolean(stand.fertig) && ab + bilder.length >= gesamt };
   },
-  // v7.10.0 Bauvideo: Blender animiert den fertigen Bau (Teil für Teil, Kran, Funken, Untertitel) → MP4.
+  // v8.4.0 Bauvideo: Blender animiert den fertigen Bau (Teil für Teil, Kran, Funken, Untertitel) → MP4.
   // value = Ordner aus blender_bau; nur Ordner unter ~/Friday-Archiv/Blender sind erlaubt.
   async blender_video({ value }) {
     const wurzel = fs.realpathSync(path.join(HOME, "Friday-Archiv", "Blender"));
