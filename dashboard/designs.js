@@ -75,7 +75,12 @@ html[data-design="atelier"] body::before { background: radial-gradient(ellipse a
       localStorage.setItem("friday_design_command", "1");
       localStorage.setItem("friday_design", "command");
       if (localStorage.getItem("friday_aufbau") === "klassisch") localStorage.setItem("friday_aufbau", "auto");
-      localStorage.setItem("friday_theme", "orange");
+      localStorage.setItem("friday_theme", "cyan");
+    }
+    // Kevin (20.12.): „mach mal das blaue“ → Command Center in Blau (einmalig per Merker friday_cc_blau).
+    if (localStorage.getItem("friday_cc_blau") !== "1" && localStorage.getItem("friday_design") === "command") {
+      localStorage.setItem("friday_cc_blau", "1");
+      localStorage.setItem("friday_theme", "cyan");
     }
   } catch { /* privat */ }
 

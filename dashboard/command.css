@@ -906,7 +906,7 @@ html[data-design="command"] #cc-lage .ccl-glas h3,
 html[data-design="command"] #cc-lage .ccl-titel {
   font-family: var(--cc-titel-font) !important; font-weight: 600 !important;
   text-transform: uppercase !important; letter-spacing: .07em !important; font-size: 16px;
-  color: rgba(255, 190, 120, 1) !important;
+  color: color-mix(in srgb, rgb(var(--akzent-rgb)) 65%, white) !important;
 }
 html[data-design="command"] .cc-marke b,
 html[data-design="command"] #cc-lage .ccl-marke b {
@@ -916,7 +916,7 @@ html[data-design="command"] #cc-lage .ccl-marke b {
   filter: drop-shadow(0 0 8px rgba(var(--akzent-rgb), .7));
 }
 html[data-design="command"] .cc-marke small,
-html[data-design="command"] #cc-lage .ccl-marke small { font-family: var(--cc-titel-font); font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: rgba(255, 170, 90, .95) !important; }
+html[data-design="command"] #cc-lage .ccl-marke small { font-family: var(--cc-titel-font); font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: color-mix(in srgb, rgb(var(--akzent-rgb)) 75%, white) !important; }
 html[data-design="command"] #cc-seitenkopf #greeting,
 html[data-design="command"] #cc-seitenkopf #greeting b { font-family: var(--cc-titel-font) !important; font-weight: 600 !important; letter-spacing: .02em !important; }
 @media (min-width: 901px) {
