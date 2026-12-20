@@ -1,56 +1,80 @@
-// 07 Crimson (v7.7.0): Zusatzteile für das Schwarz-Rot-Design (Aussehen in crimson.css).
-//   • Zielrahmen mit Fadenkreuz-Strichen um Fridays Kopf (.cr-zier)
-//   • schmale Statuszeile unten am Mac (.cr-ticker) – zeigt nur echte Werte aus der Kopfleiste
-// Der neue Aufbau (Leiste oben, Kopf links, Datenspalte rechts, Dock unten) ist reines CSS in crimson.css.
+// 07 Crimson (v7.7.0): Zusatzteile für das Schwarz-Rot-Design „Reaktor“ (Aussehen in crimson.css).
+//   • roter Arc-Reaktor mit Ringen um Fridays Kopf (.cr-reaktor) – Beschriftung zeigt nur echte Werte aus der Kopfleiste
+//   • leuchtender Gitter-Boden unten (.cr-boden)
+//   • Tafeln bekommen die Klasse .cr-holo (Holo-Optik)
+// Der Aufbau selbst (Tafeln links/rechts, Reaktor in der Mitte, Navigation unten) ist reines CSS in crimson.css.
 // Wird nur im Design „crimson“ gebaut und beim Wechsel auf ein anderes Design wieder entfernt.
 (() => {
   "use strict";
   const istAn = () => document.documentElement.dataset.design === "crimson";
+  const SVG = "http://www.w3.org/2000/svg";
+  const HOLO = ["#weather", "#panel-heute", ".quick", ".side-nav > .side-panel:nth-child(2)", "#panel-status", "#panel-backup", "#side-diag-panel", "#panel-proc"];
   let uhr = null;
 
-  const txt = (id) => (document.getElementById(id)?.querySelector("b")?.textContent || "").trim();
+  const wert = (id) => (document.getElementById(id)?.querySelector("b")?.textContent || "").trim();
+  const gueltig = (s) => s && s !== "–" && s !== "-";
 
-  function zierBauen() {
+  // Ringe wie im Entwurf: innerer Kreis, Strich-Kranz, Bögen, gepunkteter Ring, Segment-Ring außen
+  function reaktorBauen() {
     const r = document.getElementById("reactor");
-    if (!r || r.querySelector(".cr-zier")) return;
-    const z = document.createElement("span");
-    z.className = "cr-zier";
-    z.setAttribute("aria-hidden", "true");
-    z.innerHTML = "<i></i><i></i><i></i><i></i><b></b><b></b><b></b><b></b>";
-    r.appendChild(z);
-  }
-
-  function tickerMalen() {
-    const t = document.querySelector(".cr-ticker");
-    if (!t) return;
-    const jetzt = new Date();
-    const zeit = jetzt.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-    const teile = [
-      '<span class="cr-live"><b>Live</b></span>',
-      `<span>Zeit <i>${zeit}</i></span>`,
-    ];
-    const mac = txt("hb-mac"), energie = txt("hb-energie"), version = txt("hb-ver") || (document.getElementById("hb-version")?.textContent || "").trim();
-    if (mac && mac !== "–") teile.push(`<span>Mac <i>${esc(mac)}</i></span>`);
-    if (energie && energie !== "–") teile.push(`<span>Energie <i>${esc(energie)}</i></span>`);
-    if (version && version !== "-") teile.push(`<span>Version <i>${esc(version)}</i></span>`);
-    teile.push("<span><b>07</b> Crimson</span>");
-    t.innerHTML = teile.join("");
-  }
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-  function tickerBauen() {
-    if (document.querySelector(".cr-ticker")) return;
-    const t = document.createElement("div");
-    t.className = "cr-ticker";
-    t.setAttribute("aria-hidden", "true");
-    document.body.appendChild(t);
-    tickerMalen();
+    if (!r || r.querySelector(".cr-reaktor")) return;
+    const s = document.createElementNS(SVG, "svg");
+    s.setAttribute("class", "cr-reaktor");
+    s.setAttribute("viewBox", "-380 -380 760 760");
+    s.setAttribute("fill", "none");
+    s.setAttribute("aria-hidden", "true");
+    s.innerHTML = `
+      <circle r="200" stroke-width="2"/>
+      <g class="cr-dreh2"><circle r="214" stroke-width="10" stroke-dasharray="3 9" opacity=".8"/></g>
+      <circle r="240" stroke-width="1" opacity=".6"/>
+      <g class="cr-dreh"><path d="M 0 -270 A 270 270 0 0 1 233.8 135" stroke-width="5"/>
+        <path d="M -233.8 135 A 270 270 0 0 1 -150 -224.5" stroke-width="5" opacity=".7"/></g>
+      <circle r="300" stroke-width="1" stroke-dasharray="1 5" opacity=".7"/>
+      <circle r="335" stroke-width="22" stroke-dasharray="60 14" opacity=".22"/>
+      <path d="M 335 0 A 335 335 0 0 1 0 335" stroke-width="22" stroke-dasharray="60 14" opacity=".9"/>
+      <g stroke-width="2"><line x1="-375" y1="0" x2="-350" y2="0"/><line x1="350" y1="0" x2="375" y2="0"/></g>
+      <g font-size="15">
+        <text x="0" y="-284" text-anchor="middle">◆ FRIDAY BEREIT ◆</text>
+        <text class="cr-w1" x="-250" y="-160" text-anchor="end"></text>
+        <text class="cr-w2" x="250" y="-160"></text>
+        <text class="cr-w3" x="-250" y="175" text-anchor="end"></text>
+        <text class="cr-w4" x="250" y="175"></text>
+      </g>`;
+    r.appendChild(s);
+    werteMalen();
     clearInterval(uhr);
-    uhr = setInterval(() => { if (!document.hidden) tickerMalen(); }, 10000);
+    uhr = setInterval(() => { if (!document.hidden) werteMalen(); }, 10000);
+  }
+
+  // Beschriftung am Ring: Energie, Mac, Sicherung, Version – leer, solange kein Wert da ist
+  function werteMalen() {
+    const s = document.querySelector(".cr-reaktor");
+    if (!s) return;
+    const ver = (document.getElementById("hb-version")?.textContent || "").trim();
+    const setze = (k, t) => { const el = s.querySelector(k); if (el) el.textContent = t; };
+    const energie = wert("hb-energie"), mac = wert("hb-mac"), sich = wert("hb-backup");
+    setze(".cr-w1", gueltig(energie) ? `ENERGIE ${energie}` : "");
+    setze(".cr-w2", gueltig(mac) ? `MAC ${mac}` : "");
+    setze(".cr-w3", gueltig(sich) ? `SICHER ${sich}` : "");
+    setze(".cr-w4", gueltig(ver) ? `v${ver}` : "");
+  }
+
+  function bodenBauen() {
+    if (document.querySelector(".cr-boden")) return;
+    const b = document.createElement("div");
+    b.className = "cr-boden";
+    b.setAttribute("aria-hidden", "true");
+    b.appendChild(document.createElement("i"));
+    document.body.prepend(b);
+  }
+
+  function holoSetzen(an) {
+    HOLO.forEach((q) => document.querySelectorAll(q).forEach((el) => el.classList.toggle("cr-holo", an)));
   }
 
   function abbauen() {
-    document.querySelectorAll(".cr-zier, .cr-ticker").forEach((el) => el.remove());
+    document.querySelectorAll(".cr-reaktor, .cr-boden, .cr-zier, .cr-ticker").forEach((el) => el.remove());
+    holoSetzen(false);
     clearInterval(uhr); uhr = null;
   }
 
@@ -59,7 +83,7 @@
     document.querySelectorAll(".side-nav .nav-item").forEach((b) => { if (!b.title) b.title = b.textContent.trim(); });
   }
 
-  function pruefen() { if (istAn()) { zierBauen(); tickerBauen(); titelSetzen(); } else abbauen(); }
+  function pruefen() { if (istAn()) { reaktorBauen(); bodenBauen(); holoSetzen(true); titelSetzen(); } else abbauen(); }
 
   // Design-Wechsel (designs.js setzt data-design am <html>) sofort mitnehmen
   new MutationObserver(pruefen).observe(document.documentElement, { attributes: true, attributeFilter: ["data-design"] });

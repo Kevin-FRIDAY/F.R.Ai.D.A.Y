@@ -18,7 +18,7 @@
     // v5.5.0/v5.6.0 nach Kevins Vorlagebild: Kopf vor Skyline, kräftige Rahmen, Ampel-Ringe (kommando.js/.css)
     { id: "kommando", nr: "05", name: "Kommandozentrale", info: "Stadt-Skyline, kräftige Neon-Rahmen, Ampel-Ringe", theme: "orange", farben: ["#030201", "#ff8a1e", "#ffffff"], neuBis: "2027-02-01" },
     // v7.7.0 Kevins Wunsch „komplett neu, schwarz-rot, nicht an die anderen angelehnt“ (crimson.css/.js)
-    { id: "crimson", nr: "07", name: "Crimson", info: "Mattschwarz + Signalrot, scharfe Kanten, kein Glas", theme: "crimson", farben: ["#050102", "#ff1f3d", "#ffffff"], neuBis: "2027-02-15" },
+    { id: "crimson", nr: "07", name: "Crimson", info: "Schwarz-Rot: Kopf im Arc-Reaktor, Holo-Tafeln", theme: "crimson", farben: ["#050102", "#ff1f3d", "#ffffff"], neuBis: "2027-02-15" },
   ];
   const META = { standard: "#050403", royal: "#07020f", platinum: "#05070b", kommando: "#030201", crimson: "#050102" };
   const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };

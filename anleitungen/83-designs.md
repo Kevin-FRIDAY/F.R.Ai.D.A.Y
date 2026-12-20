@@ -7,7 +7,7 @@ Friday hat jetzt komplette **Designs**, nicht nur eine Akzentfarbe. Ein Design �
 | 01 | Neon-Orange | Der bisherige Look (Standard) |
 | 02 | Royal Purple **NEU** | Tiefes Violett, Neon-Rahmen, Sternennebel |
 | 04 | Platinum **NEU** | Silber + Blau, Kontrollraum im Hintergrund |
-| 07 | Crimson **NEU** (ab 7.7.0) | Mattschwarz + Signalrot, scharfe Kanten, kein Glas – siehe 125-design-crimson.md |
+| 07 | Crimson **NEU** (ab 7.7.0) | Schwarz-Rot im Reaktor-Stil: Kopf im Arc-Reaktor, Holo-Tafeln, Gitter-Boden – siehe 125-design-crimson.md |
 
 ## So stellst du um
 

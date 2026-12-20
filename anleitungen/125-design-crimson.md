@@ -1,47 +1,46 @@
-# Design 07 „Crimson“ – Schwarz und Rot (ab 7.7.0)
+# Design 07 „Crimson“ – Schwarz und Rot im Reaktor-Stil (ab 7.7.0)
 
-Ein komplett neues Design, das bewusst **nicht** wie die anderen aussieht:
+Ein komplett neues Design, das bewusst **nicht** wie die anderen aussieht. Kevin hat es aus drei Entwürfen ausgesucht (Entwurf D „Reaktor“).
 
-| Bisher (Neon-Orange, Royal, Platinum, Kommando) | Neu: Crimson |
-|---|---|
-| Glas-Optik mit Weichzeichner | mattschwarze Platten, kein Glas |
-| runde Ecken | scharfe, abgeschrägte Ecken |
-| viel Leuchten | Leuchten nur an Kanten, sonst ruhig |
-| jede Funktion eigene Farbe | nur eine Farbe: Signalrot (Text weiß) |
-| aktiver Knopf leicht hervorgehoben | aktiver Knopf ganz rot mit schwarzer Schrift |
+## Aufbau der Startseite
 
-## Neuer Aufbau der Startseite
-
-**Am Mac** ist alles anders angeordnet als bei den anderen Designs:
+**Am Mac:**
 
 ```
-┌ Logo │ Werkzeuge │ Home · Modi · Wissen · System · Einstellungen · Archiv │ ROTER UHR-BLOCK ┐
-│                                                         │ Status-Chips           │
-│   FRIDAY GROSS LINKS        GUTEN ABEND,                │ 01 System Status       │
-│   im Zielrahmen             KEVIN.                      │ 02 Aktive Prozesse     │
-│                             [ Eingabe ]                 │ 03 Heute               │
-│                                                         │ 04 Sicherung           │
-│                                                         │ 05 Diagnose            │
-└ Dock: Kalender · Aufgaben · Dateien · Websuche │ Dienste │ Profil ─────────────────┘
+F.R.AI.D.A.Y           [Status-Chips: Modus · Mac · Sicherung · Energie · …]        12:07
+KERN · ONLINE                                                          SONNTAG, 20. DEZEMBER
+
+┌ UMGEBUNG ┐                      ◆ FRIDAY BEREIT ◆                         ┌ SYSTEM STATUS ┐
+┌ HEUTE    ┐            Fridays Kopf im roten Arc-Reaktor                   ┌ SICHERUNG     ┐
+┌ SCHNELL- ┐          (Ringe drehen sich, Werte am Ring)                    ┌ DIAGNOSE      ┐
+┌ DIENSTE  ┐                                                                ┌ PROZESSE      ┐
+
+                              GUTEN TAG, KEVIN.
+                             WIE KANN ICH HELFEN?
+                     (   Schreibe oder sprich mit mir …   🎙 )
+
+(☰ Werkzeuge)        HOME · MODI · WISSEN · SYSTEM · EINSTELLUNGEN            Profil
+                  ░░░░░░░░ leuchtender Gitter-Boden ░░░░░░░░
 ```
 
-- **Keine Seitenleiste mehr:** die Navigation steht oben als Leiste. Bei schmalen Fenstern nur als Symbole.
-- **Keine Kartenspalte:** rechts steht eine nummerierte Datenspalte mit Linien statt Kästen.
-- **Unten ein Dock** mit Schnellzugriff, Diensten (Amazon, Netflix, YouTube, Apps) und Profil.
+- **Holo-Tafeln** links und rechts: rote Leuchtkante, leicht schräg in den Raum gedreht.
+- **Arc-Reaktor** um den Kopf: mehrere rote Ringe, zwei davon drehen sich (beim Zuhören/Sprechen schneller). Am Ring stehen Energie, Mac, Sicherung und Version – nur echte Werte.
+- **Fridays Kopf leuchtet rot.**
+- **Große Leucht-Uhr** oben rechts, Status-Chips oben in der Mitte.
+- **Navigation unten** als Text mit roter Linie über dem aktiven Punkt. Bei schmalen Fenstern nur als Symbole.
+- **Eingabe** als leuchtende Pille mit rundem rotem Mikro-Knopf.
+- **Hintergrund:** Schwarz mit rotem Schein, feine Scanlinien, leuchtender Gitter-Boden.
+- **Schrift:** Orbitron für Titel und Zahlen, Rajdhani für Text.
 
-**Am iPhone:** roter Uhr-Block oben, großer Kopf, Begrüßung linksbündig, Status-Chips als wischbare Leiste, Schnellzugriff als wischbare Reihe, darunter die Datenzeilen.
+**Am iPhone:** Logo und Wetter links, große Leucht-Uhr rechts, darunter der Reaktor mit Kopf, Begrüßung in der Mitte, runde Eingabe, danach die Tafeln. Unten die Navi-Leiste mit rundem rotem Werkzeug-Knopf.
 
 ## Außerdem
-- **Hintergrund:** Carbon-Struktur, roter Horizont unten, feiner Lichtstreifen hinter Friday.
-- **Friday in der Mitte** steht in einem **Zielrahmen** mit Fadenkreuz-Strichen.
-- **Titel** mit rotem Balken statt Raute, eckige Schrift (Chakra Petch / Saira).
-- **Statuszeile unten am Mac:** Live, Uhrzeit, Mac, Energie, Version (nur echte Werte aus der Kopfleiste).
-- **iPhone:** schwarze Navi-Leiste unten mit roter Linie, roter Werkzeug-Knopf.
 - **Werkzeug-Menü und Modi:** alle Farben werden rot, damit alles aus einem Guss ist.
+- Bei **Leistung → Flüssig** drehen sich die Ringe nicht und die Scanlinien sind aus.
 
 ## Umstellen
 
 Beim ersten Start nach dem Update stellt Friday **einmal** auf Crimson um.
 Zurück geht es jederzeit: **Einstellungen → Aussehen → Design** und ein anderes Design antippen, dann **✓ Speichern**.
 
-Tipp: Unter **Akzentfarbe** kannst du Crimson auch mit einer anderen Farbe verwenden – der Aufbau (scharfe Kanten, Mattschwarz) bleibt.
+Tipp: Unter **Akzentfarbe** kannst du Crimson auch mit einer anderen Farbe verwenden – der Reaktor-Aufbau bleibt.
