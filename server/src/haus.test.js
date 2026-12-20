@@ -92,7 +92,7 @@ test("planHouse Einfamilienhaus: vollständiger Bauplan mit Kosten und Hinweis",
   assert.ok(plan.haus.kosten.posten.length >= 8);
   assert.ok(plan.haus.kosten.spanne[0] < plan.haus.kosten.summe && plan.haus.kosten.summe < plan.haus.kosten.spanne[1]);
   assert.ok(plan.haus.kosten.proM2 > 0);
-  assert.match(plan.fazit, /schematischer Entwurf/);
+  assert.doesNotMatch(plan.fazit, /Entwurf|Bauplan/); // v7.10.0: Friday sagt nicht mehr, dass es nur ein Entwurf ist
   assert.match(plan.haus.kosten.hinweis, /Ersetzt kein Angebot/);
 });
 

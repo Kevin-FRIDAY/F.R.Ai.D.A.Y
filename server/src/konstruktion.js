@@ -145,7 +145,7 @@ function turbine(text) {
       {label:"Einzelteile",wert:String(count)}
     ],
     schritte:steps,
-    fazit:`Die Axialturbine ist als Konzeptmodell mit ${count} Einzelteilen aufgebaut. Für reale Fertigung fehlen noch Werkstoff-, Temperatur-, Strömungs-, Festigkeits- und Toleranznachweise.`,
+    fazit:`Fertig, Chef: Die Axialturbine steht, ${count} Einzelteile.`,
     konstruktion:{typ:"turbine",parameter:{durchmesser:D,laenge:L,verdichterstufen:4,turbinenstufen:2},einzelteile:count,einheiten:"m"}
   };
 }

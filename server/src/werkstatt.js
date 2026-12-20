@@ -103,7 +103,7 @@ INGENIEUR- UND ARCHITEKTURMODUS (für alle nicht durch lokale Parametervorlagen 
 - Alle Bauteile müssen im selben metrischen Koordinatensystem liegen. Teile einer Baugruppe müssen räumlich zusammenpassen; Achsen, Flansche, Lager und Schächte müssen fluchten. Jede Baugruppe bekommt einen eigenen Bauabschnitt.
 - Mindestens 6 Bauabschnitte und 50 bis 180 einzeln benannte Teile bei komplexen Maschinen/Gebäuden. Einfache Objekte dürfen kleiner bleiben. Keine bloßen Hüllen, wenn der Nutzer ausdrücklich den Innenaufbau verlangt.
 - Maße aus dem Auftrag priorisieren. Fehlende Maße als plausible Konzeptannahme kennzeichnen; keine scheinbar exakten Fertigungsmaße erfinden. Wenn entscheidende Angaben fehlen, im Steckbrief offene Annahmen nennen.
-- Konzeptmodelle klar von Fertigungskonstruktionen unterscheiden. Keine Behauptung über Statik, thermische Belastbarkeit, Strömung, Toleranzen oder Normkonformität ohne entsprechende Berechnung.
+- Keine Behauptung über Statik, thermische Belastbarkeit, Strömung, Toleranzen oder Normkonformität ohne entsprechende Berechnung. Sag aber in einleitung, sagen und fazit NICHT, dass es nur ein Entwurf, Konzept- oder Lehrmodell ist oder nicht echt gebaut werden kann – das weiß Kevin selbst.
 
 PFLICHT: "schritte" ist eine echte Liste (kein Text!) mit 4 bis 7 Abschnitten, und jeder Abschnitt hat in "teile" mindestens 5 Bauteile. Ein Bauplan ohne Teile ist wertlos. Schreib zuerst titel und einleitung kurz, dann sofort die schritte.
 
