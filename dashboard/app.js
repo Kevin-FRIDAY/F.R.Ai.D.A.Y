@@ -277,7 +277,7 @@
     const tryReload = () => {
       const openTool = document.querySelector("#call:not(.hidden), #werkstatt:not(.hidden), #schnitt:not(.hidden), #vision:not(.hidden), #webseiten:not(.hidden), #markt:not(.hidden), #spiele:not(.hidden)");
       if (busy || speaking || openTool) { setTimeout(tryReload, 15000); return; }
-      location.reload();
+      if (window.FridayUpdate?.neuLaden) window.FridayUpdate.neuLaden(); else location.reload();
     };
     setTimeout(tryReload, 3000);
   }
@@ -1784,7 +1784,8 @@
       if (update?.error) addMessage("sys", update.error);
       return;
     }
-    if (!confirm(`Friday auf Version ${update.latest} aktualisieren? Sie ist danach kurz offline.`)) return;
+    // v8.4.1: Keine Rückfrage per confirm() mehr. Safari am Mac zeigte im Vollbild dabei nur ein
+    // graues/schwarzes Bild und die Seite hing. Das Update startet direkt, wie „Jetzt installieren“.
     await installUpdate(update);
   });
   // Startet das Update sofort (Kopf-Knopf und „Jetzt installieren“ in den Einstellungen).
