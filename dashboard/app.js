@@ -955,6 +955,9 @@
         if (kursA) window.FridayKurs?.open(kursA.slice(5));
         else if (mpA && mpA.slice(10) && mpA.slice(10) !== "wache") window.FridayKurs?.open(mpA.slice(10));
         else if (mpA || hat("markt_plus")) window.FridayKurs?.open("");
+        // v8.2.0 Webseiten gelesen/verglichen → Fenster mit der ganzen Liste.
+        const wvA = aktion("webvergleich:");
+        if (wvA) window.FridayWebvergleich?.open(wvA.slice(13));
         const zentraleAktion = data.actions?.find((a) => typeof a === "string" && a.startsWith("zentrale:"));
         if (zentraleAktion) window.FridayZentrale?.open(zentraleAktion.slice(9));
         else window.FridayZentrale?.refresh();
