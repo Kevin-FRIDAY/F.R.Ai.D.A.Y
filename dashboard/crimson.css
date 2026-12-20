@@ -644,3 +644,8 @@ html[data-design="crimson"] #chat-form #camera-btn { border-radius: 50% !importa
 @media (min-width: 901px) and (max-width: 1320px) {
   html[data-design="crimson"] .wc-time .date-line { letter-spacing: .18em !important; white-space: nowrap; font-size: 11px !important; }
 }
+@media (max-width: 900px) {
+  html[data-design="crimson"] .side-nav > .side-panel:first-child { background: #0a0002 !important; opacity: 1 !important; z-index: 30 !important; }
+  html[data-design="crimson"] #chat-form #text { text-align: left; }
+}
+@media (max-width: 900px) { html[data-design="crimson"] .menu-fab { z-index: 31 !important; } }
