@@ -1,4 +1,4 @@
-# Design 07 „Crimson“ – Schwarz und Rot im Reaktor-Stil (ab 7.7.0)
+# Design 07 „Crimson“ – Schwarz und Rot im Reaktor-Stil (ab 9.2.0)
 
 Ein komplett neues Design, das bewusst **nicht** wie die anderen aussieht. Kevin hat es aus drei Entwürfen ausgesucht (Entwurf D „Reaktor“).
 
@@ -40,8 +40,8 @@ KERN · ONLINE                                                          SONNTAG,
 
 ## Umstellen
 
-Beim ersten Start nach dem Update stellt Friday **einmal** auf Crimson um.
-Zurück geht es jederzeit: **Einstellungen → Aussehen → Design** und ein anderes Design antippen, dann **✓ Speichern**.
+Friday stellt **nicht** von selbst um. Crimson findest du unter **Einstellungen → Aussehen → Design** (Karte „07 Crimson“ mit NEU-Schild): antippen, ansehen, dann **✓ Speichern**.
+Zurück geht es genauso: **Einstellungen → Aussehen → Design** und ein anderes Design antippen, dann **✓ Speichern**.
 
 Tipp: Unter **Akzentfarbe** kannst du Crimson auch mit einer anderen Farbe verwenden – der Reaktor-Aufbau bleibt.
 

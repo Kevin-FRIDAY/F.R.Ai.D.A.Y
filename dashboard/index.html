@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="markt.css">
   <link rel="stylesheet" href="designs.css">
   <link rel="stylesheet" href="kommando.css">
+  <link rel="stylesheet" href="command.css">
   <link rel="stylesheet" href="crimson.css">
   <link rel="stylesheet" href="menue.css">
   <script src="einstellungen-sync.js"></script>
@@ -591,6 +592,12 @@
               <div class="set-group">
                 <div class="set-g-head"><span class="set-g-ico">🗿</span><div class="set-g-txt"><h3>Fridays Kopf</h3><small>Stil und Bewegung in der Mitte</small></div></div>
                 <div class="set-g-body">
+                  <label class="row-field"><span>Mitte der Startseite<small>nur im Design „Command Center“</small></span>
+                    <select id="set-cc-mitte">
+                      <option value="globus">Leuchtende Erde (wie im Vorlagebild)</option>
+                      <option value="kopf">Fridays Kopf</option>
+                    </select>
+                  </label>
                   <label class="row-field"><span>Kopf-Stil</span>
                     <select id="set-kopfstil">
                       <option value="neuronen">Neuronen-Netz (Sternenhaut)</option>
@@ -683,6 +690,7 @@
                   <div class="set-row mikro-test"><div class="mikro-pegel" id="mikro-pegel" aria-hidden="true"><i class="mp-fuell"></i><b class="mp-schwelle"></b></div><button id="set-mikro-test" class="chip" type="button">🎙 Pegel testen</button></div>
                   <small id="set-mikro-info" class="muted small-text">Höher = Friday versteht dich auch, wenn du leise sprichst. Gilt für „Friday“, deine Befehle und Whisper, auf Mac und iPhone.</small>
                   <label class="switch"><input type="checkbox" id="set-unterbrechen"><span>Unterbrechen mit „Friday“<small>Sagst du „Friday“, während sie spricht, hört sie sofort auf und hört dir zu</small></span></label>
+                  <label class="switch"><input type="checkbox" id="set-hintergrund-ohr"><span>Auch im anderen Tab zuhören (Mac)<small>Friday hört auf „Friday“, auch wenn du in Safari in einem anderen Tab bist. Am besten mit Whisper auf dem Mac. Auf dem iPhone erlaubt Safari das nicht</small></span></label>
                   <label class="switch"><input type="checkbox" id="set-gespraech"><span>Gesprächsmodus<small>Nach ihrer Antwort hört Friday weiter zu, ohne neues „Friday“. Standard aus, sonst redet sie dazwischen, wenn du mit anderen sprichst</small></span></label>
                   <label class="row-field" id="gespraech-lang-reihe"><span>Nachhören nach „Friday …“<small>So lange bleibt sie nach jeder Antwort dran</small></span><select id="set-gespraech-dauer"><option value="0">Aus (nur ein Satz)</option><option value="15">15 Sekunden</option><option value="30">30 Sekunden (Standard)</option><option value="60">60 Sekunden</option></select></label>
                 </div>
@@ -759,7 +767,7 @@
             <div class="set-pane" data-pane="welt" role="tabpanel">
               <div class="set-pane-kopf"><span>🌍</span><div><h3 class="set-pane-titel">Welt &amp; Werkzeuge</h3><small>Globus, Traden, Vision, Schnitt und Werkstatt.</small></div></div>
               <div class="set-group">
-                <div class="set-g-head"><span class="set-g-ico">🌍</span><div class="set-g-txt"><h3>Globus (Weltgeschehen)</h3><small>Stil, Länder-Namen, Drehung, Alarm</small></div></div>
+                <div class="set-g-head"><span class="set-g-ico">🌍</span><div class="set-g-txt"><h3>Globus (Weltgeschehen)</h3><small>Stil, Stadtlichter, Wolken, Schoner, Alarm</small></div></div>
                 <div class="set-g-body">
                   <label class="row-field"><span>Stil</span>
                     <select id="globe-style">
@@ -769,6 +777,18 @@
                   </label>
                   <label class="switch"><input type="checkbox" id="set-globelabels" checked><span>Länder-Namen anzeigen</span></label>
                   <label class="switch"><input type="checkbox" id="set-globespin" checked><span>Globus dreht automatisch</span></label>
+                  <label class="switch"><input type="checkbox" id="set-globus-nacht" checked><span>Nachtseite mit Stadtlichtern<small>Echter Tag/Nacht-Verlauf nach Sonnenstand</small></span></label>
+                  <label class="switch"><input type="checkbox" id="set-globus-wolken" checked><span>Echte Wolken<small>Aus dem neuesten NASA-Satellitenbild (gestern)</small></span></label>
+                  <label class="switch"><input type="checkbox" id="set-globus-sterne" checked><span>Sternenhimmel hinter der Erde</span></label>
+                  <label class="row-field"><span>Bildschirmschoner</span>
+                    <select id="set-schoner">
+                      <option value="0">Aus</option>
+                      <option value="5">nach 5 Minuten</option>
+                      <option value="10">nach 10 Minuten</option>
+                      <option value="20">nach 20 Minuten</option>
+                      <option value="30">nach 30 Minuten</option>
+                    </select>
+                  </label>
                   <label class="switch"><input type="checkbox" id="set-ticker" checked><span>Live-Ticker einblenden</span></label>
                   <label class="switch"><input type="checkbox" id="set-alarmauto"><span>Welt-Alarm beim Öffnen abspielen<small>Höchstens alle 30 Minuten</small></span></label>
                   <label class="switch"><input type="checkbox" id="set-lagedetail"><span>Beim Land tief hineinzoomen<small>Wechselt auf die Detailkarte mit Städten und Straßen</small></span></label>
@@ -1709,6 +1729,7 @@
   <script src="fenster.js"></script>
   <script src="sprechweise.js"></script>
   <script src="app.js"></script>
+  <script src="globus-staedte.js"></script>
   <script src="crimson.js"></script>
   <script src="lagezentrum.js"></script>
   <script src="agenten.js"></script>
@@ -1721,6 +1742,8 @@
   <script src="markt.js"></script>
   <script src="trading-suite-ui.js"></script>
   <script src="marktplus.js"></script>
+  <script src="kursfenster.js"></script>
+  <script src="webvergleich.js"></script>
   <script src="alexa.js"></script>
   <script src="land.js"></script>
   <script src="dienste.js"></script>
@@ -1805,6 +1828,11 @@
   <script src="status-ring.js"></script>
   <script src="kachel-aufbau.js"></script>
   <script src="kommando.js"></script>
+  <script src="command.js"></script>
+  <script src="command-lage.js"></script>
+  <script src="command-globus.js"></script>
+  <script src="command-markt.js"></script>
+  <script src="command-info.js"></script>
   <script src="vendor/three.min.js"></script>
   <script src="vendor/GLTFLoader.js"></script>
   <script src="buero.js"></script>
@@ -1823,6 +1851,7 @@
   <script src="lage-ebenen.js"></script>
   <script src="livecams.js"></script>
   <script src="globus-fokus.js"></script>
+  <script src="globus-plus.js"></script>
   <script src="steckbrief.js"></script>
   <script src="zentralen.js"></script>
   <script src="uhr.js"></script>

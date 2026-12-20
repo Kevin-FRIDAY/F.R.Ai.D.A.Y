@@ -4,7 +4,7 @@ import { kiClient, kostenlosBereit } from "./ki-client.js";
 import { config } from "./config.js";
 import { toolDefinitions, runTool } from "./tools.js";
 import * as store from "./store.js";
-import { isAgentOnline } from "./agent-hub.js";
+import { isAgentOnline, sendToAgent } from "./agent-hub.js";
 import { agentsBrief } from "./agents.js";
 import { quickCommand as alexaQuick } from "./alexa.js";
 import { quickCommand as anrufQuick } from "./anrufe.js";
@@ -49,11 +49,14 @@ import { quickCommand as zentraleQuick } from "./zentrale.js";
 import { quickCommand as modiQuick } from "./modi.js";
 import { quickCommand as spielQuick } from "./spiele.js";
 import { quickCommand as marktplusQuick } from "./marktplus.js";
+import { quickCommand as kursQuick, spaetQuick as kursSpaetQuick } from "./kursfenster.js";
+import { quickCommand as webvergleichQuick } from "./webvergleich.js";
 import { quickCommand as tradenQuick, berichtCommand as tradenBericht } from "./traden.js";
 import { revxMarktBericht } from "./revolut-x-bot.js";
 import { quickCommand as routenQuick } from "./routen.js";
 import { quickCommand as fokusQuick } from "./globus-fokus.js";
 import { quickCommand as steckbriefQuick } from "./steckbrief.js";
+import { quickCommand as globusPlusQuick } from "./globus-plus.js";
 import { quickCommand as amtsdokQuick } from "./amtsdokumente.js";
 import { quickCommand as zentralenQuick } from "./zentralen.js";
 import { quickCommand as helferQuick } from "./helfer.js";
@@ -152,6 +155,7 @@ Aufträge:
 - Listen, Pläne, Texte, Rezepte und Ideen, die man aufheben will, speicherst du mit dokument_erstellen (gesuchte Infos und Erklärungen erzählst du dagegen direkt). Fragebögen erstellst du mit fragebogen_erstellen, mit genau so vielen Fragen wie gewünscht. Danach erzählst du in zwei, drei Sätzen, was drinsteht, und dass es im Dashboard liegt.
 - Spiele baust du nie als Dokument und schreibst ihren Code nie in die Antwort: benutze spiel_bauen. Das Dashboard zeigt dann live, wie du programmierst, und startet das Spiel.
 - Soll ein neues Video entstehen ("mach mir ein 20-Sekunden-Video über …"), benutze video_erstellen. Vorhandene Clips mit Untertiteln schneiden ist video_schnitt.
+- Webseiten öffnen, lesen und vergleichen kannst du selbst: webseite_lesen für eine Seite ("lies mir sushiforyou.de vor", "was kostet X auf …"), webseiten_vergleichen für zwei oder mehr ("vergleiche die Preise von sushiforyou.de mit Lieferando", "gibt es Unstimmigkeiten?"). Seiten gehen als Adresse oder als "Plattform Name" ("Lieferando Sushiforyou"), die Adresse sucht das Werkzeug selbst. Hat Boss "öffne" gesagt, setz im_browser_oeffnen. Sag nie, dass du keine Webseiten öffnen oder lesen kannst.
 - Wenn etwas wirklich nicht geht, sag ehrlich und kurz, warum.
 - Mehrere Aufträge in einem Satz ("mach X und dann Y"): erledige alle in dieser Reihenfolge und bestätige jeden kurz. Keinen weglassen.
 - Folgefragen wie "und morgen?", "und in Hamburg?" oder "nein, ich meinte …" beziehen sich auf die letzte Frage im Verlauf. Bei einer Korrektur nimm das Falsche zurück, wenn das geht, und mach es richtig.
@@ -287,6 +291,22 @@ async function askVerstanden(opts) {
       if (ga) return ga;
     } catch (err) {
       console.error("Großauftrag:", err.message);
+    }
+  }
+  // v8.2.0 Webseiten lesen/vergleichen ("öffne sushiforyou.de und Lieferando Sushiforyou und vergleiche die Preise") –
+  // vor dem Zerlegen, sonst würde "öffne sushiforyou.de" allein als App-/Seiten-Befehl laufen und der Vergleich fehlen.
+  if (opts.mode !== "translate" && !opts.image && text && !sternVorrang() && !kennenlernen.laeuft()) {
+    try {
+      const wv = await webvergleichQuick(text, {
+        oeffneAmMac: isAgentOnline() ? (url) => sendToAgent("open_url", { value: url }) : null,
+        fortschritt: (t) => setzeAuftrag(kanal, "arbeiten", 45, t),
+      });
+      if (wv) {
+        auftragFertig(kanal);
+        return { answer: wv.answer, actions: wv.actions };
+      }
+    } catch (err) {
+      console.error("Webvergleich:", err.message);
     }
   }
   if (opts.mode === "translate" || opts.image || !text || opts.keepHistory === false) return askIntern(opts);
@@ -487,6 +507,17 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
+  // Kurs-Fenster (v7.8.0): „zeig mir Gold“, „Kupferpreis“, „Gold“ (Antwort auf „Soll ich dir was zeigen?“) → Fenster mit
+  // Verlauf, Preis, Schwankung. Rubin, Diamant, Lithium … → ehrliche Antwort, dass es keinen freien Live-Kurs gibt.
+  if (mode !== "translate" && !image && text) {
+    try {
+      const kf = await kursQuick(text);
+      if (kf) { actions.push(...kf.actions); return finish(kf.answer); }
+    } catch (err) {
+      console.error("Kurs-Fenster:", err.message);
+    }
+  }
+
   // Markt-Radar Plus (v1.150.0): "analysiere den DAX", "Prognose für Gold", "öffne die Markt-Wache".
   if (mode !== "translate" && !image && text) {
     try {
@@ -494,6 +525,18 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (mp) { actions.push(...mp.actions); return finish(mp.answer); }
     } catch (err) {
       console.error("Markt-Radar Plus:", err.message);
+    }
+  }
+
+  // Globus Plus (v8.10.0): „Wie weit ist es von Berlin nach Tokio?“, „Vergleich Deutschland mit Japan“, „Zeig mir die
+  // Erdbeben der letzten 7 Tage im Zeitraffer“, „Stadtlichter aus“, „Bildschirmschoner an“ – ohne Claude. Vor dem Steckbrief und
+  // der Überwachung (die „zeig mir die Erdbeben …“ sonst als Ebene nimmt) und vor den Routen (kurze Strecken lässt es dort).
+  if (mode !== "translate" && !image && text) {
+    try {
+      const gp = await globusPlusQuick(text);
+      if (gp) { actions.push(...gp.actions); return finish(gp.answer); }
+    } catch (err) {
+      console.error("Globus Plus:", err.message);
     }
   }
 
@@ -922,6 +965,16 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
+  // Kurs-Fenster, späte Runde (v7.8.0): „zeig mir Palantir“ – erst wenn kein Land/Ort/Lexikon passte, Yahoo-Suche.
+  if (mode !== "translate" && !image && text && !satzstueck) {
+    try {
+      const ks = await kursSpaetQuick(text);
+      if (ks) { actions.push(...ks.actions); return finish(ks.answer); }
+    } catch (err) {
+      console.error("Kurs-Fenster (spät):", err.message);
+    }
+  }
+
   // Nur Schnellbefehle gewünscht (Sprachverständnis probiert einen Satz aus): hier aufhören, nichts ist passiert.
   if (nurSchnell) return null;
 
@@ -1027,6 +1080,10 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     const results = await Promise.all(
       toolUses.map(async (tool) => {
         actions.push(tool.name === "mac" ? `mac:${tool.input?.action}` : tool.name);
+        // v7.8.0: Fragt Claude einen Markt ab, zeigt das Kurs-Fenster ihn gleich mit Verlauf.
+        if (tool.name === "markt_plus" && ["analyse", "prognose"].includes(tool.input?.action) && (tool.input?.symbol || tool.input?.name)) {
+          actions.push(`kurs:${String(tool.input.symbol || tool.input.name).slice(0, 40)}${tool.input.action === "prognose" ? "|prognose" : ""}`);
+        }
         try {
           const result = await runTool(tool.name, tool.input, { quelle: "claude", kanal: channel, auftrag: auftragId });
           protokoll.eintragen(tool.name, result);
@@ -1035,6 +1092,8 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
             && result.ort && Number.isFinite(result.breitengrad) && Number.isFinite(result.laengengrad)) {
             actions.push(`wetter_ort:${result.ort}|${result.breitengrad}|${result.laengengrad}`);
           }
+          // v8.2.0: Webseiten gelesen/verglichen → Fenster mit der ganzen Liste.
+          if ((tool.name === "webseiten_vergleichen" || tool.name === "webseite_lesen") && result?.id) actions.push(`webvergleich:${result.id}`);
           if (result && Array.isArray(result.content)) return { type: "tool_result", tool_use_id: tool.id, content: result.content };
           const isError = Boolean(result && result.error);
           return { type: "tool_result", tool_use_id: tool.id, content: JSON.stringify(result ?? {}), is_error: isError };

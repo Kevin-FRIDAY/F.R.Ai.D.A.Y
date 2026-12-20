@@ -1,4 +1,4 @@
-// 07 Crimson (v7.7.0): Zusatzteile für das Schwarz-Rot-Design „Reaktor“ (Aussehen in crimson.css).
+// 07 Crimson (v9.2.0): Zusatzteile für das Schwarz-Rot-Design „Reaktor“ (Aussehen in crimson.css).
 //   • roter Arc-Reaktor mit Ringen um Fridays Kopf (.cr-reaktor) – Beschriftung zeigt nur echte Werte aus der Kopfleiste
 //   • leuchtender Gitter-Boden unten (.cr-boden)
 //   • Tafeln bekommen die Klasse .cr-holo (Holo-Optik)

@@ -17,10 +17,12 @@
     { id: "platinum", nr: "04", name: "Platinum", info: "Silber + Blau, Kontrollraum", theme: "platin", farben: ["#05070b", "#d4dde9", "#4da3ff"], neuBis: "2027-01-15" },
     // v5.5.0/v5.6.0 nach Kevins Vorlagebild: Kopf vor Skyline, kräftige Rahmen, Ampel-Ringe (kommando.js/.css)
     { id: "kommando", nr: "05", name: "Kommandozentrale", info: "Stadt-Skyline, kräftige Neon-Rahmen, Ampel-Ringe", theme: "orange", farben: ["#030201", "#ff8a1e", "#ffffff"], neuBis: "2027-02-01" },
+    // v7.9.0 nach Kevins sechs Vorlagebildern: Kopfleiste, Assistent rechts, feines Orange-Glas überall (command.js/.css)
+    { id: "command", nr: "06", name: "Command Center", info: "Schwarz + Orange-Glas, Kopfleiste, Assistent, alle Bereiche", theme: "orange", farben: ["#050302", "#ff7a12", "#ffffff"], neuBis: "2027-02-15" },
     // v7.7.0 Kevins Wunsch „komplett neu, schwarz-rot, nicht an die anderen angelehnt“ (crimson.css/.js)
     { id: "crimson", nr: "07", name: "Crimson", info: "Schwarz-Rot: Kopf im Arc-Reaktor, Holo-Tafeln", theme: "crimson", farben: ["#050102", "#ff1f3d", "#ffffff"], neuBis: "2027-02-15" },
   ];
-  const META = { standard: "#050403", royal: "#07020f", platinum: "#05070b", kommando: "#030201", crimson: "#050102" };
+  const META = { standard: "#050403", royal: "#07020f", platinum: "#05070b", kommando: "#030201", command: "#050302", crimson: "#050102" };
   const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 
   // ---- v2.4.0: Atelier-Design (vom Design-Atelier-Agenten entworfen, per Knopf übernommen) ----
@@ -68,15 +70,30 @@ html[data-design="atelier"] body::before { background: radial-gradient(ellipse a
       localStorage.setItem("friday_theme", "orange"); // Akzent Neon-Orange (app.js liest das beim Start)
     }
   } catch { /* privat */ }
+  // v7.9.0: Einmalig auf „Command Center“ umstellen (Kevins neue Vorlagebilder, 19.12.). Gleiches Merker-Spiel wie oben.
+  try {
+    if (!localStorage.getItem("friday_design_command")) {
+      localStorage.setItem("friday_design_command", "0");
+      localStorage.setItem("friday_design_command", "1");
+      localStorage.setItem("friday_design", "command");
+      if (localStorage.getItem("friday_aufbau") === "klassisch") localStorage.setItem("friday_aufbau", "auto");
+      localStorage.setItem("friday_theme", "cyan");
+    }
+    // Kevin (20.12.): „mach mal das blaue“ → Command Center in Blau (einmalig per Merker friday_cc_blau).
+    if (localStorage.getItem("friday_cc_blau") !== "1" && localStorage.getItem("friday_design") === "command") {
+      localStorage.setItem("friday_cc_blau", "1");
+      localStorage.setItem("friday_theme", "cyan");
+    }
+  } catch { /* privat */ }
 
   // v7.7.0: Einmalig auf „Crimson“ umstellen (Kevin hat es sich gewünscht). Danach gilt wieder seine eigene Wahl.
   // Gleiches Vorgehen wie oben (Merker "0" → "1", damit der Mac-Abgleich ihn mitnimmt).
   try {
+    // v9.2.0: KEINE automatische Umstellung – Kevin wählt Crimson selbst in Einstellungen → Aussehen → Design.
+    // Den Merker trotzdem setzen, damit ein älterer Stand (der noch umstellen würde) es nicht nachholt.
     if (!localStorage.getItem("friday_design_crimson")) {
       localStorage.setItem("friday_design_crimson", "0");
       localStorage.setItem("friday_design_crimson", "1");
-      localStorage.setItem("friday_design", "crimson");
-      localStorage.setItem("friday_theme", "crimson");
     }
   } catch { /* privat */ }
 
