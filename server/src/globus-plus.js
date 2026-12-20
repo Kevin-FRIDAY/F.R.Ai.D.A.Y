@@ -1,4 +1,4 @@
-// Globus Plus (v8.5.0) – neue Funktionen für den Weltgeschehen-Globus, alles per Sprache und ohne Claude:
+// Globus Plus (v8.10.0) – neue Funktionen für den Weltgeschehen-Globus, alles per Sprache und ohne Claude:
 //   • Zeitraffer: „Zeig mir die Erdbeben der letzten 7 Tage im Zeitraffer“ (auch Feuer, Unwetter/Stürme, Vulkane)
 //   • Entfernung: „Wie weit ist es von Berlin nach Tokio?“ → Linie auf dem Globus, Kilometer, ungefähre Flugzeit
 //   • Vergleich: „Vergleich Deutschland mit Japan“ → beide Länder nebeneinander (Einwohner, Fläche, Wetter, Uhrzeit)

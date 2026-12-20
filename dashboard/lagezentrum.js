@@ -244,7 +244,7 @@
   const CX = W / 2, CY = H / 2;
   const ATMO = 1 / 0.86; // Außenradius der Atmosphäre im Verhältnis zur Kugel (Verlauf beginnt bei 84 % = an der Kante)
 
-  // ---------- v8.5.0 Sternenhimmel ----------
+  // ---------- v8.10.0 Sternenhimmel ----------
   // Einmal gemalte, nahtlos kachelnde Sterne als Hintergrund. Beim Drehen wandern sie ganz leicht mit (Tiefe).
   let sterneEl = null;
   function sterneBild() {
@@ -337,7 +337,7 @@
           <stop offset="72%" stop-color="#000" stop-opacity="0"/>
           <stop offset="100%" stop-color="#000" stop-opacity="0.32"/>
         </radialGradient>`;
-      // v8.5.0: Leuchtender Atmosphären-Rand wie im Weltall (außen) + heller Saum an der Kugelkante (innen).
+      // v8.10.0: Leuchtender Atmosphären-Rand wie im Weltall (außen) + heller Saum an der Kugelkante (innen).
       const atmo = el("circle", { class: "lage-atmo", cx: CX, cy: CY, r: baseScale * ATMO, fill: "url(#lage-atmo)", "pointer-events": "none" });
       const rim = el("circle", { class: "lage-rim", cx: CX, cy: CY, r: baseScale, fill: "url(#lage-rim)", "pointer-events": "none" });
       sphereNode = el("path", { class: "lage-ocean", d: geoPath({ type: "Sphere" }) });
@@ -479,7 +479,7 @@
   function buildLabels() {
     const g = $("lage-labels");
     if (!g || labelsBuilt || !countries.length) return;
-    // v8.5.0: Fläche je Land (Steradiant) – daraus wird berechnet, ob der Name auf dem Bildschirm ins Land passt.
+    // v8.10.0: Fläche je Land (Steradiant) – daraus wird berechnet, ob der Name auf dem Bildschirm ins Land passt.
     const flaeche = new Map();
     for (const f of geoSets.lo?.features || []) { try { flaeche.set(String(f.id).padStart(3, "0"), d3geo.geoArea(hauptteil(f) || f)); } catch { /* ohne Fläche */ } }
     const laender = countries.map((c) => {
@@ -502,7 +502,7 @@
   }
   // v5.0.0: Namen liegen nicht mehr unter den Länder-Punkten (Punkt bekommt den Platz, der Name
   // rückt darunter) und überlappen sich nicht mehr (wichtige Namen zuerst, Überlapper bleiben weg).
-  // v8.5.0: Ruhiger je Zoom – weit weg nur große Länder, beim Hineinzoomen nach und nach kleinere Länder (nur wenn der
+  // v8.10.0: Ruhiger je Zoom – weit weg nur große Länder, beim Hineinzoomen nach und nach kleinere Länder (nur wenn der
   // Name ins Land passt) und dann Städte. Neu erscheinende Namen blenden weich ein statt aufzuploppen.
   const labelPrio = (t) => (t.dataset.stadt ? (t.dataset.stadt === "1" ? 4e5 : 1e5 / Number(t.dataset.stadt)) : (t.dataset.big ? 1e6 : 0) + (Number(t.dataset.meldungen) || 0) + Number(t.dataset.fl || 0) * 1e4);
   const STADT_AB = { 1: 2.4, 2: 4, 3: 7 };
@@ -656,7 +656,7 @@
   // Web-Mercator: Kachel-Zeile (auch Bruchteile) → Breitengrad
   const satLat = (y, n) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) / RAD;
 
-  // v8.5.0: Weitere Kachel-Quellen auf derselben Kugel – Stadtlichter (NASA Black Marble) für die Nachtseite
+  // v8.10.0: Weitere Kachel-Quellen auf derselben Kugel – Stadtlichter (NASA Black Marble) für die Nachtseite
   // und echte Wolken von gestern (NASA VIIRS, daraus wird nur das Weiße als Wolkenschicht ausgeschnitten).
   const gestern = () => new Date(Date.now() - 864e5).toISOString().slice(0, 10);
   const QUELLEN = {
@@ -761,7 +761,7 @@
     const zZiel = Math.max(SAT_BASIS - 1, Math.min(17, Math.round(Math.log2((pxGrad * 360 * Math.max(0.25, Math.cos(lat0 * RAD))) / 256))));
     const schicht = { vorne, proj, w, h, grob, txk, tyk, sk, lon0 };
 
-    // v8.5.0: Die Kartenkacheln reichen nur bis 85° Breite – an den Polen blieb ein schwarzes Loch.
+    // v8.10.0: Die Kartenkacheln reichen nur bis 85° Breite – an den Polen blieb ein schwarzes Loch.
     // Jetzt liegt dort eine Eiskappe in der Farbe der Polkacheln.
     const pfad = d3geo.geoPath(projection, ctx);
     ctx.setTransform(k, 0, 0, k, ox, oy);
@@ -853,7 +853,7 @@
 
   // Eine Kachel-Quelle auf die Kugel malen (alle sichtbaren Kacheln, feine zuerst in der Mitte, gröbere als Ersatz).
   // Gibt zurück, ob überhaupt etwas gezeichnet wurde.
-  // v8.5.0: Wolken und Stadtlichter sind weich – sie werden auf halber Auflösung gemalt (meshS = 0.5) und hochskaliert.
+  // v8.10.0: Wolken und Stadtlichter sind weich – sie werden auf halber Auflösung gemalt (meshS = 0.5) und hochskaliert.
   let meshS = 1;
   function kachelSchicht(ctx, quelle, zZiel, basis, { vorne, proj, w, h, grob, txk, tyk, sk, lon0 }, nMax = 12) {
     const RAND = 0.03;
@@ -992,7 +992,7 @@
   }
 
   // ---------- Drehen ----------
-  let spinErzwungen = false, spinTempo = 1; // v8.5.0: Bildschirmschoner dreht immer (langsam), auch wenn die Drehung aus ist
+  let spinErzwungen = false, spinTempo = 1; // v8.10.0: Bildschirmschoner dreht immer (langsam), auch wenn die Drehung aus ist
   function startSpin() {
     spinning = true;
     cancelAnimationFrame(autoRaf);
@@ -1011,7 +1011,7 @@
     autoRaf = requestAnimationFrame(tick);
   }
 
-  // v8.5.0: Flüge laufen auf dem Großkreis (kürzester Weg über die Kugel) statt Länge/Breite getrennt zu schieben,
+  // v8.10.0: Flüge laufen auf dem Großkreis (kürzester Weg über die Kugel) statt Länge/Breite getrennt zu schieben,
   // weite Flüge holen in der Mitte etwas Abstand (weicher Bogen) und dauern etwas länger. Zoom wechselt gleichmäßig
   // (logarithmisch), damit tiefes Hineinzoomen nicht am Ende "springt".
   function animateGlobe(toRotate, toScale, ms = 1000, done) {
@@ -1225,7 +1225,7 @@
     // v4.8.0: Vollbild-Ansicht – der Globus soll die ganze Bühne füllen (statt sich einzupassen).
     fuellen: (v) => $("lage-map")?.setAttribute("preserveAspectRatio", v ? "xMidYMid slice" : "xMidYMid meet"),
     landWaehlen: (id) => select(id),
-    // v8.5.0 (globus-plus.js): weicher Flug zu Drehung/Zoom, d3-geo, Land-Umriss, Drehung für den Bildschirmschoner
+    // v8.10.0 (globus-plus.js): weicher Flug zu Drehung/Zoom, d3-geo, Land-Umriss, Drehung für den Bildschirmschoner
     flug: (rot, scale, ms = 1400, done) => { if (projection) { detailAus(); $("lage-world")?.classList.remove("hidden"); animateGlobe(rot, scale, ms, done); } },
     d3: () => d3geo,
     landUmriss: (id) => landFeature(String(id).padStart(3, "0")),
@@ -1252,7 +1252,7 @@
   // Mit Maus oder Finger drehen.
   let dragMoved = false;
   // Zoomen (Mausrad + Knöpfe)
-  // v8.5.0: Zoom gleitet weich zum Ziel (Mausrad, Sprache, Knöpfe); zwei Finger zoomen direkt.
+  // v8.10.0: Zoom gleitet weich zum Ziel (Mausrad, Sprache, Knöpfe); zwei Finger zoomen direkt.
   let zielScale = null, zoomRaf = 0;
   function zoomBy(factor, sofort = false) {
     if (!projection) return;
@@ -1346,7 +1346,7 @@
       dragMoved = Boolean(drag && drag.moved);
       if (dragMoved) setTimeout(() => { dragMoved = false; }, 0); // Klick nach echtem Ziehen unterdrücken
       const weiterDrehen = drag && !selected && !document.querySelector(".lage-region-tab.active");
-      // v8.5.0: Loslassen mit Schwung – der Globus läuft sanft aus, statt hart stehenzubleiben.
+      // v8.10.0: Loslassen mit Schwung – der Globus läuft sanft aus, statt hart stehenzubleiben.
       if (dragMoved && spuren.length >= 2 && performance.now() - spuren.at(-1)[0] < 60) {
         const [t0, a0, b0] = spuren[0], [t1, a1, b1] = spuren.at(-1);
         const dt = Math.max(8, t1 - t0);
@@ -1428,7 +1428,7 @@
     // Länderflächen einfärben: nach Einschätzung, sonst nach Aktivität (Hitze).
     document.querySelectorAll("#lage-map .land").forEach((p) => {
       const c = countries.find((x) => x.id === p.getAttribute("data-id"));
-      const plus = [...p.classList].filter((k) => k.startsWith("gp-")).map((k) => ` ${k}`).join(""); // v8.5.0 Vergleich-Markierung behalten
+      const plus = [...p.classList].filter((k) => k.startsWith("gp-")).map((k) => ` ${k}`).join(""); // v8.10.0 Vergleich-Markierung behalten
       if (!c) { p.setAttribute("class", `land${plus}`); p.style.fillOpacity = ""; return; }
       const cls = `land watched ${c.bewertung || "aktiv"}${selected === c.id ? " selected" : ""}${plus}`;
       p.setAttribute("class", cls);
@@ -1517,7 +1517,7 @@
   function drawNight() {
     const g = $("lage-night");
     if (!g || !d3geo || !geoPath) return;
-    // v8.5.0: Mit Satellitenbild malt drawSat die Nachtseite (mit Stadtlichtern) – hier nur noch der Schatten fürs Kartenbild.
+    // v8.10.0: Mit Satellitenbild malt drawSat die Nachtseite (mit Stadtlichtern) – hier nur noch der Schatten fürs Kartenbild.
     if (!nachtAn() || satAn()) { g.replaceChildren(); return; }
     const [slon, slat] = subsolar();
     const circle = d3geo.geoCircle().center([slon + 180, -slat]).radius(90)();
