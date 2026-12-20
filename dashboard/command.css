@@ -1007,3 +1007,12 @@ html[data-design="command"] .ccm-raster > .ccm-analyst { display: none !importan
   html[data-design="command"] #markt.markt { left: 0 !important; }
   html[data-design="command"]:has(#markt:not(.hidden)) .sidebar { visibility: hidden; }
 }
+/* Kevin (20.12.): im Markt „Markt & Trading“ und alles darüber weg – oben nur noch die Reiter, rechts daneben klein Status, Budget, ✕ */
+@media (min-width: 1100px) {
+  html[data-design="command"] #markt.markt { top: 0 !important; z-index: 60; }
+  html[data-design="command"] #markt.mx .mx-top { position: absolute !important; top: 10px; right: 16px; left: auto !important; width: auto !important; min-height: 0 !important;
+    padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; z-index: 2; gap: 8px; }
+  html[data-design="command"] #markt.mx .mx-top::before, html[data-design="command"] #markt.mx .mx-top::after { display: none !important; }
+  html[data-design="command"] #markt.mx .mx-titel, html[data-design="command"] #markt.mx .mx-top > :is(.mx-icon, .markt-title, .markt-logo, svg, img, i) { display: none !important; }
+  html[data-design="command"] #markt.mx .mx-tabs { padding-right: 360px; }
+}
