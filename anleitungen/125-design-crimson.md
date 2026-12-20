@@ -44,3 +44,11 @@ Beim ersten Start nach dem Update stellt Friday **einmal** auf Crimson um.
 Zurück geht es jederzeit: **Einstellungen → Aussehen → Design** und ein anderes Design antippen, dann **✓ Speichern**.
 
 Tipp: Unter **Akzentfarbe** kannst du Crimson auch mit einer anderen Farbe verwenden – der Reaktor-Aufbau bleibt.
+
+## Bewegte Navigation (Karussell)
+
+- **Am Mac** fliegen die Menüpunkte unten beim Start nacheinander **von hinten nach vorne** heran und drehen sich dann langsam **im Kreis** auf einer leuchtenden Bahn (eine Runde dauert etwa 30 Sekunden). Der Punkt ganz vorne leuchtet.
+- **Maus drüber → das Karussell hält an**, damit du in Ruhe klicken kannst. Maus weg → es dreht weiter.
+- **Werkzeug-Menü:** beim Öffnen fliegen die Modi-Kacheln und Gruppen von hinten heran.
+- Bei **Leistung → Flüssig** (oder wenn am Gerät „Bewegung reduzieren“ an ist) bleibt das Karussell stehen.
+- Am iPhone bleibt die normale Navi-Leiste unten, damit man sie sicher mit dem Daumen trifft.
