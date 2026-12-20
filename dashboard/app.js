@@ -949,9 +949,12 @@
         else if (spielStart) window.FridaySpiele?.spiel(spielStart.slice(6));
         else if (hat("spiele")) window.FridaySpiele?.open();
         // Markt-Radar Plus (v1.150.0): Markt anzeigen, Prognose oder Markt-Wache.
+        // v7.8.0: Das alte Markt-Radar-Plus-Feld hat im neuen Traden keinen Platz mehr → alles ins Kurs-Fenster.
+        const kursA = aktion("kurs:");
         const mpA = aktion("marktplus:");
-        if (mpA) window.FridayMarktPlus?.open(mpA.slice(10));
-        else if (hat("markt_plus")) window.FridayMarktPlus?.open("");
+        if (kursA) window.FridayKurs?.open(kursA.slice(5));
+        else if (mpA && mpA.slice(10) && mpA.slice(10) !== "wache") window.FridayKurs?.open(mpA.slice(10));
+        else if (mpA || hat("markt_plus")) window.FridayKurs?.open("");
         const zentraleAktion = data.actions?.find((a) => typeof a === "string" && a.startsWith("zentrale:"));
         if (zentraleAktion) window.FridayZentrale?.open(zentraleAktion.slice(9));
         else window.FridayZentrale?.refresh();
