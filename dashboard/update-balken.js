@@ -166,49 +166,6 @@
     if ((u.state === "laeuft" && frisch) || neustart) zeige({ auto: u.auto, von: e.detail.version, ziel: u.ziel });
   });
 
-  // ---------- Abfrage vor dem Update (v8.2.1) ----------
-  // Ersetzt confirm(): Das System-Fenster von confirm() bringt Safari im Vollbild durcheinander
-  // (graues/schwarzes Bild, Seite hängt). Diese Karte liegt in der Seite und geht auch im Vollbild.
-  const frageBox = document.createElement("div");
-  frageBox.id = "upd-frage";
-  frageBox.className = "upd-bar upd-frage hidden";
-  frageBox.setAttribute("role", "dialog");
-  frageBox.setAttribute("aria-modal", "true");
-  frageBox.setAttribute("aria-labelledby", "uf-titel");
-  frageBox.innerHTML = `
-    <div class="ub-kopf">
-      <span class="ub-ring"></span>
-      <div class="ub-titel"><b id="uf-titel">SYSTEM-UPDATE</b><small id="uf-sub"></small></div>
-    </div>
-    <div class="ub-text" id="uf-text">Vorher wird automatisch gesichert. Friday ist danach kurz offline.</div>
-    <div class="uf-knoepfe">
-      <button type="button" class="upd-install uf-ja" id="uf-ja">⬇ Jetzt installieren</button>
-      <button type="button" class="uf-nein" id="uf-nein">Später</button>
-    </div>`;
-  document.body.appendChild(frageBox);
-  let frageFertig = null;
-  function frageZu(antwort) {
-    frageBox.classList.add("hidden");
-    document.removeEventListener("keydown", frageTaste, true);
-    const f = frageFertig; frageFertig = null;
-    f?.(antwort);
-  }
-  function frageTaste(e) {
-    if (frageBox.classList.contains("hidden")) return;
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); frageZu(false); }
-    else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); frageZu(true); }
-  }
-  $("uf-ja").addEventListener("click", (e) => { e.stopPropagation(); frageZu(true); });
-  $("uf-nein").addEventListener("click", (e) => { e.stopPropagation(); frageZu(false); });
-  function frage(u = {}) {
-    if (frageFertig) frageZu(false);
-    $("uf-sub").textContent = u.latest ? `Update auf Version ${u.latest}${u.installed ? ` · du hast ${u.installed}` : ""}` : "Neue Version verfügbar";
-    frageBox.classList.remove("hidden");
-    document.addEventListener("keydown", frageTaste, true);
-    setTimeout(() => $("uf-ja")?.focus(), 0);
-    return new Promise((ok) => { frageFertig = ok; });
-  }
-
   // Neu laden erst nach dem Verlassen des Vollbilds: Safari zeigte sonst nach dem Update ein schwarzes Bild.
   function neuLaden() {
     const imVollbild = document.fullscreenElement || document.webkitFullscreenElement;
@@ -219,7 +176,7 @@
   }
 
   window.FridayUpdate = {
-    frage, neuLaden,
+    neuLaden,
     // Vom Update-Knopf: sofort anzeigen.
     start: (info) => zeige({ ...info, manuell: true }),
     aktiv: () => aktiv,

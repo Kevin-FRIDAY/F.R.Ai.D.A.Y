@@ -1784,12 +1784,8 @@
       if (update?.error) addMessage("sys", update.error);
       return;
     }
-    // v8.2.1: Eigene Abfrage statt confirm(). Safari am Mac zeigte im Vollbild bei confirm() nur ein
-    // graues/schwarzes Bild und die Seite hing (das Fenster lag unsichtbar hinter dem Vollbild).
-    const ja = window.FridayUpdate?.frage
-      ? await window.FridayUpdate.frage(update)
-      : confirm(`Friday auf Version ${update.latest} aktualisieren? Sie ist danach kurz offline.`);
-    if (!ja) return;
+    // v8.2.1: Keine Rückfrage per confirm() mehr. Safari am Mac zeigte im Vollbild dabei nur ein
+    // graues/schwarzes Bild und die Seite hing. Das Update startet direkt, wie „Jetzt installieren“.
     await installUpdate(update);
   });
   // Startet das Update sofort (Kopf-Knopf und „Jetzt installieren“ in den Einstellungen).
