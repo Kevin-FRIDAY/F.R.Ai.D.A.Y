@@ -44,7 +44,7 @@
     root.className = "cc-nur";
     root.innerHTML = `
       <header class="ccl-kopf ccl-glas">
-        <div class="ccl-marke">${I.logo}<span><b>FRIDAY</b><small>Lagezentrum · Command Center</small></span></div>
+        <div class="ccl-marke"><img src="/icon.svg" class="cc-logo-orig" alt="" aria-hidden="true"><span><b>F.R.Ai.D.A.Y</b><small>Lagezentrum · Command Center</small></span></div>
         <div class="ccl-status" id="ccl-status"><span class="ccl-pill"><i class="ccl-dot"></i>Lade Weltlage …</span></div>
         <div class="ccl-zeit"><b id="ccl-uhr">--:--</b><small id="ccl-datum"></small></div>
         <div class="ccl-knoepfe">

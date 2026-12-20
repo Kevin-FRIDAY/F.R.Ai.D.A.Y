@@ -971,3 +971,16 @@ html[data-design="command"] #app #ka-aufgaben { display: none !important; }
       "wet wet wet wet mod mod mod mod mac mac mac mac" !important;
   }
 }
+/* Kevin (20.12.): oben links das originale Friday-Logo (Orbit-Symbol aus icon.svg) und der Schriftzug F.R.Ai.D.A.Y */
+html[data-design="command"] .cc-logo-orig { width: 42px; height: 42px; border-radius: 50%; flex: none; filter: drop-shadow(0 0 10px rgba(var(--akzent-rgb), .75)); }
+html[data-design="command"] #cc-lage .cc-logo-orig { width: 46px; height: 46px; }
+html[data-design="command"] .cc-marke b,
+html[data-design="command"] #cc-lage .ccl-marke b {
+  font-family: "Orbitron", var(--cc-font) !important; font-style: normal !important; font-weight: 700 !important;
+  text-transform: none !important; letter-spacing: .08em !important; font-size: 18px !important;
+  background: none !important; -webkit-background-clip: initial !important; background-clip: initial !important;
+  color: var(--cc-a) !important; filter: none !important;
+  text-shadow: 0 0 14px rgba(var(--akzent-rgb), .8), 0 0 2px rgba(255, 200, 140, .6);
+}
+html[data-design="command"] #cc-lage .ccl-marke b { font-size: 22px !important; }
+@media (max-width: 900px) { html[data-design="command"] .cc-marke b { font-size: 16px !important; } html[data-design="command"] .cc-logo-orig { width: 36px; height: 36px; } }
