@@ -1784,7 +1784,7 @@
       if (update?.error) addMessage("sys", update.error);
       return;
     }
-    // v8.2.1: Keine Rückfrage per confirm() mehr. Safari am Mac zeigte im Vollbild dabei nur ein
+    // v8.4.1: Keine Rückfrage per confirm() mehr. Safari am Mac zeigte im Vollbild dabei nur ein
     // graues/schwarzes Bild und die Seite hing. Das Update startet direkt, wie „Jetzt installieren“.
     await installUpdate(update);
   });

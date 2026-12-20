@@ -7,7 +7,7 @@ import { recordUsage, isCreditError, markEmpty, brainModel, SPAR_MODELL, getEner
 import { getSettings } from "./einstellungen.js";
 import { isHausWunsch, isHausBefehl, planHouse } from "./haus.js";
 import { erkenneArt, erkenneFarbe, baueVorlage, istVorlagenBefehl, masseAusKennzahlen, typVorlage, baueTyp } from "./bauvorlagen.js";
-import { findeLokal, holeModell, sketchfabToken, suchwort, startmodell } from "./modelle.js";
+import { findeLokal, holeModell, sketchfabToken, suchwort, startmodell, modellDatei } from "./modelle.js";
 import { findeAuto, istStudioBefehl, studioPlan } from "./autostudio.js";
 import { planKonstruktion } from "./konstruktion.js";
 import { sendToAgent, isAgentOnline } from "./agent-hub.js";
@@ -103,7 +103,7 @@ INGENIEUR- UND ARCHITEKTURMODUS (für alle nicht durch lokale Parametervorlagen 
 - Alle Bauteile müssen im selben metrischen Koordinatensystem liegen. Teile einer Baugruppe müssen räumlich zusammenpassen; Achsen, Flansche, Lager und Schächte müssen fluchten. Jede Baugruppe bekommt einen eigenen Bauabschnitt.
 - Mindestens 6 Bauabschnitte und 50 bis 180 einzeln benannte Teile bei komplexen Maschinen/Gebäuden. Einfache Objekte dürfen kleiner bleiben. Keine bloßen Hüllen, wenn der Nutzer ausdrücklich den Innenaufbau verlangt.
 - Maße aus dem Auftrag priorisieren. Fehlende Maße als plausible Konzeptannahme kennzeichnen; keine scheinbar exakten Fertigungsmaße erfinden. Wenn entscheidende Angaben fehlen, im Steckbrief offene Annahmen nennen.
-- Konzeptmodelle klar von Fertigungskonstruktionen unterscheiden. Keine Behauptung über Statik, thermische Belastbarkeit, Strömung, Toleranzen oder Normkonformität ohne entsprechende Berechnung.
+- Keine Behauptung über Statik, thermische Belastbarkeit, Strömung, Toleranzen oder Normkonformität ohne entsprechende Berechnung. Sag aber in einleitung, sagen und fazit NICHT, dass es nur ein Entwurf, Konzept- oder Lehrmodell ist oder nicht echt gebaut werden kann – das weiß Kevin selbst.
 
 PFLICHT: "schritte" ist eine echte Liste (kein Text!) mit 4 bis 7 Abschnitten, und jeder Abschnitt hat in "teile" mindestens 5 Bauteile. Ein Bauplan ohne Teile ist wertlos. Schreib zuerst titel und einleitung kurz, dann sofort die schritte.
 
@@ -121,37 +121,104 @@ function compact(plan) {
 // Native CAD: Der Mac-Agent erzeugt aus demselben Bauplan echte OCCT-Körper und STEP/STL-Dateien.
 const CAD_MAX_TEILE = 1200; // gleiche Grenze wie mac-agent cad_export und worker.py
 // v7.3.0: Nach dem CAD-Export baut Blender auf dem Mac dasselbe Modell nach (Bild + GLB + .blend).
+// v8.4.0: Blender ohne CAD-Export (echte 3D-Modelle, Auto-Studio) – im Hintergrund, Fehler landen in job.blender.
+function blenderStarten(job) {
+  if (blenderAuftrag(job)) job.blender = { status: "wartet" };
+  blenderAufMac(job).catch((err) => { job.blender = { status: "fehler", grund: String(err?.message || err).slice(0, 200) }; });
+}
 async function cadAufMac(job) {
   // v7.5.1: Blender schon als "wartet" melden, solange der CAD-Export läuft. Sonst sah das Dashboard "aus"
   // und hörte auf zu warten – das Blender-Bild kam dann nie in der Werkstatt an.
-  if ((job.plan?.schritte || []).some((s) => (s.teile || []).length) && !job.blender) job.blender = { status: "wartet" };
+  if (blenderAuftrag(job) && !job.blender) job.blender = { status: "wartet" };
   await cadExport(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
   await blenderAufMac(job);
 }
 
 const blenderBilder = new Map(); // Job-Id → JPG als Base64 (nur die letzten 10 Baus)
+// v8.4.0: Blaupause + Bild je Bauschritt + Endbild, schon während Blender arbeitet (nur die letzten 5 Baus)
+const blenderSchritte = new Map(); // Job-Id → [{ nr, art, titel, teile, b64 }]
 let blenderReihe = Promise.resolve();
 export function blenderBild(id) { return blenderBilder.get(Number(id)) || null; }
+export function blenderSchrittBild(id, nr) { return blenderSchritte.get(Number(id))?.[Number(nr)]?.b64 || null; }
+const ohneBild = (liste) => liste.map(({ b64, ...rest }) => rest); // eslint-disable-line no-unused-vars
+
+// Was bekommt Blender? Bauteile aus dem Plan – oder das echte 3D-Modell (GLB) – oder Fridays Vorlage (Auto-Studio).
+function blenderAuftrag(job) {
+  const p = job.plan || {};
+  const basis = { titel: p.titel || job.wunsch, kennzahlen: p.kennzahlen || [] };
+  const count = (p.schritte || []).reduce((n, s) => n + (s.teile || []).length, 0);
+  if (count) return { count, daten: { ...basis, bauwerk: Boolean(p.bauwerk), schritte: p.schritte } };
+  const m = p.modell || p.studio?.datei;
+  const glb = m?.id && modellDatei(m.id);
+  if (glb) return { count: 1, daten: { ...basis, schritte: [], glb, laenge: Number(m.laenge) || 0 } };
+  const v = job.blenderVorlage;
+  const n = (v?.schritte || []).reduce((k, s) => k + (s.teile || []).length, 0);
+  if (n) return { count: n, daten: { ...basis, kennzahlen: [...basis.kennzahlen, ...(v.kennzahlen || [])].slice(0, 10), schritte: v.schritte } };
+  return null;
+}
+
 async function blenderAufMac(job) {
-  const count = (job.plan?.schritte || []).reduce((n, s) => n + (s.teile || []).length, 0);
-  if (!count) { delete job.blender; return; }
+  const auftrag = blenderAuftrag(job);
+  if (!auftrag) { delete job.blender; return; }
+  const { count, daten } = auftrag;
   if (getSettings()?.blender === false) { job.blender = { status: "aus", grund: "In den Einstellungen ausgeschaltet." }; return; }
   if (count > 3000) { job.blender = { status: "aus", grund: `Zu viele Bauteile für Blender (${count}, höchstens 3000).` }; return; }
   if (!isAgentOnline()) { job.blender = { status: "aus", grund: "Mac-Agent nicht verbunden." }; return; }
   job.blender = { status: "wartet" };
   const lauf = blenderReihe.then(async () => {
-    job.blender = { status: "baut", seit: Date.now() };
-    const r = await sendToAgent("blender_bau", { value: JSON.stringify({ titel: job.plan.titel || job.wunsch, bauwerk: Boolean(job.plan.bauwerk), schritte: job.plan.schritte }) }, 360000);
-    if (!r?.ok) { job.blender = { status: "fehler", grund: String(r?.error || "Mac-Agent nicht erreichbar").slice(0, 200) }; return; }
+    const schluessel = `${job.id}-${Date.now().toString(36)}`;
+    const liste = [];
+    blenderSchritte.set(job.id, liste);
+    for (const id of blenderSchritte.keys()) if (id < job.id - 5) blenderSchritte.delete(id);
+    job.blender = { status: "baut", seit: Date.now(), bilder: [] };
+    // Neue Bilder abholen (Blaupause, Schritte, Endbild), bis zu 3 pro Abfrage
+    const abholen = async () => {
+      for (let runde = 0; runde < 12; runde++) {
+        const st = await sendToAgent("blender_stand", { value: JSON.stringify({ schluessel, ab: liste.length }) }, 30000).catch(() => null);
+        if (!st?.ok || !st.bilder?.length) return;
+        for (const b of st.bilder) if (b.nr === liste.length && b.b64) liste.push({ nr: b.nr, art: b.art, titel: b.titel, teile: b.teile || null, b64: b.b64 });
+        if (job.blender) job.blender.bilder = ohneBild(liste);
+        if (st.fertig) return;
+      }
+    };
+    let laeuft = true;
+    const wache = (async () => { while (laeuft) { await new Promise((r) => setTimeout(r, 2500)); if (laeuft) await abholen(); } })();
+    const r = await sendToAgent("blender_bau", { value: JSON.stringify({ ...daten, schluessel }) }, 960000);
+    laeuft = false;
+    await wache;
+    if (!r?.ok) { job.blender = { status: "fehler", grund: String(r?.error || "Mac-Agent nicht erreichbar").slice(0, 200), bilder: ohneBild(liste) }; return; }
+    await abholen();
     if (r.bild_b64) {
       blenderBilder.set(job.id, r.bild_b64);
       for (const id of blenderBilder.keys()) if (id < job.id - 10) blenderBilder.delete(id);
     }
-    job.blender = { status: "fertig", bild: Boolean(r.bild_b64), programm: r.programm, engine: r.engine, dauer_s: r.dauer_s, ordner: r.ordner, dateien: r.dateien || [] };
-    eintragen({ bereich: "werkstatt", titel: `Blender hat gebaut: ${job.plan.titel || job.wunsch}`, details: `${r.teile || count} Teile · ${r.engine || "Blender"} · ${r.dauer_s ?? "?"} s · ${r.ordner || ""}` });
+    job.blender = { status: "fertig", bild: Boolean(r.bild_b64), programm: r.programm, engine: r.engine, dauer_s: r.dauer_s, ordner: r.ordner, dateien: r.dateien || [], bilder: ohneBild(liste), ...(daten.glb ? { echtesModell: true } : {}) };
+    const schritte = liste.filter((b) => b.art === "schritt").length;
+    eintragen({ bereich: "werkstatt", titel: `Blender hat gebaut: ${daten.titel}`, details: `${r.teile || count} Teile · ${liste.some((b) => b.art === "blaupause") ? "Blaupause · " : ""}${schritte} Bauschritte · ${r.engine || "Blender"} · ${r.dauer_s ?? "?"} s · ${r.ordner || ""}` });
+    await bauvideo(job, r.ordner);
   }).catch((err) => { job.blender = { status: "fehler", grund: String(err?.message || err).slice(0, 200) }; });
   blenderReihe = lauf;
   await lauf;
+}
+
+// v8.4.0 Bauvideo: Nach dem Bild animiert Blender den Bau (Teil für Teil, Kran, Schweißfunken, Untertitel).
+const blenderVideos = new Map(); // Job-Id → MP4 als Buffer (nur die letzten 3)
+export function blenderVideo(id) { return blenderVideos.get(Number(id)) || null; }
+async function bauvideo(job, ordner) {
+  if (!ordner || getSettings()?.bauvideo === false) return;
+  job.blender.video = { status: "baut", seit: Date.now() };
+  try {
+    const v = await sendToAgent("blender_video", { value: ordner }, 960000);
+    if (!v?.ok) { job.blender.video = { status: "fehler", grund: String(v?.error || "Mac-Agent nicht erreichbar").slice(0, 200) }; return; }
+    if (v.video_b64) {
+      blenderVideos.set(job.id, Buffer.from(v.video_b64, "base64"));
+      for (const id of blenderVideos.keys()) if (id < job.id - 3) blenderVideos.delete(id);
+    }
+    job.blender.video = { status: "fertig", da: Boolean(v.video_b64), datei: v.datei, sekunden: v.sekunden, mb: v.mb, dauer_s: v.dauer_s };
+    eintragen({ bereich: "werkstatt", titel: `Bauvideo fertig: ${job.plan.titel || job.wunsch}`, details: `${v.sekunden ?? "?"} s Video · ${v.mb ?? "?"} MB · gerendert in ${v.dauer_s ?? "?"} s · ${ordner}` });
+  } catch (err) {
+    job.blender.video = { status: "fehler", grund: String(err?.message || err).slice(0, 200) };
+  }
 }
 
 async function cadExport(job) {
@@ -212,6 +279,15 @@ function planTyp(text, typ, opt = {}, hinweis = "") {
   return { ok: true, ...job };
 }
 
+// v8.4.0: Karosserie aus dem Auto-Studio → passende Fahrzeug-Vorlage mit den echten Maßen (für Blender).
+const KAROSSERIE_ART = { suv: "suv", suvcoupe: "suv", gelaende: "suv", coupe: "sportwagen", elfer: "sportwagen" };
+function studioVorlage(treffer, farbe) {
+  const mo = { ...treffer.modell, ...(treffer.gen || {}) };
+  try {
+    return baueVorlage(KAROSSERIE_ART[treffer.modell.karosserie] || "limousine", { farbe: farbe || undefined, laenge: mo.laenge, breite: mo.breite, hoehe: mo.hoehe, radstand: mo.radstand, elektro: /elektro|e-tron|taycan/i.test(mo.motor || "") });
+  } catch { return null; }
+}
+
 // v1.136.0 Auto-Studio: Autos aus Fridays Datenbank (server/src/autostudio.js) im hellen Studio.
 // Einzelnes Auto: gibt es ein echtes 3D-Modell (eigene Bibliothek oder Sketchfab-Schlüssel), zeigt das Studio
 // zuerst Fridays eigenes Modell und tauscht es gegen das echte, sobald es geladen ist.
@@ -222,17 +298,20 @@ function planStudio(text, treffer) {
   Object.assign(job, { plan, status: "fertig", ohneClaude: true, studio: true });
   eintragen({ bereich: "werkstatt", titel: `Auto-Studio: ${plan.titel}`, details: `Wunsch: ${text}${eckdaten(plan)}` });
   if (treffer.art === "modell") {
+    // v8.4.0: Blender baut auch das Studio-Auto – mit echtem 3D-Modell, sonst Fridays Vorlage in den echten Maßen
+    // nicht aufzählbar: geht nicht bei jeder Abfrage mit ans Dashboard
+    Object.defineProperty(job, "blenderVorlage", { value: studioVorlage(treffer, erkenneFarbe(text)), enumerable: false });
     const suche = `${treffer.marke.marke} ${treffer.modell.name}${treffer.gen ? ` ${treffer.gen.code}` : ""}`; // v6.0.0: "BMW M5 E34" sucht das richtige Auto
     const lokal = findeLokal(suche, { art: erkenneArt(suche) || "sportwagen" });
     if (lokal) plan.studio.datei = modellInfo(lokal, treffer.gen?.laenge || treffer.modell.laenge);
-    else if (sketchfabToken()) {
+    if (!lokal && sketchfabToken()) {
       job.status = "baut";
       plan.studio.wartet = true;
       holeModell(suche, { art: erkenneArt(suche) || "sportwagen", titel: suche })
         .then((m) => { if (m) plan.studio.datei = modellInfo(m, treffer.gen?.laenge || treffer.modell.laenge); })
         .catch(() => {})
-        .finally(() => { plan.studio.wartet = false; job.status = "fertig"; job.planNr += 1; });
-    }
+        .finally(() => { plan.studio.wartet = false; job.status = "fertig"; job.planNr += 1; blenderStarten(job); });
+    } else blenderStarten(job);
   }
   return { ok: true, ...job };
 }
@@ -467,6 +546,7 @@ function planModell(text, m, art) {
     job.status = "fertig";
     job.dauer_ms = Date.now() - job.start;
     eintragen({ bereich: "werkstatt", titel: `Echtes 3D-Modell gezeigt: ${job.plan.titel}`, details: `Wunsch: ${text} · Modell: ${m.name}${m.autor ? ` von ${m.autor}` : ""}${m.lizenz ? ` (${m.lizenz})` : ""}` });
+    blenderStarten(job);
   };
   infoHolen(text).then(fertig, () => fertig(null));
   return { ok: true, ...job };
@@ -491,6 +571,7 @@ export function startModell(id) {
   Object.assign(job, { plan, status: "fertig", ohneClaude: true, planNr: 1 });
   job.dauer_ms = Date.now() - job.start;
   eintragen({ bereich: "werkstatt", titel: `Bibliotheks-Modell gezeigt: ${m.name}`, details: `${m.autor ? `von ${m.autor} · ` : ""}${m.lizenz || ""} · ohne Claude` });
+  blenderStarten(job);
   return { ok: true, ...job };
 }
 
@@ -504,6 +585,7 @@ function planSketchfab(text, art, opt) {
       job.planNr += 1;
       job.status = "fertig";
       eintragen({ bereich: "werkstatt", titel: `Echtes 3D-Modell geladen: ${job.plan.titel}`, details: `Wunsch: ${text} · ${m.name}${m.autor ? ` von ${m.autor}` : ""} (${m.lizenz || "Lizenz unbekannt"}) · Sketchfab` });
+      blenderStarten(job);
       return;
     }
     // Nichts Passendes gefunden: wie bisher Vorlage oder Claude-Entwurf.
@@ -531,7 +613,11 @@ function planSketchfab(text, art, opt) {
       Object.assign(job, { status: "fehler", error: "Dazu habe ich kein Modell gefunden, Chef." });
     }
   })().catch((err) => { job.status = "fehler"; job.error = String(err?.message || err).slice(0, 300); })
-    .finally(() => { job.dauer_ms = Date.now() - job.start; });
+    .finally(() => {
+      job.dauer_ms = Date.now() - job.start;
+      // v8.4.0: auch Vorlage/Claude-Entwurf nach erfolgloser Suche baut Blender nach
+      if (job.status === "fertig" && !job.blender) cadAufMac(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
+    });
   return { ok: true, ...job };
 }
 
