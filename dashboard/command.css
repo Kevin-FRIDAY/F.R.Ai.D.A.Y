@@ -1002,3 +1002,8 @@ html[data-design="command"] {
   --cc-glas: linear-gradient(180deg, rgba(var(--akzent-rgb), .16), rgba(var(--akzent-rgb), .04)), linear-gradient(180deg, rgba(14, 10, 8, .82), rgba(6, 5, 4, .9));
 }
 html[data-design="command"] .ccm-raster > .ccm-analyst { display: none !important; }
+/* Kevin (20.12.): im Markt die ganze linke Seitenleiste weg – Markt über die volle Breite (Kopfleiste bleibt) */
+@media (min-width: 1100px) {
+  html[data-design="command"] #markt.markt { left: 0 !important; }
+  html[data-design="command"]:has(#markt:not(.hidden)) .sidebar { visibility: hidden; }
+}
