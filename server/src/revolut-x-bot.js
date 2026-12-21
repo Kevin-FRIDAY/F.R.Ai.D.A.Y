@@ -183,7 +183,12 @@ async function order(side, q, price, position = null) {
   if (!LIVE_TRADING_ENABLED) throw Error("Echtgeldhandel ist aus Sicherheitsgründen gesperrt. Friday kann den Markt beobachten, aber keine echten Aufträge senden.");
   const clientOrderId = crypto.randomUUID();
   const sellSize = side === "sell" ? await verkaufsMenge(q.symbol, position.menge) : null;
-  const body = { client_order_id: clientOrderId, symbol: q.symbol, side, order_configuration: { market: side === "buy" ? { quote_size: String(Math.floor(price * 100) / 100) } : { base_size: sellSize } } };
+  // v9.4.0: Käufe als Limit-Auftrag „sofort oder gar nicht“ (IOC) knapp über dem Briefkurs statt als Market-Auftrag.
+  // Revolut X hat Market-Käufe fast immer mit „cancelled_ioc_slippage_protection“ abgebrochen (1.276-mal), darum kaufte
+  // Friday seit dem 19.12. nichts mehr. Verkäufe bleiben Market (die liefen immer durch).
+  const config = side === "buy" ? { limit: kaufAuftrag(price, q.ask, await paarRegeln(q.symbol)) } : { market: { base_size: sellSize } };
+  if (side === "buy" && !(Number(config.limit.base_size) > 0)) throw Object.assign(Error(`Kauf ${q.symbol}: Betrag zu klein für die Schrittweite des Paares.`), { nichtAusgefuehrt: true });
+  const body = { client_order_id: clientOrderId, symbol: q.symbol, side, order_configuration: config };
   state.pending = { clientOrderId, symbol: q.symbol, side, seit: Date.now() }; save();
   let result;
   try { result = await signed("POST", "/api/1.0/orders", body); }
@@ -220,6 +225,29 @@ export function rundeMenge(menge, schritt) {
   const stellen = Math.max(0, Math.min(12, Math.ceil(-Math.log10(st) - 1e-9)));
   const n = Math.floor(m / st + 1e-9) * st;
   return ohneNullen(n.toFixed(stellen)) || "0";
+}
+// v9.4.0: Kauf-Limit = Briefkurs + KAUF_SPIELRAUM, aufgerundet auf die Preis-Schrittweite; Menge = Betrag / Limit,
+// abgerundet auf die Mengen-Schrittweite. So kostet der Kauf nie mehr als der geplante Betrag.
+export const KAUF_SPIELRAUM = 0.0015;
+export function kaufAuftrag(betrag, ask, regeln = {}) {
+  const a = Number(ask), qs = Number(regeln.quote_step || 0);
+  let preis = a * (1 + KAUF_SPIELRAUM);
+  let preisText;
+  if (qs > 0) {
+    const stellen = Math.max(0, Math.min(12, Math.ceil(-Math.log10(qs) - 1e-9)));
+    preis = Math.ceil(preis / qs - 1e-9) * qs;
+    preisText = ohneNullen(preis.toFixed(stellen));
+  } else preisText = ohneNullen(preis.toPrecision(8));
+  const menge = rundeMenge(Number(betrag) / Number(preisText), regeln.base_step);
+  return { base_size: menge, price: preisText, time_in_force: "ioc", execution_instructions: [] };
+}
+let paarCache = { at: 0, daten: null };
+async function paarRegeln(symbol) {
+  const [base, quote] = symbol.split("-");
+  try {
+    if (!paarCache.daten || Date.now() - paarCache.at > 6 * 3600e3) paarCache = { at: Date.now(), daten: await signed("GET", "/api/1.0/configuration/pairs") };
+    return paarCache.daten?.[`${base}/${quote}`] || paarCache.daten?.[symbol] || {};
+  } catch { return {}; }
 }
 async function verkaufsMenge(symbol, menge) {
   const [base, quote] = symbol.split("-");
