@@ -225,15 +225,6 @@ async function freecadUndGodot(job, daten, ordner) {
     job.blender.godot = g?.ok ? { status: "fertig", programm: g.programm } : { status: g?.fehlt ? "fehlt" : "fehler", grund: String(g?.error || "").slice(0, 200) };
   }
 }
-/** Startet die Godot-Welt eines Baus am Mac (Fenster öffnet sich dort). */
-export async function godotStarten(id) {
-  const job = getBuildJob(id);
-  const ordner = job?.blender?.ordner;
-  if (!ordner || job.blender.godot?.status !== "fertig") return { ok: false, error: "Für diesen Bau gibt es noch keine Godot-Welt." };
-  const r = await sendToAgent("godot_starten", { value: ordner }, 20000);
-  return r?.ok ? { ok: true } : { ok: false, error: String(r?.error || "Mac-Agent nicht erreichbar") };
-}
-
 // v8.4.0 Bauvideo: Nach dem Bild animiert Blender den Bau (Teil für Teil, Kran, Schweißfunken, Untertitel).
 const blenderVideos = new Map(); // Job-Id → MP4 als Buffer (nur die letzten 3)
 export function blenderVideo(id) { return blenderVideos.get(Number(id)) || null; }

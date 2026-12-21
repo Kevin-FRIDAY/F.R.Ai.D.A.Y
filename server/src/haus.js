@@ -791,6 +791,35 @@ export function buildHouse(p) {
   schritte.push({ status: "Heizung", sagen: `Heizung in Orange: Luft-Wärmepumpe mit etwa ${heizlast} Kilowatt, Pufferspeicher, dann Fußbodenheizung in jedem Raum. Rund ${fmt(laenge.heizung, 0)} Meter Heizrohr.`, teile: [...L.heizung, ...tl.heizung] });
   schritte.push({ status: "Strom", sagen: `Strom in Gelb: Zählerschrank mit ${anzahlWhg + (ohneKern ? 0 : 1)} ${anzahlWhg + (ohneKern ? 0 : 1) === 1 ? "Zähler" : "Zählern"}, Steigleitungen und eine Unterverteilung pro ${ohneKern ? "Etage" : "Wohnung"}, ${stromkreise} Deckenauslässe.`, teile: [...L.strom, ...tl.strom] });
 
+  // v9.3.0 Bauphasen wie auf der Baustelle (Kevins Wunsch): bei einer Wohnung erst Grundriss, dann Wände und
+  // Fenster, dann Räume und Türen, dann Wasser, Strom, Fußbodenheizung und zum Schluss das Treppenhaus.
+  if (p.einzel && E === 1) {
+    const alt = schritte.find((x) => x.status === "Wohnung");
+    const teile = etagenTeile[0] || [];
+    const boden = (t) => t.form === "box" && Array.isArray(t.groesse) && t.groesse[1] <= 0.35 && Math.max(t.groesse[0], t.groesse[2]) > 1.2;
+    const grundriss = teile.filter((t) => t.form === "text" || (t.ebene === "struktur" && boden(t)) || (t.ebene === "raeume" && !t.detail && ["parkett", "fliesen", "estrich"].includes(t.mat)));
+    const rest = teile.filter((t) => !grundriss.includes(t));
+    const waende = rest.filter((t) => t.ebene === "struktur");
+    const raeume = rest.filter((t) => t.ebene !== "struktur");
+    const et = hausEtagen.find((e) => e.nr === 0);
+    const rs = (et?.raeume || []).filter((r) => r.typ !== "treppenhaus");
+    const namen = rs.map((r) => String(r.name).replace(/\s*\/\s*/g, " und ")); // „Wohnen/Essen“ → „Wohnen und Essen“ (Sprache)
+    const liste = namen.length > 1 ? `${namen.slice(0, -1).join(", ")} und ${namen[namen.length - 1]}` : namen[0] || "";
+    const fenster = waende.filter((t) => t.mat === "fensterglas" || t.farbe === "fensterglas").length;
+    const pick = (status) => schritte.find((x) => x.status === status);
+    const wasser = pick("Wasser"), abwasser = pick("Abwasser"), strom = pick("Strom"), heizung = pick("Heizung"), umfeld = pick("Haus drumherum");
+    const neu = [
+      { status: "Grundriss", sagen: `Zuerst kommt der Grundriss, Chef: ${zt(zimmerZahl)} Zimmer auf rund ${fmt(wohnflaeche, 0)} Quadratmetern. ${liste}.`, teile: grundriss },
+      { status: "Wände und Fenster", sagen: `Jetzt ziehe ich die Wände hoch und setze die Fenster ein${fenster ? `, ${zt(fenster)} Stück` : ""}.`, teile: waende },
+      { status: "Räume und Türen", sagen: "Dann kommen die Räume mit ihren Türen, dazu Küche, Bad und die Möbel.", teile: raeume },
+      ...(wasser ? [{ status: "Wasser", sagen: `Jetzt die Wasserleitungen: Kaltwasser in Blau, Warmwasser in Rot, zu Küche und Bad. Das Abwasser läuft in Braun zum Schacht.`, teile: [...wasser.teile, ...(abwasser?.teile || [])] }] : []),
+      ...(strom ? [{ status: "Strom", sagen: `Dann der Strom in Gelb: Unterverteilung in der Wohnung und ${zt(stromkreise)} Deckenauslässe.`, teile: strom.teile }] : []),
+      ...(heizung ? [{ status: "Fußbodenheizung", sagen: `Jetzt noch die Fußbodenheizung in Orange: Heizschleifen im Estrich in jedem Raum, zusammen rund ${fmt(laenge.heizung, 0)} Meter Rohr.`, teile: heizung.teile }] : []),
+      ...(umfeld ? [{ status: "Treppenhaus", sagen: "Und jetzt noch das Treppenhaus mit der Wohnungstür. Nachbarwohnung und Geschoss darunter deute ich in Glas an.", teile: umfeld.teile }] : []),
+    ];
+    if (alt && grundriss.length && waende.length) schritte.splice(0, schritte.length, ...neu);
+  }
+
   // v6.0.0: echte Materialien für "Massiv" und den Rundgang (Hologramm-Farben bleiben)
   const echt = (teile, dach) => { for (const t of teile) { if (t.mat || t.form === "text") continue; if (dach) t.mat = t.farbe === "blau" ? "solar" : t.drehung ? "dach" : "fassade"; else if (t.farbe === "cyan") t.mat = t.ebene === "struktur" && t.groesse && t.groesse[1] <= 0.3 && t.groesse[0] > 3 ? "fassade" : "beton"; else if (t.farbe === "chrom" && t.ebene === "struktur") t.mat = "stein"; } };
   echt(teileKeller); etagenTeile.forEach((t) => echt(t)); echt(teileDach, true);
@@ -800,7 +829,8 @@ export function buildHouse(p) {
     einleitung: p.einzel ? `Sehr gern, Chef. Eine Wohnung mit rund ${fmt(wohnflaeche, 0)} Quadratmetern und ${zimmerZahl} ${zimmerZahl === 1 ? "Zimmer" : "Zimmern"}, mit Möbeln und allen Leitungen.${n0}` : efh ? `Sehr gern, Chef. Ein Einfamilienhaus${E === 1 ? " auf einer Ebene" : ""} mit rund ${fmt(wohnflaeche, 0)} Quadratmetern.${n0}` : `Sehr gern, Chef. Ein Mehrfamilienhaus mit ${zt(anzahlWhg)} Wohnungen auf ${zt(E)} Etagen.${n0}`,
     kennzahlen,
     schritte: schritte.filter((s) => s.teile.length),
-    fazit: p.einzel ? `Grob geschätzt kostet der Innenausbau der Wohnung rund ${euroSprache(kosten.summe)}, ohne Kaufpreis und ohne Rohbau des Hauses. Fertig, Chef. Sag „zeig mir die Wohnung von innen“, dann gehen wir durch die Räume.` : `Grob geschätzt kostet ${p.einzel ? "die Wohnung" : "das Haus"} rund ${euroSprache(kosten.summe)}, ohne Grundstück, das sind etwa ${fmt(Math.round(kosten.proM2 / 50) * 50, 0)} Euro pro Quadratmeter Wohnfläche. ` + "Fertig, Chef. Unten kannst du Etagen, Leitungen und den Schnitt umschalten.", // v8.4.0: Kevin weiß, dass es ein Entwurf ist – Friday sagt es nicht mehr
+    // v9.3.0: Friday sagt zum Schluss, was fertig ist („Fertig, hier ist deine 4-Zimmer-Wohnung mit 105 Quadratmetern“)
+    fazit: p.einzel ? `Fertig, Chef. Hier ist deine ${zimmerZahl}-Zimmer-Wohnung mit ${fmt(wohnflaeche, 0)} Quadratmetern. Der Innenausbau kostet grob geschätzt rund ${euroSprache(kosten.summe)}, ohne Kaufpreis. Sag „zeig mir die Wohnung von innen“, dann gehen wir durch die Räume.` : `Fertig, Chef. Hier ist dein ${efh ? "Einfamilienhaus" : `Mehrfamilienhaus mit ${zt(anzahlWhg)} Wohnungen`} mit rund ${fmt(wohnflaeche, 0)} Quadratmetern Wohnfläche. Es kostet grob geschätzt rund ${euroSprache(kosten.summe)}, ohne Grundstück, das sind etwa ${fmt(Math.round(kosten.proM2 / 50) * 50, 0)} Euro pro Quadratmeter. Unten kannst du Etagen, Leitungen und den Schnitt umschalten.`, // v8.4.0: Kevin weiß, dass es ein Entwurf ist – Friday sagt es nicht mehr
     haus: {
       typ: p.typ,
       etagen: hausEtagen.sort((a, b) => a.nr - b.nr),

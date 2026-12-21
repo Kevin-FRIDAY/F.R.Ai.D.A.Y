@@ -9,22 +9,33 @@ Nach jedem Bau in der 3D-Werkstatt arbeiten jetzt drei Programme auf dem Mac:
    - **Maßzeichnung A3**: Ansicht von vorne, Draufsicht, Seitenansicht, Gesamtmaße und Schriftfeld
 3. **Godot** macht daraus eine **begehbare Welt**: Du stehst auf deinem Bau (bei der Brücke vorne auf der Fahrbahn) und kannst herumlaufen.
 
-## So siehst du es
+## Alles Hand in Hand
 
-Im Blender-Bauraum (Knopf **🎬 Blender** unten rechts) stehen in der Leiste unten neue Kacheln:
+Du sagst nur, was du willst, z. B. „Friday, baue mir eine 4-Zimmer-Wohnung mit 105 qm“. Dann läuft alles von selbst,
+in der Werkstatt, ohne dass sich ein Extra-Fenster öffnet. Friday erklärt jeden Schritt und baut ihn, während sie spricht:
 
-- **📐 FreeCAD**: zeigt die Maßzeichnung.
-- **🎮 Godot**: startet Godot am Mac. Dann:
-  - **W A S D** laufen, **Maus** umsehen, **Leertaste** springen, **Shift** rennen
-  - **F** fliegen an/aus (im Flug: Leertaste hoch, C runter)
-  - **R** zurück zum Start, **Esc** Maus frei, **Q** beenden
+1. Grundriss mit allen Räumen
+2. Wände und Fenster
+3. Räume und Türen, mit Küche, Bad und Möbeln
+4. Wasser und Abwasser
+5. Strom
+6. Fußbodenheizung
+7. Treppenhaus
+8. „Fertig, Chef. Hier ist deine 4-Zimmer-Wohnung mit 105 Quadratmetern.“
+
+Erst wenn Friday einen Schritt erklärt hat, kommt der nächste. Das gilt für jeden Bau (Häuser, Brücken, Autos …).
+Im Hintergrund arbeiten Blender, FreeCAD und Godot mit. Ihre Ergebnisse findest du im Blender-Bauraum
+(Knopf **🎬 Blender** unten rechts), die Maßzeichnung in der Kachel **📐 FreeCAD**.
+
+Die Godot-Welt liegt fertig im Archiv. Wer will, öffnet sie selbst in Godot
+(Importieren → `project.godot`), Steuerung: W A S D laufen, Maus umsehen, F fliegen, Q beenden.
 
 ## Wo liegen die Dateien?
 
 Alles in einem Ordner: `~/Friday-Archiv/Blender/<Datum>-<Name>/`
 
 - `freecad/` – `<name>.FCStd`, `<name>-freecad.step`, `<name>-zeichnung.svg`
-- `godot/` – das Godot-Projekt (in Godot über „Importieren“ öffnen, `project.godot` wählen)
+- `godot/` – die begehbare Godot-Welt
 
 ## Voraussetzungen und Ausschalten
 

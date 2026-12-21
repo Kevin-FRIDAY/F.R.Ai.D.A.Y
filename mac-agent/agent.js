@@ -1162,15 +1162,6 @@ end try`, value, Math.round(b.x), Math.round(b.y), Math.round(b.x + b.w), Math.r
     try { programm = `Godot ${(await run(path.join(godotApp(), "Contents", "MacOS", "Godot"), ["--version"], 15000)).split("\n").pop().split(".").slice(0, 3).join(".")}`; } catch { /* egal */ }
     return { programm, projekt: ziel };
   },
-  async godot_starten({ value }) {
-    const ordner = archivOrdner(value);
-    const projekt = path.join(ordner, "godot");
-    if (!fs.existsSync(path.join(projekt, "project.godot"))) throw new Error("Für diesen Bau gibt es keine Godot-Welt.");
-    if (!godotApp()) throw new Error("Godot ist nicht installiert.");
-    const kind = spawn(path.join(godotApp(), "Contents", "MacOS", "Godot"), ["--path", projekt], { detached: true, stdio: "ignore" });
-    kind.unref();
-    return { gestartet: true };
-  },
   async engine3d_scan({ value }) {
     const { muster = [] } = jsonVal(value);
     const apps = e3dApps(["/Applications", path.join(HOME, "Applications"), "/Users/Shared/Epic Games"]);

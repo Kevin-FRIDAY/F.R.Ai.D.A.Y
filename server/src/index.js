@@ -18,7 +18,7 @@ import { getStudio, starteStudio, listeVideos, zeigeImFinder, posterPfad } from 
 import { leseAnweisung } from "./regieplan.js";
 import { komponiere, STIMMUNG_IDS } from "./musik.js";
 import { getForecast } from "./markt.js";
-import { planBuild, getLatestBuild, getBuildJob, blenderBild, blenderVideo, freecadZeichnung, godotStarten, blenderSchrittBild, startModell as startWerkstattModell } from "./werkstatt.js";
+import { planBuild, getLatestBuild, getBuildJob, blenderBild, blenderVideo, freecadZeichnung, blenderSchrittBild, startModell as startWerkstattModell } from "./werkstatt.js";
 import { listeWerkstattQuellen, sucheWerkstattQuellen } from "./werkstatt-quellen.js";
 import * as engine3d from "./engine3d.js";
 import { status as modelleStatus, modellDatei, sketchfabVerbinden, sketchfabTrennen, startmodelleLaden, autoModell } from "./modelle.js";
@@ -710,7 +710,6 @@ app.get("/api/werkstatt/job/:id/blender", (req, res) => { const j = getBuildJob(
 // v8.4.0: Blaupause, Bauschritte und Endbild aus Blender (Nummer wie in job.blender.bilder)
 app.get("/api/werkstatt/job/:id/blender/bild/:nr", (req, res) => { const j = getBuildJob(req.params.id); const b = j && blenderSchrittBild(j.id, req.params.nr); if (!b) return res.status(404).json({ error: "Kein Bild." }); res.type("image/jpeg").setHeader("Cache-Control", "private, max-age=3600"); res.send(Buffer.from(b, "base64")); });
 app.get("/api/werkstatt/job/:id/freecad/zeichnung", (req, res) => { const j = getBuildJob(req.params.id); const z = j && freecadZeichnung(j.id); if (!z) return res.status(404).json({ error: "Keine Zeichnung." }); res.type("image/svg+xml").setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'"); res.send(z); });
-app.post("/api/werkstatt/job/:id/godot", asyncRoute(async (req, res) => { const r = await godotStarten(req.params.id); res.status(r.ok ? 200 : 400).json(r); }));
 app.get("/api/werkstatt/job/:id/blender/video", (req, res) => { const j = getBuildJob(req.params.id); const v = j && blenderVideo(j.id); if (!v) return res.status(404).json({ error: "Kein Bauvideo." }); res.type("video/mp4").setHeader("Cache-Control", "private, max-age=3600"); res.send(v); });
 app.get("/api/werkstatt/job/:id", (req, res) => { const j = getBuildJob(req.params.id); if (!j) return res.status(404).json({ error: "Unbekannter Bau." }); res.json(j); });
 // v2.6.0: Friday 3D-Engine – 30 Programme, Projekte, echte Berechnungen auf dem Mac.

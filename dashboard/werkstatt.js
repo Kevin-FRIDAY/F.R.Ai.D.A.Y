@@ -573,26 +573,38 @@
 
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
   // v1.122.0: Friday erzählt wieder, was sie baut ("Das ist der Motor …"). Die Sätze stehen in einer
-  // Warteschlange und werden nacheinander vorgelesen; der Bau wartet nie auf die Stimme.
+  // Warteschlange und werden nacheinander vorgelesen; seit v9.3.0 wartet ein fertiger Plan Schritt für Schritt auf sie.
   // "Friday, stopp" (oder ein neuer Befehl) leert die Schlange.
   let sprichtGerade = false, schlange = [], leise = false; // leise: Haus für den Rundgang still nachladen
+  // v9.3.0 Hand in Hand: ansage() gibt ein Versprechen zurück, das erfüllt ist, sobald der Satz gesprochen ist.
+  // So kann der Bau Schritt für Schritt warten: Friday sagt „zuerst der Grundriss“, der Grundriss entsteht, dann weiter.
   function ansage(text) {
     text = String(text || "").trim();
-    if (!text || leise || !$("voice-toggle")?.checked) return;
-    schlange.push(text);
-    if (!sprichtGerade) naechste();
+    if (!text || leise || !$("voice-toggle")?.checked) return Promise.resolve(false);
+    return new Promise((fertig) => {
+      schlange.push({ text, fertig });
+      if (!sprichtGerade) naechste();
+    });
   }
+  function schlangeLeeren() { for (const e of schlange) e.fertig(false); schlange = []; }
   function naechste() {
-    const text = schlange.shift();
-    if (!text || box.classList.contains("hidden")) { schlange = []; sprichtGerade = false; return; }
+    const e = schlange.shift();
+    if (!e || box.classList.contains("hidden")) { if (e) e.fertig(false); schlangeLeeren(); sprichtGerade = false; return; }
     sprichtGerade = true;
-    Promise.resolve(say(text)).catch(() => {}).finally(() => {
+    Promise.resolve(say(e.text)).catch(() => {}).finally(() => {
       sprichtGerade = false;
-      if (window.Friday?.unterbrochen?.()) { schlange = []; return; }
+      e.fertig(true);
+      if (window.Friday?.unterbrochen?.()) { schlangeLeeren(); return; }
       naechste();
     });
   }
-  window.addEventListener("friday-stopp", () => { schlange = []; });
+  window.addEventListener("friday-stopp", () => { schlangeLeeren(); });
+  // Auf den Satz warten, aber nie länger als nötig: mindestens so lange, bis die Teile eingeblendet sind,
+  // höchstens 30 s (falls die Stimme hängt). Bei „Friday, stopp“ oder neuem Bau sofort weiter.
+  async function imTakt(gesagt, run, mindestens) {
+    await Promise.race([Promise.all([gesagt, pause(mindestens)]), pause(30000)]);
+    return run === running;
+  }
 
   async function play(entry) {
     const run = ++running;
@@ -615,7 +627,7 @@
       root.getObjectByName("masse")?.removeFromParent();
     }
     infoAus();
-    schlange = [];
+    schlangeLeeren();
     // v1.136.0: Autos aus Fridays Datenbank → helles Auto-Studio (Seitenansicht, Spiegelboden, Daten).
     if (entry.plan?.studio && window.FridayStudio) {
       plan = { titel: entry.plan.titel, kennzahlen: entry.plan.kennzahlen || [], steckbrief: entry.plan.steckbrief, schritte: [] };
@@ -673,7 +685,8 @@
       // Erst die Einleitung ("Sehr gern, Chef. Ein Audi A4 …"), sonst wenigstens der Titel.
       if (!angesagt && (plan.einleitung || (plan.titel && (job.status !== "plant" || job.ohneClaude)))) {
         angesagt = true;
-        ansage(plan.einleitung || `${entry.erweiterung ? "Ich ergänze" : "Ich baue"} ${plan.titel}.`);
+        const einl = ansage(plan.einleitung || `${entry.erweiterung ? "Ich ergänze" : "Ich baue"} ${plan.titel}.`);
+        if (job.status === "fertig" && !leise && !(await imTakt(einl, run, 600))) return;
       }
       const schritte = p.schritte || [];
       while (gezeigt < schritte.length && run === running) {
@@ -685,8 +698,12 @@
         setCaption(s.status || `Abschnitt ${gezeigt}`);
         addParts(s.teile, performance.now(), s.status);
         frameModel();
-        ansage(s.sagen || s.status);
-        await pause(leise ? 0 : job.status === "fertig" ? 600 : 200);
+        const gesagt = ansage(s.sagen || s.status);
+        // Fertige Pläne (Wohnung, Haus, Brücke …) laufen im Takt der Stimme: erst wenn Friday den Schritt
+        // erklärt hat und die Teile stehen, kommt der nächste. Ohne Stimme reichen 2,2 s pro Schritt.
+        if (leise) continue;
+        if (job.status === "fertig") { if (!(await imTakt(gesagt, run, $("voice-toggle")?.checked ? 1600 : 2200))) return; }
+        else await pause(200);
       }
       if (run !== running) return;
       if (job.status === "fertig" || job.ohneClaude) break;
@@ -758,9 +775,9 @@
             : st?.status === "fertig" ? `Fertig · ${st.engine || "Blender"} · ${st.dauer_s ?? "?"} s` : "";
     // Leiste: ein Kästchen pro Bild, dazu das Bauvideo
     // v9.3.0: FreeCAD-Maßzeichnung und Godot-Welt als eigene Kacheln
-    const fc = st?.freecad, gd = st?.godot;
-    const fcDa = fc?.status === "fertig" && fc.zeichnung, gdDa = gd?.status === "fertig";
-    const soll = bilder.length + (v?.status === "fertig" && v.da ? 1 : 0) + (fcDa ? 1 : 0) + (gdDa ? 1 : 0);
+    const fc = st?.freecad;
+    const fcDa = fc?.status === "fertig" && fc.zeichnung; // v9.3.0: Godot-Welt liegt still im Archiv, kein Extra-Fenster
+    const soll = bilder.length + (v?.status === "fertig" && v.da ? 1 : 0) + (fcDa ? 1 : 0);
     if (blLeiste.children.length !== soll) {
       blLeiste.textContent = "";
       bilder.forEach((b) => {
@@ -785,13 +802,6 @@
         k.type = "button"; k.className = "ws-bl-kachel freecad"; k.dataset.nr = "freecad"; k.textContent = "📐 FreeCAD";
         k.title = "Maßzeichnung aus FreeCAD (dazu FCStd und STEP im Archiv)";
         k.addEventListener("click", () => { blFolgen = false; zeigeFreecad(); });
-        blLeiste.appendChild(k);
-      }
-      if (gdDa) {
-        const k = document.createElement("button");
-        k.type = "button"; k.className = "ws-bl-kachel godot"; k.dataset.nr = "godot"; k.textContent = "🎮 Godot";
-        k.title = "Am Mac in Godot über den Bau laufen";
-        k.addEventListener("click", () => godotStarten());
         blLeiste.appendChild(k);
       }
     } else {
@@ -845,14 +855,6 @@
     blCaption.textContent = `${fc.programm || "FreeCAD"} · ${fc.teile ?? "?"} Volumenkörper${m ? ` · ${m}` : ""} · FCStd + STEP in ${ordnerText()}/freecad`;
     blLeiste.querySelectorAll(".ws-bl-kachel").forEach((k) => k.classList.toggle("an", k.dataset.nr === "freecad"));
   }
-  async function godotStarten() {
-    if (!blenderStand?.jobId) return;
-    setCaption("Godot startet am Mac, Chef …");
-    try {
-      const r = await (await api(`/api/werkstatt/job/${blenderStand.jobId}/godot`, { method: "POST" })).json();
-      setCaption(r.ok ? "Godot läuft am Mac: W A S D laufen, Maus umsehen, F fliegen, Q beenden." : `Godot: ${r.error || "hat nicht geklappt"}`);
-    } catch { setCaption("Godot ließ sich nicht starten, Chef."); }
-  }
   videoKnopf.addEventListener("click", () => { blenderAuf(); blFolgen = false; zeigeVideo(); });
   blenderKnopf.addEventListener("click", () => { if (!blenderKnopf.disabled) blenderAuf(); });
   function blenderZeige(st) {
@@ -896,10 +898,10 @@
         try { bilderUrl.set(b.nr, URL.createObjectURL(await (await api(`/api/werkstatt/job/${id}/blender/bild/${b.nr}`)).blob())); } catch { break; }
         if (run !== running) return;
         if (blFolgen) blZeigt = null; // neuestes Bild groß
-        if (b.art === "blaupause" && !blaupauseGemeldet) { blaupauseGemeldet = true; setCaption("Die Blaupause steht, Chef. Jetzt baut Blender Schritt für Schritt."); ansage("Die Blaupause steht, Chef."); }
+        if (b.art === "blaupause" && !blaupauseGemeldet) { blaupauseGemeldet = true; setCaption("Die Blaupause steht, Chef. Jetzt baut Blender Schritt für Schritt."); }
       }
       blenderZeige(st);
-      if ((st.bilder || []).length && !blAutoAuf) { blAutoAuf = true; blenderAuf(); }
+      // v9.3.0: nichts klappt von selbst auf – der Knopf „Blender“ zeigt, dass Bilder da sind
       if (st.status === "fehler") {
         setCaption(`Blender: ${st.grund || "hat nicht geklappt"}`);
         if (!(st.bilder || []).length) blenderZeige(null);
