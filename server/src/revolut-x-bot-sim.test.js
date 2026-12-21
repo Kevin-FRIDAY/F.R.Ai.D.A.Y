@@ -32,11 +32,11 @@ globalThis.fetch = async (url, opt = {}) => {
   if (u.pathname === "/api/1.0/public/tickers") return json({ data: Object.entries(preise).map(([s, p]) => ({ symbol: s.replace("-", "/"), bid: p * 0.9995, ask: p * 1.0005, mid: p, last_price: p, price_change_24h: p * 0.03, quote_volume_24h: 5e6, region: "EEA" })) });
   if (u.pathname.startsWith("/api/1.0/public/candles/")) return json({ data: [] });
   if (u.pathname === "/api/1.0/balances") return json([{ currency: "AAA", available: "10" }]);
-  if (u.pathname === "/api/1.0/configuration/pairs") return json({ "AAA/EUR": { base_step: "0.00000001" } });
+  if (u.pathname === "/api/1.0/configuration/pairs") return json({ "AAA/EUR": { base_step: "0.00000001", quote_step: "0.01" } });
   if (u.pathname === "/api/1.0/orders" && opt.method === "POST") {
     const b = JSON.parse(opt.body); auftraege.push(b);
-    const p = preise[b.symbol], m = b.order_configuration.market;
-    const menge = m.quote_size ? Number(m.quote_size) / (p * 1.0005) : Number(m.base_size);
+    const p = preise[b.symbol], m = b.order_configuration.market || b.order_configuration.limit;
+    const menge = Number(m.base_size);
     return json({ data: { venue_order_id: "v" + auftraege.length, client_order_id: b.client_order_id, status: "filled", filled_quantity: String(menge), average_fill_price: String(b.side === "buy" ? p * 1.0005 : p * 0.9995) } });
   }
   throw Error("Test: unerwarteter Pfad " + u.pathname);
@@ -57,6 +57,12 @@ test("Bot kauft nur den sauberen Anstieg, mit Einsatz nach Risiko und Stopp/Ziel
   assert.ok(s.positions[0].stopKurs < s.positions[0].einstieg && s.positions[0].zielKurs > s.positions[0].einstieg);
   assert.equal(auftraege.length, 1);
   assert.equal(auftraege[0].side, "buy");
+  // v9.4.0: Kauf als Limit-IOC knapp über dem Briefkurs, nicht als Market (Revolut X brach Market-Käufe ab).
+  const lim = auftraege[0].order_configuration.limit;
+  assert.ok(lim && !auftraege[0].order_configuration.market);
+  assert.equal(lim.time_in_force, "ioc");
+  assert.ok(Number(lim.price) >= 100 * 1.0005 && Number(lim.price) <= 100 * 1.0005 * 1.0016 + 0.01);
+  assert.ok(Number(lim.base_size) * Number(lim.price) <= 25.01, "Limit-Auftrag kostet höchstens den geplanten Betrag");
   assert.ok(s.trades[0].gebuehr > 0);
   bot.revxBotStop();
 });
@@ -103,4 +109,15 @@ test("v5.10.0: Bot merkt sich jeden Verkauf zum Lernen; Lernen abschaltbar und z
   assert.equal(datei.lernen.verlauf.length, 1);
   assert.equal(datei.lernen.verlauf[0].grund, "Stop-Loss");
   assert.ok(datei.lernen.verlauf[0].hochProzent != null && datei.lernen.verlauf[0].stopAbstand > 0);
+});
+
+test("Kauf-Limit: Preis aufgerundet auf Schrittweite, Menge abgerundet, nie teurer als der Betrag", () => {
+  const a = bot.kaufAuftrag(25, 7.298, { base_step: "0.000001", quote_step: "0.001" });
+  assert.equal(a.price, "7.309");
+  assert.equal(a.time_in_force, "ioc");
+  assert.ok(Number(a.base_size) * Number(a.price) <= 25);
+  assert.ok(Number(a.base_size) * Number(a.price) > 24.99);
+  const b = bot.kaufAuftrag(20, 0.0484, { base_step: "0.0001", quote_step: "0.0001" });
+  assert.equal(b.price, "0.0485");
+  assert.ok(Number(b.base_size) * Number(b.price) <= 20);
 });
