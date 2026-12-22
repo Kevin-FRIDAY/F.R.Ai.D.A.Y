@@ -12,6 +12,7 @@ import { config} from "./config.js";
 import { brainModel, SPAR_MODELL, recordUsage, isCreditError, markEmpty, getEnergie } from "./energie.js";
 import { getSettings } from "./einstellungen.js";
 import * as logbuch from "./logbuch.js";
+import { findeAuto, letztesAuto } from "./autostudio.js";
 
 const client = kiClient();
 export const SPIELE_DIR = process.env.FRIDAY_SPIELE_DIR || path.join(os.homedir(), "Friday-Spiele");
@@ -229,6 +230,29 @@ export function claudeBereit() {
  * @param {string} auftrag - z. B. "bau mir ein Snake-Spiel mit Power-ups"
  * @param {{basis?:string, kanal?:string, vorlage?:string}} [opt] - basis = vorhandenes Spiel ändern
  */
+// v9.8.1: „Bau mit dem Auto ein Spiel“ – welches Auto ist gemeint? Erst ein Auto im Satz selbst,
+// sonst das zuletzt im Auto-Studio gezeigte (wenn der Satz „Auto/Wagen/damit …“ sagt).
+const AUTO_BEZUG = /\b(?:auto|autos|wagen|karre|fahrzeug|car|suv|sportwagen|damit|mit (?:dem|diesem|meinem|ihm))\b/;
+const KAROSSERIE = { limousine: "Limousine", sportback: "Sportback/Gran Coupé", kombi: "Kombi", schraeg: "Kompakt (Schrägheck)", suv: "SUV", suvcoupe: "SUV-Coupé", coupe: "Coupé/Sportwagen", gelaende: "Geländewagen", elfer: "Sportwagen mit runder Heckpartie" };
+export function autoFuerSpiel(text) {
+  const t = String(text || "").toLowerCase();
+  let a = null;
+  const treffer = findeAuto(t);
+  if (treffer?.art === "modell") {
+    const mk = treffer.marke, mo = treffer.modell;
+    a = { name: `${mk.marke} ${mo.name}`, ps: mo.ps, null100: mo.null100, spitze: mo.spitze, karosserie: mo.karosserie, farbe: mo.farbe, akzent: mk.akzent };
+  } else if (treffer?.art === "frei") a = { name: treffer.suche };
+  else if (AUTO_BEZUG.test(t)) a = letztesAuto();
+  return a;
+}
+function autoAuftrag(a) {
+  const daten = [KAROSSERIE[a.karosserie], a.ps && `${a.ps} PS`, a.null100 && `0–100 km/h in ${String(a.null100).replace(".", ",")} s`, a.spitze && `Spitze ${a.spitze}`, a.farbe && `Lackfarbe ${a.farbe}`, a.akzent && `Markenfarben ${a.akzent.join(" / ")}`].filter(Boolean).join(", ");
+  return `\n\nWICHTIG – das Spiel dreht sich um dieses Auto: ${a.name}${daten ? ` (${daten})` : ""}.
+- Der Spieler fährt GENAU dieses Auto. Zeichne es gut erkennbar (von oben oder von hinten): passende Karosserieform und Proportionen, Lackfarbe, Scheinwerfer/Rückleuchten. Keine Markenlogos nachbauen, aber den Namen „${a.name}“ im Startbildschirm und im HUD zeigen.
+- Wenn der Wunsch kein anderes Spiel nennt: ein Auto-Spiel auf der Straße (z. B. durch den Verkehr fahren, ausweichen, Tempo steigt, Tacho in km/h). Die Fahrwerte (PS, Beschleunigung, Spitze) bestimmen, wie schnell das Auto ist.
+- KEIN Weltraum-, Raumschiff- oder Astro-Spiel.`;
+}
+
 export function starteSpiel(auftrag, opt = {}) {
   aufraeumen();
   const text = String(auftrag || "").trim().slice(0, 1500);
@@ -239,7 +263,8 @@ export function starteSpiel(auftrag, opt = {}) {
   const vorlageWunsch = opt.vorlage ? erlaubteVorlagen().find((v) => v.id === opt.vorlage) : null;
   const mitClaude = !vorlageWunsch && claudeBereit();
   if (basis && !mitClaude) return { ok: false, error: "Spiele ändern kann ich nur mit Claude-Guthaben, Boss. Die Vorlagen bleiben, wie sie sind." };
-  const job = { id, auftrag: text || "ein Spiel", basis, code: "", status: "schreibt", quelle: mitClaude ? "claude" : "vorlage", start: Date.now(), kanal: opt.kanal || "web", titel: null, hinweis: "" };
+  const auto = basis ? null : autoFuerSpiel(text);
+  const job = { id, auftrag: text || "ein Spiel", auto, basis, code: "", status: "schreibt", quelle: mitClaude ? "claude" : "vorlage", start: Date.now(), kanal: opt.kanal || "web", titel: null, hinweis: "" };
   jobs.set(id, job);
   letzterJob = id;
   if (mitClaude) bauMitClaude(job).catch((err) => fehler(job, err));
@@ -263,7 +288,7 @@ async function bauMitClaude(job) {
   job.modell = model;
   const plus = plusFrei();
   job.plus = plus;
-  let user = `Auftrag von Boss: ${job.auftrag}`;
+  let user = `Auftrag von Boss: ${job.auftrag}${job.auto ? autoAuftrag(job.auto) : ""}`;
   if (job.basis) {
     const altHtml = ohneMotor(fs.readFileSync(path.join(SPIELE_DIR, job.basis, "index.html"), "utf8"));
     user = `Hier ist ein bestehendes Spiel. Ändere es nach dem Wunsch unten und gib die komplette neue HTML-Datei zurück.\n\nWunsch: ${job.auftrag}\n\nBestehendes Spiel:\n${altHtml}`;
@@ -311,6 +336,7 @@ async function bauAusVorlage(job, wunsch, grund) {
   job.quelle = "vorlage";
   let v = wunsch;
   if (!v && job.basis) v = erlaubteVorlagen().find((x) => x.id === leseMeta(job.basis)?.vorlage) || null;
+  if (!v && job.auto) v = erlaubteVorlagen().find((x) => x.id === "neon-drift") || null;
   if (!v) v = passendeVorlage(job.auftrag);
   const passt = Boolean(v);
   if (!v) v = VORLAGEN[0];
@@ -444,7 +470,8 @@ export function quickCommand(text, kanal = "web") {
   // Neues Spiel bauen: "bau mir ein Spiel", "programmier mir ein Snake-Spiel", "mach mir ein Weltraum-Game"
   if (hatSpiel && BAU_VERB.test(t)) {
     const r = starteSpiel(t, { kanal });
-    return antwortStart(r, kanal);
+    const auto = !r.laeuftSchon && r.jobId ? jobs.get(r.jobId)?.auto : null;
+    return antwortStart(r, kanal, auto ? `Ich programmiere dir ein Spiel mit dem ${auto.name}` : undefined);
   }
   return null;
 }
