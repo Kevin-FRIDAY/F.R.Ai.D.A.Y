@@ -1010,7 +1010,11 @@
   window.Friday = Object.assign(window.Friday || {}, { api, say, send, escapeHtml, sprichtGerade: () => speaking, beschaeftigt: () => busy, relTime, refreshStatus: () => refreshStatus(), neueAnmeldung: (t) => { if (typeof t === "string" && t.split(".").length === 3) { token = t; storage.set("friday_token", t); } } });
 
   // ---------- Seitenleiste: Einstellungen & Gehirn ----------
-  const openSheet = (id) => $(id)?.classList.remove("hidden");
+  // v9.7.0: Fridays Datenbank ist jetzt ein Reiter im System-Fenster (#brain) – „wissen“ öffnet dorthin.
+  const openSheet = (id) => {
+    if (id === "wissen") { $("brain")?.classList.remove("hidden"); window.FridaySystem?.reiter("datenbank"); return; }
+    $(id)?.classList.remove("hidden");
+  };
   const closeSheet = (id) => $(id)?.classList.add("hidden");
   $("settings-btn")?.addEventListener("click", () => openSheet("settings"));
   $("settings-x")?.addEventListener("click", () => closeSheet("settings"));
@@ -1389,7 +1393,7 @@
       case "kalender": openSheet("kalender"); loadKalender(); break;
       case "aufgaben": openSheet("organizer"); loadOrganizer(); break;
       case "dateien": openSheet("dateien"); break;
-      case "wissen": openSheet("wissen"); ladeWissen(); break;
+      case "wissen": openSheet("wissen"); loadBrain(); break;
       case "archiv": window.FridayArchiv?.open(); break;
       case "system": openSheet("brain"); loadBrain(); break;
       case "einstellungen": openSheet("settings"); break;
@@ -1651,7 +1655,8 @@
       if (liste && !weiter) liste.innerHTML = '<span class="muted">Datenbank nicht erreichbar.</span>';
     } finally { wLaedt = false; }
   }
-  $("wissen-x")?.addEventListener("click", () => closeSheet("wissen"));
+  // v9.7.0: Datenbank-Reiter im System-Fenster sichtbar → Liste laden (nur wenn das Fenster offen ist).
+  window.addEventListener("friday-sz-reiter", (e) => { if (e.detail === "datenbank" && !$("brain")?.classList.contains("hidden")) ladeWissen(); });
   $("wissen-mehr")?.addEventListener("click", () => ladeWissen(true));
   $("wissen-q")?.addEventListener("input", (e) => { clearTimeout(wSuchTimer); wSuchTimer = setTimeout(() => { wQ = e.target.value.trim(); ladeWissen(); }, 250); });
   $("wissen-filter")?.addEventListener("click", (e) => {
@@ -1684,8 +1689,8 @@
   // Von außen (Speicher-Karte, Themen, Sprachbefehl): Filter oder Suche setzen.
   window.FridayWissen = {
     oeffne(q = "", typ = "") {
-      openSheet("wissen");
       wQ = String(q || ""); wTyp = String(typ || "");
+      openSheet("wissen");
       const f = $("wissen-q"); if (f) f.value = wQ;
       document.querySelectorAll("#wissen-filter button").forEach((x) => x.classList.toggle("active", x.dataset.typ === wTyp));
       ladeWissen();

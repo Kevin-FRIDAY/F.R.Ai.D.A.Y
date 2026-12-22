@@ -35,10 +35,28 @@
   const $ = w.$;
   const status = (t, fehler = false) => { const s = $("#ck-status"); s.textContent = t || ""; s.classList.toggle("fehler", fehler); };
 
+  // v9.7.0 (Kevin: „übersichtlich, nicht 40 verschiedene Tabs“): Die ~27 Reiter stecken jetzt in 5 Bereichen.
+  // Oben die Bereiche, darunter nur die Reiter des gewählten Bereichs. Unbekannte Reiter anderer Module landen in „Mehr“.
+  const BEREICHE = [
+    ["kern", "◎ Kern", ["uebersicht", "ki", "denken", "tests", "warnungen", "freigaben"]],
+    ["arbeit", "🤖 Agenten & Arbeit", ["agenten", "missionen", "projekte", "firma", "meintag"]],
+    ["wissen", "📚 Wissen", ["gedaechtnis", "wissensnetz", "forschung", "studien", "welt"]],
+    ["mac", "💻 Mac & Sicherheit", ["system", "arzt", "zwilling", "sicherheit", "datenschutz", "labor", "recovery", "omniverse"]],
+    ["leben", "🏠 Zuhause & Leben", ["zuhause", "leben", "steuerung"]],
+  ];
   function tabsZeichnen() {
     const alle = [...REITER, ...Object.entries(extra).map(([id, e]) => [id, e.name])];
-    $("#ck-tabs").innerHTML = alle.map(([id, n]) => `<button class="hf-tab${id === tab ? " an" : ""}" data-tab="${id}" role="tab">${n}</button>`).join("");
+    const name = new Map(alle);
+    const bekannt = new Set(BEREICHE.flatMap((b) => b[2]));
+    const bereiche = BEREICHE.map(([id, n, l]) => [id, n, l.filter((t) => name.has(t))]);
+    const rest = alle.map(([id]) => id).filter((id) => !bekannt.has(id));
+    if (rest.length) bereiche.push(["mehr", "＋ Mehr", rest]);
+    const sichtbar = bereiche.filter((b) => b[2].length);
+    const akt = sichtbar.find((b) => b[2].includes(tab)) || sichtbar[0];
+    $("#ck-tabs").innerHTML = `<div class="ck-bereiche" role="tablist" aria-label="Bereiche">${sichtbar.map(([id, n, l]) => `<button type="button" class="ck-bereich${akt && akt[0] === id ? " an" : ""}" data-bereich="${id}" data-erster="${l[0]}" role="tab">${n}<small>${l.length}</small></button>`).join("")}</div>`
+      + `<div class="ck-unter" role="tablist">${(akt ? akt[2] : []).map((id) => `<button class="hf-tab${id === tab ? " an" : ""}" data-tab="${id}" role="tab">${name.get(id)}</button>`).join("")}</div>`;
     w.$$("#ck-tabs .hf-tab").forEach((b) => b.addEventListener("click", () => { tab = b.dataset.tab; tabsZeichnen(); laden(); }));
+    w.$$("#ck-tabs .ck-bereich").forEach((b) => b.addEventListener("click", () => { if (b.classList.contains("an")) return; tab = b.dataset.erster; tabsZeichnen(); laden(); }));
   }
 
   // ---------- Kopf: die wichtigsten Zahlen immer sichtbar ----------
@@ -350,6 +368,16 @@
   const css = document.createElement("style");
   css.textContent = `
 .ck-box { width: min(1180px, 100%); }
+#ck-tabs.hf-tabs { display: flex; flex-direction: column; align-items: stretch; gap: 8px; overflow: visible; }
+.ck-bereiche { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.ck-bereich { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; border-radius: 14px; cursor: pointer; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--muted);
+  border: 1px solid var(--u-rand-soft, var(--line)); background: var(--u-karte, rgba(0,0,0,.25)); transition: color .15s, border-color .15s, box-shadow .15s; }
+.ck-bereich small { font-size: 11px; font-weight: 600; min-width: 20px; padding: 1px 6px; border-radius: 999px; color: var(--cyan); border: 1px solid color-mix(in srgb, var(--cyan) 45%, transparent); }
+.ck-bereich:hover { color: var(--u-titel, var(--text)); border-color: var(--u-rand, var(--cyan)); }
+.ck-bereich.an { color: #140800; background: linear-gradient(135deg, var(--cyan), color-mix(in srgb, var(--cyan) 70%, #ff4d00)); border-color: transparent; box-shadow: 0 0 16px color-mix(in srgb, var(--cyan) 40%, transparent); }
+.ck-bereich.an small { color: #140800; border-color: rgba(20,8,0,.4); }
+.ck-unter { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 14px; border: 1px dashed var(--u-rand-soft, var(--line)); }
+@media (max-width: 900px) { .ck-bereiche { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ck-bereich { font-size: 12.5px; padding: 9px 8px; } }
 .ck-kopf { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
 .ck-kachel { border: 1px solid var(--u-rand-soft, var(--line)); border-radius: 12px; padding: 9px 11px; background: linear-gradient(180deg, rgba(255,140,30,.09), rgba(255,140,30,.02)); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ck-kachel b { font-size: 22px; color: var(--text); text-shadow: 0 0 12px color-mix(in srgb, var(--cyan) 45%, transparent); }

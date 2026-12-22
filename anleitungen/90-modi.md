@@ -1,5 +1,7 @@
 # Modi – Friday nach Bereichen (v2.8.0)
 
+> Ab v9.7.0 sind die Modi entfernt (siehe 136-friday-system-und-einstellungen.md). Die Anordnung im Werkzeug-Menü bleibt.
+
 Friday ist jetzt in **Modi** eingeteilt. Jeder Modus sammelt alles, was Friday für diesen Bereich kann.
 Es wurde nichts gelöscht: Jede Funktion öffnet sich genau wie vorher.
 
