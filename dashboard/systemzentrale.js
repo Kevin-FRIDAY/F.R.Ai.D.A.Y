@@ -1,5 +1,5 @@
-// F.R.Ai.D.A.Y System-Zentrale: moderne Ansicht für das "System"-Menü.
-// Live-Ringe (Prozessor, Speicher, Festplatte, Friday), Verlauf, Dienste als Kacheln, Gedächtnis, Werkzeuge.
+// F.R.Ai.D.A.Y System-Zentrale = seit v9.5.0 „Friday-System“: EIN Fenster für alles, was Friday selbst betrifft.
+// Reiter: Übersicht (Karten, Live-Ringe, Verlauf, Dienste, Eckdaten) · Gehirn · Datenbank · Gedächtnis · Werkzeuge.
 // Alles lokal vom Mac (GET /api/system/live), kostet kein Claude-Guthaben.
 (() => {
   "use strict";
@@ -14,23 +14,27 @@
   let timer = null, status = null, live = null;
 
   // ---------- Reiter ----------
+  // v9.5.0 (Kevins Wunsch „alles, was Friday direkt betrifft – Datenbank und System – zusammen, schön und übersichtlich,
+  // nicht 40 verschiedene Tabs“): EIN Fenster mit fünf Reitern. Übersicht (vorher Übersicht + Dienste), Gehirn,
+  // Datenbank (vorher eigenes Fenster), Gedächtnis, Werkzeuge (Wartung + alles rund um Friday zum Antippen).
+  const TITEL = { uebersicht: "Friday-System", gehirn: "Fridays Gehirn", datenbank: "Fridays Datenbank", gedaechtnis: "Fridays Gedächtnis", werkzeuge: "Werkzeuge & Wartung" };
   const tabs = sheet.querySelectorAll(".sz-tabs button");
   function zeigeReiter(name) {
-    tabs.forEach((b) => b.classList.toggle("active", b.dataset.sz === name));
+    if (!sheet.querySelector(`.sz-pane[data-pane="${name}"]`)) name = "uebersicht";
+    tabs.forEach((b) => { const an = b.dataset.sz === name; b.classList.toggle("active", an); b.setAttribute("aria-selected", an ? "true" : "false"); });
     sheet.querySelectorAll(".sz-pane").forEach((p) => p.classList.toggle("hidden", p.dataset.pane !== name));
     try { localStorage.setItem("fsz_tab", name); } catch { /* egal */ }
     const h2 = sheet.querySelector(".sz-title h2");
-    if (h2) h2.textContent = name === "gehirn" ? "Fridays Gehirn" : "System-Zentrale";
+    if (h2) h2.textContent = TITEL[name] || "Friday-System";
     sheet.dataset.reiter = name;
     window.dispatchEvent(new CustomEvent("friday-sz-reiter", { detail: name }));
   }
   tabs.forEach((b) => b.addEventListener("click", () => zeigeReiter(b.dataset.sz)));
-  // v1.126.0: Das Gehirn ist jetzt der erste Reiter. Einmalig dorthin wechseln, danach merkt sich Friday den letzten Reiter.
+  // v9.5.0: Einmalig mit der neuen Übersicht starten, danach merkt sich Friday den letzten Reiter.
   try {
-    if (localStorage.getItem("fsz_gehirn_v1") !== "1") { localStorage.setItem("fsz_gehirn_v1", "1"); localStorage.setItem("fsz_tab", "gehirn"); }
-    const t = localStorage.getItem("fsz_tab");
-    zeigeReiter(t && sheet.querySelector(`[data-pane="${t}"]`) ? t : "gehirn");
-  } catch { zeigeReiter("gehirn"); }
+    if (localStorage.getItem("fsz_v95") !== "1") { localStorage.setItem("fsz_v95", "1"); localStorage.setItem("fsz_gehirn_v1", "1"); localStorage.setItem("fsz_tab", "uebersicht"); }
+    zeigeReiter(localStorage.getItem("fsz_tab") || "uebersicht");
+  } catch { zeigeReiter("uebersicht"); }
 
   // ---------- Hilfen ----------
   const dauer = (s) => {
@@ -136,6 +140,8 @@
   function aufAuf() {
     if (sheet.classList.contains("hidden")) { clearInterval(timer); timer = null; return; }
     if (timer) return;
+    window.dispatchEvent(new CustomEvent("friday-sz-reiter", { detail: sheet.dataset.reiter || "uebersicht" }));
+    karten();
     dienstExtras();
     ladeLive();
     timer = setInterval(() => { if (document.visibilityState !== "hidden") ladeLive(); }, 4000);
@@ -191,5 +197,81 @@
     }
   }));
 
-  window.FridaySystem = { aktualisieren: ladeLive, reiter: zeigeReiter };
+  // ---------- v9.5.0: Übersicht-Karten – Friday auf einen Blick, antippen = passender Reiter ----------
+  const relZeit = (iso) => (iso ? (F.relTime ? F.relTime(new Date(iso)) : new Date(iso).toLocaleString("de-DE")) : "");
+  const zahl = (n) => Number(n || 0).toLocaleString("de-DE");
+  const KARTEN_SVG = {
+    gehirn: '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a3 3 0 0 0-3-1z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/>',
+    datenbank: '<ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6M5 11.5v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6"/>',
+    gedaechtnis: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
+    sicherung: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    mac: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
+  };
+  function karte(id, ziel, titel, wert, unter, stufe = "") {
+    return `<button type="button" class="sz-karte${stufe ? ` ${stufe}` : ""}" data-sz-tab="${ziel}" id="sz-k-${id}">
+      <span class="sz-k-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KARTEN_SVG[id]}</svg></span>
+      <span class="sz-k-txt"><small>${esc(titel)}</small><b>${esc(wert)}</b><em>${esc(unter)}</em></span><span class="sz-k-pfeil" aria-hidden="true">›</span></button>`;
+  }
+  async function karten() {
+    const ziel = $("sz-karten"); if (!ziel) return;
+    const s = status || {};
+    const [db, mem, gh] = await Promise.all([
+      api("/api/wissen/uebersicht").then((r) => r.json()).catch(() => null),
+      api("/api/memory").then((r) => r.json()).catch(() => null),
+      api("/api/gehirn").then((r) => r.json()).catch(() => null),
+    ]);
+    const fakten = Array.isArray(mem) ? mem.length : Array.isArray(mem?.facts) ? mem.facts.length : Array.isArray(mem?.fakten) ? mem.fakten.length : null;
+    const heute = Number.isFinite(gh?.aktivitaet?.heute) ? gh.aktivitaet.heute : null;
+    const sich = s.sicherung?.letzte;
+    const sichAlt = !sich || Date.now() - Date.parse(sich) > 7 * 864e5;
+    ziel.innerHTML = [
+      karte("gehirn", "gehirn", "Gehirn", heute != null ? `${zahl(heute)} Aktionen` : "bereit", gh?.befehle?.erfolg != null ? `heute · ${gh.befehle.erfolg} % Erfolg` : "Denken, Lernen, Handeln"),
+      karte("datenbank", "datenbank", "Datenbank", db ? `${zahl(db.gesamt)} Einträge` : "–", db ? `+${zahl(db.heute)} heute` : "nicht erreichbar"),
+      karte("gedaechtnis", "gedaechtnis", "Gedächtnis", fakten != null ? `${zahl(fakten)} Fakten` : "–", "dauerhaft gemerkt"),
+      karte("sicherung", "werkzeuge", "Sicherung", sich ? relZeit(sich) : "keine", sichAlt ? "bitte bald sichern" : "alles gesichert", sichAlt ? "warn" : "ok"),
+      karte("mac", "uebersicht-live", "Mac", s.agent?.online ? "verbunden" : "getrennt", s.agent?.online ? "Friday steuert den Mac" : "Mac-Agent aus", s.agent?.online ? "ok" : "warn"),
+    ].join("");
+  }
+  sheet.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sz-tab]"); if (!b) return;
+    if (b.dataset.szTab === "uebersicht-live") { sheet.querySelector(".sz-gauges")?.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
+    zeigeReiter(b.dataset.szTab);
+  });
+
+  // ---------- v9.5.0: „Alles rund um Friday“ – Gehirn, Agenten, Wissen, System als Kacheln (aus modi-daten.js) ----------
+  // Gleiche Einteilung wie im Werkzeug-Menü (Bereiche Kommando, Wissen, System). Was hier schon ein Reiter ist, springt zum Reiter.
+  const EIGEN = { "nav:system": "uebersicht", "nav:wissen": "datenbank", "fn:FridayWissen.oeffne": "datenbank", "#gehirn-open": "gehirn" };
+  function allesMalen() {
+    const ziel = $("sz-alles"); const MD = window.FridayModiDaten;
+    if (!ziel || !MD || ziel.childElementCount) return;
+    const gruppen = [];
+    for (const id of ["kommando", "wissen", "system"]) {
+      const m = MD.finde(id); if (!m) continue;
+      for (const e of m.f) {
+        const teile = e.teile?.length ? e.teile : [{ name: e.name, hint: e.hint, o: e.o }];
+        gruppen.push({ farbe: m.farbe, name: e.name, svg: (e.icon && MD.SYM?.[e.icon]) || m.svg, teile: teile.filter((t) => !/^(nav:einstellungen)$/.test(t.o)) });
+      }
+    }
+    ziel.innerHTML = gruppen.filter((g) => g.teile.length).map((g, gi) => `<section class="sz-gruppe" style="--mc:${g.farbe}">
+        <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${g.svg}</svg>${esc(g.name)}</h4>
+        <div class="sz-g-liste">${g.teile.map((t, ti) => `<button type="button" class="sz-teil" data-g="${gi}" data-t="${ti}"><b>${esc(t.name)}</b><small>${esc(t.hint)}</small></button>`).join("")}</div>
+      </section>`).join("");
+    ziel.addEventListener("click", (ev) => {
+      const b = ev.target.closest(".sz-teil"); if (!b) return;
+      const t = gruppen.filter((g) => g.teile.length)[Number(b.dataset.g)]?.teile[Number(b.dataset.t)]; if (!t) return;
+      if (EIGEN[t.o]) { zeigeReiter(EIGEN[t.o]); sheet.querySelector(".sz-box")?.scrollTo?.({ top: 0, behavior: "smooth" }); return; }
+      schliessen();
+      if (t.o.startsWith("url:")) MD.oeffne(t.o); else setTimeout(() => MD.oeffne(t.o), 40);
+    });
+  }
+  window.addEventListener("friday-sz-reiter", (e) => { if (e.detail === "werkzeuge") allesMalen(); });
+  setTimeout(allesMalen, 2500);
+
+  function oeffnen(reiter) {
+    sheet.classList.remove("hidden");
+    if (reiter) zeigeReiter(reiter);
+    else window.dispatchEvent(new CustomEvent("friday-sz-reiter", { detail: sheet.dataset.reiter || "uebersicht" }));
+  }
+
+  window.FridaySystem = { aktualisieren: ladeLive, reiter: zeigeReiter, open: oeffnen };
 })();

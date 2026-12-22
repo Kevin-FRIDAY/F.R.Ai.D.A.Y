@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Modi (v2.8.0, Kevins Wunsch „verschiedene Bereiche: Architekt-Modus, Überwachungs-Modus,
+// F.R.Ai.D.A.Y Bereiche des Werkzeug-Menüs (früher „Modi“, v2.8.0 – seit v9.5.0 ohne Modus-Fenster, Anordnung unverändert; Kevins Wunsch „verschiedene Bereiche: Architekt-Modus, Überwachungs-Modus,
 // Planungs-Modus, Bau-Modus und so weiter – alles, was wir haben, in die richtigen Bereiche“).
 //
 // Hier steht nur die Einteilung: welcher Modus welche Funktionen hat. Es wird nichts gelöscht –
@@ -249,7 +249,7 @@
       sag: ["Friday, öffne das Archiv", "Was steht in meinem Mietvertrag?", "Was weißt du über Ameisen?", "Lern mit mir"],
       f: [
         ["Fridays Wissen", "Datenbank, Lexikon, Dokumente, Forschung, Wissensnetz", "sammel", [
-          ["Fridays Datenbank", "Alle Gespräche & Notizen", "nav:wissen"],
+          ["Fridays Datenbank", "Alle Gespräche & Notizen", "fn:FridayWissen.oeffne"],
           ["Lexikon", "Nachschlagen ohne Internet-Suche", "fn:FridayWissen.oeffne|[\"\",\"lexikon\"]"],
           ["Dokumenten-Wissen", "Wissen aus Dokumenten", "#dokwissen-open"],
           ["Forschung", "Neue Studien & Themen", "ck:forschung"],
@@ -299,7 +299,7 @@
       sag: ["Friday, läuft alles?", "Mach eine Sicherung", "Gibt es ein Update?"],
       f: [
         ["System & Sicherheit", "System-Zentrale, Check, Systemarzt, Mac, Sicherheit", "sammel", [
-          ["System-Zentrale", "Mac & Friday live", "nav:system"],
+          ["Friday-System", "System, Gehirn & Datenbank in einem", "nav:system"],
           ["System-Check", "Läuft alles?", "#syscheck-btn"],
           ["Systemarzt", "Fehler finden & heilen", "ck:arzt"],
           ["Mac-Zwilling", "Speicher, Apps, Trend", "ck:zwilling"],

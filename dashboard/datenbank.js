@@ -17,6 +17,9 @@
   const style = document.createElement("style");
   style.textContent = `
 .db-box { width: min(1180px, 100%); }
+.db-im-system { width: 100%; }
+.db-kopfzeile { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.db-kopfzeile .db-unter { flex: 1; min-width: 0; }
 .db-top { gap: 14px; align-items: center; }
 .db-unter { font: 500 12.5px ui-monospace, Menlo, monospace; color: var(--cyan); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .db-screen { perspective: 1500px; padding: 2px 2px 4px; margin-bottom: 10px; }
@@ -244,8 +247,8 @@
     } catch { /* egal */ }
   }
   // Beim Öffnen der Datenbank die letzten Einträge zeigen.
-  const wissenSheet = $("wissen");
-  if (wissenSheet) new MutationObserver(() => { if (!wissenSheet.classList.contains("hidden")) zuletzt(); }).observe(wissenSheet, { attributes: true, attributeFilter: ["class"] });
+  // v9.5.0: Die Datenbank ist ein Reiter im System-Fenster (#brain).
+  window.addEventListener("friday-sz-reiter", (e) => { if (e.detail === "datenbank" && !$("brain")?.classList.contains("hidden")) zuletzt(); });
 
   // ---------- v1.156.0: Lexikon-Ansicht ----------
   let lxKat = "", lxOffset = 0, lxStat = null;

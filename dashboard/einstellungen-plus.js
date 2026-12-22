@@ -278,7 +278,7 @@
   }, { passive: true, capture: true });
 
   // Beim Start ein Fenster öffnen (nur wenn noch keins offen ist)
-  const START = { welt: () => $("lage-btn")?.click(), system: () => document.querySelector('[data-nav="system"]')?.click(), wissen: () => document.querySelector('[data-nav="wissen"]')?.click(), archiv: () => document.querySelector('[data-nav="archiv"]')?.click() };
+  const START = { welt: () => $("lage-btn")?.click(), system: () => window.FridaySystem?.open("uebersicht"), wissen: () => window.FridayWissen?.oeffne(), archiv: () => document.querySelector('[data-nav="archiv"]')?.click() };
   setTimeout(() => {
     const f = START[get("friday_startfenster") || ""];
     if (!f || !window.Friday?.api) return;
