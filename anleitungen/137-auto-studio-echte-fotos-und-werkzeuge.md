@@ -59,3 +59,14 @@ Per Sprache geht das auch:
 
 - Knopf **⏻ Werkstatt schließen** oben (iPhone: rotes ✕ oben rechts)
 - oder sagen: „Friday, **schließ die Werkstatt**“ / „Werkstatt zu“
+
+## 4. Ein Spiel mit deinem Auto (v9.8.1)
+
+Zeig dir zuerst ein Auto an, z. B. „Friday, bau mir einen BMW X6“. Sag danach:
+- „Bau mit dem Auto ein Spiel“
+
+Friday merkt sich das zuletzt gezeigte Auto und programmiert ein Auto-Spiel genau mit diesem Auto
+(Form, Farbe, Name, PS und Tempo). Du kannst das Auto auch direkt nennen: „Bau mir ein Spiel mit dem Porsche 911 GT3“.
+Ohne Claude-Guthaben startet das eingebaute Rennspiel **Neon-Drift**.
+
+Neu in der Datenbank: **BMW X3 M50**, **X6** und **X7**.

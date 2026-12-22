@@ -97,6 +97,9 @@ export const MARKEN = [
       M("bmw-i7", "i7 xDrive60", "Elektro, zwei Motoren", 544, 4.7, "240 km/h", "limousine", mm(5.39, 1.54, 3.22, 0.38, 1.95), "#14161b", { foto: ["i7", "7series", "g70"], brauchtMarke: true, muster: /\b7er\b|\bi ?7\b|\b7 ?series\b|\b7[46]0[di]\b/ }),
       M("bmw-i4", "i4 eDrive40", "Elektro, ein Motor", 340, 5.7, "190 km/h", "sportback", mm(4.78, 1.45, 2.86, 0.36, 1.85), "#e9ecef", { foto: ["i4"], brauchtMarke: true, muster: /\bi ?4\b|gran coup/ }),
       M("bmw-x5", "X5 xDrive40i", "3.0 l Reihensechser TwinPower Turbo, Mildhybrid", 381, 5.4, "250 km/h", "suv", mm(4.94, 1.75, 2.98, 0.40, 2.00), "#3a3f46", { foto: ["x5"], ohne: ["x5m"], brauchtMarke: true, muster: /\bx ?5\b(?! ?m\b)/ }),
+      M("bmw-x6", "X6 xDrive40i", "3.0 l Reihensechser TwinPower Turbo, Mildhybrid", 381, 5.4, "250 km/h", "suvcoupe", mm(4.96, 1.70, 2.98, 0.41, 2.00), "#14161b", { foto: ["x6"], ohne: ["x6m"], brauchtMarke: true, muster: /\bx ?6\b(?! ?m\b)|\b6 ?x\b/ }),
+      M("bmw-x3", "X3 M50 xDrive", "3.0 l Reihensechser TwinPower Turbo, Mildhybrid", 398, 4.6, "250 km/h", "suv", mm(4.76, 1.66, 2.87, 0.39, 1.92), "#1d3f8c", { foto: ["x3"], ohne: ["x3m"], brauchtMarke: true, muster: /\bx ?3\b(?! ?m\b)/ }),
+      M("bmw-x7", "X7 xDrive40i", "3.0 l Reihensechser TwinPower Turbo, Mildhybrid", 381, 5.8, "250 km/h", "suv", mm(5.18, 1.83, 3.11, 0.41, 2.00), "#c9ccd1", { foto: ["x7"], brauchtMarke: true, muster: /\bx ?7\b/ }),
       M("bmw-ix", "iX xDrive60", "Elektro, zwei Motoren", 544, 4.6, "250 km/h", "suv", mm(4.95, 1.70, 3.00, 0.40, 1.97), "#c9ccd1", { foto: ["bmw ix"], brauchtMarke: true, muster: /\bix\b/ }),
       M("bmw-z4", "Z4 M40i", "3.0 l Reihensechser TwinPower Turbo", 340, 4.5, "250 km/h", "coupe", mm(4.32, 1.30, 2.47, 0.35, 1.86), "#8e0f1d", { zusatz: "Roadster", foto: ["z4"], brauchtMarke: true, muster: /\bz ?4\b/ }),
     ],
@@ -330,8 +333,22 @@ export function istStudioBefehl(text) {
 const psSatz = (m) => `${m.ps} PS, null auf hundert in ${zahlDe(m.null100)} Sekunden`;
 
 /** Werkstatt-Plan für das Auto-Studio (ohne Claude). */
+// v9.8.1: Das zuletzt gezeigte Auto merken – damit „bau mit dem Auto ein Spiel“ weiß, welches Auto gemeint ist.
+let zuletzt = null;
+export function letztesAuto(maxAlterMs = 6 * 3600e3) {
+  return zuletzt && Date.now() - zuletzt.zeit < maxAlterMs ? zuletzt : null;
+}
+export function merkeAuto(treffer, farbe = null) {
+  if (!treffer?.marke) return;
+  const mk = treffer.marke, mo = treffer.modell;
+  zuletzt = treffer.art === "modell" && mo
+    ? { name: `${mk.marke} ${mo.name}`.replace(/^(BMW|Audi|Mercedes-AMG|Porsche) \1 /, "$1 "), ps: mo.ps, null100: mo.null100, spitze: mo.spitze, karosserie: mo.karosserie, farbe: farbe || mo.farbe, akzent: mk.akzent, zeit: Date.now() }
+    : { name: treffer.art === "frei" ? treffer.suche : mk.titel, karosserie: null, farbe: farbe || null, akzent: mk.akzent, zeit: Date.now() };
+}
+
 export function studioPlan(treffer, farbe = null) {
   const mk = treffer.marke;
+  merkeAuto(treffer, farbe);
   if (treffer.art === "frei") {
     return {
       titel: treffer.suche,

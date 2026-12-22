@@ -121,3 +121,14 @@ test("Auto-Befehle landen nicht im Kurs-Fenster", async () => {
   const r = await quickCommand("zeig mir die BMW Aktie");
   assert.ok(r && r.actions.some((a) => a.startsWith("kurs:")));
 });
+
+test("BMW X6 in der Datenbank, Spiel mit dem zuletzt gezeigten Auto", async () => {
+  const as = await import("./autostudio.js");
+  const sp = await import("./spiele.js");
+  assert.equal(as.findeAuto("bau mir einen bmw x6")?.modell?.id, "bmw-x6");
+  assert.equal(as.findeAuto("bau mir einen bmw 6x")?.modell?.id, "bmw-x6");
+  as.studioPlan(as.findeAuto("bau mir einen bmw x6"));
+  assert.equal(sp.autoFuerSpiel("baue mit dem auto ein spiel")?.name, "BMW X6 xDrive40i");
+  assert.equal(sp.autoFuerSpiel("bau mir ein spiel mit dem porsche 911 gt3")?.name, "Porsche 911 GT3");
+  assert.equal(sp.autoFuerSpiel("bau mir ein snake spiel"), null);
+});
