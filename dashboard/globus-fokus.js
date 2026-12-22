@@ -330,12 +330,15 @@
     const el = document.createElement("section");
     el.id = "gf-dok";
     el.setAttribute("aria-label", "Offizielle Dokumente");
-    el.innerHTML = `<div class="gf-dok-kopf"><span class="gf-tag">Offizielle Dokumente</span><b class="gf-dok-titel"></b><button type="button" class="gf-dok-pfeil" data-r="-1" aria-label="Vorherige Seite">‹</button><span class="gf-dok-seite"></span><button type="button" class="gf-dok-pfeil" data-r="1" aria-label="Nächste Seite">›</button><button type="button" class="gf-dok-sprache" hidden>Deutsch</button><button type="button" class="gf-dok-x" aria-label="Schließen">✕</button></div>
+    el.innerHTML = `<div class="gf-dok-kopf"><span class="gf-tag">Offizielle Dokumente</span><b class="gf-dok-titel"></b><button type="button" class="gf-dok-pfeil" data-r="erste" aria-label="Erste Seite" title="Erste Seite">«</button><button type="button" class="gf-dok-pfeil" data-r="-1" aria-label="Vorherige Seite" title="Vorherige Seite (←)">‹</button><span class="gf-dok-seite"></span><button type="button" class="gf-dok-pfeil" data-r="1" aria-label="Nächste Seite" title="Nächste Seite (→)">›</button><button type="button" class="gf-dok-pfeil" data-r="ende" aria-label="Letzte Seite" title="Letzte Seite">»</button><button type="button" class="gf-dok-sprache" hidden>Deutsch</button><button type="button" class="gf-dok-x" aria-label="Schließen">✕</button></div>
       <div class="gf-dok-akten" hidden></div>
       <div class="gf-dok-buehne"><div class="gf-blatt-wrap"></div></div>
       <div class="gf-dok-fuss"></div>`;
     el.querySelector(".gf-dok-x").addEventListener("click", dokZu);
-    el.querySelectorAll(".gf-dok-pfeil").forEach((b) => b.addEventListener("click", () => seiteWechseln(Number(b.dataset.r) > 0 ? "+1" : "-1")));
+    el.querySelectorAll(".gf-dok-pfeil").forEach((b) => b.addEventListener("click", () => {
+      const r = b.dataset.r;
+      seiteWechseln(r === "erste" ? "1" : r === "ende" ? "ende" : Number(r) > 0 ? "+1" : "-1");
+    }));
     el.querySelector(".gf-dok-sprache").addEventListener("click", () => (dok?.deutsch ? originalZeigen() : uebersetzeSeite()));
     // Wischen auf dem Blatt (iPhone/Trackpad): links = weiter, rechts = zurück
     let wx = null, wy = 0;
@@ -556,17 +559,29 @@
   addEventListener("friday-aktionen", (e) => {
     const acts = (e.detail?.actions || []).filter((x) => typeof x === "string");
     const finde = (p) => acts.find((a) => a.startsWith(p));
+    // v9.5.0 (Kevin: „Area 51 – schneller zum Ziel, nicht 2–3 Min. suchen“): bekannter Ort → sofort hinfliegen
+    // (fokus:hin:lat|lon|name), Dossier lädt nebenher, die Akten gehen gleich nach dem Flug auf statt erst danach.
+    const hin = finde("fokus:hin:");
+    if (hin) {
+      const [lat, lon] = hin.slice(10).split("|").map(Number);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) {
+        const warZu = !lageOffen();
+        oeffneGlobus();
+        setTimeout(() => window.FridayGlobus?.zu?.(lon, lat, 14), warZu ? 900 : 0); // frisch geöffnet: Globus erst aufbauen lassen
+      }
+    }
     const dOrt = finde("dok:ort:");
     if (dOrt) {
       const o = finde("fokus:ort:"), l = finde("fokus:land:");
       (async () => {
-        if (o) { await ortZeigen(o.slice(10)); await warte(3500); }
+        if (o) { ortZeigen(o.slice(10)); await warte(hin ? 1400 : 3500); }
         else if (l) { landZeigen(l.slice(11)); await warte(2500); }
         await aktenZeigen(dOrt.slice(8), { behalteOrt: !!(o || l) });
       })();
       return;
     }
     const d = finde("dok:");
+    if (d?.startsWith("dok:akte:")) { if (aktenWechsel) aktenWechsel(d.slice(9)); else sprich("Gerade ist keine Aktenmappe offen."); return; }
     if (d?.startsWith("dok:katalog") || d?.startsWith("dok:zeige:")) { const lz = dok?.el?.querySelector(".gf-dok-akten"); if (lz) lz.hidden = true; }
     if (d === "dok:katalog") return void katalogZeigen();
     if (d === "dok:zu") return void dokZu();
@@ -623,11 +638,40 @@
       const stelle = f && f.treffer ? `${f.abschnitt}|${f.absatz ?? ""}|${encodeURIComponent(a.wort)}` : "0||";
       await dokZeigen(`${a.id}|${stelle}`, { behalteOrt });
     };
-    leiste.innerHTML = akten.map((a) => `<button type="button" data-id="${esc(a.id)}">${esc(katalogCache.find((k) => k.id === a.id)?.kurz || a.id)}</button>`).join("");
+    // v9.5.0 (Kevin: „Werkzeuge zum Wechseln der Akten“): ◀ Akte n/N ▶ plus je Akte ein Knopf; per Sprache
+    // „nächste Akte“, „vorherige Akte“, „Akte 2“ (Aktion dok:akte:+1|-1|N). Beim Wechsel sagt Friday kurz, was es ist.
+    const kurz = (a) => katalogCache.find((k) => k.id === a.id)?.kurz || a.id;
+    leiste.innerHTML = `<span class="gf-akte-wechsel"><button type="button" class="gf-akte-pfeil" data-r="-1" title="Vorherige Akte" aria-label="Vorherige Akte">◀</button><b class="gf-akte-nr"></b><button type="button" class="gf-akte-pfeil" data-r="1" title="Nächste Akte" aria-label="Nächste Akte">▶</button></span>`
+      + akten.map((a) => `<button type="button" class="gf-akte-knopf" data-id="${esc(a.id)}">${esc(kurz(a))}</button>`).join("");
     leiste.hidden = akten.length < 2;
-    leiste.querySelectorAll("button").forEach((b, i) => b.addEventListener("click", () => zeige(akten[i])));
-    await zeige(akten[0]);
+    let aktIdx = 0;
+    const wechsle = async (i, { ansage = false } = {}) => {
+      if (!dok) return;
+      aktIdx = ((i % akten.length) + akten.length) % akten.length;
+      leiste.querySelector(".gf-akte-nr").textContent = `Akte ${aktIdx + 1}/${akten.length}`;
+      if (ansage) sprich(`Akte ${aktIdx + 1} von ${akten.length}: ${kurz(akten[aktIdx])}.`);
+      await zeige(akten[aktIdx]);
+      if (ansage && dok?.doc) {
+        const n = dok.seiten.length;
+        const m = dok.markierung?.wort ? ` Die Stelle zu „${dok.markierung.wort}“ ist markiert.` : "";
+        sprich(`${n} ${n === 1 ? "Seite" : "Seiten"}, von ${dok.doc.quelle}.${m}`);
+      }
+    };
+    leiste.querySelectorAll(".gf-akte-knopf").forEach((b, i) => b.addEventListener("click", () => wechsle(i)));
+    leiste.querySelectorAll(".gf-akte-pfeil").forEach((b) => b.addEventListener("click", () => wechsle(aktIdx + Number(b.dataset.r))));
+    aktenWechsel = (w) => {
+      if (w === "+1") return wechsle(aktIdx + 1, { ansage: true });
+      if (w === "-1") return wechsle(aktIdx - 1, { ansage: true });
+      const n = Number(w);
+      if (Number.isFinite(n) && n >= 1) {
+        if (n > akten.length) { sprich(`Ich habe hier nur ${akten.length} Akten.`); return null; }
+        return wechsle(n - 1, { ansage: true });
+      }
+      return null;
+    };
+    await wechsle(0);
   }
+  let aktenWechsel = null;
 
   // Globus zu → alles abräumen.
   if (lageEl) new MutationObserver(() => { if (!lageOffen()) { ueberwachungAus(); dokZu(); versteckeChip(); fokusAktiv = null; fokusKlasse(null); } }).observe(lageEl, { attributes: true, attributeFilter: ["class"] });
@@ -712,6 +756,9 @@ html.perf-fluessig #gf-uew .gf-scan { animation: none; display: none; }
 #gf-dok .gf-dok-akten { display: flex; gap: 8px; flex-wrap: wrap; }
 #gf-dok .gf-dok-akten[hidden] { display: none; }
 #gf-dok .gf-dok-akten button { font: inherit; font-size: 12px; letter-spacing: .06em; color: #fff; background: rgba(0,0,0,.45); border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 45%, transparent); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+#gf-dok .gf-akte-wechsel { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; }
+#gf-dok .gf-akte-wechsel b { font-size: 12px; letter-spacing: .06em; color: var(--cyan, #ff8a1e); min-width: 62px; text-align: center; }
+#gf-dok .gf-dok-akten .gf-akte-pfeil { padding: 5px 9px; }
 #gf-dok .gf-dok-akten button.an { background: color-mix(in srgb, var(--cyan, #ff8a1e) 35%, transparent); border-color: var(--cyan, #ff8a1e); }
 #gf-dok .gf-dok-buehne { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; perspective: 2200px; overflow: hidden; --gf-f: 1; }
 #gf-dok .gf-blatt-wrap { position: relative; display: flex; gap: 24px; transform: scale(var(--gf-f)); transform-origin: center; }
