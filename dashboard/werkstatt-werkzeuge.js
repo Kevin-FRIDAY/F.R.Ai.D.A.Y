@@ -1,4 +1,4 @@
-// v9.5.0 Werkstatt-Werkzeuge: Gebautes nachträglich bearbeiten – und die Werkstatt schließen.
+// v9.7.0 Werkstatt-Werkzeuge: Gebautes nachträglich bearbeiten – und die Werkstatt schließen.
 // Kevin: „Werkzeuge hinzufügen zum Bearbeiten von gebauten Sachen und Werkzeug zum Schließen der Werkstatt.“
 // Leiste rechts (iPhone: unten über der Eingabe): Auswählen, Verschieben, Drehen, Größer/Kleiner, Farbe, Kopie,
 // Ausblenden, Löschen, Messen, Rückgängig, Alles zurück, Schließen. Ohne Auswahl wirkt alles auf das ganze Modell.

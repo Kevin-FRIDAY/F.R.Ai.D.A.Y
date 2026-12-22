@@ -18,7 +18,7 @@ Danach startet Friday jedes Mal automatisch, wenn du dich am Mac anmeldest.
 | Gedächtnis | Merkt sich, was du ihr erzählst ("Merk dir ...") | eingebaut |
 | Wissen | Websuche, Nachrichten, Wetter | eingebaut |
 | Erinnerungen | "Erinner mich in 20 Minuten an ..." mit Push aufs Handy | [Push & Briefing](anleitungen/6-telegram-push-briefing.md) |
-| Mac steuern | Apps, Musik, Lautstärke, Dateien suchen, sperren, Dark Mode | [Mac-Rechte](anleitungen/1-installation.md#mac-rechte) |
+| Mac steuern | Den ganzen Mac: jede App, alle Browser (Chrome, Firefox …), Tabs, Fenster, Tippen, Tasten, Fotos, Notizen, Ordner, Bildschirmfoto, notfalls Mausklicks ("Friday, öffne YouTube in Chrome", "Fenster nach links") | [Mac-Steuerung](anleitungen/135-mac-steuerung.md) |
 | Friday sieht | Fotos erkennen, auf deinen Mac-Bildschirm schauen | eingebaut |
 | Protokolle | "Starte Protokoll Feierabend" | [Protokolle & Smart Home](anleitungen/8-protokolle-smart-home.md) |
 | Übersetzer | Live-Übersetzen per Schalter im Dashboard | eingebaut |
@@ -34,6 +34,7 @@ Danach startet Friday jedes Mal automatisch, wenn du dich am Mac anmeldest.
 | Offline-Befehle | Uhrzeit, Wetter, Timer, Listen, Kurse, Nachrichten – ohne Guthaben | [Offline-Befehle](anleitungen/14-offline-befehle.md) |
 | Verbindungen | Apple Kalender & Erinnerungen, ElevenLabs-Stimme, Spotify, Home Assistant, Philips Hue, Todoist, Notion | [Verbindungen](anleitungen/15-verbindungen.md) |
 | Haus-Werkstatt | "Friday, bau mir ein Mehrfamilienhaus": Wohnungen, Grundrisse, Möbel, Leitungen für Wasser, Heizung, Strom – ohne Guthaben | [Haus-Werkstatt](anleitungen/16-haus-werkstatt.md) |
+| Auto-Studio | "Friday, zeig mir den Porsche 911 GT3": echte Fotos, 13 Marken, Werkzeuge zum Bearbeiten in der Werkstatt, "schließ die Werkstatt" | [Auto-Studio](anleitungen/136-auto-studio-echte-fotos-und-werkzeuge.md) |
 | Fernseher | Samsung-TV: an/aus, Lautstärke, Sender, Netflix & Co. ("Friday, mach Netflix an") | [Fernseher](anleitungen/12-fernseher.md) |
 | Updates | Roter Knopf = neue Version, grüner Knopf = aktuell | [Updates](anleitungen/10-updates.md) |
 | Friday-Integration | Integrationsstatus, Sicherheitsgrenzen und Ausbauplan (`/api/friday/status`) | [Friday-Integration](anleitungen/80-mark-xiii-gesamtintegration.md) |

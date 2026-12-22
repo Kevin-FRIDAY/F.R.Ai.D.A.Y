@@ -81,7 +81,22 @@
       <div class="cc-knoepfe" id="cc-knoepfe"></div>
       <button type="button" class="cc-profil" id="cc-profil" title="Mein Profil">${svg(I.profil)}</button>`;
     app.insertBefore(kopf, app.firstChild);
-    $("cc-profil").addEventListener("click", () => { $("settings-btn")?.click(); setTimeout(() => document.querySelector('.set-tab[data-set-tab="profil"]')?.click(), 150); });
+    // v9.5.0 (Kevin): oben rechts wieder das eigene Profilbild; antippen öffnet „Mein Profil“.
+    $("cc-profil").addEventListener("click", () => {
+      if (window.FridayProfil?.open) { window.FridayProfil.open(); return; }
+      $("settings-btn")?.click(); setTimeout(() => document.querySelector('.set-tab[data-set-tab="profil"]')?.click(), 150);
+    });
+    const profilBild = (d) => {
+      const k = $("cc-profil");
+      if (!k) return;
+      const foto = /^(data:image\/|https:\/\/|\/)/.test(d?.foto || "") ? d.foto : "";
+      k.classList.toggle("cc-profil-foto", Boolean(foto));
+      k.title = d?.name ? `Mein Profil – ${d.name}` : "Mein Profil";
+      if (foto) { const img = document.createElement("img"); img.src = foto; img.alt = ""; k.replaceChildren(img); }
+      else k.innerHTML = svg(I.profil);
+    };
+    window.addEventListener("friday-profil", (e) => profilBild(e.detail));
+    if (window.FridayProfil?.stand) profilBild(window.FridayProfil.stand());
     $("cc-wetter").addEventListener("click", () => (window.FridayCCInfo ? window.FridayCCInfo.wetter() : window.Friday?.send?.("Wie wird das Wetter?")));
 
     // Seitenleiste: fehlende Bereiche aus dem Vorlagebild ergänzen (öffnen die echten Fenster)
@@ -109,7 +124,7 @@
     // Seitenkopf „Guten Tag!“ (das echte #greeting wird hierher gehängt)
     const sk = document.createElement("div");
     sk.id = "cc-seitenkopf"; sk.className = "cc-nur";
-    sk.innerHTML = `<div class="cc-sk-txt"><span id="cc-gruss-platz"></span><small>Willkommen im Friday Command Center.</small></div>`;
+    sk.innerHTML = `<div class="cc-sk-txt"><span id="cc-gruss-platz"></span></div>`;
     center.insertBefore(sk, center.firstChild);
 
     // Schlagzeilen rund um den Kopf

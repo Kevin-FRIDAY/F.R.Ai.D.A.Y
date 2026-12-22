@@ -604,6 +604,11 @@
       satCanvas.setAttribute("aria-hidden", "true");
       karte.parentNode.insertBefore(satCanvas, karte);
       satCtx = satCanvas.getContext("2d");
+      // v9.5.0 (Kevin: „◧ gedrückt → halber Globus schwarz“): Ändert sich die Größe der Karte (Leisten ein/aus,
+      // Vollbild, Fenstergröße), wurde das Satellitenbild bisher erst beim nächsten Drehen neu gemalt – es lag
+      // bis dahin verschoben/zu groß über der Kugel. Jetzt sofort neu zeichnen.
+      if (window.ResizeObserver) new ResizeObserver(() => satZeichnenBald()).observe(karte);
+      window.addEventListener("resize", () => satZeichnenBald());
     }
     // Canvas exakt aufs SVG legen. Achtung: offsetLeft/offsetWidth gibt es bei <svg> NICHT
     // (undefined) – dann bekam das Canvas nie eine CSS-Größe und erschien am Retina-Mac
@@ -1223,7 +1228,7 @@
     },
     zu: (lon, lat, faktor = 3) => { if (!projection) return; detailAus(); $("lage-world")?.classList.remove("hidden"); animateGlobe([-lon, -lat, 0], baseScale * faktor, 1200); },
     // v4.8.0: Vollbild-Ansicht – der Globus soll die ganze Bühne füllen (statt sich einzupassen).
-    fuellen: (v) => $("lage-map")?.setAttribute("preserveAspectRatio", v ? "xMidYMid slice" : "xMidYMid meet"),
+    fuellen: (v) => { const k = $("lage-map"); const neu = v ? "xMidYMid slice" : "xMidYMid meet"; if (k && k.getAttribute("preserveAspectRatio") !== neu) { k.setAttribute("preserveAspectRatio", neu); satZeichnenBald(); } },
     landWaehlen: (id) => select(id),
     // v8.10.0 (globus-plus.js): weicher Flug zu Drehung/Zoom, d3-geo, Land-Umriss, Drehung für den Bildschirmschoner
     flug: (rot, scale, ms = 1400, done) => { if (projection) { detailAus(); $("lage-world")?.classList.remove("hidden"); animateGlobe(rot, scale, ms, done); } },

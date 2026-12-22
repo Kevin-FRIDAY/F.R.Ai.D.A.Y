@@ -44,7 +44,7 @@ const BEFEHLE = [
 
 const pick = (l) => l[Math.floor(Math.random() * l.length)];
 
-// v9.5.0 Werkstatt schließen + Werkzeuge per Sprache (dashboard/werkstatt-werkzeuge.js).
+// v9.7.0 Werkstatt schließen + Werkzeuge per Sprache (dashboard/werkstatt-werkzeuge.js).
 // Nur mit eindeutigem Bezug (Werkstatt, Teil, Modell), damit „mach das Licht rot“ bei Hue bleibt.
 const ZIEL = "(?:das |den |die |dieses |diesen |diese |mal |bitte )*(?:ganze |ganzes |gebaute |gebautes )?(teil|bauteil|modell|werkst(?:ü|ue)ck|objekt|teile)";
 const FARBE_WORT = { rot: "rot", rote: "rot", blau: "blau", blaue: "blau", gelb: "gelb", gruen: "gruen", grün: "gruen", orange: "orange", lila: "lila", violett: "lila", weiss: "weiss", weiß: "weiss", grau: "grau", schwarz: "schwarz", silber: "chrom", chrom: "chrom", tuerkis: "cyan", türkis: "cyan", glas: "glas" };

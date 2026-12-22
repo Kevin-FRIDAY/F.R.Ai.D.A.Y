@@ -83,7 +83,7 @@ export const MARKEN = [
       M("porsche-cayenne-turbo", "Cayenne Turbo E-Hybrid", "4.0 l V8 Biturbo, Plug-in-Hybrid", 739, 3.7, "295 km/h", "suv", mm(4.93, 1.70, 2.90, 0.40, 1.98), "#8d939b", { foto: ["cayenne"], muster: /cayenne/ }),
     ],
   },
-  // v9.5.0: Kevin – „nur echte Autos“. Die ganze Datenbank zeigt jetzt echte Fotos (Wikimedia Commons, freie Lizenzen,
+  // v9.7.0: Kevin – „nur echte Autos“. Die ganze Datenbank zeigt jetzt echte Fotos (Wikimedia Commons, freie Lizenzen,
   // server/src/autofotos.js). Dazu die normalen Baureihen von BMW, Audi, Mercedes und VW sowie Supersportwagen.
   // foto: Kürzel, von denen eins im Dateinamen des Fotos stehen muss (ohne Leerzeichen), ohne: was nicht drinstehen darf.
   // brauchtMarke: Name allein ist zu allgemein ("296", "Roma", "Model S") → nur mit Markennamen.
@@ -261,7 +261,7 @@ function findeMarke(t) {
   return best;
 }
 
-// v9.5.0: Marken, die (noch) nicht in der Datenbank stehen. Mit Modellnamen dahinter ("Ford Mustang") zeigt das
+// v9.7.0: Marken, die (noch) nicht in der Datenbank stehen. Mit Modellnamen dahinter ("Ford Mustang") zeigt das
 // Studio trotzdem echte Fotos und den Wikipedia-Steckbrief – keine gezeichneten Spielzeug-Autos mehr.
 // Mehrdeutige Wörter (Jaguar = Tier, Mini, Smart) zählen nur mit Modellnamen dahinter.
 const FREMDMARKEN = ["alfa romeo", "aston martin", "bentley", "byd", "cadillac", "chevrolet", "corvette", "citroen", "citroën", "cupra", "dacia", "dodge",
@@ -294,7 +294,7 @@ export function findeAuto(text) {
   const t = norm(text);
   if (!t) return null;
   const marke = findeMarke(t);
-  // Einzelnes Modell (auch ohne Markennamen: "bau mir einen RS6"). v9.5.0: erst die genannte Marke,
+  // Einzelnes Modell (auch ohne Markennamen: "bau mir einen RS6"). v9.7.0: erst die genannte Marke,
   // dann ihre Schwester-Reihen ("BMW M4" steht in "BMW M", "Audi RS 6" in "Audi RS").
   const kandidaten = marke ? [marke, ...MARKEN.filter((m) => m !== marke && m.familie === marke.familie)] : MARKEN;
   for (const mk of kandidaten) {
@@ -311,7 +311,7 @@ export function findeAuto(text) {
     }
   }
   const einzeln = /\b(einen|ein|eine|einem)\b/.test(t) && !REIHE_WORT.test(t); // "bau mir einen Porsche" = ein Auto, keine Reihe
-  // v9.5.0: "bau mir einen Porsche" → das bekannteste Modell der Marke (erstes der Liste) statt einer Claude-Skizze.
+  // v9.7.0: "bau mir einen Porsche" → das bekannteste Modell der Marke (erstes der Liste) statt einer Claude-Skizze.
   if (marke && einzeln && marke.begriffe.concat(marke.titel.toLowerCase()).some((b) => t.endsWith(norm(b)))) return { art: "modell", marke, modell: marke.modelle[0], gen: null };
   if (marke && !einzeln && (REIHE_WORT.test(t) || t.replace(/\b(friday|hey|bitte|zeig|zeige|mir|mal|die|der|das|den|von|baue?|bauen|werkstatt|im|in|studio|auto|autos)\b/g, "").trim() === norm(marke.titel) || marke.begriffe.some((b) => t.endsWith(norm(b))))) {
     return { art: "reihe", marke };

@@ -68,19 +68,21 @@ const groß = (s) => String(s).replace(/(^|\s)(\p{Ll})/gu, (m, a, b) => a + b.to
 
 // Bekannte Orte eindeutig machen (sonst findet OpenStreetMap z. B. das „Pentagone“ in Brüssel).
 // Geprüft mit Nominatim am 12.12.2026.
+// v9.5.0: mit festen Koordinaten (Wikipedia/Wikidata), damit der Globus SOFORT hinfliegt, während das Dossier noch lädt.
 const BEKANNT = [
-  [/^(?:the )?pentagon$/, "The Pentagon, Arlington"],
-  [/^area ?51$/, "Area 51"],
-  [/^camp david$/, "Camp David"],
-  [/^(?:das |the )?(?:world trade center|wtc|one world trade center)$/, "One World Trade Center"],
-  [/^fort knox$/, "Fort Knox Bullion Depository"],
-  [/^(?:berliner )?fernsehturm(?: berlin)?$/, "Berliner Fernsehturm"],
-  [/^(?:kolosseum|colosseum|kolosseum in rom)$/, "Kolosseum, Piazza del Colosseo"],
-  [/^(?:weiße|weisse|weißen|weissen) haus$|^white house$/, "Weißes Haus, Washington"],
-  [/^kreml$/, "Kreml, Moskau"],
-  [/^freiheitsstatue$/, "Freiheitsstatue, New York"],
-  [/^eiffelturm$/, "Eiffelturm"],
+  [/^(?:the )?pentagon$/, "The Pentagon, Arlington", [38.8719, -77.0563, "Pentagon"]],
+  [/^area ?51$/, "Area 51", [37.2350, -115.8111, "Area 51"]],
+  [/^camp david$/, "Camp David", [39.6483, -77.4650, "Camp David"]],
+  [/^(?:das |the )?(?:world trade center|wtc|one world trade center)$/, "One World Trade Center", [40.7127, -74.0134, "One World Trade Center"]],
+  [/^fort knox$/, "Fort Knox Bullion Depository", [37.8835, -85.9655, "Fort Knox"]],
+  [/^(?:berliner )?fernsehturm(?: berlin)?$/, "Berliner Fernsehturm", [52.5208, 13.4094, "Berliner Fernsehturm"]],
+  [/^(?:kolosseum|colosseum|kolosseum in rom)$/, "Kolosseum, Piazza del Colosseo", [41.8902, 12.4922, "Kolosseum"]],
+  [/^(?:weiße|weisse|weißen|weissen) haus$|^white house$/, "Weißes Haus, Washington", [38.8977, -77.0365, "Weißes Haus"]],
+  [/^kreml$/, "Kreml, Moskau", [55.7520, 37.6175, "Kreml"]],
+  [/^freiheitsstatue$/, "Freiheitsstatue, New York", [40.6892, -74.0445, "Freiheitsstatue"]],
+  [/^eiffelturm$/, "Eiffelturm", [48.8584, 2.2945, "Eiffelturm"]],
 ];
+const bekanntePunkt = (roh) => { const k = String(roh).toLowerCase().trim().replace(/^(?:der|den|dem|die|das) /, ""); for (const [re, , p] of BEKANNT) if (re.test(k)) return p; return null; };
 export const eindeutig = (roh) => { const k = String(roh).toLowerCase().trim(); for (const [re, q] of BEKANNT) if (re.test(k)) return q; return roh; };
 
 const ORT_VERB = /^(?:(?:ja|gerne|ok|okay|also|dann) )*(?:zeig|zeige|geh|gehe|flieg|fliege|bring|schau|schaue|guck|zoom|überwach|ueberwach|überwache|ueberwache|beobachte)\b|^(?:wo ist|wo liegt|was ist mit)\b/;
@@ -98,6 +100,10 @@ async function zeigeOrt(anfrage, kanal, { warteMs = 9000, ausdruecklich = true }
     };
   }
   const job = starteJob(eindeutig(roh), { sprechen: true });
+  // v9.5.0: Bekannter Ort → Globus fliegt sofort hin (Aktion fokus:hin), Friday wartet nur kurz auf das Dossier.
+  const punkt = bekanntePunkt(roh);
+  const hin = punkt ? [`fokus:hin:${punkt[0]}|${punkt[1]}|${punkt[2]}`] : [];
+  if (punkt) warteMs = Math.min(warteMs, 1500);
   const fertig = await Promise.race([job.promise, new Promise((r) => setTimeout(() => r(undefined), warteMs))]);
   if (job.status === "fehler") {
     // Nur ein nackter Satz ohne „zeig mir …“ und nichts auf der Karte? Dann war es wohl kein Ort → andere Befehle ran.
@@ -109,17 +115,17 @@ async function zeigeOrt(anfrage, kanal, { warteMs = 9000, ausdruecklich = true }
   }
   if (!fertig) {
     zustand.set(kanal, { bis: Date.now() + UEW_MS, ort: null, jobId: job.id });
-    return { answer: `Okay Boss, ich schaue mir ${groß(roh)} an. Karte, Lexikon und Satellitenbilder laufen gerade ein.`, actions: ["weltgeschehen", `fokus:ort:${job.id}`] };
+    return { answer: punkt ? `Okay Boss, ich fliege zu ${groß(roh)}.` : `Okay Boss, ich schaue mir ${groß(roh)} an. Karte, Lexikon und Satellitenbilder laufen gerade ein.`, actions: ["weltgeschehen", ...hin, `fokus:ort:${job.id}`] };
   }
   job.gesprochen = true;
   const d = fertig;
   zustand.set(kanal, { bis: Date.now() + UEW_MS, ort: { lat: d.ort.lat, lon: d.ort.lon, name: d.name, dossierId: d.id } });
   let bildSatz = "";
-  try { bildSatz = bilderSatz(await Promise.race([bilderAmOrt(d.ort.lat, d.ort.lon), new Promise((_, n) => setTimeout(() => n(new Error("zu langsam")), 6000))])); }
+  try { bildSatz = bilderSatz(await Promise.race([bilderAmOrt(d.ort.lat, d.ort.lon), new Promise((_, n) => setTimeout(() => n(new Error("zu langsam")), punkt ? 2500 : 6000))])); }
   catch { bildSatz = "Die Satellitenbilder lade ich gerade noch, das Aufnahmedatum steht gleich am Bild."; }
   return {
     answer: `Okay Boss, ${d.name}. ${d.sprechtext || ""} ${bildSatz}`.replace(/\s+/g, " ").trim(),
-    actions: ["weltgeschehen", `fokus:ort:${job.id}`],
+    actions: ["weltgeschehen", ...hin, `fokus:ort:${job.id}`],
   };
 }
 
@@ -190,12 +196,18 @@ const AKTEN_FOLGE = /^(?:bitte )?(?:zeig|zeige|öffne|oeffne|hol)(?: mir)?(?: ma
 const ohneArtikel = (o) => o.replace(/^(?:der|den|dem|die|das|the) /, "").trim();
 
 function aktenAktion(akten, kanal) {
-  if (kanal) merkeOffen(kanal, akten[0].id);
+  if (kanal) merkeOffen(kanal, akten[0].id, akten.length);
   return `dok:ort:${akten.map((a) => `${a.id}~${encodeURIComponent(a.wort)}`).join(",")}`;
 }
+// v9.5.0 (Kevin: „Redefluss mit Infos verbessern“): Friday sagt, WAS die Akte ist, und wie man weiterkommt.
 function aktenSatz(akten) {
-  const liste = akten.map((a) => a.kurz).join(" und ");
-  return `Dazu habe ich echte öffentliche Akten: ${liste}. Ich schlage ${akten[0].kurz} auf und markiere die Stelle.`;
+  const a = akten[0];
+  const anzahl = akten.length === 1 ? "eine echte, öffentliche Akte" : `${akten.length === 2 ? "zwei" : akten.length === 3 ? "drei" : akten.length} echte, öffentliche Akten`;
+  const erste = `Ich schlage zuerst ${a.kurz} auf${a.info ? `, ${a.info}` : ""}. Die Stelle zu „${a.wort}“ markiere ich dir.`;
+  const weiter = akten.length > 1
+    ? `Danach liegt noch ${akten.slice(1).map((x) => x.kurz).join(" und ")} bereit. Sag einfach „nächste Seite“ oder „nächste Akte“.`
+    : "Sag einfach „nächste Seite“, oder „übersetz mir das“.";
+  return `Dazu habe ich ${anzahl}. ${erste} ${weiter}`;
 }
 
 function mitAktenHinweis(r, ort, kanal) {

@@ -115,6 +115,8 @@ html[data-design="command"] input[type="text"], html[data-design="command"] inpu
 #cc-kopf .cc-wert b[data-ampel="orange"] { color: #ffb347; }
 #cc-kopf .cc-profil { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); color: #fff; cursor: pointer; }
 #cc-kopf .cc-profil svg { width: 19px; height: 19px; }
+#cc-kopf .cc-profil.cc-profil-foto { padding: 0; overflow: hidden; border: 1.5px solid rgba(var(--akzent-rgb, 255, 106, 0), .7); box-shadow: 0 0 10px rgba(var(--akzent-rgb, 255, 106, 0), .45); }
+#cc-kopf .cc-profil img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
 #cc-kopf .cc-knoepfe { display: flex; align-items: center; }
 
 /* Die bisherige Knopfleiste (Modus, Energie, Vollbild, Glocke …) sitzt jetzt in der Kopfleiste */
@@ -678,7 +680,7 @@ html[data-design="command"].cc-globus #reactor::before, html[data-design="comman
 }
 
 /* Lagezentrum: untere Reihe + Ringe um die Erde */
-html[data-design="command"] #cc-lage .ccl-unten { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 178px; display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 12px; transition: transform .35s ease, opacity .35s ease; }
+html[data-design="command"] #cc-lage .ccl-unten { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 178px; display: grid; grid-template-columns: 1fr; gap: 12px; transition: transform .35s ease, opacity .35s ease; }
 html[data-design="command"] #cc-lage .ccl-unten > section { padding: 12px 14px; min-width: 0; overflow: hidden; }
 @media (min-width: 1100px) {
   html[data-design="command"] #cc-lage .ccl-links, html[data-design="command"] #cc-lage .ccl-rechts { bottom: 202px; }
@@ -686,6 +688,13 @@ html[data-design="command"] #cc-lage .ccl-unten > section { padding: 12px 14px; 
 html[data-design="command"] #cc-lage .ccl-mehr { margin-left: auto; border: 1px solid rgba(var(--akzent-rgb), .3) !important; background: rgba(0,0,0,.3) !important; color: var(--cc-text); font: 500 11.5px var(--cc-font); padding: 3px 9px; border-radius: 8px !important; cursor: pointer; box-shadow: none !important; }
 html[data-design="command"] #cc-lage .ccl-live { width: 7px; height: 7px; border-radius: 50%; background: var(--cc-gruen); box-shadow: 0 0 8px var(--cc-gruen); }
 html[data-design="command"] #cc-lage .ccl-kam-liste { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+/* v9.5.0: Kameras haben die ganze untere Reihe (System-Status und Mission Control sind raus) – eine Reihe, flacher */
+@media (min-width: 1100px) {
+  html[data-design="command"] #cc-lage .ccl-kam-liste { grid-template-columns: repeat(6, 1fr); }
+  html[data-design="command"] #cc-lage .ccl-unten { height: 104px; }
+  html[data-design="command"] #cc-lage .ccl-links, html[data-design="command"] #cc-lage .ccl-rechts { bottom: 128px !important; }
+  html[data-design="command"].li-voll #lage:not(:has(.lage-body.open)):not(.ccl-x) .lage-map-wrap { bottom: 122px; }
+}
 html[data-design="command"] #cc-lage .ccl-kam { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 7px 8px; border-radius: 9px !important; text-align: left; cursor: pointer; color: var(--cc-text);
   border: 1px solid rgba(var(--akzent-rgb), .22) !important; background: rgba(0, 0, 0, .35) !important; box-shadow: none !important; min-width: 0; }
 html[data-design="command"] #cc-lage .ccl-kam:hover { border-color: var(--cc-kante-hell) !important; }
@@ -709,17 +718,7 @@ html[data-design="command"].ccl-ohne #cc-lage .ccl-unten,
 html[data-design="command"] #lage:has(.lage-body.open) #cc-lage .ccl-unten { transform: translateY(calc(100% + 20px)); opacity: 0; pointer-events: none; }
 html[data-design="command"].li-runde #cc-lage .ccl-unten *, html[data-design="command"].ccl-ohne #cc-lage .ccl-unten *,
 html[data-design="command"] #lage:has(.lage-body.open) #cc-lage .ccl-unten * { pointer-events: none; }
-/* Orange Umlaufbahnen + Leucht-Plattform unter der Erde (nur Deko, liegt unter den Leisten) */
-@media (min-width: 1100px) {
-  html[data-design="command"] #lage:not(.hidden) #cc-lage::before,
-  html[data-design="command"] #lage:not(.hidden) #cc-lage::after { content: ""; position: absolute; left: calc(280px + (100vw - 580px) / 2); top: calc(80px + (100vh - 276px) / 2); border-radius: 50%; pointer-events: none; z-index: -1; }
-  html[data-design="command"] #lage:not(.hidden) #cc-lage::before { width: min(900px, 58vw); aspect-ratio: 3.2; transform: translate(-50%, -50%) rotate(-10deg);
-    border: 2px solid rgba(var(--akzent-rgb), .55); box-shadow: 0 0 22px rgba(var(--akzent-rgb), .5), inset 0 0 18px rgba(var(--akzent-rgb), .3); }
-  html[data-design="command"] #lage:not(.hidden) #cc-lage::after { width: calc((100vh - 276px) * .8); aspect-ratio: 5; top: calc(80px + (100vh - 276px) * .86); transform: translate(-50%, -50%);
-    border: 3px solid rgba(var(--akzent-rgb), .7); box-shadow: 0 0 30px rgba(var(--akzent-rgb), .7), inset 0 0 26px rgba(var(--akzent-rgb), .45), 0 0 0 14px rgba(var(--akzent-rgb), .06); }
-  html[data-design="command"].li-runde #cc-lage::before, html[data-design="command"].li-runde #cc-lage::after,
-  html[data-design="command"] #lage:has(.lage-body.open) #cc-lage::before, html[data-design="command"] #lage:has(.lage-body.open) #cc-lage::after { opacity: 0; }
-}
+/* v9.5.0 (Kevin): die zwei Umlaufbahn-Ellipsen um die Erde im Lagezentrum sind raus. */
 
 @media (min-width: 1100px) {
   /* Erde passt zwischen die Leisten (statt ganz bildfüllend) – wie im Vorlagebild */
@@ -945,10 +944,6 @@ html[data-design="command"] #cc-news { display: none !important; }
    Umlaufbahn und Plattform mittig darum. */
 @media (min-width: 1100px) {
   html[data-design="command"].li-voll.ccl-ohne #lage:not(:has(.lage-body.open)):not(.ccl-x) .lage-map-wrap { inset: 80px 0 0 0; }
-  html[data-design="command"].ccl-ohne #lage:not(.hidden) #cc-lage::before,
-  html[data-design="command"].ccl-ohne #lage:not(.hidden) #cc-lage::after { left: 50vw; top: calc(80px + (100vh - 80px) / 2); }
-  html[data-design="command"].ccl-ohne #lage:not(.hidden) #cc-lage::before { width: min(1500px, 92vw); }
-  html[data-design="command"].ccl-ohne #lage:not(.hidden) #cc-lage::after { width: calc((100vh - 80px) * .85); top: calc(80px + (100vh - 80px) * .9); }
 }
 /* Kevin (19.12. abends): Begrüßung auf dem iPhone weg, Fridays Kreis rückt nach oben */
 @media (max-width: 900px) {
@@ -1068,3 +1063,14 @@ html[data-design="command"] #ccm-info { margin-left: 4px; padding: 4px 10px; bor
   border: 1px solid rgba(var(--akzent-rgb, 255,106,0), .6); background: rgba(var(--akzent-rgb, 255,106,0), .12); }
 html[data-design="command"] #ccm-info:hover { box-shadow: 0 0 12px rgba(var(--akzent-rgb, 255,106,0), .45); }
 html:not([data-design="command"]) #ccm-info { display: none; }
+
+/* v9.5.0 (Kevin): „Zeig mir, was in der Welt passiert“ und „Dokumente zur Area 51“ → Globus wirklich über den ganzen
+   Bildschirm. Während der Welt-Runde und der Überwachung/Akten weicht auch die Kopfleiste (schließen per Sprache
+   „Friday, schließen“ oder Esc; die Maus oben am Rand holt die Leiste zurück). */
+@media (min-width: 1100px) {
+  html[data-design="command"].li-voll:is(.li-runde, .gf-uew-an) #lage .lage-map-wrap { inset: 0 !important; }
+  html[data-design="command"]:is(.li-runde, .gf-uew-an) #cc-lage .ccl-kopf { transform: translateY(calc(-100% - 16px)); opacity: 0; pointer-events: none; transition: transform .35s ease, opacity .35s ease; }
+  html[data-design="command"]:is(.li-runde, .gf-uew-an) #cc-lage .ccl-kopf.ccl-zeigen { transform: none; opacity: 1; pointer-events: auto; }
+  html[data-design="command"].li-voll.li-runde #lage #lage-immersiv { top: 12px; }
+  html[data-design="command"].li-voll:is(.li-runde, .gf-uew-an) #lage .lage-zoom { top: 12px; }
+}

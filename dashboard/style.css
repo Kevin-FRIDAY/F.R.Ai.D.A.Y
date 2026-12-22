@@ -5072,7 +5072,7 @@ html.perf-fluessig .gp-karte, html.perf-fluessig .gp-zr-hud { backdrop-filter: n
   .gp-zr-datum { font-size: 18px; }
 }
 
-/* ---------- v9.5.0 Auto-Studio mit echten Fotos (Wikimedia Commons) ---------- */
+/* ---------- v9.7.0 Auto-Studio mit echten Fotos (Wikimedia Commons) ---------- */
 .as-fotobuehne { position: absolute; z-index: 1; left: 362px; right: 16px; top: 64px; bottom: 84px; border-radius: 16px; overflow: hidden;
   background: #05080d; border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 35%, transparent); box-shadow: 0 0 40px -18px color-mix(in srgb, var(--cyan, #ff8a1e) 70%, transparent); touch-action: pan-y; }
 .as-fotobuehne.hidden { display: none; }
@@ -5116,7 +5116,7 @@ html.perf-fluessig .gp-karte, html.perf-fluessig .gp-zr-hud { backdrop-filter: n
   .as-top .as-zu, .as-top #as-x { height: 34px; padding: 0 10px; font-size: 12px; }
   .as-reihe-bild.echt { aspect-ratio: 4 / 3; }
 }
-/* v9.5.0 Modellreihe als Foto-Katalog: Kacheln mit echtem Foto oben, Daten darunter */
+/* v9.7.0 Modellreihe als Foto-Katalog: Kacheln mit echtem Foto oben, Daten darunter */
 .as-reihe-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; max-width: 1400px; }
 .as-reihe-liste > li { grid-template-columns: 1fr; align-items: start; gap: 8px; padding: 10px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.025); }
 .as-reihe-liste > li .as-reihe-bild { order: -1; }
@@ -5129,7 +5129,7 @@ html.perf-fluessig .gp-karte, html.perf-fluessig .gp-zr-hud { backdrop-filter: n
   .as-reihe-text ul { font-size: 12.5px; }
 }
 
-/* ---------- v9.5.0 Werkstatt-Werkzeuge: Leiste rechts, Gebautes bearbeiten, Werkstatt schließen ---------- */
+/* ---------- v9.7.0 Werkstatt-Werkzeuge: Leiste rechts, Gebautes bearbeiten, Werkstatt schließen ---------- */
 .ww-leiste { position: absolute; z-index: 8; right: 14px; top: 132px; max-height: calc(100% - 230px); overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 8px;
   width: 142px; border-radius: 14px; background: linear-gradient(180deg, rgba(10,14,22,.82), rgba(4,7,12,.9)); border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 45%, transparent);
   box-shadow: 0 0 24px -10px color-mix(in srgb, var(--cyan, #ff8a1e) 70%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); scrollbar-width: thin; }

@@ -1,4 +1,4 @@
-// v9.5.0: Auto-Studio mit echten Fotos + erweiterte Auto-Datenbank.
+// v9.7.0: Auto-Studio mit echten Fotos + erweiterte Auto-Datenbank.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

@@ -254,3 +254,15 @@ test("Personen-Wunsch über Wikidata endet mit Ablehnung, nicht mit Dossier", as
 });
 
 test.after(() => { N.setzeFetch(null); });
+
+test("v9.5.0: Dossier von heute wird sofort wiederverwendet (kein neues Suchen)", async () => {
+  const D = await import("./dossier.js");
+  const w = D.zerlege("Area 51");
+  const jetzt = new Date().toISOString();
+  D.speichere({ id: "test-area-51", version: 1, name: "Area 51", anfrage: w.anfrage, typ: { id: "allgemein" }, erstellt: jetzt, aktualisiert: jetzt, ort: { lat: 37.235, lon: -115.8111 }, sprechtext: "Testplatz in Nevada." });
+  const j = D.starteJob("Area 51", { sprechen: true });
+  assert.equal(j.status, "fertig");
+  assert.equal(j.dossierId, "test-area-51");
+  assert.equal((await j.promise).name, "Area 51");
+  D.loesche("test-area-51");
+});
