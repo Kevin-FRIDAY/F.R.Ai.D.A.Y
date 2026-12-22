@@ -205,8 +205,12 @@
 
   function enableOrbit(el) {
     let drag = null;
-    el.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, yaw, pitch, blick: innen?.blick, neigung: innen?.neigung }; el.setPointerCapture(e.pointerId); });
+    el.addEventListener("pointerdown", (e) => {
+      if (!innen && !zerleger && window.FridayWerkzeuge?.ziehenStart?.(e)) { drag = null; el.setPointerCapture(e.pointerId); return; } // v9.5.0: Teil verschieben
+      drag = { x: e.clientX, y: e.clientY, yaw, pitch, blick: innen?.blick, neigung: innen?.neigung }; el.setPointerCapture(e.pointerId);
+    });
     el.addEventListener("pointermove", (e) => {
+      if (window.FridayWerkzeuge?.ziehen?.(e)) return;
       if (!drag) return;
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) >= 6) autoSpin = false;
       // Rundgang: Ziehen = sich im Raum umschauen (Kopf drehen), nicht um das Haus kreisen.
@@ -219,6 +223,7 @@
       pitch = Math.max(0.05, Math.min(1.45, drag.pitch + (e.clientY - drag.y) * 0.005));
     });
     el.addEventListener("pointerup", (e) => {
+      if (window.FridayWerkzeuge?.ziehenEnde?.(e)) { drag = null; return; }
       // Kurz tippen ohne Ziehen = Bauteil-Details zeigen; Ziehen dreht die Ansicht.
       if (drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) antippen(e);
       drag = null;
@@ -331,6 +336,12 @@
     group.position.fromArray(pos);
     if (Array.isArray(p.drehung)) group.rotation.set(...p.drehung.map((d) => (Number(d) || 0) * Math.PI / 180));
     if (Array.isArray(p.skala) && p.skala.length === 3 && p.skala.every((k) => Number.isFinite(k) && k > 0)) group.scale.set(...p.skala.map((k) => Math.min(20, k)));
+    // v9.5.0 Werkzeuge: Kevins Änderungen (verschoben, gedreht, Größe) stehen am Teil und überleben Massiv/Hologramm.
+    const ed = p._edit;
+    if (ed?.pos) group.position.fromArray(ed.pos);
+    if (ed?.rot) group.rotation.set(...ed.rot);
+    if (ed?.skala) group.scale.multiplyScalar(ed.skala);
+    if (ed?.aus) group.visible = false;
     return { obj: group, edge, edgeBase: edge ? edge.userData.base : 0.35 };
   }
 
@@ -391,6 +402,7 @@
   // Etage wählt oder hineingeht – sonst wären es Tausende Teile und das iPhone ruckelt.
   const grossesHaus = () => haus && haus.etagen.reduce((s, e) => s + Math.max(1, e.wohnungen?.length || 0), 0) > 4;
   function addParts(teile, t0, status = "") {
+    teile = teile.filter((p) => !p?._edit?.weg); // v9.5.0: gelöschte Teile bleiben weg
     if (grossesHaus()) {
       const sofort = [];
       for (const p of teile) (p.detail ? wartend.push({ p, status }) : sofort.push(p));
@@ -969,13 +981,16 @@
     ray.setFromCamera(m, camera);
     const ziele = built.filter((b) => b.obj.visible && b.src.form !== "text");
     const hits = ray.intersectObjects(ziele.map((b) => b.obj), true);
+    if (window.FridayWerkzeuge?.tippen?.(hits[0] || null)) return; // v9.5.0: z. B. Messen
     infoAus();
+    window.FridayWerkzeuge?.gewaehlt?.(null);
     if (!hits.length) return;
     let o = hits[0].object;
     const b = ziele.find((x) => { let k = o; while (k) { if (k === x.obj) return true; k = k.parent; } return false; });
     if (!b) return;
     if (b.edge) { auswahl = { edge: b.edge, farbe: b.edge.material.color.getHex() }; b.edge.material.color.setHex(0xffffff); b.edge.material.opacity = 1; }
     else auswahl = null;
+    window.FridayWerkzeuge?.gewaehlt?.(b);
     const el = $("werkstatt-info");
     if (!el) return;
     el.innerHTML = `<small>${escapeHtml(b.status || "Bauteil")}</small><b>${escapeHtml(b.src.name || formName(b.src))}</b>${masse(b.src)}`;
@@ -1004,6 +1019,7 @@
   }
   function close() {
     zerlegenEnde();
+    window.FridayWerkzeuge?.aus?.();
     box.classList.add("hidden");
     infoAus();
     cancelAnimationFrame(raf);
@@ -1491,5 +1507,34 @@
     aussen() { rundgangAus(); },
     exportSTL,
     exportJSON,
+    schliessen() { close(); }, // v9.5.0: „Werkstatt schließen“ (Knopf, Werkzeugleiste, Sprache)
+    get offen() { return !box.classList.contains("hidden"); },
+    // v9.5.0: für dashboard/werkstatt-werkzeuge.js (Bearbeiten gebauter Sachen)
+    _intern: {
+      get THREE() { return THREE; }, get scene() { return scene; }, get camera() { return camera; }, get root() { return root; },
+      get renderer() { return renderer; }, get built() { return built; }, get plan() { return plan; }, get modellObj() { return modellObj; },
+      get box() { return box; }, get solid() { return solid; },
+      makePart, formName, masse, labelSprite, setCaption, infoAus,
+      stopSpin() { autoSpin = false; },
+      /** Ein Teil neu bauen (nach Farbe/Größe/Drehung) – ohne Einblende-Animation. */
+      teilNeu(b) {
+        const neu = makePart(b.src);
+        if (!neu) return null;
+        const i = root.children.indexOf(b.obj);
+        root.remove(b.obj);
+        b.obj.traverse((k) => { if (k.isMesh || k.isLineSegments) k.geometry?.dispose(); });
+        if (i >= 0) { root.add(neu.obj); } else root.add(neu.obj);
+        Object.assign(b, { obj: neu.obj, edge: neu.edge, edgeBase: neu.edgeBase, y: neu.obj.position.y, base: neu.obj.scale.clone(), born: performance.now() - 2000 });
+        return b;
+      },
+      teilDazu(p, status = "") {
+        const t0 = performance.now() - 2000;
+        const vorher = built.length;
+        addParts([p], t0, status);
+        return built.length > vorher ? built[built.length - 1] : null;
+      },
+      teilWeg(b) { root.remove(b.obj); built = built.filter((x) => x !== b); },
+      neuAufbauen() { rebuildMaterials(); },
+    },
   };
 })();

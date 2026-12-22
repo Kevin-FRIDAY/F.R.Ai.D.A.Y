@@ -3,6 +3,9 @@
 // Die Autos baut Friday selbst (keine Dateien, kein Claude): Karosserie als Hülle aus Querschnitten,
 // Lack mit Klarlack, getönte Scheiben, Felgen mit Speichen und Bremssätteln in Markenfarbe.
 // Logos werden nicht nachgebaut – nur Schriftzug und Farben.
+// v9.5.0: Kevin – „nur echte Autos“. Das Studio zeigt jetzt zuerst ECHTE FOTOS (Wikimedia Commons, freie Lizenzen,
+// server/src/autofotos.js), auch in der Modellreihe. Fridays gezeichnetes Auto gibt es nur noch auf Wunsch (Knopf 3D)
+// und zum Zerlegen; ein echtes 3D-Modell (Bibliothek/Sketchfab) ersetzt es dort wie bisher.
 (() => {
   "use strict";
   const THREE = window.THREE;
@@ -388,14 +391,28 @@
   el.id = "autostudio"; el.className = "autostudio hidden"; el.setAttribute("aria-label", "Auto-Studio");
   el.innerHTML = `
     <canvas id="as-canvas" class="as-canvas"></canvas>
+    <div id="as-fotobuehne" class="as-fotobuehne hidden" aria-label="Echte Fotos">
+      <div class="as-foto-hg"></div>
+      <img id="as-foto-gross" class="as-foto-gross" alt="">
+      <span id="as-foto-laedt" class="as-lädt as-foto-laedt">echte Fotos werden geladen …</span>
+      <button type="button" class="as-pfeil links" data-foto-schritt="-1" aria-label="Voriges Foto">‹</button>
+      <button type="button" class="as-pfeil rechts" data-foto-schritt="1" aria-label="Nächstes Foto">›</button>
+      <div id="as-foto-leiste" class="as-foto-leiste"></div>
+      <div id="as-foto-quelle" class="as-foto-quelle"></div>
+    </div>
     <header class="as-top">
       <div class="as-brand">FRIDAY · AUTO-STUDIO</div>
-      <button type="button" id="as-x" class="as-knopf" title="Zurück zur Werkstatt">✕</button>
+      <span class="as-top-knoepfe">
+        <button type="button" id="as-x" class="as-knopf" title="Zurück zur Werkstatt">↩ Werkstatt</button>
+        <button type="button" id="as-werkstatt-zu" class="as-knopf as-zu" title="Werkstatt ganz schließen (Esc)">⏻ Schließen</button>
+      </span>
     </header>
     <div id="as-karte" class="as-karte"></div>
     <div class="as-leiste">
       <div id="as-farben" class="as-farben" aria-label="Lackfarbe"></div>
       <div class="as-knoepfe">
+        <button type="button" data-modus="fotos" class="as-knopf as-modus on" title="Echte Fotos">📷 Fotos</button>
+        <button type="button" data-modus="3d" class="as-knopf as-modus" title="3D-Ansicht">🧊 3D</button>
         <button type="button" data-ansicht="seite" class="as-knopf on">Seite</button>
         <button type="button" data-ansicht="vorne" class="as-knopf">Schräg vorn</button>
         <button type="button" data-ansicht="hinten" class="as-knopf">Schräg hinten</button>
@@ -461,16 +478,28 @@
   }
   function zeigeKarte() {
     const { marke, modell } = aktuell;
+    const wiki = aktuell.wiki;
     $("as-karte").innerHTML = `<div class="as-marke">${akzent(marke)}<span>${escapeHtml(marke.titel)}</span></div>
       <h2 class="as-name">${escapeHtml(modell.name)}</h2>${modell.zusatz ? `<div class="as-zusatz">${escapeHtml(modell.zusatz)}</div>` : ""}
-      <ul class="as-daten">${datenZeilen(modell)}</ul>
+      ${modell.frei
+        ? `<p class="as-wiki">${wiki?.text ? escapeHtml(wiki.text) : "Steckbrief wird geladen …"}</p>${wiki?.link ? `<div class="as-hinweis">Text: <a href="${escapeHtml(wiki.link)}" target="_blank" rel="noopener">Wikipedia</a> · noch nicht in Fridays Datenbank</div>` : ""}`
+        : `<ul class="as-daten">${datenZeilen(modell)}</ul>
       ${modell.genHinweis ? `<div class="as-gen">${escapeHtml(modell.genHinweis)}</div>` : ""}
-      <div class="as-hinweis">Herstellerangaben, gerundet · je nach Ausstattung</div>
+      <div class="as-hinweis">Herstellerangaben, gerundet · je nach Ausstattung</div>`}
       <div id="as-echt" class="as-quelle"></div>`;
     echtHinweis();
     el.querySelectorAll("[data-lack]").forEach((b) => b.classList.toggle("on", b.dataset.lack.toLowerCase() === aktuell.farbe.toLowerCase()));
     $("as-reihe-knopf").classList.toggle("hidden", reiheVon(marke).length < 2);
+    karteMessen();
   }
+  // v9.5.0 iPhone: Foto beginnt direkt unter der Datenkarte (Karte ist unterschiedlich hoch)
+  function karteMessen() {
+    requestAnimationFrame(() => {
+      const k = $("as-karte"); if (!k || el.classList.contains("hidden")) return;
+      el.style.setProperty("--as-karte-unten", `${Math.round(k.getBoundingClientRect().bottom - el.getBoundingClientRect().top + 10)}px`);
+    });
+  }
+  window.addEventListener("resize", karteMessen);
   // v1.175.0: Hinweis "Fridays Zeichnung" + Knopf für ein echtes 3D-Modell (Sketchfab, kostenloser Schlüssel)
   let echtLaeuft = false;
   function echtHinweis(text) {
@@ -482,7 +511,8 @@
         <span class="as-schluessel"><input type="password" autocomplete="off" placeholder="API-Schlüssel" aria-label="Sketchfab-Schlüssel"><button type="button" data-as-schluessel>Verbinden</button></span>`;
       return;
     }
-    box.innerHTML = `${text ? `${escapeHtml(text)} · ` : "Das ist Fridays eigene Zeichnung. "}<button type="button" data-as-echt>✨ Echtes 3D-Modell holen</button>`;
+    if (aktuell.modus === "fotos" && !text) { box.innerHTML = `<button type="button" data-as-echt>✨ Echtes 3D-Modell holen</button>`; karteMessen(); return; }
+    box.innerHTML = `${text ? `${escapeHtml(text)} · ` : aktuell.modell.frei ? "" : "3D: Fridays eigene Zeichnung. "}<button type="button" data-as-echt>✨ Echtes 3D-Modell holen</button>`;
   }
   async function echtHolen() {
     if (!aktuell || echtLaeuft) return;
@@ -521,13 +551,91 @@
   const fremdeGeneration = (text) => /\b([efg]\d{2}|w\d{3}|b\d|c\d|19[5-9]\d|200\d|201\d)\b/i.test(String(text || ""));
   const reiheVon = (marke) => (marke.modelle || []).filter((m) => m.inReihe !== false);
 
-  function zeigeModell(marke, modell, farbe, wartet = false) {
+  function zeigeModell(marke, modell, farbe, wartet = false, modus = "fotos") {
     initLive();
-    aktuell = { marke, modell, farbe: farbe || modell.farbe, wartet };
+    aktuell = { marke, modell, farbe: farbe || modell.farbe || "#14161b", wartet, modus, fotos: null, fotoNr: 0 };
     if (wartet) { const a = aktuell; setTimeout(() => { if (aktuell === a && !a.echt) { a.wartet = false; echtHinweis(); } }, 95000); }
     el.classList.remove("ist-echt");
-    setzeAuto(buehneLive, baueAuto(modell, aktuell.farbe));
+    if (modell.frei) { if (buehneLive.auto) { buehneLive.scene.remove(buehneLive.auto); buehneLive.scene.remove(buehneLive.spiegel); buehneLive.auto = null; } }
+    else setzeAuto(buehneLive, baueAuto(modell, aktuell.farbe));
     zeigeKarte();
+    modusSetzen(modus);
+    fotosZeigen(aktuell);
+  }
+
+  // ---------- v9.5.0: Echte Fotos ----------
+  const fotoListen = new Map(), blobUrls = new Map();
+  function fotosHolen(modell) {
+    const key = modell.frei ? `q:${modell.suche}` : `${modell.id}|${modell.gen || ""}`;
+    if (!fotoListen.has(key)) {
+      const q = modell.frei ? `q=${encodeURIComponent(modell.suche)}` : `id=${encodeURIComponent(modell.id)}${modell.gen ? `&gen=${encodeURIComponent(modell.gen)}` : ""}`;
+      const p = window.Friday.api(`/api/autos/fotos?${q}`).then((r) => r.json()).catch(() => ({ ok: false, fotos: [] }));
+      fotoListen.set(key, p);
+      p.then((r) => { if (!r?.ok) setTimeout(() => fotoListen.delete(key), 60000); }); // offline: später nochmal versuchen
+    }
+    return fotoListen.get(key);
+  }
+  async function fotoUrl(f) {
+    if (!f?.bild) return "";
+    if (!blobUrls.has(f.id)) {
+      blobUrls.set(f.id, window.Friday.api(f.bild).then(async (r) => (r.ok ? URL.createObjectURL(await r.blob()) : "")).catch(() => ""));
+    }
+    const url = await blobUrls.get(f.id);
+    if (!url) blobUrls.delete(f.id);
+    return url;
+  }
+  const nachweis = (f) => `Foto: ${escapeHtml(f.autor || "unbekannt")} · ${escapeHtml(f.lizenz || "")}${/^https:\/\//.test(f.seite || "") ? ` · <a href="${escapeHtml(f.seite)}" target="_blank" rel="noopener">Wikimedia Commons</a>` : " · Wikimedia Commons"}`;
+  async function fotosZeigen(a) {
+    const buehne = $("as-fotobuehne");
+    buehne.classList.add("laedt");
+    $("as-foto-gross").removeAttribute("src");
+    $("as-foto-leiste").innerHTML = ""; $("as-foto-quelle").innerHTML = "";
+    const r = await fotosHolen(a.modell);
+    if (aktuell !== a) return;
+    if (a.modell.frei && (r?.text || r?.link)) { a.wiki = { text: r.text || "", link: r.link || "" }; zeigeKarte(); }
+    a.fotos = r?.ok ? r.fotos : [];
+    if (!a.fotos.length) {
+      buehne.classList.remove("laedt");
+      if (a.modell.frei) { $("as-foto-laedt").textContent = "Keine freien Fotos gefunden – ist Friday online?"; return; }
+      // Keine Fotos (offline): dann Fridays 3D-Modell, mit ehrlichem Hinweis
+      if (a.modus === "fotos") modusSetzen("3d");
+      echtHinweis("Keine echten Fotos erreichbar");
+      return;
+    }
+    $("as-foto-leiste").innerHTML = a.fotos.map((f, i) => `<button type="button" data-foto-nr="${i}" class="${i === 0 ? "on" : ""}" aria-label="Foto ${i + 1}"><img alt=""></button>`).join("");
+    a.fotos.forEach(async (f, i) => { const u = await fotoUrl(f); const img = $("as-foto-leiste").querySelector(`[data-foto-nr="${i}"] img`); if (u && img && aktuell === a) img.src = u; });
+    fotoWaehlen(0);
+  }
+  async function fotoWaehlen(nr) {
+    const a = aktuell;
+    if (!a?.fotos?.length) return;
+    a.fotoNr = (nr + a.fotos.length) % a.fotos.length;
+    const f = a.fotos[a.fotoNr];
+    el.querySelectorAll("[data-foto-nr]").forEach((b) => b.classList.toggle("on", Number(b.dataset.fotoNr) === a.fotoNr));
+    $("as-foto-quelle").innerHTML = nachweis(f);
+    el.classList.toggle("ein-foto", a.fotos.length < 2);
+    const url = await fotoUrl(f);
+    if (aktuell !== a || a.fotos[a.fotoNr] !== f) return;
+    const img = $("as-foto-gross");
+    img.alt = `${a.marke.titel} ${a.modell.name}`;
+    img.onload = () => $("as-fotobuehne").classList.remove("laedt");
+    img.src = url;
+    $("as-fotobuehne").querySelector(".as-foto-hg").style.backgroundImage = url ? `url("${url}")` : "";
+  }
+  function modusSetzen(modus) {
+    if (!aktuell) return;
+    // Freie Autos (nicht in der Datenbank) haben kein Friday-Modell – 3D nur mit echtem 3D-Modell.
+    if (modus === "3d" && aktuell.modell.frei && !aktuell.echt) { meldung("Für dieses Auto gibt es noch kein 3D-Modell – tippe auf „Echtes 3D-Modell holen“."); modus = "fotos"; }
+    aktuell.modus = modus;
+    const fotos = modus === "fotos";
+    el.classList.toggle("foto-an", fotos);
+    $("as-fotobuehne").classList.toggle("hidden", !fotos);
+    el.querySelectorAll("[data-modus]").forEach((b) => b.classList.toggle("on", b.dataset.modus === modus));
+    const k3d = el.querySelector('[data-modus="3d"]');
+    k3d.textContent = aktuell.echt ? "🧊 Echtes 3D" : "🧊 3D";
+    k3d.classList.toggle("hidden", Boolean(aktuell.modell.frei && !aktuell.echt));
+    if (fotos) zerlegenEnde();
+    echtHinweis();
   }
 
   // ---------- Modellreihe (wie die TikTok-Bilder) ----------
@@ -576,21 +684,34 @@
         <div class="as-reihe-text"><h3>${akzent(marke)}${escapeHtml(m.name)}</h3>${m.zusatz ? `<small>${escapeHtml(m.zusatz)}</small>` : ""}
         <ul>${datenZeilen({ ...m, spitze: spitzeKurz(m.spitze) })}</ul>
         <div class="as-balken" title="Leistung im Vergleich"><i style="width:${Math.round((m.ps / Math.max(...liste.map((x) => x.ps))) * 100)}%;background:${(marke.akzent || ["#ff8a1e"]).slice(-1)[0]}"></i></div></div>
-        <div class="as-reihe-bild"><span class="as-lädt">baut …</span></div></li>`).join("")}</ol>
-      <p class="as-reihe-fuss">Werte: Herstellerangaben, gerundet, je nach Ausstattung · Darstellung: Friday-Modell, keine Original-Fotos</p>`;
+        <div class="as-reihe-bild"><span class="as-lädt">lädt Foto …</span></div></li>`).join("")}</ol>
+      <p class="as-reihe-fuss">Werte: Herstellerangaben, gerundet, je nach Ausstattung · Fotos: Wikimedia Commons, freie Lizenzen (Urheber unter jedem Bild)</p>`;
     inhalt.scrollTop = 0;
     const maxL = Math.max(...liste.map((m) => m.laenge));
-    for (let i = 0; i < liste.length; i++) {
-      await frame();
-      if ($("as-reihe").classList.contains("hidden")) return;
-      const url = fotoVon(liste[i], liste[i].farbe, maxL);
-      const zelle = inhalt.querySelector(`li[data-i="${i}"] .as-reihe-bild`);
-      if (zelle) zelle.innerHTML = `<img alt="${escapeHtml(liste[i].name)}" src="${url}">`;
-    }
+    // v9.5.0: echte Fotos (3 gleichzeitig); nur wenn keins zu finden ist (offline), Fridays gezeichnetes Auto.
+    let naechstes = 0;
+    const arbeiter = async () => {
+      while (naechstes < liste.length) {
+        const i = naechstes++;
+        const m = liste[i];
+        const r = await fotosHolen(m);
+        if ($("as-reihe").classList.contains("hidden")) return;
+        const zelle = inhalt.querySelector(`li[data-i="${i}"] .as-reihe-bild`);
+        const f = r?.ok ? r.fotos[0] : null;
+        const url = f ? await fotoUrl(f) : "";
+        if (!zelle) continue;
+        if (url) { reiheFotos.set(m.id, { url, f }); zelle.classList.add("echt"); zelle.innerHTML = `<img alt="${escapeHtml(m.name)}" src="${url}"><small>${nachweis(f)}</small>`; continue; }
+        await frame();
+        zelle.innerHTML = `<img alt="${escapeHtml(m.name)}" src="${fotoVon(m, m.farbe, maxL)}"><small>Kein Foto erreichbar – Fridays Zeichnung</small>`;
+      }
+    };
+    await Promise.all([arbeiter(), arbeiter(), arbeiter()]);
   }
+  const reiheFotos = new Map();
   $("as-reihe-inhalt").addEventListener("click", (e) => {
     const li = e.target.closest("li[data-i]");
     if (!li || !aktuell) return;
+    if (e.target.closest("a")) return; // Bildnachweis-Link
     const m = reiheVon(aktuell.marke)[Number(li.dataset.i)];
     $("as-reihe").classList.add("hidden");
     zeigeModell(aktuell.marke, m, m.farbe);
@@ -627,9 +748,22 @@
     const maxL = Math.max(...liste.map((m) => m.laenge));
     for (let i = 0; i < liste.length; i++) {
       const m = liste[i], y = top + i * zeile;
-      const img = await lade(fotoVon(m, m.farbe, maxL));
-      const bw = 700, bh = bw * (FOTO_H / 1200);
-      g.drawImage(img, W - bw - 10, y + zeile * 0.5 - bh * 0.62, bw, bh);
+      const echtFoto = reiheFotos.get(m.id);
+      const bw = 640, bh = Math.min(zeile - 24, bw / 1.6);
+      if (echtFoto) {
+        // echtes Foto: mittig zugeschnitten, abgerundet
+        const img = await lade(echtFoto.url);
+        const zx = W - bw - 24, zy = y + (zeile - bh) / 2, k = Math.max(bw / img.width, bh / img.height);
+        const sw = bw / k, sh = bh / k;
+        g.save(); g.beginPath(); g.roundRect?.(zx, zy, bw, bh, 18) || g.rect(zx, zy, bw, bh); g.clip();
+        g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, zx, zy, bw, bh); g.restore();
+        g.font = "500 13px system-ui, sans-serif"; g.fillStyle = "#8a95a3";
+        g.fillText(`Foto: ${echtFoto.f.autor} · ${echtFoto.f.lizenz} · Wikimedia Commons`.slice(0, 90), zx, zy + bh + 16);
+      } else {
+        const img = await lade(fotoVon(m, m.farbe, maxL));
+        const bh2 = 700 * (FOTO_H / 1200);
+        g.drawImage(img, W - 710, y + zeile * 0.5 - bh2 * 0.62, 700, bh2);
+      }
       g.fillStyle = SCHRIFT;
       g.font = "italic 900 50px system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif";
       const a = akzentMalen(g, marke.akzent, 36, y + zeile * 0.18, 40);
@@ -662,8 +796,10 @@
   const dateiname = (t) => `friday-${String(t).toLowerCase().replace(/[^a-z0-9äöü]+/g, "-").replace(/^-|-$/g, "")}`;
 
   $("as-reihe-foto").addEventListener("click", async () => { if (!aktuell) return; speichern(await reiheAlsBild(aktuell.marke), dateiname(`${aktuell.marke.titel}-modellreihe`)); });
-  $("as-foto").addEventListener("click", () => {
-    if (!renderer || !aktuell) return;
+  $("as-foto").addEventListener("click", async () => {
+    if (!aktuell) return;
+    if (aktuell.modus === "fotos" && aktuell.fotos?.length) { speichern(await fotoAlsBild(), dateiname(`${aktuell.marke.titel}-${aktuell.modell.name}`)); return; }
+    if (!renderer) return;
     renderer.render(buehneLive.scene, cam);
     const bild = renderer.domElement.toDataURL("image/png");
     lade(bild).then((img) => {
@@ -679,6 +815,28 @@
     });
   });
 
+  // v9.5.0: echtes Foto mit Namen und Daten als Bild (1600 px breit, Bildnachweis unten).
+  async function fotoAlsBild() {
+    const { marke, modell } = aktuell, f = aktuell.fotos[aktuell.fotoNr];
+    const img = await lade(await fotoUrl(f));
+    const W = 1600, H = Math.round(W / Math.max(1.3, img.width / img.height));
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d");
+    const k = Math.max(W / img.width, H / img.height), sw = W / k, sh = H / k;
+    g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, H);
+    const v = g.createLinearGradient(0, 0, W * 0.6, 0); v.addColorStop(0, "rgba(5,7,10,.78)"); v.addColorStop(1, "rgba(5,7,10,0)");
+    g.fillStyle = v; g.fillRect(0, 0, W, H);
+    g.fillStyle = SCHRIFT;
+    const a = akzentMalen(g, marke.akzent, 48, 50, 52);
+    g.font = "italic 900 64px system-ui, -apple-system, Arial, sans-serif"; g.fillText(modell.name, 48 + a, 100);
+    g.font = "500 28px system-ui, -apple-system, Arial, sans-serif";
+    const zeilen = modell.frei ? [] : [modell.motor, `${modell.ps} PS`, `0–100 km/h: ${zahl(modell.null100)} s`, `Spitze: ${spitzeKurz(modell.spitze)}`];
+    zeilen.forEach((t, i) => g.fillText(t, 52, 150 + i * 38));
+    g.font = "500 16px system-ui, sans-serif"; g.fillStyle = "rgba(255,255,255,.75)";
+    g.fillText(`F.R.Ai.D.A.Y Auto-Studio · Foto: ${f.autor} · ${f.lizenz} · Wikimedia Commons`.slice(0, 150), 24, H - 20);
+    return c;
+  }
+
   // ---------- v6.0.0: Zerlegen (Fridays Auto und echte 3D-Modelle, dashboard/zerleger.js) ----------
   let zerleger = null, zgZeit = 0, zgVorher = null;
   function zerlegenEnde() {
@@ -687,6 +845,7 @@
     z.ende();
   }
   function zerlegen(befehl = "") {
+    if (aktuell?.modus === "fotos" && !zerleger) { if (aktuell.modell.frei && !aktuell.echt) { meldung("Zum Zerlegen brauche ich ein 3D-Modell – tippe auf „Echtes 3D-Modell holen“."); return true; } modusSetzen("3d"); } // Fotos lassen sich nicht zerlegen → 3D
     if (!buehneLive?.auto || !window.FridayZerleger) return false;
     if (zerleger) { if (befehl) zerleger.befehl(befehl); else zerlegenEnde(); return true; }
     const b = buehneLive;
@@ -758,8 +917,14 @@
         el.querySelectorAll("[data-lack]").forEach((b) => b.classList.toggle("on", b.dataset.lack.toLowerCase() === aktuell.farbe.toLowerCase()));
         return;
       }
-      zeigeModell(aktuell.marke, aktuell.modell, lack.dataset.lack); return;
+      zeigeModell(aktuell.marke, aktuell.modell, lack.dataset.lack, false, aktuell.modus); return;
     }
+    const md = e.target.closest("[data-modus]");
+    if (md) { modusSetzen(md.dataset.modus); return; }
+    const fs = e.target.closest("[data-foto-schritt]");
+    if (fs && aktuell) { fotoWaehlen(aktuell.fotoNr + Number(fs.dataset.fotoSchritt)); return; }
+    const fn = e.target.closest("[data-foto-nr]");
+    if (fn) { fotoWaehlen(Number(fn.dataset.fotoNr)); return; }
     const a = e.target.closest("[data-ansicht]");
     if (!a) return;
     const v = a.dataset.ansicht;
@@ -772,6 +937,12 @@
   $("as-reihe-knopf").addEventListener("click", () => aktuell && zeigeReihe(aktuell.marke));
   $("as-reihe-x").addEventListener("click", () => $("as-reihe").classList.add("hidden"));
   $("as-x").addEventListener("click", schliessen);
+  $("as-werkstatt-zu").addEventListener("click", () => { schliessen(); window.FridayWerkstatt?.schliessen?.(); });
+  // Wischen auf dem Foto (iPhone): nächstes/voriges Foto
+  let wisch = null;
+  $("as-fotobuehne").addEventListener("pointerdown", (e) => { wisch = { x: e.clientX, y: e.clientY }; });
+  $("as-fotobuehne").addEventListener("pointerup", (e) => { if (!wisch || !aktuell) return; const dx = e.clientX - wisch.x; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - wisch.y)) fotoWaehlen(aktuell.fotoNr + (dx < 0 ? 1 : -1)); wisch = null; });
+  document.addEventListener("keydown", (e) => { if (el.classList.contains("hidden") || !aktuell || aktuell.modus !== "fotos" || /input|textarea/i.test(document.activeElement?.tagName || "")) return; if (e.key === "ArrowRight") fotoWaehlen(aktuell.fotoNr + 1); if (e.key === "ArrowLeft") fotoWaehlen(aktuell.fotoNr - 1); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !el.classList.contains("hidden")) { e.stopImmediatePropagation(); if (!$("as-reihe").classList.contains("hidden")) $("as-reihe").classList.add("hidden"); else schliessen(); } }, true);
 
   function oeffnen() {
@@ -790,6 +961,13 @@
 
   /** Von der Werkstatt aufgerufen: studio = { art: "reihe"|"modell", marke, modell, start, farbe } */
   function zeige(studio) {
+    if (studio?.art === "frei" && studio.suche) {
+      oeffnen();
+      $("as-reihe").classList.add("hidden");
+      const marke = { akzent: ["#ff8a1e"], ...studio.marke, modelle: [] };
+      zeigeModell(marke, { id: `frei-${String(studio.suche).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, name: studio.name || studio.suche, frei: true, suche: studio.suche, laenge: 4.7 }, null, Boolean(studio.wartet || studio.datei));
+      return true;
+    }
     if (!studio?.marke?.modelle?.length) return false;
     const marke = studio.marke;
     const farbe = studio.farbe ? FARBWORT[studio.farbe] : null;
@@ -853,6 +1031,7 @@
       if (gen && gen.code !== aktuell.modell.gen) { aktuell.modell = mitGeneration(basis, gen); zeigeKarte(); }
       else if (!gen && !aktuell.modell.gen && fremdeGeneration(datei.name)) { aktuell.modell = { ...aktuell.modell, genHinweis: "Achtung: Das 3D-Modell zeigt eine ältere Generation – die Werte gelten für das aktuelle Modell." }; zeigeKarte(); }
       aktuell.echt = datei;
+      modusSetzen(aktuell.modus); // Knopf heißt jetzt „Echtes 3D“
       el.classList.add("ist-echt");
       el.classList.toggle("kein-lack", !aktuell.lackTeile?.length);
       $("as-echt")?.remove();
@@ -866,7 +1045,7 @@
       return false;
     }
   }
-  el.addEventListener("click", (e) => { if (e.target.closest("[data-friday-modell]") && aktuell) zeigeModell(aktuell.marke, aktuell.modell, aktuell.farbe); });
+  el.addEventListener("click", (e) => { if (e.target.closest("[data-friday-modell]") && aktuell && !aktuell.modell.frei) zeigeModell(aktuell.marke, aktuell.modell, aktuell.farbe, false, "3d"); });
 
   // Gemeinsamer Name mit dem Schnitt-Team (schnitt.js): zusammenführen statt überschreiben.
   // v3.10.0 (Werkstatt-Zentrale): zuletzt gezeigtes Auto wieder aufmachen; false, wenn noch keins da war.

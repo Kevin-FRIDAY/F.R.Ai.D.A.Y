@@ -7,6 +7,7 @@
 // Kennzahlen (Trend, RSI, Schwankung, 52-Wochen-Spanne), bei Edelmetallen der Preis in Euro je Unze und je Gramm,
 // „Dazu gehört“ (verwandte Märkte, z. B. bei Gold Silber, Platin und der Dollar), „Was den Kurs bewegt“ und
 // aktuelle Schlagzeilen (Google News). Keine Anlageberatung, Friday kauft und verkauft hier nichts.
+import { findeAuto } from "./autostudio.js";
 import { KATALOG, eintragVon, findeMarkt, suche, verlauf, zahl } from "./marktplus.js";
 
 const UA = { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) F.R.Ai.D.A.Y", Accept: "application/rss+xml, text/xml, */*" };
@@ -181,6 +182,9 @@ export async function quickCommand(text) {
     new RegExp(`^${art}(.+?)(?: zeigen| anzeigen| öffnen| sehen)?$`),
   ];
   const mitZusatz = new RegExp(`${zusatzWort}|börse|boerse`).test(t);
+  // v9.5.0: „zeig mir den BMW M4 / Porsche 911 GT3 / Ford Mustang“ ist ein Auto fürs Auto-Studio, kein Aktienkurs.
+  // Nur die Marke allein („zeig mir BMW“) bleibt der Kurs; mit Kurs-Wort („BMW Aktie“) sowieso.
+  if (!mitZusatz) { const auto = findeAuto(t); if (auto && (auto.art !== "reihe" || /modell|reihe|\bautos?\b|vergleich/.test(t))) return null; }
   // Für die Yahoo-Suche nach Unbekanntem nur eindeutige Kurs-Wörter (nicht „Verlauf“ oder „Fenster“ – Chat-Verlauf, Logbuch-Fenster …).
   const kursWort = /(?:kurs|preis|aktie|chart|börse|boerse)/.test(t);
   const STOPP = /^(?:kurse?|preise?|verlauf|chart|aktien?|grafik|fenster|mein\b.*|dein\b.*|traden|trading|handel|depot|bot|markt|märkte|maerkte|budget|börse|boerse|wetter|lage|welt|bitte|alles|alle|was|das|es|ihn|sie)$/;
