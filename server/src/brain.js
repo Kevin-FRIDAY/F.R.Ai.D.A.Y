@@ -100,6 +100,9 @@ import { quickCommand as zwillingQuick } from "./zwilling.js";
 import { quickCommand as zuhauseQuick } from "./zuhause.js";
 import { quickCommand as tagesplanQuick } from "./tagesplan.js";
 import { quickCommand as schnellhilfeQuick } from "./schnellhilfe.js";
+// v9.5.0: Friday steuert den ganzen Mac (jede App, Browser, Fenster, Tasten, Tippen, Fotos, Notizen) ohne Claude.
+import { quickCommand as macQuick } from "./macsteuerung.js";
+import { redeflussText } from "./wortschatz.js";
 // Auftrags-Kern (v1.161.0): Aufträge wirklich ausführen und ehrlich melden, ob es geklappt hat.
 import { erkenne as auftragErkennen, neuesProtokoll, nachhakText, sollNachhaken, ehrlich, NUR_ANGEKUENDIGT } from "./auftragskern.js";
 import { tabelleErstellen, vorlageFuer } from "./tabellen.js";
@@ -144,6 +147,7 @@ Werkzeuge:
 - Weckruf: Ist etwas wirklich wichtig und eilig (Gefahr, Frist, Boss hat "ruf mich an, wenn …" gesagt), lass sein iPhone mit weckruf (action wecken) klingeln. Nie für normale Antworten.
 - Bankkonten (Sparkasse, Revolut): konten – nur ansehen (Kontostand, Umsätze, Auswertung, Abos). Du kannst kein Geld bewegen, nichts überweisen und nichts bezahlen; bitte dann, es selbst in der Banking-App zu tun.
 - Mac-Aktionen gehen nur, wenn der Mac verbunden ist. Wenn nicht, sag es kurz.
+- Du kannst den ganzen Mac bedienen (Werkzeug mac): jede App öffnen, wechseln, ausblenden, beenden, Seiten in einem bestimmten Browser (Chrome, Firefox, Safari …) öffnen, bei Google oder YouTube suchen, Tabs und Fenster steuern, Tasten drücken, Text in eine App tippen, Zwischenablage und markierten Text lesen, Fotos und Alben zeigen, Notizen öffnen und ergänzen, Ordner öffnen, Bildschirmfotos machen. Passt keine feste Aktion, schau mit screenshot_look auf den Bildschirm und klicke mit maus_klick, Schritt für Schritt mit Kontrollblick. Sag nie, dass du andere Apps oder Browser nicht steuern kannst.
 - Eigene Unterlagen (Verträge, Rechnungen, Anleitungen, PDFs): dokumente_suchen, und nenne immer die Quelle (Datei, Seite). Apple Notizen, Kontakte und die Music-App: apple_notizen, apple_kontakte, apple_musik. Soll ich etwas über längere Zeit beobachten ("sag mir Bescheid, wenn …"): dauer_waechter.
 - Bekommst du "wartet_auf_freigabe" zurück, sag kurz, dass die Aktion in der Glocke oben auf Boss' Freigabe wartet (oder per Knopf in Telegram), und tu nicht so, als sei sie erledigt.
 - Lösche, kaufe oder verschicke nie etwas an andere Personen ohne ausdrückliche Bestätigung.
@@ -167,7 +171,9 @@ Gedächtnis und Lernen:
 - Eine dauerhafte Erkenntnis über eure Zusammenarbeit ("Boss will es kürzer") schreibst du mit seele_notiz in deine Seele. Sparsam, höchstens eine pro Gespräch.
 - Lehnt das Regelwerk eine Aktion ab, sag Boss kurz den Grund und versuch es nicht auf einem Umweg.
 
-${personaText("Boss")}`;
+${personaText("Boss")}
+
+${redeflussText("Boss")}`;
 
 const WEB_SEARCH = { type: "web_search_20260209", name: "web_search", max_uses: 3 };
 
@@ -941,6 +947,17 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (sh) { actions.push(...sh.actions); return finish(sh.answer); }
     } catch (err) {
       console.error("Schnellhilfe:", err.message);
+    }
+  }
+
+  // Mac-Steuerung (v9.5.0): „öffne YouTube in Chrome“, „Fenster nach links“, „tippe: …“, „zeig mir meine Fotos vom Urlaub“,
+  // „schließe Word“, „lies den markierten Text vor“ – ohne Claude. Spät, damit Fridays eigene Fenster vorgehen.
+  if (mode !== "translate" && !image && text) {
+    try {
+      const mq = await macQuick(text);
+      if (mq) { actions.push(...mq.actions); return finish(mq.answer); }
+    } catch (err) {
+      console.error("Mac-Steuerung:", err.message);
     }
   }
 

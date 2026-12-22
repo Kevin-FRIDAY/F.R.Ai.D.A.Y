@@ -18,7 +18,7 @@ Danach startet Friday jedes Mal automatisch, wenn du dich am Mac anmeldest.
 | Gedächtnis | Merkt sich, was du ihr erzählst ("Merk dir ...") | eingebaut |
 | Wissen | Websuche, Nachrichten, Wetter | eingebaut |
 | Erinnerungen | "Erinner mich in 20 Minuten an ..." mit Push aufs Handy | [Push & Briefing](anleitungen/6-telegram-push-briefing.md) |
-| Mac steuern | Apps, Musik, Lautstärke, Dateien suchen, sperren, Dark Mode | [Mac-Rechte](anleitungen/1-installation.md#mac-rechte) |
+| Mac steuern | Den ganzen Mac: jede App, alle Browser (Chrome, Firefox …), Tabs, Fenster, Tippen, Tasten, Fotos, Notizen, Ordner, Bildschirmfoto, notfalls Mausklicks ("Friday, öffne YouTube in Chrome", "Fenster nach links") | [Mac-Steuerung](anleitungen/134-mac-steuerung.md) |
 | Friday sieht | Fotos erkennen, auf deinen Mac-Bildschirm schauen | eingebaut |
 | Protokolle | "Starte Protokoll Feierabend" | [Protokolle & Smart Home](anleitungen/8-protokolle-smart-home.md) |
 | Übersetzer | Live-Übersetzen per Schalter im Dashboard | eingebaut |

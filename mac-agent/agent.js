@@ -7,6 +7,7 @@ import { execFile, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import WebSocket from "ws";
+import { macheSteuerung } from "./steuerung.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const envFile = path.join(here, ".env");
@@ -1251,24 +1252,10 @@ end try`, value, Math.round(b.x), Math.round(b.y), Math.round(b.x + b.w), Math.r
     } else await run("open", [ziel]);
     return { geoeffnet: path.relative(dir, ziel) || "." };
   },
-  async screenshot_look() {
-    const file = path.join(os.tmpdir(), `friday-${Date.now()}.jpg`);
-    try {
-      try {
-        await run("screencapture", ["-x", "-t", "jpg", file]);
-      } catch (err) {
-        if (/could not create image|display/i.test(err.message)) {
-          throw new Error("Der Mac liefert kein Bildschirmbild. Entweder ist der Bildschirm gesperrt bzw. aus, oder Node darf keine Bildschirmaufnahmen machen (Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme → node einschalten).");
-        }
-        throw err;
-      }
-      await run("sips", ["-Z", "1600", file]);
-      return { image: fs.readFileSync(file).toString("base64") };
-    } finally {
-      fs.rmSync(file, { force: true });
-    }
-  },
 };
+
+// v9.5.0: Friday steuert den ganzen Mac (Apps, Browser, Fenster, Tasten, Tippen, Fotos, Notizen, Klicks …).
+Object.assign(actions, macheSteuerung({ run, osa }));
 
 let retryDelay = 2000;
 

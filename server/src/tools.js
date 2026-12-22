@@ -45,11 +45,13 @@ import { WERKZEUGE as WEB_WERKZEUGE, webVergleich, fuerClaude as webFuerClaude }
 import { EINSATZ_IDS } from "./agenten-einsatz.js";
 import * as dateisuche from "./dateisuche.js";
 import { aktiv as gaesteAktiv } from "./gaeste.js";
+import { NEUE_AKTIONEN as MAC_NEU, fuehreAus as macFuehreAus, WERKZEUG_TEXT as MAC_WERKZEUG_TEXT } from "./macsteuerung.js";
 
 const MAC_ACTIONS = [
   "open_app", "quit_app", "open_url", "volume_set", "volume_up", "volume_down", "mute",
   "music_play_pause", "music_next", "music_previous", "say", "notify", "lock_screen",
   "sleep_display", "battery", "screenshot_look", "find_file", "open_found_file", "dark_mode_toggle",
+  ...MAC_NEU, // v9.5.0: ganzer Mac (Apps, Browser, Fenster, Tasten, Tippen, Fotos, Notizen, Klicks)
 ];
 
 export const toolDefinitions = [
@@ -223,12 +225,22 @@ export const toolDefinitions = [
       "volume_set (value=0-100), volume_up, volume_down, mute, music_play_pause, music_next, music_previous, " +
       "say (value=Text laut sagen), notify (value=Text als Mitteilung), lock_screen, sleep_display, battery, " +
       "screenshot_look (Friday sieht den Bildschirm), find_file (value=Dateiname oder Wörter daraus; die Treffer erscheinen antippbar im Dashboard), " +
-      "open_found_file (value=Nummer des Treffers aus der letzten Suche, öffnet die Datei am Mac in der passenden App zum Ansehen und Bearbeiten), dark_mode_toggle.",
+      "open_found_file (value=Nummer des Treffers aus der letzten Suche, öffnet die Datei am Mac in der passenden App zum Ansehen und Bearbeiten), dark_mode_toggle." +
+      MAC_WERKZEUG_TEXT,
     input_schema: {
       type: "object",
       properties: {
         action: { type: "string", enum: MAC_ACTIONS },
         value: { type: "string" },
+        app: { type: "string", description: "Programmname am Mac, z. B. Safari, Notizen, Word (optional)" },
+        text: { type: "string", description: "Text zum Tippen, Suchen, Anhängen oder Menüpunkt (optional)" },
+        browser: { type: "string", description: "safari, chrome, firefox, edge, brave, arc, opera, vivaldi (optional)" },
+        dienst: { type: "string", description: "Bei browser_suchen der Suchdienst, bei fotos suchen|album|oeffnen (optional)" },
+        enter: { type: "boolean", description: "Bei tippen danach Enter drücken (optional)" },
+        mal: { type: "integer", description: "Wie oft eine Taste/Scrollen (optional)" },
+        x: { type: "number", description: "maus_klick: x in Pixeln des letzten screenshot_look-Bildes" },
+        y: { type: "number", description: "maus_klick: y in Pixeln des letzten screenshot_look-Bildes" },
+        art: { type: "string", enum: ["links", "doppelt", "rechts"], description: "maus_klick: Art des Klicks" },
       },
       required: ["action"],
     },
@@ -743,12 +755,14 @@ async function runToolIntern(name, input = {}, wer = {}) {
         const r = await dateisuche.oeffneNr(input.value);
         return r.ok ? { geoeffnet: r.name, hinweis: "Die Datei ist am Mac in der passenden App offen und kann dort bearbeitet werden." } : { error: r.error };
       }
+      if (MAC_NEU.includes(input.action)) return macFuehreAus(input);
       const result = await sendToAgent(input.action, { value: input.value ?? "" }, 20000);
       if (input.action === "screenshot_look" && result.ok && result.image) {
+        const masse = result.breite && result.hoehe ? ` Das Bild ist ${result.breite} × ${result.hoehe} Pixel groß; für maus_klick gibst du x und y in diesen Pixeln an.` : "";
         return {
           content: [
             { type: "image", source: { type: "base64", media_type: "image/jpeg", data: result.image } },
-            { type: "text", text: "Das ist der aktuelle Bildschirm des Macs." },
+            { type: "text", text: `Das ist der aktuelle Bildschirm des Macs.${masse}` },
           ],
         };
       }
