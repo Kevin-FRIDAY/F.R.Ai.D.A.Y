@@ -179,6 +179,8 @@
     if (!darf()) { if (ava) ava.innerHTML = avaOrig; if (name) name.textContent = nameOrig; return; }
     if (ava) ava.innerHTML = stand.foto ? `<img class="pf-ava" src="${esc(stand.foto)}" alt="">` : avaOrig;
     if (name) name.textContent = stand.rufname || (stand.name || "").split(" ")[0] || nameOrig;
+    // v9.5.0: auch das Profil-Symbol oben rechts (Design Command Center) bekommt das Foto
+    window.dispatchEvent(new CustomEvent("friday-profil", { detail: { foto: stand.foto || "", name: stand.rufname || (stand.name || "").split(" ")[0] || "" } }));
   }
   if (user) {
     user.classList.add("pf-klickbar");
@@ -204,5 +206,5 @@
   }, 1500);
   window.addEventListener("eve-stand", seitenleiste);
 
-  window.FridayProfil = { open: () => w.auf(), offen: w.offen };
+  window.FridayProfil = { open: () => w.auf(), offen: w.offen, stand: () => (darf() && stand ? { foto: stand.foto || "", name: stand.rufname || (stand.name || "").split(" ")[0] || "" } : null) };
 })();
