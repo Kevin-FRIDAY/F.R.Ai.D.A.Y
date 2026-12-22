@@ -51,7 +51,7 @@ const MAC_ACTIONS = [
   "open_app", "quit_app", "open_url", "volume_set", "volume_up", "volume_down", "mute",
   "music_play_pause", "music_next", "music_previous", "say", "notify", "lock_screen",
   "sleep_display", "battery", "screenshot_look", "find_file", "open_found_file", "dark_mode_toggle",
-  ...MAC_NEU, // v9.5.0: ganzer Mac (Apps, Browser, Fenster, Tasten, Tippen, Fotos, Notizen, Klicks)
+  ...MAC_NEU, // v9.6.0: ganzer Mac (Apps, Browser, Fenster, Tasten, Tippen, Fotos, Notizen, Klicks)
 ];
 
 export const toolDefinitions = [

@@ -1,4 +1,4 @@
-// v9.5.0 Fridays Wortschatz und Redefluss.
+// v9.6.0 Fridays Wortschatz und Redefluss.
 // - Viele Formulierungen für dieselbe Sache, damit Friday nicht wie ein Automat klingt
 //   (nie zweimal hintereinander derselbe Satz, siehe einer() in persoenlichkeit.js).
 // - Mehr Smalltalk ohne Claude (Begrüßung, Abschied, „bist du da?“, „was machst du?“ …).

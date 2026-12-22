@@ -43,7 +43,7 @@
     return sprechbarMachen(String(text || "").replace(ZEICHEN, " ")).replace(/[ \t]{2,}/g, " ").replace(/\s+([.,!?…])/g, "$1").trim();
   }
 
-  // v9.5.0 Redefluss: Text so umschreiben, wie man ihn spricht. Die Apple-Stimme stolpert sonst über
+  // v9.6.0 Redefluss: Text so umschreiben, wie man ihn spricht. Die Apple-Stimme stolpert sonst über
   // Abkürzungen („z. B.“ → „zett be“), Zeichen („%“, „€“, „/“), Klammern, Links, Aufzählungen und Markdown.
   const ABK = [
     [/\bz\.\s?B\./g, "zum Beispiel"], [/\bu\.\s?a\./g, "unter anderem"], [/\bd\.\s?h\./g, "das heißt"], [/\bo\.\s?ä\./g, "oder Ähnliches"],

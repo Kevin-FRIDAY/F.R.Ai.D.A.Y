@@ -1,4 +1,4 @@
-# Friday steuert den ganzen Mac (v9.5.0)
+# Friday steuert den ganzen Mac (v9.6.0)
 
 Friday bedient jetzt nicht nur Musik, Lautstärke und ein paar Apps, sondern deinen kompletten Mac:
 jede installierte App, alle Browser, Fenster, Tasten, Tippen, Fotos, Notizen, Ordner und notfalls auch die Maus.
@@ -46,7 +46,7 @@ schaut Friday auf den Bildschirm, klickt selbst und schaut danach zur Kontrolle 
 - Im Gäste-Modus liest und schreibt Friday nichts in privaten Apps (Fotos, Notizen, Zwischenablage, Tippen).
 - Firefox lässt sich öffnen und mit Tasten bedienen, aber nicht auslesen („welche Seite ist offen“ geht mit Safari und Chrome-Browsern).
 
-## Redefluss und Wortschatz (auch neu in v9.5.0)
+## Redefluss und Wortschatz (auch neu in v9.6.0)
 
 - Friday spricht Abkürzungen und Zeichen jetzt so, wie man sie sagt: „z. B.“ → „zum Beispiel“, „20 km/h“ → „20 Kilometer pro Stunde“,
   „18 °C“ → „18 Grad“, „49 €“ → „49 Euro“, Klammern als Einschub, Links nur als Seitenname, keine Aufzählungszeichen und Emojis.

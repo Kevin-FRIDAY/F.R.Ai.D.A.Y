@@ -1,4 +1,4 @@
-// Tests für Fridays Wortschatz und Redefluss (v9.5.0).
+// Tests für Fridays Wortschatz und Redefluss (v9.6.0).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { sag, smalltalkPlus, redeflussText, SAETZE } from "./wortschatz.js";

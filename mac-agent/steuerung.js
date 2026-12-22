@@ -1,4 +1,4 @@
-// v9.5.0 Mac-Steuerung: Friday bedient den ganzen Mac – jede installierte App, alle Browser, Fenster,
+// v9.6.0 Mac-Steuerung: Friday bedient den ganzen Mac – jede installierte App, alle Browser, Fenster,
 // Tastenkürzel, Tippen, Zwischenablage, Fotos, Notizen, Ordner, Bildschirmfoto, Helligkeit und Mausklicks.
 //
 // Sicherheitsregeln (wie im restlichen Agenten):

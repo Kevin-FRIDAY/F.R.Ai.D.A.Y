@@ -1,4 +1,4 @@
-// v9.5.0 Mac-Steuerung: Friday bedient den ganzen Mac.
+// v9.6.0 Mac-Steuerung: Friday bedient den ganzen Mac.
 // - Sprachbefehle ohne Claude: jede installierte App öffnen/schließen/wechseln, Seiten in einem bestimmten Browser,
 //   Tabs, Fenster anordnen, Tastenkürzel, Tippen, Zwischenablage, markierten Text vorlesen, Fotos, Notizen,
 //   Ordner, Bildschirmfoto, Helligkeit, Scrollen.
@@ -482,7 +482,7 @@ export async function quickCommand(text) {
 
 /** Kurzbeschreibung fürs Claude-Werkzeug "mac". */
 export const WERKZEUG_TEXT =
-  " Ganze Mac-Steuerung (v9.5.0): apps_laufend, apps_installiert, app_wechseln (app), app_verstecken (app oder value='alle'), " +
+  " Ganze Mac-Steuerung (v9.6.0): apps_laufend, apps_installiert, app_wechseln (app), app_verstecken (app oder value='alle'), " +
   "fenster (value=links|rechts|oben|unten|maximieren|mitte|vollbild|minimieren|schliessen|neu, optional app), " +
   `taste (value=${TASTEN_NAMEN.join("|")}, optional app, mal), tippen (text, optional app, enter=true zum Abschicken; schreibt in die App, nicht in Friday), ` +
   "zwischenablage (ohne text = vorlesen, mit text = setzen), auswahl_lesen (markierten Text holen), " +

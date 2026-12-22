@@ -1254,7 +1254,7 @@ end try`, value, Math.round(b.x), Math.round(b.y), Math.round(b.x + b.w), Math.r
   },
 };
 
-// v9.5.0: Friday steuert den ganzen Mac (Apps, Browser, Fenster, Tasten, Tippen, Fotos, Notizen, Klicks …).
+// v9.6.0: Friday steuert den ganzen Mac (Apps, Browser, Fenster, Tasten, Tippen, Fotos, Notizen, Klicks …).
 Object.assign(actions, macheSteuerung({ run, osa }));
 
 let retryDelay = 2000;

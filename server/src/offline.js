@@ -362,7 +362,7 @@ async function offlineAnswerIntern(text, { notfall = false } = {}) {
   if (/^(mir geht('s| es) (nicht gut|schlecht|mies)|ich bin (traurig|gestresst|genervt)|schlechter tag)$/.test(t)) return ok(einer([
     `[warm] Das tut mir leid, ${n}. Willst du drüber reden, oder soll ich dir was abnehmen?`, `[ruhig] Ich bin da, ${n}. Sag mir, was ich übernehmen kann, dann hast du den Kopf frei.`], "traurig"));
 
-  // v9.5.0: mehr Smalltalk (Abschied, „bin wieder da“, „bist du da?“, „was machst du?“ …) mit größerem Wortschatz.
+  // v9.6.0: mehr Smalltalk (Abschied, „bin wieder da“, „bist du da?“, „was machst du?“ …) mit größerem Wortschatz.
   const small = smalltalkPlus(t, { n, gruss: g, macDa: isAgentOnline() });
   if (small) return ok(small);
 

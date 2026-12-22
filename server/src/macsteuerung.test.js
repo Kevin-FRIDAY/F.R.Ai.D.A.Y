@@ -1,4 +1,4 @@
-// Tests für die Mac-Steuerung (v9.5.0): Verstehen der Sprachbefehle und Übersetzen in Agenten-Befehle.
+// Tests für die Mac-Steuerung (v9.6.0): Verstehen der Sprachbefehle und Übersetzen in Agenten-Befehle.
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { quickCommand, findeAppIn, fuehreAus, _setzeHub, _setzeAppsFuerTest } from "./macsteuerung.js";

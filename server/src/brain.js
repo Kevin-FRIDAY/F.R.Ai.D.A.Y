@@ -100,7 +100,7 @@ import { quickCommand as zwillingQuick } from "./zwilling.js";
 import { quickCommand as zuhauseQuick } from "./zuhause.js";
 import { quickCommand as tagesplanQuick } from "./tagesplan.js";
 import { quickCommand as schnellhilfeQuick } from "./schnellhilfe.js";
-// v9.5.0: Friday steuert den ganzen Mac (jede App, Browser, Fenster, Tasten, Tippen, Fotos, Notizen) ohne Claude.
+// v9.6.0: Friday steuert den ganzen Mac (jede App, Browser, Fenster, Tasten, Tippen, Fotos, Notizen) ohne Claude.
 import { quickCommand as macQuick } from "./macsteuerung.js";
 import { redeflussText } from "./wortschatz.js";
 // Auftrags-Kern (v1.161.0): Aufträge wirklich ausführen und ehrlich melden, ob es geklappt hat.
@@ -950,7 +950,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
-  // Mac-Steuerung (v9.5.0): „öffne YouTube in Chrome“, „Fenster nach links“, „tippe: …“, „zeig mir meine Fotos vom Urlaub“,
+  // Mac-Steuerung (v9.6.0): „öffne YouTube in Chrome“, „Fenster nach links“, „tippe: …“, „zeig mir meine Fotos vom Urlaub“,
   // „schließe Word“, „lies den markierten Text vor“ – ohne Claude. Spät, damit Fridays eigene Fenster vorgehen.
   if (mode !== "translate" && !image && text) {
     try {
