@@ -67,8 +67,6 @@
         <div class="panel side-panel">
           <h2>Navigation</h2>
           <button class="nav-item active" data-nav="home"><svg viewBox="0 0 24 24" class="ni" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Home</span></button>
-          <button class="nav-item" data-nav="modi"><svg viewBox="0 0 24 24" class="ni" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg><span>Modi</span></button>
-          <button class="nav-item" data-nav="wissen"><svg viewBox="0 0 24 24" class="ni" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 1 2-2h11"/></svg><span>Wissen</span></button>
           <button class="nav-item" data-nav="system"><svg viewBox="0 0 24 24" class="ni" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg><span>System</span></button>
           <button class="nav-item" data-nav="einstellungen"><svg viewBox="0 0 24 24" class="ni" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Einstellungen</span></button>
           <button class="nav-item" data-nav="archiv"><svg viewBox="0 0 24 24" class="ni" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.2"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></svg><span>Archiv</span></button>
@@ -482,13 +480,16 @@
 
         <div class="set-layout">
           <nav class="set-tabs" role="tablist" aria-label="Bereiche">
-            <button type="button" class="set-tab" role="tab" data-set-tab="schnell" data-kein-haken><span class="set-tab-ico">⚡</span><span class="set-tab-txt"><b>Schnellzugriff</b><small>Das Wichtigste</small></span></button>
+            <button type="button" class="set-tab" role="tab" data-set-tab="schnell" data-kein-haken><span class="set-tab-ico">⚡</span><span class="set-tab-txt"><b>Übersicht</b><small>Schnellschalter, alle Bereiche</small></span></button>
             <button type="button" class="set-tab" role="tab" data-set-tab="profil" data-kein-haken><span class="set-tab-ico">👤</span><span class="set-tab-txt"><b>Profil &amp; Start</b><small>Name, Uhr, Startseite</small></span></button>
-            <button type="button" class="set-tab" role="tab" data-set-tab="aussehen" data-kein-haken><span class="set-tab-ico">🎨</span><span class="set-tab-txt"><b>Aussehen</b><small>Farbe, Kopf, Schrift</small></span></button>
+            <button type="button" class="set-tab" role="tab" data-set-tab="aussehen" data-kein-haken><span class="set-tab-ico">🎨</span><span class="set-tab-txt"><b>Design &amp; Farben</b><small>Design, Farbe, Kopf</small></span></button>
+            <button type="button" class="set-tab" role="tab" data-set-tab="anzeige" data-kein-haken><span class="set-tab-ico">🖥</span><span class="set-tab-txt"><b>Anzeige &amp; Bedienung</b><small>Schrift, Leistung, Knöpfe</small></span></button>
             <button type="button" class="set-tab" role="tab" data-set-tab="stimme" data-kein-haken><span class="set-tab-ico">🔊</span><span class="set-tab-txt"><b>Stimme &amp; Hören</b><small>Vorlesen, Weckwort</small></span></button>
-            <button type="button" class="set-tab" role="tab" data-set-tab="assistent" data-kein-haken><span class="set-tab-ico">🧠</span><span class="set-tab-txt"><b>Assistent</b><small>Denken, Verhalten</small></span></button>
+            <button type="button" class="set-tab" role="tab" data-set-tab="assistent" data-kein-haken><span class="set-tab-ico">🧠</span><span class="set-tab-txt"><b>Assistent</b><small>Denken, Übersetzer</small></span></button>
+            <button type="button" class="set-tab" role="tab" data-set-tab="mitteilungen" data-kein-haken><span class="set-tab-ico">🔔</span><span class="set-tab-txt"><b>Mitteilungen &amp; Ruhe</b><small>Melden, Ruhezeit, Töne</small></span></button>
             <button type="button" class="set-tab" role="tab" data-set-tab="welt" data-kein-haken><span class="set-tab-ico">🌍</span><span class="set-tab-txt"><b>Welt &amp; Werkzeuge</b><small>Globus, Markt, Vision</small></span></button>
-            <button type="button" class="set-tab" role="tab" data-set-tab="system" data-kein-haken><span class="set-tab-ico">🛠</span><span class="set-tab-txt"><b>System &amp; Daten</b><small>Updates, Sicherung</small></span></button>
+            <button type="button" class="set-tab" role="tab" data-set-tab="privat" data-kein-haken><span class="set-tab-ico">🔒</span><span class="set-tab-txt"><b>Datenschutz</b><small>Sperre, Zugriffe, Anmeldungen</small></span></button>
+            <button type="button" class="set-tab" role="tab" data-set-tab="system" data-kein-haken><span class="set-tab-ico">🛠</span><span class="set-tab-txt"><b>System &amp; Daten</b><small>Updates, Sicherung, Gerät</small></span></button>
           </nav>
 
           <div class="set-inhalt">
@@ -496,7 +497,8 @@
 
             <!-- ===== Schnellzugriff ===== -->
             <div class="set-pane" data-pane="schnell" role="tabpanel">
-              <div class="set-pane-kopf"><span>⚡</span><div><h3 class="set-pane-titel">Schnellzugriff</h3><small>Die wichtigsten Schalter auf einen Blick. Antippen schaltet um.</small></div></div>
+              <div class="set-pane-kopf"><span>⚡</span><div><h3 class="set-pane-titel">Übersicht</h3><small>Die wichtigsten Schalter auf einen Blick – und alle Bereiche zum Antippen.</small></div></div>
+              <div class="set-bereiche" id="set-bereiche" aria-label="Alle Bereiche"></div>
               <div class="set-group">
                 <div class="set-g-head"><span class="set-g-ico">◉</span><div class="set-g-txt"><h3>Schnellschalter</h3><small>Gleiche Schalter wie in den Bereichen</small></div></div>
                 <div class="set-g-body">
@@ -548,7 +550,7 @@
                     </div>
                   </div>
                   <label class="row-field"><span>Beim Start öffnen<small>Fenster, das nach dem Öffnen von Friday von selbst aufgeht</small></span>
-                    <select id="set-startfenster"><option value="">Nichts (nur Friday)</option><option value="welt">Weltgeschehen</option><option value="system">System-Zentrale</option><option value="wissen">Fridays Datenbank</option><option value="archiv">Archiv</option></select>
+                    <select id="set-startfenster"><option value="">Nichts (nur Friday)</option><option value="welt">Weltgeschehen</option><option value="system">Friday-System (Übersicht)</option><option value="wissen">Fridays Datenbank</option><option value="archiv">Archiv</option></select>
                   </label>
                 </div>
               </div>
@@ -556,7 +558,7 @@
 
             <!-- ===== Aussehen ===== -->
             <div class="set-pane" data-pane="aussehen" role="tabpanel">
-              <div class="set-pane-kopf"><span>🎨</span><div><h3 class="set-pane-titel">Aussehen</h3><small>Farbe, Glas, Leuchten, Fridays Kopf und Schrift.</small></div></div>
+              <div class="set-pane-kopf"><span>🎨</span><div><h3 class="set-pane-titel">Design &amp; Farben</h3><small>Design, Farbe, Glas, Leuchten und Fridays Kopf.</small></div></div>
               <div class="set-group">
                 <div class="set-g-head"><span class="set-g-ico">🎨</span><div class="set-g-txt"><h3>Farbe &amp; Glas</h3><small>Akzentfarbe, Tiefschwarz, Ecken</small></div></div>
                 <div class="set-g-body">
@@ -616,6 +618,11 @@
                   <label class="switch"><input type="checkbox" id="set-headmove" checked><span>Kopf wiegt sich leicht</span></label>
                 </div>
               </div>
+            </div>
+
+            <!-- ===== Anzeige &amp; Bedienung (v9.7.0) ===== -->
+            <div class="set-pane" data-pane="anzeige" role="tabpanel">
+              <div class="set-pane-kopf"><span>🖥</span><div><h3 class="set-pane-titel">Anzeige &amp; Bedienung</h3><small>Schrift, Leistung, Bildschirm und wie sich Friday bedienen lässt.</small></div></div>
               <div class="set-group">
                 <div class="set-g-head"><span class="set-g-ico">Aa</span><div class="set-g-txt"><h3>Schrift</h3><small>Schriftart und Größe</small></div></div>
                 <div class="set-g-body">
@@ -652,6 +659,14 @@
                   <label class="switch"><input type="checkbox" id="set-reduce"><span>Weniger Animationen<small>Schont den Akku</small></span></label>
                   <label class="switch"><input type="checkbox" id="set-vollbild"><span>Immer im Vollbild<small>Ab dem ersten Klick, Taste F schaltet um</small></span></label>
                   <label class="switch"><input type="checkbox" id="set-wach"><span>Bildschirm wach halten<small>Solange Friday offen ist, geht das Display nicht aus (gut am Ladekabel)</small></span></label>
+                </div>
+              </div>
+              <div class="set-group">
+                <div class="set-g-head"><span class="set-g-ico">👆</span><div class="set-g-txt"><h3>Bedienung</h3><small>Knöpfe, Rahmen, Abstände</small></div></div>
+                <div class="set-g-body">
+                  <label class="switch"><input type="checkbox" id="set-grossknoepfe"><span>Größere Knöpfe<small>Leichter zu treffen, vor allem am iPhone und mit dem Daumen</small></span></label>
+                  <label class="switch"><input type="checkbox" id="set-fokusrahmen"><span>Deutlicher Rahmen beim Auswählen<small>Zeigt mit der Tastatur (Tab-Taste) klar, wo du gerade bist</small></span></label>
+                  <label class="switch"><input type="checkbox" id="set-kompakt"><span>Kompakte Fenster<small>Weniger Abstände, mehr passt auf einen Blick</small></span></label>
                 </div>
               </div>
             </div>
@@ -716,14 +731,6 @@
                   <div class="hf-reihe"><button id="set-hoeren-test" class="chip" type="button">🎙 Whisper testen (5 Sekunden sprechen)</button></div>
                 </div>
               </div>
-              <div class="set-group">
-                <div class="set-g-head"><span class="set-g-ico">🔔</span><div class="set-g-txt"><h3>Töne</h3><small>Signale bei Timern, Erinnerungen und Tippen</small></div></div>
-                <div class="set-g-body">
-                  <label class="switch"><input type="checkbox" id="set-toene" checked><span>Signalton bei Timern und Erinnerungen</span></label>
-                  <label class="row-field"><span>Signalton-Lautstärke</span><input type="range" id="set-tonlaut" min="0.05" max="1" step="0.05" value="0.6"></label>
-                  <label class="switch"><input type="checkbox" id="set-klick"><span>Klick-Töne<small>Leises Sci-Fi-Klicken beim Antippen von Knöpfen</small></span></label>
-                </div>
-              </div>
             </div>
 
             <!-- ===== Assistent ===== -->
@@ -743,6 +750,22 @@
                 </div>
               </div>
               <div class="set-group">
+                <div class="set-g-head"><span class="set-g-ico">🌐</span><div class="set-g-txt"><h3>Übersetzer</h3><small>Friday antwortet in einer anderen Sprache</small></div></div>
+                <div class="set-g-body">
+                  <label class="switch"><input type="checkbox" id="translate-toggle"><span>Übersetzer an</span></label>
+                  <select id="translate-lang" class="hidden" aria-label="Zielsprache">
+                    <option>Englische</option><option>Spanische</option><option>Französische</option>
+                    <option>Italienische</option><option>Türkische</option><option>Polnische</option>
+                    <option>Japanische</option><option>Kroatische</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== Mitteilungen &amp; Ruhe (v9.7.0) ===== -->
+            <div class="set-pane" data-pane="mitteilungen" role="tabpanel">
+              <div class="set-pane-kopf"><span>🔔</span><div><h3 class="set-pane-titel">Mitteilungen &amp; Ruhe</h3><small>Wann Friday sich meldet, Ruhezeit, Töne und Hinweise.</small></div></div>
+              <div class="set-group">
                 <div class="set-g-head"><span class="set-g-ico">💬</span><div class="set-g-txt"><h3>Melden &amp; Ruhe</h3><small>Wann Friday von sich aus spricht</small></div></div>
                 <div class="set-g-body">
                   <label class="switch"><input type="checkbox" id="set-vonselbst"><span>Friday darf von sich aus sprechen<small>Timer, Erinnerungen, Energie, „Video fertig“. Aus: nur ein stiller Hinweis am Ring</small></span></label>
@@ -752,14 +775,17 @@
                 </div>
               </div>
               <div class="set-group">
-                <div class="set-g-head"><span class="set-g-ico">🌐</span><div class="set-g-txt"><h3>Übersetzer</h3><small>Friday antwortet in einer anderen Sprache</small></div></div>
+                <div class="set-g-head"><span class="set-g-ico">🔔</span><div class="set-g-txt"><h3>Töne</h3><small>Signale bei Timern, Erinnerungen und Tippen</small></div></div>
                 <div class="set-g-body">
-                  <label class="switch"><input type="checkbox" id="translate-toggle"><span>Übersetzer an</span></label>
-                  <select id="translate-lang" class="hidden" aria-label="Zielsprache">
-                    <option>Englische</option><option>Spanische</option><option>Französische</option>
-                    <option>Italienische</option><option>Türkische</option><option>Polnische</option>
-                    <option>Japanische</option><option>Kroatische</option>
-                  </select>
+                  <label class="switch"><input type="checkbox" id="set-toene" checked><span>Signalton bei Timern und Erinnerungen</span></label>
+                  <label class="row-field"><span>Signalton-Lautstärke</span><input type="range" id="set-tonlaut" min="0.05" max="1" step="0.05" value="0.6"></label>
+                  <label class="switch"><input type="checkbox" id="set-klick"><span>Klick-Töne<small>Leises Sci-Fi-Klicken beim Antippen von Knöpfen</small></span></label>
+                </div>
+              </div>
+              <div class="set-group">
+                <div class="set-g-head"><span class="set-g-ico">🏷</span><div class="set-g-txt"><h3>Hinweise auf dem Bildschirm</h3><small>Kleine Schilder und Haken</small></div></div>
+                <div class="set-g-body">
+                  <label class="switch"><input type="checkbox" id="set-haken" checked><span>Grüner Haken beim Speichern<small>Kurz „Gespeichert“ und ein Haken neben dem Knopf. Fehler (rot) zeigt Friday immer.</small></span></label>
                 </div>
               </div>
             </div>
@@ -818,6 +844,39 @@
               </div>
             </div>
 
+            <!-- ===== Datenschutz &amp; Sicherheit (v9.7.0) ===== -->
+            <div class="set-pane" data-pane="privat" role="tabpanel">
+              <div class="set-pane-kopf"><span>🔒</span><div><h3 class="set-pane-titel">Datenschutz &amp; Sicherheit</h3><small>Sperre, Zugriffe dieses Geräts und deine Anmeldungen.</small></div></div>
+              <div class="set-group">
+                <div class="set-g-head"><span class="set-g-ico">🔒</span><div class="set-g-txt"><h3>Sperre</h3><small>Friday schützen, wenn du weg bist</small></div></div>
+                <div class="set-g-body">
+                  <label class="row-field"><span>Automatisch sperren<small>Nach dieser Zeit ohne Tippen oder Sprechen fragt Friday wieder nach dem Passwort (nur dieses Gerät)</small></span>
+                    <select id="set-autosperre" data-kein-haken><option value="0">Nie</option><option value="5">nach 5 Minuten</option><option value="15">nach 15 Minuten</option><option value="30">nach 30 Minuten</option><option value="60">nach 1 Stunde</option></select>
+                  </label>
+                  <div class="set-row"><span class="muted small-text">Sofort sperren – zum Entsperren brauchst du dein Friday-Passwort.</span><button id="set-jetzt-sperren" class="chip" type="button" data-kein-haken>🔒 Jetzt sperren</button></div>
+                </div>
+              </div>
+              <div class="set-group">
+                <div class="set-g-head"><span class="set-g-ico">🛡</span><div class="set-g-txt"><h3>Zugriffe dieses Geräts</h3><small>Was der Browser Friday erlaubt</small></div></div>
+                <div class="set-g-body">
+                  <div class="set-rechte" id="set-rechte"><span class="muted small-text">Prüfe …</span></div>
+                  <p class="muted small-text set-hinweis">Ändern kannst du das in Safari: Einstellungen → Websites (Mac) bzw. iPhone-Einstellungen → Safari → Mikrofon/Kamera/Standort.</p>
+                </div>
+              </div>
+              <div class="set-group">
+                <div class="set-g-head"><span class="set-g-ico">🔐</span><div class="set-g-txt"><h3>Anmeldungen</h3><small>Geräte, Protokoll, Datenschutz</small></div></div>
+                <div class="set-g-body">
+                  <div class="set-row"><span class="muted small-text">Alle anderen Geräte müssen sich neu anmelden (z. B. wenn ein Handy verloren ging). Dieses Gerät bleibt angemeldet.</span><button id="set-ueberall-ab" class="chip" type="button" data-kein-haken>🚪 Überall abmelden</button></div>
+                  <div class="set-buttons">
+                    <button class="chip" type="button" data-set-ck="sicherheit" data-kein-haken>🔐 Sicherheits-Zentrale</button>
+                    <button class="chip" type="button" data-set-ck="datenschutz" data-kein-haken>🔏 Datenschutz-Übersicht</button>
+                    <button class="chip" type="button" data-set-go="logbuch-open" data-kein-haken>📜 Logbuch</button>
+                  </div>
+                  <p id="set-sicher-info" class="muted small-text"></p>
+                </div>
+              </div>
+            </div>
+
             <!-- ===== System & Daten ===== -->
             <div class="set-pane" data-pane="system" role="tabpanel">
               <div class="set-pane-kopf"><span>🛠</span><div><h3 class="set-pane-titel">System &amp; Daten</h3><small>Updates, Verbindungen, Sicherungen und Werkseinstellung.</small></div></div>
@@ -866,6 +925,16 @@
                     <button id="set-reset" class="chip set-gefahr" type="button">↺ Alles zurücksetzen</button>
                   </div>
                   <p id="set-daten-msg" class="muted small-text"></p>
+                </div>
+              </div>
+              <div class="set-group">
+                <div class="set-g-head"><span class="set-g-ico">📱</span><div class="set-g-txt"><h3>Dieses Gerät</h3><small>Speicher im Browser, Zwischenspeicher</small></div></div>
+                <div class="set-g-body">
+                  <div class="set-info" id="set-geraet"><span class="muted small-text">Lade …</span></div>
+                  <div class="set-buttons">
+                    <button class="chip" type="button" id="set-cache-leeren" data-kein-haken>🧹 Zwischenspeicher leeren</button>
+                    <button class="chip" type="button" id="set-system-auf" data-kein-haken>🗄 Friday-System öffnen</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -923,7 +992,7 @@
     </section>
 
     <!-- System-Zentrale (früher "Fridays Gehirn"): Live-Werte, Dienste, Gedächtnis, Werkzeuge -->
-    <section id="brain" class="sheet hidden sz" aria-label="System-Zentrale">
+    <section id="brain" class="sheet hidden sz" aria-label="Friday – System und Datenbank">
       <div class="panel sheet-box sz-box">
         <header class="sz-head">
           <div class="sz-core" aria-hidden="true">
@@ -942,16 +1011,16 @@
           <button id="brain-x" class="ghost small sz-x" title="Schließen">✕</button>
         </header>
 
-        <nav class="sz-tabs" role="tablist">
-          <button type="button" class="active" data-sz="gehirn" role="tab">🧠 Gehirn</button>
-          <button type="button" data-sz="uebersicht" role="tab">◈ Übersicht</button>
-          <button type="button" data-sz="dienste" role="tab">◉ Dienste</button>
+        <nav class="sz-tabs" role="tablist" aria-label="Bereiche">
+          <button type="button" class="active" data-sz="uebersicht" role="tab">◈ Übersicht</button>
+          <button type="button" data-sz="gehirn" role="tab">🧠 Gehirn</button>
+          <button type="button" data-sz="datenbank" role="tab">🗄 Datenbank</button>
           <button type="button" data-sz="gedaechtnis" role="tab">◆ Gedächtnis</button>
-          <button type="button" data-sz="werkzeuge" role="tab">⚙ Werkzeuge</button>
+          <button type="button" data-sz="werkzeuge" role="tab">🛠 Werkzeuge</button>
         </nav>
 
         <!-- Fridays Gehirn (KI-Kern): Glas-Bildschirm oben, Leitungen, leuchtendes Gehirn auf Sockel. Alle Zahlen echt (GET /api/gehirn). -->
-        <div class="sz-pane gh" data-pane="gehirn">
+        <div class="sz-pane gh hidden" data-pane="gehirn">
           <div class="gh-stage" id="gh-stage">
             <div class="gh-screen">
               <div class="gh-screen-in">
@@ -1010,7 +1079,10 @@
           </div>
         </div>
 
-        <div class="sz-pane hidden" data-pane="uebersicht">
+        <div class="sz-pane" data-pane="uebersicht">
+          <!-- v9.7.0: Alles, was Friday selbst betrifft, auf einen Blick. Karten antippen = passender Reiter. -->
+          <div class="sz-karten" id="sz-karten" aria-label="Friday auf einen Blick"></div>
+          <div class="sz-h" role="heading" aria-level="3">Mac &amp; Friday live</div>
           <div class="sz-gauges">
             <div class="sz-gauge" id="sz-g-cpu"><svg viewBox="0 0 100 100"><circle class="sz-g-bg" cx="50" cy="50" r="42"/><circle class="sz-g-val" cx="50" cy="50" r="42"/></svg><div class="sz-g-txt"><b>–</b><small>Prozessor</small></div></div>
             <div class="sz-gauge" id="sz-g-ram"><svg viewBox="0 0 100 100"><circle class="sz-g-bg" cx="50" cy="50" r="42"/><circle class="sz-g-val" cx="50" cy="50" r="42"/></svg><div class="sz-g-txt"><b>–</b><small>Arbeitsspeicher</small></div></div>
@@ -1021,10 +1093,9 @@
             <div class="sz-chart-head"><span>Auslastung · letzte 5 Minuten</span><span class="sz-legend"><i class="l-cpu"></i>Prozessor <i class="l-ram"></i>Speicher</span></div>
             <svg id="sz-spark" viewBox="0 0 300 70" preserveAspectRatio="none"><path class="sz-sp-ram" d=""/><path class="sz-sp-cpu" d=""/></svg>
           </div>
-          <div class="sz-facts" id="sz-facts"></div>
-        </div>
-
-        <div class="sz-pane hidden" data-pane="dienste">
+          
+        
+          <div class="sz-h" role="heading" aria-level="3">Dienste</div>
           <div class="sz-services">
             <div class="sz-svc"><span class="sz-ico">🧠</span><div><span>Gehirn (Claude)</span><b id="st-server" class="ok">online</b></div><i class="sz-dot"></i></div>
             <div class="sz-svc"><span class="sz-ico">🗄</span><div><span>Datenbank</span><b id="st-db" class="ok">bereit</b></div><i class="sz-dot"></i></div>
@@ -1039,38 +1110,16 @@
             <div class="sz-svc"><span class="sz-ico">👂</span><div><span>Weckwort</span><b id="st-wake">-</b></div><i class="sz-dot"></i></div>
             <div class="sz-svc"><span class="sz-ico">🌐</span><div><span>Internet (Gerät)</span><b id="st-net">-</b></div><i class="sz-dot"></i></div>
           </div>
-          <p class="muted small-text sz-hint">Grün = läuft · Grau = aus oder nicht eingerichtet · Rot = Störung. Genaue Prüfung aller Quellen: Werkzeuge → System-Check.</p>
+          <p class="muted small-text sz-hint">Grün = läuft · Grau = aus oder nicht eingerichtet · Rot = Störung. Genaue Prüfung aller Quellen: Reiter Werkzeuge → System-Check.</p>
+        
+          <div class="sz-h" role="heading" aria-level="3">Eckdaten</div>
+          <div class="sz-facts" id="sz-facts"></div>
         </div>
 
-        <div class="sz-pane hidden" data-pane="gedaechtnis">
-          <div id="brain-memory" class="sz-mem muted">Lade...</div>
-        </div>
-
-        <div class="sz-pane hidden" data-pane="werkzeuge">
-          <div class="sz-actions">
-            <button type="button" data-sz-go="syscheck-btn"><b>🩺 System-Check</b><span>Alle Dienste und Datenquellen prüfen</span></button>
-            <button type="button" data-sz-act="sichern"><b>🛡 Jetzt sichern</b><span>Sicherung von Daten und Programm</span></button>
-            <button type="button" data-sz-go="hb-backup"><b>🗂 Sicherungen</b><span>Ansehen und zurückholen</span></button>
-            <button type="button" data-sz-act="update"><b>⬇ Nach Update suchen</b><span id="sz-upd-sub">GitHub prüfen</span></button>
-            <button type="button" data-sz-go="hb-energie"><b>⚡ Energie</b><span>Guthaben und Sparmodus</span></button>
-            <button type="button" data-sz-go="dienste-open2"><b>🔗 Verbindungen</b><span>Dienste und Schlüssel</span></button>
-            <button type="button" data-sz-nav="wissen"><b>🗄 Datenbank</b><span>Alles, was gesprochen wurde</span></button>
-            <button type="button" data-sz-nav="einstellungen"><b>⚙ Einstellungen</b><span>Alles anpassen</span></button>
-            <button type="button" data-sz-act="neuladen"><b>↻ Dashboard neu laden</b><span>Lädt die Oberfläche frisch</span></button>
-            <button type="button" data-sz-act="cache"><b>🧹 Zwischenspeicher leeren</b><span>Hilft bei weißen oder alten Seiten</span></button>
-          </div>
-          <p id="sz-msg" class="muted small-text"></p>
-        </div>
-      </div>
-    </section>
-
-    <section id="wissen" class="sheet hidden" aria-label="Fridays Datenbank">
-      <div class="panel sheet-box wissen-box db-box">
-        <header class="sheet-top db-top">
-          <h2>🗄 Fridays Datenbank</h2>
-          <span id="db-unter" class="db-unter">Lade …</span>
-          <button id="wissen-x" class="ghost small" aria-label="Schließen">✕</button>
-        </header>
+        <!-- v9.7.0: Fridays Datenbank wohnt jetzt hier (vorher eigenes Fenster #wissen). Alle IDs sind gleich geblieben. -->
+        <div class="sz-pane hidden" data-pane="datenbank">
+          <div class="wissen-box db-box db-im-system">
+            <div class="db-kopfzeile" id="db-kopfzeile"><span id="db-unter" class="db-unter">Lade …</span></div>
         <div class="db-screen">
           <div class="db-screen-in">
             <div class="db-col">
@@ -1108,8 +1157,33 @@
         <div id="wissen-treffer" class="db-klein db-treffer"></div>
         <div id="wissen-liste" class="wissen-liste"><span class="muted">Lade …</span></div>
         <button id="wissen-mehr" class="chip wissen-mehr hidden" type="button">Ältere laden</button>
+          </div>
+        </div>
+
+        <div class="sz-pane hidden" data-pane="gedaechtnis">
+          <div id="brain-memory" class="sz-mem muted">Lade...</div>
+        </div>
+
+        <div class="sz-pane hidden" data-pane="werkzeuge">
+          <div class="sz-actions">
+            <button type="button" data-sz-go="syscheck-btn"><b>🩺 System-Check</b><span>Alle Dienste und Datenquellen prüfen</span></button>
+            <button type="button" data-sz-act="sichern"><b>🛡 Jetzt sichern</b><span>Sicherung von Daten und Programm</span></button>
+            <button type="button" data-sz-go="hb-backup"><b>🗂 Sicherungen</b><span>Ansehen und zurückholen</span></button>
+            <button type="button" data-sz-act="update"><b>⬇ Nach Update suchen</b><span id="sz-upd-sub">GitHub prüfen</span></button>
+            <button type="button" data-sz-go="hb-energie"><b>⚡ Energie</b><span>Guthaben und Sparmodus</span></button>
+            <button type="button" data-sz-go="dienste-open2"><b>🔗 Verbindungen</b><span>Dienste und Schlüssel</span></button>
+                        <button type="button" data-sz-nav="einstellungen"><b>⚙ Einstellungen</b><span>Alles anpassen</span></button>
+            <button type="button" data-sz-act="neuladen"><b>↻ Dashboard neu laden</b><span>Lädt die Oberfläche frisch</span></button>
+            <button type="button" data-sz-act="cache"><b>🧹 Zwischenspeicher leeren</b><span>Hilft bei weißen oder alten Seiten</span></button>
+          </div>
+          <p id="sz-msg" class="muted small-text"></p>
+          <div class="sz-h" role="heading" aria-level="3">Alles rund um Friday</div>
+          <p class="muted small-text sz-hint">Gehirn, Agenten, Wissen und System – alles, was sonst in vielen einzelnen Fenstern steckt. Antippen öffnet es.</p>
+          <div class="sz-alles" id="sz-alles"></div>
+        </div>
       </div>
     </section>
+
   </main>
 
   <!-- Satellitenansicht (Esri, öffentlich) -->
@@ -1754,6 +1828,7 @@
   <script src="systemzentrale.js"></script>
   <script src="gehirn.js"></script>
   <script src="einstellungen-plus.js"></script>
+  <script src="einstellungen-neu.js"></script>
   <script src="fernseher.js"></script>
   <script src="sicherung.js"></script>
   <script src="update-balken.js"></script>

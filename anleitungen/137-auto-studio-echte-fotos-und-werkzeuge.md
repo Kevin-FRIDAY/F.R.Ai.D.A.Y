@@ -1,4 +1,4 @@
-# Auto-Studio mit echten Fotos + Werkzeuge in der Werkstatt (v9.7.0)
+# Auto-Studio mit echten Fotos + Werkzeuge in der Werkstatt (v9.8.0)
 
 ## 1. Echte Autos statt Spielzeug-Autos
 

@@ -1,4 +1,4 @@
-// v9.7.0 Echte Auto-Fotos für das Auto-Studio.
+// v9.8.0 Echte Auto-Fotos für das Auto-Studio.
 // Kevin: „Wenn ich auf Porsche gehe, zeigt Friday mir 6 Spielzeug-Autos – nur echte Autos.“
 // Fridays selbst gerechnete Autos (dashboard/autostudio.js baueAuto) bleiben stilisiert. Darum zeigt das Studio jetzt
 // echte Fotos: freie Bilder von Wikimedia Commons (CC-Lizenzen, Urheber wird angezeigt), Ersatz = Titelbild des
@@ -12,7 +12,7 @@ import { MARKEN } from "./autostudio.js";
 
 const COMMONS = "https://commons.wikimedia.org/w/api.php";
 const WIKI = (sprache) => `https://${sprache}.wikipedia.org/w/api.php`;
-const UA = { "User-Agent": "F.R.Ai.D.A.Y/9.7 (privater Assistent; Auto-Studio)" };
+const UA = { "User-Agent": "F.R.Ai.D.A.Y/9.8 (privater Assistent; Auto-Studio)" };
 const ORDNER = () => path.join(DATA_DIR, "autofotos");
 const INDEX = () => path.join(ORDNER(), "index.json");
 const TAG = 24 * 3600 * 1000;

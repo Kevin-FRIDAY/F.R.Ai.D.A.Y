@@ -182,7 +182,7 @@ export async function quickCommand(text) {
     new RegExp(`^${art}(.+?)(?: zeigen| anzeigen| öffnen| sehen)?$`),
   ];
   const mitZusatz = new RegExp(`${zusatzWort}|börse|boerse`).test(t);
-  // v9.7.0: „zeig mir den BMW M4 / Porsche 911 GT3 / Ford Mustang“ ist ein Auto fürs Auto-Studio, kein Aktienkurs.
+  // v9.8.0: „zeig mir den BMW M4 / Porsche 911 GT3 / Ford Mustang“ ist ein Auto fürs Auto-Studio, kein Aktienkurs.
   // Nur die Marke allein („zeig mir BMW“) bleibt der Kurs; mit Kurs-Wort („BMW Aktie“) sowieso.
   if (!mitZusatz) { const auto = findeAuto(t); if (auto && (auto.art !== "reihe" || /modell|reihe|\bautos?\b|vergleich/.test(t))) return null; }
   // Für die Yahoo-Suche nach Unbekanntem nur eindeutige Kurs-Wörter (nicht „Verlauf“ oder „Fenster“ – Chat-Verlauf, Logbuch-Fenster …).

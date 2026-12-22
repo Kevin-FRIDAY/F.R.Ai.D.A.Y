@@ -321,7 +321,7 @@ function planStudio(text, treffer) {
   const job = neuerJob(text, false);
   Object.assign(job, { plan, status: "fertig", ohneClaude: true, studio: true });
   eintragen({ bereich: "werkstatt", titel: `Auto-Studio: ${plan.titel}`, details: `Wunsch: ${text}${eckdaten(plan)}` });
-  // v9.7.0: Auto ohne Datenbank-Eintrag ("Ford Mustang"): echte Fotos zeigt das Dashboard selbst; ein echtes
+  // v9.8.0: Auto ohne Datenbank-Eintrag ("Ford Mustang"): echte Fotos zeigt das Dashboard selbst; ein echtes
   // 3D-Modell kommt dazu, wenn eins in der Bibliothek liegt oder Sketchfab verbunden ist.
   if (treffer.art === "frei") {
     const lokal = findeLokal(treffer.suche, { art: erkenneArt(treffer.suche) || "sportwagen" });

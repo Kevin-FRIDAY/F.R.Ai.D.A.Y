@@ -206,7 +206,7 @@
   function enableOrbit(el) {
     let drag = null;
     el.addEventListener("pointerdown", (e) => {
-      if (!innen && !zerleger && window.FridayWerkzeuge?.ziehenStart?.(e)) { drag = null; el.setPointerCapture(e.pointerId); return; } // v9.7.0: Teil verschieben
+      if (!innen && !zerleger && window.FridayWerkzeuge?.ziehenStart?.(e)) { drag = null; el.setPointerCapture(e.pointerId); return; } // v9.8.0: Teil verschieben
       drag = { x: e.clientX, y: e.clientY, yaw, pitch, blick: innen?.blick, neigung: innen?.neigung }; el.setPointerCapture(e.pointerId);
     });
     el.addEventListener("pointermove", (e) => {
@@ -336,7 +336,7 @@
     group.position.fromArray(pos);
     if (Array.isArray(p.drehung)) group.rotation.set(...p.drehung.map((d) => (Number(d) || 0) * Math.PI / 180));
     if (Array.isArray(p.skala) && p.skala.length === 3 && p.skala.every((k) => Number.isFinite(k) && k > 0)) group.scale.set(...p.skala.map((k) => Math.min(20, k)));
-    // v9.7.0 Werkzeuge: Kevins Änderungen (verschoben, gedreht, Größe) stehen am Teil und überleben Massiv/Hologramm.
+    // v9.8.0 Werkzeuge: Kevins Änderungen (verschoben, gedreht, Größe) stehen am Teil und überleben Massiv/Hologramm.
     const ed = p._edit;
     if (ed?.pos) group.position.fromArray(ed.pos);
     if (ed?.rot) group.rotation.set(...ed.rot);
@@ -402,7 +402,7 @@
   // Etage wählt oder hineingeht – sonst wären es Tausende Teile und das iPhone ruckelt.
   const grossesHaus = () => haus && haus.etagen.reduce((s, e) => s + Math.max(1, e.wohnungen?.length || 0), 0) > 4;
   function addParts(teile, t0, status = "") {
-    teile = teile.filter((p) => !p?._edit?.weg); // v9.7.0: gelöschte Teile bleiben weg
+    teile = teile.filter((p) => !p?._edit?.weg); // v9.8.0: gelöschte Teile bleiben weg
     if (grossesHaus()) {
       const sofort = [];
       for (const p of teile) (p.detail ? wartend.push({ p, status }) : sofort.push(p));
@@ -981,7 +981,7 @@
     ray.setFromCamera(m, camera);
     const ziele = built.filter((b) => b.obj.visible && b.src.form !== "text");
     const hits = ray.intersectObjects(ziele.map((b) => b.obj), true);
-    if (window.FridayWerkzeuge?.tippen?.(hits[0] || null)) return; // v9.7.0: z. B. Messen
+    if (window.FridayWerkzeuge?.tippen?.(hits[0] || null)) return; // v9.8.0: z. B. Messen
     infoAus();
     window.FridayWerkzeuge?.gewaehlt?.(null);
     if (!hits.length) return;
@@ -1507,9 +1507,9 @@
     aussen() { rundgangAus(); },
     exportSTL,
     exportJSON,
-    schliessen() { close(); }, // v9.7.0: „Werkstatt schließen“ (Knopf, Werkzeugleiste, Sprache)
+    schliessen() { close(); }, // v9.8.0: „Werkstatt schließen“ (Knopf, Werkzeugleiste, Sprache)
     get offen() { return !box.classList.contains("hidden"); },
-    // v9.7.0: für dashboard/werkstatt-werkzeuge.js (Bearbeiten gebauter Sachen)
+    // v9.8.0: für dashboard/werkstatt-werkzeuge.js (Bearbeiten gebauter Sachen)
     _intern: {
       get THREE() { return THREE; }, get scene() { return scene; }, get camera() { return camera; }, get root() { return root; },
       get renderer() { return renderer; }, get built() { return built; }, get plan() { return plan; }, get modellObj() { return modellObj; },

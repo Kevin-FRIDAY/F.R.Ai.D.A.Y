@@ -197,13 +197,13 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && offen()) schliessen(); });
 
   // Knopf in Fridays Datenbank (Kopfzeile)
-  const dbKopf = document.querySelector("#wissen .sheet-top");
+  const dbKopf = $("db-kopfzeile"); // v9.7.0: Datenbank-Reiter im System-Fenster
   if (dbKopf && !$("db-wachstum")) {
     const k = document.createElement("button");
     k.id = "db-wachstum"; k.className = "chip"; k.type = "button"; k.textContent = "🌱 Wachstum";
     k.title = "Wie viel Friday jeden Tag dazulernt";
     k.addEventListener("click", oeffnen);
-    dbKopf.insertBefore(k, $("wissen-x"));
+    dbKopf.appendChild(k);
   }
 
   window.FridayWachstum = { open: oeffnen, close: schliessen, offen };

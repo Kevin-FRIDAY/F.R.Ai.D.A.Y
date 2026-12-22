@@ -3,7 +3,7 @@
 // Die Autos baut Friday selbst (keine Dateien, kein Claude): Karosserie als Hülle aus Querschnitten,
 // Lack mit Klarlack, getönte Scheiben, Felgen mit Speichen und Bremssätteln in Markenfarbe.
 // Logos werden nicht nachgebaut – nur Schriftzug und Farben.
-// v9.7.0: Kevin – „nur echte Autos“. Das Studio zeigt jetzt zuerst ECHTE FOTOS (Wikimedia Commons, freie Lizenzen,
+// v9.8.0: Kevin – „nur echte Autos“. Das Studio zeigt jetzt zuerst ECHTE FOTOS (Wikimedia Commons, freie Lizenzen,
 // server/src/autofotos.js), auch in der Modellreihe. Fridays gezeichnetes Auto gibt es nur noch auf Wunsch (Knopf 3D)
 // und zum Zerlegen; ein echtes 3D-Modell (Bibliothek/Sketchfab) ersetzt es dort wie bisher.
 (() => {
@@ -492,7 +492,7 @@
     $("as-reihe-knopf").classList.toggle("hidden", reiheVon(marke).length < 2);
     karteMessen();
   }
-  // v9.7.0 iPhone: Foto beginnt direkt unter der Datenkarte (Karte ist unterschiedlich hoch)
+  // v9.8.0 iPhone: Foto beginnt direkt unter der Datenkarte (Karte ist unterschiedlich hoch)
   function karteMessen() {
     requestAnimationFrame(() => {
       const k = $("as-karte"); if (!k || el.classList.contains("hidden")) return;
@@ -563,7 +563,7 @@
     fotosZeigen(aktuell);
   }
 
-  // ---------- v9.7.0: Echte Fotos ----------
+  // ---------- v9.8.0: Echte Fotos ----------
   const fotoListen = new Map(), blobUrls = new Map();
   function fotosHolen(modell) {
     const key = modell.frei ? `q:${modell.suche}` : `${modell.id}|${modell.gen || ""}`;
@@ -688,7 +688,7 @@
       <p class="as-reihe-fuss">Werte: Herstellerangaben, gerundet, je nach Ausstattung · Fotos: Wikimedia Commons, freie Lizenzen (Urheber unter jedem Bild)</p>`;
     inhalt.scrollTop = 0;
     const maxL = Math.max(...liste.map((m) => m.laenge));
-    // v9.7.0: echte Fotos (3 gleichzeitig); nur wenn keins zu finden ist (offline), Fridays gezeichnetes Auto.
+    // v9.8.0: echte Fotos (3 gleichzeitig); nur wenn keins zu finden ist (offline), Fridays gezeichnetes Auto.
     let naechstes = 0;
     const arbeiter = async () => {
       while (naechstes < liste.length) {
@@ -815,7 +815,7 @@
     });
   });
 
-  // v9.7.0: echtes Foto mit Namen und Daten als Bild (1600 px breit, Bildnachweis unten).
+  // v9.8.0: echtes Foto mit Namen und Daten als Bild (1600 px breit, Bildnachweis unten).
   async function fotoAlsBild() {
     const { marke, modell } = aktuell, f = aktuell.fotos[aktuell.fotoNr];
     const img = await lade(await fotoUrl(f));
