@@ -22,7 +22,7 @@ Vorlage für die Notiz: [VORLAGE.md](VORLAGE.md)
 | [bau-kacheln](bau-kacheln/NOTIZ.md) | Menü-Kacheln Auto-Studio, Sportwagen bauen, Flugzeug bauen, Zerlege-Labor, 3D-Engine (CAD) (laufen jetzt per Sprache in der Werkstatt-Zentrale) | v6.2.0 (13.12.2026) |
 | [traden-preisalarme-ki](traden-preisalarme-ki/NOTIZ.md) | Traden-Reiter Preis-Alarme und KI-Analyse | v6.6.0 (13.12.2026) |
 | [werkzeug-kacheln](werkzeug-kacheln/NOTIZ.md) | Einzelne Werkzeug-Kacheln (95 → 29): pro Thema eine Kachel, Kamera = eine Kachel, Rest als Sammel-Fächer | v7.1.0 (19.12.2026) |
-| [modi](modi/NOTIZ.md) | Modi: Modus-Fenster, Knopf „Modus wählen“, Seitenleisten-Eintrag „Modi“, Modus-Kacheln im Werkzeug-Menü (Menü-Anordnung bleibt) | v9.5.0 (22.12.2026) |
+| [modi](modi/NOTIZ.md) | Modi: Modus-Fenster, Knopf „Modus wählen“, Seitenleisten-Eintrag „Modi“, Modus-Kacheln im Werkzeug-Menü (Menü-Anordnung bleibt) | v9.7.0 (22.12.2026) |
 
 ## Schon früher entfernt (vor diesem Ordner)
 

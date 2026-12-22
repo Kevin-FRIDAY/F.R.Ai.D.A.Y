@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Sammel-Fächer im Werkzeug-Menü (v7.1.0) – seit v9.5.0 OHNE Modi.
+// F.R.Ai.D.A.Y Sammel-Fächer im Werkzeug-Menü (v7.1.0) – seit v9.7.0 OHNE Modi.
 // Kevins Wunsch (22.12.2026): „Die Modi kannst du raus nehmen, aber die Anordnung der einzelnen Sachen kannst du so lassen.“
 // • Weg: Modus-Fenster, Knopf „Modus wählen“ oben, Eintrag „Modi“ links/iPhone-Leiste, Modus-Kacheln oben im Menü,
 //   „Modus ›“-Knöpfe an den Bereichen, gemerkter aktiver Modus (friday_modus). Alte Fassung: extras/ausgebaut/modi/.

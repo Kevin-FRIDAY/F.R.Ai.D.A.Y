@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Bereiche des Werkzeug-Menüs (früher „Modi“, v2.8.0 – seit v9.5.0 ohne Modus-Fenster, Anordnung unverändert; Kevins Wunsch „verschiedene Bereiche: Architekt-Modus, Überwachungs-Modus,
+// F.R.Ai.D.A.Y Bereiche des Werkzeug-Menüs (früher „Modi“, v2.8.0 – seit v9.7.0 ohne Modus-Fenster, Anordnung unverändert; Kevins Wunsch „verschiedene Bereiche: Architekt-Modus, Überwachungs-Modus,
 // Planungs-Modus, Bau-Modus und so weiter – alles, was wir haben, in die richtigen Bereiche“).
 //
 // Hier steht nur die Einteilung: welcher Modus welche Funktionen hat. Es wird nichts gelöscht –

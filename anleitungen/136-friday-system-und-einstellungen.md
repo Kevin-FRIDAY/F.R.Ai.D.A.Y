@@ -1,4 +1,4 @@
-# Friday-System und neue Einstellungen (v9.5.0)
+# Friday-System und neue Einstellungen (v9.7.0)
 
 ## Ein Fenster für alles rund um Friday
 Früher gab es „System“, „Fridays Gehirn“, „Fridays Datenbank“ und das Gedächtnis

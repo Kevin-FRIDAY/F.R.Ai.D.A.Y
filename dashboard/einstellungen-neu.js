@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Einstellungen, Teil 3 (v9.5.0) – Kevins Wunsch „Einstellungen erweitern, neu anordnen und verschönern“.
+// F.R.Ai.D.A.Y Einstellungen, Teil 3 (v9.7.0) – Kevins Wunsch „Einstellungen erweitern, neu anordnen und verschönern“.
 // • Neu geordnet: 10 Bereiche (Übersicht, Profil & Start, Design & Farben, Anzeige & Bedienung, Stimme & Hören, Assistent,
 //   Mitteilungen & Ruhe, Welt & Werkzeuge, Datenschutz, System & Daten). Die Schalter selbst sind dieselben wie vorher.
 // • Übersicht: alle Bereiche als Kacheln mit Anzahl der Einstellungen, antippen = Bereich öffnen.

@@ -1010,7 +1010,7 @@
   window.Friday = Object.assign(window.Friday || {}, { api, say, send, escapeHtml, sprichtGerade: () => speaking, beschaeftigt: () => busy, relTime, refreshStatus: () => refreshStatus(), neueAnmeldung: (t) => { if (typeof t === "string" && t.split(".").length === 3) { token = t; storage.set("friday_token", t); } } });
 
   // ---------- Seitenleiste: Einstellungen & Gehirn ----------
-  // v9.5.0: Fridays Datenbank ist jetzt ein Reiter im System-Fenster (#brain) – „wissen“ öffnet dorthin.
+  // v9.7.0: Fridays Datenbank ist jetzt ein Reiter im System-Fenster (#brain) – „wissen“ öffnet dorthin.
   const openSheet = (id) => {
     if (id === "wissen") { $("brain")?.classList.remove("hidden"); window.FridaySystem?.reiter("datenbank"); return; }
     $(id)?.classList.remove("hidden");
@@ -1655,7 +1655,7 @@
       if (liste && !weiter) liste.innerHTML = '<span class="muted">Datenbank nicht erreichbar.</span>';
     } finally { wLaedt = false; }
   }
-  // v9.5.0: Datenbank-Reiter im System-Fenster sichtbar → Liste laden (nur wenn das Fenster offen ist).
+  // v9.7.0: Datenbank-Reiter im System-Fenster sichtbar → Liste laden (nur wenn das Fenster offen ist).
   window.addEventListener("friday-sz-reiter", (e) => { if (e.detail === "datenbank" && !$("brain")?.classList.contains("hidden")) ladeWissen(); });
   $("wissen-mehr")?.addEventListener("click", () => ladeWissen(true));
   $("wissen-q")?.addEventListener("input", (e) => { clearTimeout(wSuchTimer); wSuchTimer = setTimeout(() => { wQ = e.target.value.trim(); ladeWissen(); }, 250); });

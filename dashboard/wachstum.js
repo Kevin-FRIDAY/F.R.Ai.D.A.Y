@@ -197,7 +197,7 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && offen()) schliessen(); });
 
   // Knopf in Fridays Datenbank (Kopfzeile)
-  const dbKopf = $("db-kopfzeile"); // v9.5.0: Datenbank-Reiter im System-Fenster
+  const dbKopf = $("db-kopfzeile"); // v9.7.0: Datenbank-Reiter im System-Fenster
   if (dbKopf && !$("db-wachstum")) {
     const k = document.createElement("button");
     k.id = "db-wachstum"; k.className = "chip"; k.type = "button"; k.textContent = "🌱 Wachstum";

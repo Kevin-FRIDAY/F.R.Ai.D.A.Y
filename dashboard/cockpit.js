@@ -35,7 +35,7 @@
   const $ = w.$;
   const status = (t, fehler = false) => { const s = $("#ck-status"); s.textContent = t || ""; s.classList.toggle("fehler", fehler); };
 
-  // v9.5.0 (Kevin: „übersichtlich, nicht 40 verschiedene Tabs“): Die ~27 Reiter stecken jetzt in 5 Bereichen.
+  // v9.7.0 (Kevin: „übersichtlich, nicht 40 verschiedene Tabs“): Die ~27 Reiter stecken jetzt in 5 Bereichen.
   // Oben die Bereiche, darunter nur die Reiter des gewählten Bereichs. Unbekannte Reiter anderer Module landen in „Mehr“.
   const BEREICHE = [
     ["kern", "◎ Kern", ["uebersicht", "ki", "denken", "tests", "warnungen", "freigaben"]],

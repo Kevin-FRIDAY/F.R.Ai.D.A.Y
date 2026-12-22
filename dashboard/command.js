@@ -94,7 +94,7 @@
         nav.insertBefore(b, vor || null);
         return b;
       };
-      const modi = nav.querySelector('[data-nav="system"]'); // v9.5.0: „Modi“ gibt es nicht mehr → vor „System“ einfügen
+      const modi = nav.querySelector('[data-nav="system"]'); // v9.7.0: „Modi“ gibt es nicht mehr → vor „System“ einfügen
       eintrag("lage", "welt", "Lagezentrum", modi);
       eintrag("ueberwachung", "kamera", "Überwachung", modi);
       eintrag("markt", "markt", "Markt", modi);

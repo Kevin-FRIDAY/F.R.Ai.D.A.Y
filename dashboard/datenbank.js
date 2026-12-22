@@ -247,7 +247,7 @@
     } catch { /* egal */ }
   }
   // Beim Öffnen der Datenbank die letzten Einträge zeigen.
-  // v9.5.0: Die Datenbank ist ein Reiter im System-Fenster (#brain).
+  // v9.7.0: Die Datenbank ist ein Reiter im System-Fenster (#brain).
   window.addEventListener("friday-sz-reiter", (e) => { if (e.detail === "datenbank" && !$("brain")?.classList.contains("hidden")) zuletzt(); });
 
   // ---------- v1.156.0: Lexikon-Ansicht ----------

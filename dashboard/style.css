@@ -5072,7 +5072,7 @@ html.perf-fluessig .gp-karte, html.perf-fluessig .gp-zr-hud { backdrop-filter: n
   .gp-zr-datum { font-size: 18px; }
 }
 
-/* ===== v9.5.0 Friday-System: System, Gehirn, Datenbank, Gedächtnis und Werkzeuge in EINEM Fenster ===== */
+/* ===== v9.7.0 Friday-System: System, Gehirn, Datenbank, Gedächtnis und Werkzeuge in EINEM Fenster ===== */
 .sz .sz-box { width: min(1180px, 100%); }
 .sz-h { margin: 22px 2px 10px; display: flex; align-items: center; gap: 10px; font: 600 11px/1 var(--font-head, inherit); letter-spacing: .24em; text-transform: uppercase; color: var(--u-titel, var(--cyan)); }
 .sz-h::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--cyan) 45%, transparent), transparent); }
@@ -5130,7 +5130,7 @@ html.perf-fluessig .gp-karte, html.perf-fluessig .gp-zr-hud { backdrop-filter: n
   .side-nav > .side-panel:first-child .nav-item[data-nav="archiv"] { display: flex; grid-column: 5; }
 }
 
-/* ===== v9.5.0 Einstellungen neu geordnet + verschönert ===== */
+/* ===== v9.7.0 Einstellungen neu geordnet + verschönert ===== */
 /* Übersicht: alle Bereiche als Kacheln */
 #settings .set-bereiche { column-span: all; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0 0 16px; }
 #settings .set-bereich { all: unset; box-sizing: border-box; position: relative; display: flex; align-items: center; gap: 11px; padding: 12px 12px; border-radius: 16px; cursor: pointer;

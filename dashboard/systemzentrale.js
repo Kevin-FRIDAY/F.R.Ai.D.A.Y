@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y System-Zentrale = seit v9.5.0 „Friday-System“: EIN Fenster für alles, was Friday selbst betrifft.
+// F.R.Ai.D.A.Y System-Zentrale = seit v9.7.0 „Friday-System“: EIN Fenster für alles, was Friday selbst betrifft.
 // Reiter: Übersicht (Karten, Live-Ringe, Verlauf, Dienste, Eckdaten) · Gehirn · Datenbank · Gedächtnis · Werkzeuge.
 // Alles lokal vom Mac (GET /api/system/live), kostet kein Claude-Guthaben.
 (() => {
@@ -14,7 +14,7 @@
   let timer = null, status = null, live = null;
 
   // ---------- Reiter ----------
-  // v9.5.0 (Kevins Wunsch „alles, was Friday direkt betrifft – Datenbank und System – zusammen, schön und übersichtlich,
+  // v9.7.0 (Kevins Wunsch „alles, was Friday direkt betrifft – Datenbank und System – zusammen, schön und übersichtlich,
   // nicht 40 verschiedene Tabs“): EIN Fenster mit fünf Reitern. Übersicht (vorher Übersicht + Dienste), Gehirn,
   // Datenbank (vorher eigenes Fenster), Gedächtnis, Werkzeuge (Wartung + alles rund um Friday zum Antippen).
   const TITEL = { uebersicht: "Friday-System", gehirn: "Fridays Gehirn", datenbank: "Fridays Datenbank", gedaechtnis: "Fridays Gedächtnis", werkzeuge: "Werkzeuge & Wartung" };
@@ -30,7 +30,7 @@
     window.dispatchEvent(new CustomEvent("friday-sz-reiter", { detail: name }));
   }
   tabs.forEach((b) => b.addEventListener("click", () => zeigeReiter(b.dataset.sz)));
-  // v9.5.0: Einmalig mit der neuen Übersicht starten, danach merkt sich Friday den letzten Reiter.
+  // v9.7.0: Einmalig mit der neuen Übersicht starten, danach merkt sich Friday den letzten Reiter.
   try {
     if (localStorage.getItem("fsz_v95") !== "1") { localStorage.setItem("fsz_v95", "1"); localStorage.setItem("fsz_gehirn_v1", "1"); localStorage.setItem("fsz_tab", "uebersicht"); }
     zeigeReiter(localStorage.getItem("fsz_tab") || "uebersicht");
@@ -197,7 +197,7 @@
     }
   }));
 
-  // ---------- v9.5.0: Übersicht-Karten – Friday auf einen Blick, antippen = passender Reiter ----------
+  // ---------- v9.7.0: Übersicht-Karten – Friday auf einen Blick, antippen = passender Reiter ----------
   const relZeit = (iso) => (iso ? (F.relTime ? F.relTime(new Date(iso)) : new Date(iso).toLocaleString("de-DE")) : "");
   const zahl = (n) => Number(n || 0).toLocaleString("de-DE");
   const KARTEN_SVG = {
@@ -238,7 +238,7 @@
     zeigeReiter(b.dataset.szTab);
   });
 
-  // ---------- v9.5.0: „Alles rund um Friday“ – Gehirn, Agenten, Wissen, System als Kacheln (aus modi-daten.js) ----------
+  // ---------- v9.7.0: „Alles rund um Friday“ – Gehirn, Agenten, Wissen, System als Kacheln (aus modi-daten.js) ----------
   // Gleiche Einteilung wie im Werkzeug-Menü (Bereiche Kommando, Wissen, System). Was hier schon ein Reiter ist, springt zum Reiter.
   const EIGEN = { "nav:system": "uebersicht", "nav:wissen": "datenbank", "fn:FridayWissen.oeffne": "datenbank", "#gehirn-open": "gehirn" };
   function allesMalen() {
