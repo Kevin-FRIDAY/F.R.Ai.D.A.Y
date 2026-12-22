@@ -14,6 +14,7 @@ import { plusAnswer, plusNotfall, naechsteFeiertageOffline } from "./offline-plu
 import { lagebildAnswer } from "./lagebild.js";
 import { lageplusAnswer } from "./lageplus.js";
 import { einer } from "./persoenlichkeit.js";
+import { smalltalkPlus, sag } from "./wortschatz.js";
 
 // JavaScript kennt bei \b nur englische Buchstaben. U() macht daraus echte Wortgrenzen (auch für ä, ö, ü, ß).
 const WB = "(?:(?<![\\p{L}\\p{N}])(?=[\\p{L}\\p{N}])|(?<=[\\p{L}\\p{N}])(?![\\p{L}\\p{N}]))";
@@ -361,6 +362,10 @@ async function offlineAnswerIntern(text, { notfall = false } = {}) {
   if (/^(mir geht('s| es) (nicht gut|schlecht|mies)|ich bin (traurig|gestresst|genervt)|schlechter tag)$/.test(t)) return ok(einer([
     `[warm] Das tut mir leid, ${n}. Willst du drüber reden, oder soll ich dir was abnehmen?`, `[ruhig] Ich bin da, ${n}. Sag mir, was ich übernehmen kann, dann hast du den Kopf frei.`], "traurig"));
 
+  // v9.6.0: mehr Smalltalk (Abschied, „bin wieder da“, „bist du da?“, „was machst du?“ …) mit größerem Wortschatz.
+  const small = smalltalkPlus(t, { n, gruss: g, macDa: isAgentOnline() });
+  if (small) return ok(small);
+
   // --- Mehr Befehle ohne Claude (Weltzeit, Einheiten, Tage bis, Mond, Sonne, Zitate ...) ---
   const extra = await extraAnswer(t, ok).catch(() => null);
   if (extra) return extra;
@@ -569,7 +574,7 @@ async function offlineAnswerIntern(text, { notfall = false } = {}) {
     if (!isAgentOnline()) return ok(macNichtDa());
     const action = has(/lauter/) ? "volume_up" : has(/leiser/) ? "volume_down" : "mute";
     await sendToAgent(action, { value: "" });
-    return ok(einer(["Erledigt.", "Gemacht.", "Okay.", "Schon passiert.", "[witzig] Zack. Erledigt."], "mac"), `mac:${action}`);
+    return ok(einer(["Erledigt.", "Gemacht.", "Okay.", "Schon passiert.", "[witzig] Zack. Erledigt.", sag("erledigt")], "mac"), `mac:${action}`);
   }
   const vol = t.match(/^(?:stell |setz )?(?:die )?lautstärke (?:auf )?(\d{1,3})(?: prozent)?$/);
   if (vol) {
