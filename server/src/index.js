@@ -1,4 +1,5 @@
 // F.R.Ai.D.A.Y Server - startet alles.
+import { fotosFuer as autoFotos, bild as autoBild } from "./autofotos.js";
 import { getTiefenlage } from "./tiefenlage.js";
 import * as dateisuche from "./dateisuche.js";
 import http from "node:http";
@@ -738,6 +739,14 @@ app.get("/api/werkstatt/quellen/suche", asyncRoute(async (req, res) => {
   res.status(r.ok ? 200 : 400).json(r);
 }));
 // v1.125.0: Modell-Bibliothek (echte 3D-Modelle in ~/Friday-Modelle, optional frisch von Sketchfab).
+// v9.5.0: Echte Auto-Fotos (Wikimedia Commons) fürs Auto-Studio – statt gezeichneter Spielzeug-Autos.
+app.get("/api/autos/fotos", asyncRoute(async (req, res) => res.json(await autoFotos({ id: String(req.query.id || "").slice(0, 60), q: String(req.query.q || "").slice(0, 80), gen: String(req.query.gen || "").slice(0, 12) }))));
+app.get("/api/autos/bild/:id", asyncRoute(async (req, res) => {
+  const b = await autoBild(req.params.id).catch(() => null);
+  if (!b) return res.status(404).json({ error: "Foto nicht da." });
+  res.type(b.typ).setHeader("Cache-Control", "private, max-age=2592000");
+  res.send(b.buf);
+}));
 app.get("/api/modelle", (req, res) => res.json(modelleStatus()));
 app.post("/api/modelle/sketchfab", asyncRoute(async (req, res) => { const r = await sketchfabVerbinden(req.body?.token); res.status(r.ok ? 200 : 400).json(r); }));
 app.delete("/api/modelle/sketchfab", (req, res) => res.json(sketchfabTrennen()));

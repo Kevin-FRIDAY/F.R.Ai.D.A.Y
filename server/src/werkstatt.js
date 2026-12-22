@@ -321,6 +321,20 @@ function planStudio(text, treffer) {
   const job = neuerJob(text, false);
   Object.assign(job, { plan, status: "fertig", ohneClaude: true, studio: true });
   eintragen({ bereich: "werkstatt", titel: `Auto-Studio: ${plan.titel}`, details: `Wunsch: ${text}${eckdaten(plan)}` });
+  // v9.8.0: Auto ohne Datenbank-Eintrag ("Ford Mustang"): echte Fotos zeigt das Dashboard selbst; ein echtes
+  // 3D-Modell kommt dazu, wenn eins in der Bibliothek liegt oder Sketchfab verbunden ist.
+  if (treffer.art === "frei") {
+    const lokal = findeLokal(treffer.suche, { art: erkenneArt(treffer.suche) || "sportwagen" });
+    if (lokal) plan.studio.datei = modellInfo(lokal, null);
+    else if (sketchfabToken()) {
+      job.status = "baut";
+      plan.studio.wartet = true;
+      holeModell(treffer.suche, { art: erkenneArt(treffer.suche) || "sportwagen", titel: treffer.suche })
+        .then((m) => { if (m) plan.studio.datei = modellInfo(m, null); })
+        .catch(() => {})
+        .finally(() => { plan.studio.wartet = false; job.status = "fertig"; job.planNr += 1; });
+    }
+  }
   if (treffer.art === "modell") {
     // v8.4.0: Blender baut auch das Studio-Auto – mit echtem 3D-Modell, sonst Fridays Vorlage in den echten Maßen
     // nicht aufzählbar: geht nicht bei jeder Abfrage mit ans Dashboard

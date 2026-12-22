@@ -44,6 +44,35 @@ const BEFEHLE = [
 
 const pick = (l) => l[Math.floor(Math.random() * l.length)];
 
+// v9.8.0 Werkstatt schließen + Werkzeuge per Sprache (dashboard/werkstatt-werkzeuge.js).
+// Nur mit eindeutigem Bezug (Werkstatt, Teil, Modell), damit „mach das Licht rot“ bei Hue bleibt.
+const ZIEL = "(?:das |den |die |dieses |diesen |diese |mal |bitte )*(?:ganze |ganzes |gebaute |gebautes )?(teil|bauteil|modell|werkst(?:ü|ue)ck|objekt|teile)";
+const FARBE_WORT = { rot: "rot", rote: "rot", blau: "blau", blaue: "blau", gelb: "gelb", gruen: "gruen", grün: "gruen", orange: "orange", lila: "lila", violett: "lila", weiss: "weiss", weiß: "weiss", grau: "grau", schwarz: "schwarz", silber: "chrom", chrom: "chrom", tuerkis: "cyan", türkis: "cyan", glas: "glas" };
+const WERKZEUG_BEFEHLE = [
+  { re: /^((schlie(ß|ss)e?|mach|beende|verlass(e)?)( die| mal die| bitte die)? werkstatt( wieder)?( zu| aus| bitte)*|werkstatt( wieder)? (zu|schlie(ß|ss)en|beenden|aus|zumachen))$/, aktion: () => "werkstatt_zu", sag: ["Werkstatt ist zu, Boss.", "Ich räume die Werkstatt auf, Boss."] },
+  { re: new RegExp(`^(dreh|drehe|rotier|rotiere)( mir)? ${ZIEL}( um (\\d{1,3}) ?(grad|°))?( nach (links|rechts))?( bitte)?$`), aktion: (m) => `werkstatt_werkzeug:drehen:${m.input.match(/(\d{1,3}) ?(grad|°)/)?.[1] || "15"}`, sag: ["Gedreht, Boss.", "Einmal gedreht."] },
+  { re: new RegExp(`^(mach|skalier|skaliere)( mir)? ${ZIEL} (gr(ö|oe)(ß|ss)er|kleiner)( bitte)?$`), aktion: (m) => (/kleiner/.test(m.input) ? "werkstatt_werkzeug:kleiner" : "werkstatt_werkzeug:groesser"), sag: ["Erledigt, Boss."] },
+  { re: new RegExp(`^(f(ä|ae)rb|f(ä|ae)rbe|lackier|lackiere|streich|streiche|mach)( mir)? ${ZIEL}( in)? (\\p{L}+)( an| ein)?( bitte)?$`, "u"), aktion: (m) => { const f = FARBE_WORT[m.input.split(" ").reverse().find((w) => FARBE_WORT[w]) || ""]; return f ? `werkstatt_werkzeug:farbe:${f}` : null; }, sag: ["Frisch lackiert, Boss.", "Neue Farbe ist drauf."] },
+  { re: new RegExp(`^(l(ö|oe)sch|l(ö|oe)sche|entfern|entferne|nimm)( mir)? ${ZIEL}( weg| raus)?( bitte)?$`), aktion: () => "werkstatt_werkzeug:loeschen", sag: ["Teil ist weg. Mit „rückgängig“ hole ich es zurück."] },
+  { re: new RegExp(`^(blend|blende|versteck|verstecke)( mir)? ${ZIEL}( aus)?( bitte)?$`), aktion: () => "werkstatt_werkzeug:ausblenden", sag: ["Ausgeblendet, Boss."] },
+  { re: /^(zeig|zeige)( mir)?( wieder)? alle teile( wieder)?( an)?$/, aktion: () => "werkstatt_werkzeug:ausblenden", sag: ["Alles wieder sichtbar."] },
+  { re: new RegExp(`^(kopier|kopiere|verdoppel|verdopple|dupliziere?)( mir)? ${ZIEL}( bitte)?$`), aktion: () => "werkstatt_werkzeug:kopie", sag: ["Doppelt gemoppelt, Boss."] },
+  { re: new RegExp(`^(verschieb|verschiebe|beweg|bewege)( mir)? ${ZIEL}( bitte)?$`), aktion: () => "werkstatt_werkzeug:schieben", sag: ["Zieh es einfach mit dem Finger dahin, wo du es haben willst."] },
+  { re: new RegExp(`^(miss|mess|messe|vermiss|vermesse)( mir)?( mal)?( ${ZIEL}| den abstand| die l(ä|ae)nge)( bitte)?$`), aktion: () => "werkstatt_werkzeug:messen", sag: ["Tipp zwei Punkte an, ich messe."] },
+  { re: /^((mach (das|es) )?r(ü|ue)ckg(ä|ae)ngig( machen)?|einen schritt zur(ü|ue)ck|undo)( bitte)?$/, aktion: () => "werkstatt_werkzeug:zurueck", sag: ["Zurückgenommen, Boss."] },
+  { re: new RegExp(`^((setz|setze|stell|stelle)( mir)? ${ZIEL} zur(ü|ue)ck|alle (ä|ae)nderungen (zur(ü|ue)ck|verwerfen|weg)|alles zur(ü|ue)ck( setzen)?)( bitte)?$`), aktion: () => "werkstatt_werkzeug:reset", sag: ["Alles wieder wie gebaut, Boss."] },
+];
+function werkzeugBefehl(t) {
+  for (const b of WERKZEUG_BEFEHLE) {
+    const m = t.match(b.re);
+    if (!m) continue;
+    const a = b.aktion(m);
+    // Werkzeuge: Das Dashboard sagt selbst, was passiert ist (nur es weiß, ob die Werkstatt offen ist).
+    if (a) return { answer: a === "werkstatt_zu" ? pick(b.sag) : "", actions: [a] };
+  }
+  return null;
+}
+
 /**
  * @param {string} text
  * @param {string} [channel] nur im Dashboard sinnvoll – Telegram/Siri haben kein Fenster.
@@ -53,6 +82,8 @@ export function quickCommand(text, channel = "web") {
   const t = norm(text);
   if (!t) return null;
   if (t.length > 70) return null;
+  const w = werkzeugBefehl(t);
+  if (w) return channel === "web" || channel === "uhr" ? w : null;
   const b = BEFEHLE.find((x) => x.re.test(t));
   if (!b) return null;
   if (channel !== "web" && channel !== "uhr") return null; // Telegram, Siri & Co. haben kein Fenster
