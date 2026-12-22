@@ -230,7 +230,38 @@ test("Übersetzen + Blättern per Sprache, nur wenn ein Dokument offen ist", asy
   assert.deepEqual(await q("blätter weiter"), ["dok:seite:+1"]);
   assert.deepEqual(await q("eine Seite zurück"), ["dok:seite:-1"]);
   assert.deepEqual(await q("letzte Seite"), ["dok:seite:ende"]);
+  assert.equal(await q("nächste Akte"), undefined, "nur eine Akte offen: kein Akten-Wechsel");
   A.vergiss();
+});
+
+test("v9.5.0: Akten wechseln per Sprache, wenn mehrere Akten zum Ort offen sind", async () => {
+  A.vergiss();
+  A.merkeOffen("t3", "cia-u2-kap2", 2);
+  const q = (s) => A.quickCommand(s, "t3").then((r) => r?.actions);
+  assert.deepEqual(await q("Friday, nächste Akte"), ["dok:akte:+1"]);
+  assert.deepEqual(await q("zeig mir die andere Akte"), ["dok:akte:+1"]);
+  assert.deepEqual(await q("vorherige Akte"), ["dok:akte:-1"]);
+  assert.deepEqual(await q("Akte 2"), ["dok:akte:2"]);
+  assert.deepEqual(await q("zeig mir die zweite Akte"), ["dok:akte:2"]);
+  assert.deepEqual(await q("die erste Akte"), ["dok:akte:1"]);
+  assert.deepEqual(await q("nächste Seite"), ["dok:seite:+1"], "Blättern geht weiter");
+  A.vergiss();
+});
+
+test("v9.5.0: Area 51 – Globus fliegt sofort hin, Friday erklärt die Akten", async () => {
+  F.vergiss(); A.vergiss();
+  const alt = globalThis.fetch;
+  globalThis.fetch = () => new Promise(() => {}); // Dienste hängen: Antwort darf trotzdem nicht warten
+  try {
+    const t0 = Date.now();
+    const r = await F.quickCommand("Friday, zeig mir offizielle Dokumente zur Area 51", "t4");
+    assert.ok(Date.now() - t0 < 4000, `zu langsam: ${Date.now() - t0} ms`);
+    assert.ok(r.actions.includes("fokus:hin:37.235|-115.8111|Area 51"), r.actions.join(" "));
+    assert.ok(r.actions.some((a) => a.startsWith("dok:ort:cia-u2-kap2")));
+    assert.match(r.answer, /zwei echte, öffentliche Akten/);
+    assert.match(r.answer, /Groom Lake/);
+    assert.match(r.answer, /nächste Akte/);
+  } finally { globalThis.fetch = alt; F.vergiss(); A.vergiss(); }
 });
 
 test("Übersetzer: nur Fremdsprachiges, Zwischenspeicher, Deutsch bleibt", async () => {

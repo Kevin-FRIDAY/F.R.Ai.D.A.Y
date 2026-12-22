@@ -155,12 +155,13 @@
       ${bericht ? `<p class="cci-klein"><a href="${esc(bericht)}" target="_blank" rel="noopener noreferrer">Ganzer Bericht bei GDACS ↗</a></p>` : '<p class="cci-klein">Quelle: GDACS (UN/EU-Katastrophenwarnung)</p>'}`,
     [...aufGlobus(Number(e.lon), Number(e.lat)), ["Welt-Alarm öffnen", () => klick("#lage-alarm-btn")]]);
   }
-  async function beben() {
+  async function beben(nr = 0) {
     laden("Erdbeben");
     const b = await api("/api/lage-beben").catch(() => null);
     if (!offen()) return;
     const liste = Array.isArray(b) ? b : [];
-    const q = liste[0];
+    // v9.5.0: gleiche Reihenfolge wie im Lagezentrum (stärkste zuerst), nr = welche Zeile angetippt wurde
+    const q = liste.filter((x) => Number.isFinite(Number(x.staerke))).sort((a, c) => c.staerke - a.staerke)[nr] || liste[0];
     if (!q) { zeige("Erdbeben", '<p class="cci-leer">Erdbeben-Daten gerade nicht erreichbar.</p>'); return; }
     zeige(`Erdbeben M ${zahl(q.staerke, 1)}`, `${werte([["Ort", q.ort], ["Zeit", q.zeit ? `${zeit(q.zeit)} (${vor(q.zeit)})` : null], ["Stärke", `Magnitude ${zahl(q.staerke, 1)}`],
         ["Position", Number.isFinite(q.lat) ? `${zahl(q.lat, 2)}°, ${zahl(q.lon, 2)}°` : null]])}
@@ -189,7 +190,7 @@
     if (t.closest("#ka-mac") && !t.closest(".ka-link")) { klick('[data-nav="system"]'); return; }
     // Lagezentrum
     const ev = t.closest("#ccl-echt li[data-ev]");
-    if (ev) { if (ev.dataset.ev === "beben") beben(); else ereignis(Number(ev.dataset.ev)); return; }
+    if (ev) { if (ev.dataset.ev.startsWith("beben")) beben(Number(ev.dataset.ev.slice(6)) || 0); else ereignis(Number(ev.dataset.ev)); return; }
     const kurs = t.closest("#ccl-markt tr[data-kurs]");
     if (kurs) { window.FridayKurs?.open(kurs.dataset.kurs); return; }
     if (t.closest("#ccl-wetter")) { wetter(); return; }

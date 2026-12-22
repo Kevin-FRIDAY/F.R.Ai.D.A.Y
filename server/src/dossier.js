@@ -431,10 +431,30 @@ export function starteJob(anfrage, { vorherId = null, sprechen = false } = {}) {
   const job = { id, anfrage: String(vorher?.anfrage || anfrage || "").slice(0, 200), status: "läuft", schritte: [], start: Date.now(), sprechen, gesprochen: false, dossierId: null, fehler: null };
   jobs.set(id, job);
   for (const [k, j] of jobs) if (Date.now() - j.start > 3600e3) jobs.delete(k);
+  // v9.5.0 (Kevin: „nicht 2–3 Minuten suchen“): Gibt es zum selben Ort schon ein Dossier von heute, sofort das nehmen.
+  const frisch = vorher ? null : frischesDossier(anfrage);
+  if (frisch) {
+    Object.assign(job, { status: "fertig", dossierId: frisch.id, sprechtext: frisch.sprechtext, name: frisch.name, schritte: [{ id: "speicher", name: "Aus Fridays Speicher", status: "ok", text: "heute schon geladen" }] });
+    job.promise = Promise.resolve(frisch);
+    return job;
+  }
   job.promise = erstelle(vorher ? vorher.anfrage : anfrage, { vorher, fortschritt: (s) => { job.schritte = s; } })
     .then((d) => { job.status = "fertig"; job.dossierId = d.id; job.sprechtext = d.sprechtext; job.name = d.name; return d; })
     .catch((e) => { job.status = "fehler"; job.fehler = e.message || String(e); job.code = e.status || 500; return null; });
   return job;
+}
+const FRISCH_MS = 24 * 3600e3;
+function frischesDossier(anfrage) {
+  let w;
+  try { w = zerlege(String(anfrage || "")); } catch { return null; }
+  const k = String(w?.anfrage || "").toLowerCase().trim();
+  if (!k) return null;
+  for (const e of liste()) {
+    if (Date.now() - Date.parse(e.aktualisiert || 0) > FRISCH_MS) break; // Liste ist nach Datum sortiert
+    const d = lade(e.id);
+    if (d && String(d.anfrage || "").toLowerCase().trim() === k) return d;
+  }
+  return null;
 }
 export const holeJob = (id) => jobs.get(String(id)) || null;
 const jobOeffentlich = (j) => j && ({ id: j.id, anfrage: j.anfrage, status: j.status, schritte: j.schritte, dossierId: j.dossierId, fehler: j.fehler, sprechtext: j.sprechtext, sprechen: j.sprechen && !j.gesprochen, name: j.name, sekunden: Math.round((Date.now() - j.start) / 1000) });

@@ -36,16 +36,16 @@ export const KATALOG = [
   // orte = Schlüssel aus ortSchluessel(), wort = Stelle, die Friday dort markiert. Links am 12.12.2026 geprüft.
   { id: "cia-u2-kap2", titel: "CIA: The U-2 and OXCART Programs, 1954–1974 – Kapitel 2: Developing the U-2 (1992, freigegeben 2013)", kurz: "CIA-Akte U-2", art: "pdf",
     url: "https://nsarchive2.gwu.edu/NSAEBB/NSAEBB434/docs/U2%20-%20Chapter%202.pdf", quelle: "CIA History Staff, veröffentlicht vom National Security Archive (GWU)", lizenz: "US-Regierungswerk, gemeinfrei",
-    orte: { area51: "Groom Lake" }, worte: ["cia akte", "cia-akte", "u-2 akte", "u2 akte", "oxcart"] },
+    orte: { area51: "Groom Lake" }, info: "die interne Geschichte der CIA zum Spionageflugzeug U-2, 1992 geschrieben und 2013 freigegeben. Dort wird der Testplatz am Groom Lake beschrieben", worte: ["cia akte", "cia-akte", "u-2 akte", "u2 akte", "oxcart"] },
   { id: "cia-u2-kap6", titel: "CIA: The U-2 and OXCART Programs – Kapitel 6: Project OXCART, 1956–1968", kurz: "CIA-Akte OXCART", art: "pdf",
     url: "https://nsarchive2.gwu.edu/NSAEBB/NSAEBB434/docs/U2%20-%20Chapter%206.pdf", quelle: "CIA History Staff, veröffentlicht vom National Security Archive (GWU)", lizenz: "US-Regierungswerk, gemeinfrei",
-    orte: { area51: "Area 51" }, worte: ["oxcart akte", "projekt oxcart"] },
+    orte: { area51: "Area 51" }, info: "das Kapitel über Projekt OXCART, den Nachfolger der U-2. Hier nennt die CIA die Area 51 beim Namen", worte: ["oxcart akte", "projekt oxcart"] },
   { id: "911-kap1", titel: "The 9/11 Commission Report – Kapitel 1: „We Have Some Planes“ (2004)", kurz: "9/11-Bericht", art: "pdf",
     url: "https://www.govinfo.gov/content/pkg/GPO-911REPORT/pdf/GPO-911REPORT-7.pdf", quelle: "govinfo.gov (US Government Publishing Office)", lizenz: "US-Regierungswerk, gemeinfrei",
-    orte: { wtc: "North Tower", pentagon: "crashed into the Pentagon" }, worte: ["9/11 bericht", "9 11 bericht", "9/11-bericht", "911 bericht", "9/11 commission report", "untersuchungsbericht zu 9/11", "9/11 kommission"] },
+    orte: { wtc: "North Tower", pentagon: "crashed into the Pentagon" }, info: "der offizielle Untersuchungsbericht der 9/11-Kommission von 2004, Kapitel 1 mit dem Ablauf des Tages", worte: ["9/11 bericht", "9 11 bericht", "9/11-bericht", "911 bericht", "9/11 commission report", "untersuchungsbericht zu 9/11", "9/11 kommission"] },
   { id: "camp-david", titel: "Camp-David-Abkommen: Framework for Peace in the Middle East (17. September 1978)", kurz: "Camp-David-Abkommen", art: "html",
     url: "https://www.un.org/unispal/?p=210245", quelle: "Vereinte Nationen (UNISPAL)", lizenz: "öffentliches Vertragsdokument",
-    orte: { campdavid: "Camp David" }, worte: ["camp david abkommen", "camp-david-abkommen", "abkommen von camp david"] },
+    orte: { campdavid: "Camp David" }, info: "der Friedensrahmen zwischen Ägypten und Israel vom September 1978, archiviert bei den Vereinten Nationen", worte: ["camp david abkommen", "camp-david-abkommen", "abkommen von camp david"] },
   { id: "goldreserve", titel: "US-Finanzministerium: Status Report of U.S. Government Gold Reserve", kurz: "Goldreserve der USA", art: "gold",
     url: "https://fiscal.treasury.gov/resources/gold-report/", quelle: "U.S. Department of the Treasury (fiscal.treasury.gov)", lizenz: "US-Regierungswerk, gemeinfrei",
     orte: { fortknox: "Fort Knox" }, worte: ["goldreserve", "goldbericht", "gold report", "goldbestand"] },
@@ -66,7 +66,7 @@ export const ortSchluessel = (text) => { const t = String(text || "").toLowerCas
 export function aktenZumOrt(text) {
   const k = ortSchluessel(text);
   if (!k) return [];
-  return KATALOG.filter((d) => d.orte?.[k]).map((d) => ({ id: d.id, kurz: d.kurz, titel: d.titel, quelle: quelleVon(d).name, wort: d.orte[k] }));
+  return KATALOG.filter((d) => d.orte?.[k]).map((d) => ({ id: d.id, kurz: d.kurz, titel: d.titel, quelle: quelleVon(d).name, wort: d.orte[k], info: d.info || "" }));
 }
 
 // ---------------------------------------------------------------- Text-Helfer
@@ -299,6 +299,10 @@ const UEBERSETZ_IMMER_AUS = /^(bitte )?(nicht mehr (immer )?(auf|in|ins) deutsch
 const SEITE_NR = /^(bitte )?((zeig|zeige|geh|gehe|spring|springe|blätter|blaetter|schlag|öffne|oeffne)( mir| bitte)? )?(auf |zu |zur )?(die )?seite (\d{1,4}|[a-zäöüß]+)( auf| an)?( bitte)?$/;
 const SEITE_VOR = /^(bitte )?((die )?nächste seite|(die )?naechste seite|eine seite (weiter|vor)|(blätter|blaetter|blättere|blaettere|geh|weiter)( mal)? (weiter|um|eine seite weiter|vor)|umblättern|umblaettern|weiterblättern|weiterblaettern|seite weiter)( bitte)?$/;
 const SEITE_ZURUECK = /^(bitte )?((die )?vorherige seite|(die )?letzte seite zurück|eine seite zurück|eine seite zurueck|(blätter|blaetter|blättere|blaettere|geh)( mal)? (eine seite )?zurück|(blätter|blaetter|blättere|blaettere|geh)( mal)? (eine seite )?zurueck|seite zurück|seite zurueck|zurückblättern|zurueckblaettern)( bitte)?$/;
+const AKTE_VOR = /^(bitte )?((zeig|zeige|öffne|oeffne|nimm|hol)( mir)? )?(die )?(nächste|naechste|andere|weitere|folgende) (akte|dokument|unterlage)( bitte)?$|^(akte|dokument) (weiter|wechseln)( bitte)?$|^(wechsel|wechsle|wechsele) (die )?(akte|das dokument)( bitte)?$/;
+const AKTE_ZURUECK = /^(bitte )?((zeig|zeige|öffne|oeffne|nimm|hol)( mir)? )?(die )?(vorherige|letzte|vorige) (akte|dokument)( bitte)?$|^(akte|dokument) zurück( bitte)?$|^(akte|dokument) zurueck( bitte)?$/;
+const AKTE_NR = /^(?:bitte )?(?:(?:zeig|zeige|öffne|oeffne|nimm|hol)(?: mir)? )?(?:die )?(?:akte|dokument) (\d|eins|zwei|drei|vier|fünf|fuenf)(?: bitte)?$|^(?:bitte )?(?:(?:zeig|zeige|öffne|oeffne|nimm|hol)(?: mir)? )?die (erste|zweite|dritte|vierte|fünfte|fuenfte) (?:akte|dokument)(?: bitte)?$/;
+const ORDNUNG = { erste: 1, zweite: 2, dritte: 3, vierte: 4, "fünfte": 5, fuenfte: 5 };
 const SEITE_ENDE = /^(bitte )?((zeig|geh|spring)( mir)? (auf |zur |zu )?)?(die )?(erste|letzte) seite( bitte)?$/;
 const OFFEN_MS = 60 * 60 * 1000; // so lange gelten Seiten-/Übersetzungsbefehle nach dem letzten Dokument
 const ORIGINAL = /^(bitte )?(zeig|zeige)( mir)? (wieder )?(das|im) original( bitte)?$|^original( bitte)?$/;
@@ -371,6 +375,14 @@ export async function quickCommand(text, channel = "web") {
     if (se) { lebt(); return { answer: se[7] === "erste" ? "Erste Seite." : "Letzte Seite.", actions: [`dok:seite:${se[7] === "erste" ? 1 : "ende"}`] }; }
     if (SEITE_VOR.test(t)) { lebt(); return { answer: pick(["Nächste Seite.", "Weiter geht's."]), actions: ["dok:seite:+1"] }; }
     if (SEITE_ZURUECK.test(t)) { lebt(); return { answer: "Eine Seite zurück.", actions: ["dok:seite:-1"] }; }
+    // v9.5.0: Akten wechseln, wenn Friday mehrere Akten zu einem Ort aufgeschlagen hat (Area 51, Pentagon …).
+    if (st.akten > 1) {
+      if (AKTE_VOR.test(t)) { lebt(); return { answer: "", actions: ["dok:akte:+1"] }; }
+      if (AKTE_ZURUECK.test(t)) { lebt(); return { answer: "", actions: ["dok:akte:-1"] }; }
+      const an = t.match(AKTE_NR);
+      const n = an ? (zahl(an[1] || an[2]) ?? ORDNUNG[an[1] || an[2]]) : null;
+      if (n) { lebt(); return { answer: "", actions: [`dok:akte:${n}`] }; }
+    }
   }
   if (UEBERSETZ.test(t) && da && (lebt(), true)) return { answer: pick(["Ich übersetze dir die Seite ins Deutsche.", "Kommt sofort auf Deutsch."]), actions: ["dok:uebersetzen"] };
   if (ORIGINAL.test(t) && da) return { answer: "Hier ist wieder das Original.", actions: ["dok:original"] };
@@ -467,7 +479,7 @@ export async function uebersetze(texte) {
 }
 
 /** Ein Dokument ist offen (z. B. Akten zu einem Ort aus globus-fokus.js) → Folgebefehle wie „übersetz mir das“ gelten. */
-export function merkeOffen(kanal, id) { offen.set(kanal, { doc: id, bis: Date.now() + WARTE_MS, seit: Date.now() }); }
+export function merkeOffen(kanal, id, akten = 1) { offen.set(kanal, { doc: id, bis: Date.now() + WARTE_MS, seit: Date.now(), akten: Number(akten) || 1 }); }
 
 /** Nur für Tests. */
 export function vergiss() { offen.clear(); }
