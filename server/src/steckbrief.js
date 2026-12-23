@@ -424,6 +424,9 @@ export function merkeBlick(b) {
   return blick;
 }
 export const letzterBlick = (maxMs = 15 * 60e3) => (blick && Date.now() - blick.t < maxMs ? blick : null);
+// v10.5.1: die zuletzt angetippte Stelle selbst (nicht die Wikidata-Koordinate des Flusses) – für „bau mir hier eine Brücke“
+let tipp = null;
+export const letzterTipp = (maxMs = 5 * 60e3) => (tipp && Date.now() - tipp.t < maxMs ? tipp : null);
 
 /**
  * Was liegt an dieser Stelle? → { haupt: Steckbrief, nah: [...], stelle }
@@ -433,6 +436,7 @@ export async function steckbriefAn(lat, lon, { zoom = 8, meer = false } = {}) {
   lat = Number(lat); lon = ((Number(lon) + 540) % 360) - 180;
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90) throw new Error("Ungültige Stelle");
   merkeBlick({ lat, lon, zoom });
+  tipp = { lat, lon, t: Date.now() };
   const r = radiusKm(zoom);
   const [nom, nah] = await Promise.all([
     nominatimAn(lat, lon, zoom).catch(() => null),

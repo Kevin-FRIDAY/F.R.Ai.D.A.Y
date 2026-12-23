@@ -28,6 +28,15 @@ Wenn Friday auf der Karte baut, schaltet sie die echte Foto-3D-Ansicht ein (foto
 
 Beton, Asphalt, Stein und Stahl bekommen echte Oberflächen-Fotos. Die holt Friday einmal kostenlos von Poly Haven (polyhaven.com, frei nutzbar) und speichert sie in `server/data/texturen`. Ohne Internet bleiben die gezeichneten Oberflächen.
 
+## Aus dem Weltgeschehen (Globus) bauen
+
+1. Öffne das Weltgeschehen und tipp auf den Fluss, den See oder das Tal, zum Beispiel auf die Theiß.
+2. Sag: „Friday, bau mir hier eine Brücke.“
+
+Friday nimmt genau die Stelle, die du angetippt hast (5 Minuten lang), öffnet die echte 3D-Karte dort und baut.
+
+Näher ranzoomen: Der Globus geht nur bis zu einer bestimmten Nähe. Dreh dann einfach weiter am Mausrad (dreimal) oder sag „zoom rein“. Friday wechselt in die 3D-Welt mit echtem Satellitenbild, bis auf die Straße. Je näher du bist, desto mehr blendet der Globus die Wolken aus.
+
 ## Brücke über ein Tal
 
 Steht dein Punkt nicht am Wasser, sondern in einem Tal, misst Friday das Gelände in 8 Richtungen aus (Copernicus-Höhenmodell) und sucht die kürzeste Querung. Dann baut sie eine Talbrücke aus Spannbeton mit Doppelpfeilern, die auf dem echten Hang stehen, und sagt dir, wie tief das Tal ist, wie hoch der höchste Pfeiler wird und wie viel die Brücke trägt.
