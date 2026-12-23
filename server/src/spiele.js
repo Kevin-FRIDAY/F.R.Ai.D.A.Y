@@ -243,11 +243,13 @@ export function autoFuerSpiel(text) {
     a = { name: `${mk.marke} ${mo.name}`, ps: mo.ps, null100: mo.null100, spitze: mo.spitze, karosserie: mo.karosserie, farbe: mo.farbe, akzent: mk.akzent };
   } else if (treffer?.art === "frei") a = { name: treffer.suche };
   else if (AUTO_BEZUG.test(t)) a = letztesAuto();
+  // v9.9.0: „bau ein Spiel dazu“ direkt nach einer Erfindung (autoerfinder.js) → genau dieses Auto
+  else if (/\b(?:dazu|davon|darueber|darüber|zu dem|zum)\b/.test(t) && letztesAuto(30 * 60e3)?.erfunden) a = letztesAuto(30 * 60e3);
   return a;
 }
 function autoAuftrag(a) {
-  const daten = [KAROSSERIE[a.karosserie], a.ps && `${a.ps} PS`, a.null100 && `0–100 km/h in ${String(a.null100).replace(".", ",")} s`, a.spitze && `Spitze ${a.spitze}`, a.farbe && `Lackfarbe ${a.farbe}`, a.akzent && `Markenfarben ${a.akzent.join(" / ")}`].filter(Boolean).join(", ");
-  return `\n\nWICHTIG – das Spiel dreht sich um dieses Auto: ${a.name}${daten ? ` (${daten})` : ""}.
+  const daten = [KAROSSERIE[a.karosserie], a.ps && `${a.ps} PS`, a.null100 && `0–100 km/h in ${String(a.null100).replace(".", ",")} s`, a.spitze && `Spitze ${a.spitze}`, a.farbe && `Lackfarbe ${a.farbe}`, a.akzent && `${a.erfunden ? "Akzentfarbe" : "Markenfarben"} ${a.akzent.join(" / ")}`].filter(Boolean).join(", ");
+  return `\n\nWICHTIG – das Spiel dreht sich um dieses Auto: ${a.name}${daten ? ` (${daten})` : ""}.${a.erfunden ? `\n- Dieses Auto hat Friday selbst erfunden, es gibt es nur hier. Design-Merkmale: ${(a.besonderheiten || []).slice(0, 3).join("; ")}. Zeig davon, was sich zeichnen lässt (z. B. Lichtband, Flügel, Akzentfarbe).` : ""}
 - Der Spieler fährt GENAU dieses Auto. Zeichne es gut erkennbar (von oben oder von hinten): passende Karosserieform und Proportionen, Lackfarbe, Scheinwerfer/Rückleuchten. Keine Markenlogos nachbauen, aber den Namen „${a.name}“ im Startbildschirm und im HUD zeigen.
 - Wenn der Wunsch kein anderes Spiel nennt: ein Auto-Spiel auf der Straße (z. B. durch den Verkehr fahren, ausweichen, Tempo steigt, Tacho in km/h). Die Fahrwerte (PS, Beschleunigung, Spitze) bestimmen, wie schnell das Auto ist.
 - KEIN Weltraum-, Raumschiff- oder Astro-Spiel.`;
@@ -263,7 +265,7 @@ export function starteSpiel(auftrag, opt = {}) {
   const vorlageWunsch = opt.vorlage ? erlaubteVorlagen().find((v) => v.id === opt.vorlage) : null;
   const mitClaude = !vorlageWunsch && claudeBereit();
   if (basis && !mitClaude) return { ok: false, error: "Spiele ändern kann ich nur mit Claude-Guthaben, Boss. Die Vorlagen bleiben, wie sie sind." };
-  const auto = basis ? null : autoFuerSpiel(text);
+  const auto = basis ? null : (opt.auto || autoFuerSpiel(text));
   const job = { id, auftrag: text || "ein Spiel", auto, basis, code: "", status: "schreibt", quelle: mitClaude ? "claude" : "vorlage", start: Date.now(), kanal: opt.kanal || "web", titel: null, hinweis: "" };
   jobs.set(id, job);
   letzterJob = id;

@@ -346,6 +346,12 @@ export function merkeAuto(treffer, farbe = null) {
     : { name: treffer.art === "frei" ? treffer.suche : mk.titel, karosserie: null, farbe: farbe || null, akzent: mk.akzent, zeit: Date.now() };
 }
 
+// v9.9.0: Auch ein von Friday erfundenes Auto (autoerfinder.js) ist danach „das Auto“ für Spiel und Film.
+export function merkeErfindung(a) {
+  if (!a?.voll) return;
+  zuletzt = { id: a.id, erfunden: true, name: a.voll, ps: a.ps, null100: a.null100, spitze: a.spitze, karosserie: a.karosserie, farbe: a.farbe, akzent: a.akzent, besonderheiten: a.besonderheiten, zeit: Date.now() };
+}
+
 export function studioPlan(treffer, farbe = null) {
   const mk = treffer.marke;
   merkeAuto(treffer, farbe);

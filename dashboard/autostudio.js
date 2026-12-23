@@ -82,7 +82,8 @@
    * Front zeigt nach +x, Boden y = 0, Mitte z = 0.
    */
   function baueAuto(spec, lackHex) {
-    const f = FORMEN[spec.karosserie] || FORMEN.limousine;
+    // v9.9.0: erfundene Autos bringen eigene Form-Werte mit (autoerfinder.js) – jede Erfindung sieht anders aus
+    const f = spec.form ? { ...(FORMEN[spec.karosserie] || FORMEN.limousine), ...spec.form } : FORMEN[spec.karosserie] || FORMEN.limousine;
     const L = spec.laenge || 4.7, H = spec.hoehe || 1.42, B = spec.breite || 1.9, R = spec.radstand || 2.85, r = spec.rad || 0.36;
     const mat = materialien(spec, lackHex);
     const auto = new THREE.Group();
@@ -476,12 +477,28 @@
   function datenZeilen(m) {
     return `<li>${escapeHtml(m.motor)}</li><li><b>${m.ps} PS</b></li><li>0–100 km/h: ${zahl(m.null100)} s</li><li>Spitze: ${escapeHtml(m.spitze)}</li>`;
   }
+  // v9.9.0: Datenkarte einer Friday-Erfindung – Daten, Design-Ideen, Knöpfe für Spiel und Kurzfilm.
+  const tsd = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  function erfundenKarte(a) {
+    return `<ul class="as-daten">${datenZeilen(a)}<li>Reichweite: ${a.reichweite} km</li><li>${tsd(a.gewicht)} kg · ${a.sitze} Sitze · ca. ${tsd(a.preis)} €</li></ul>
+      <ul class="as-erf-ideen">${a.besonderheiten.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>
+      <div class="as-erf-slogan">„${escapeHtml(a.slogan)}“ · Lack ${escapeHtml(a.farbName)}</div>
+      <div class="as-erf-knoepfe"><button type="button" class="as-knopf as-haupt" data-erf-spiel="${escapeHtml(a.id)}">🎮 Spiel dazu</button><button type="button" class="as-knopf as-haupt" data-erf-film="${escapeHtml(a.id)}">🎬 Kurzfilm drehen</button></div>
+      <div class="as-hinweis">Von Friday erfunden · gibt es nur hier</div>`;
+  }
+  /** Erfindung (Server: autoerfinder.js) → Marke + Modell fürs Studio. */
+  function erfindungModell(a) {
+    const marke = { id: `erf-${a.id}`, marke: a.marke, titel: a.marke, akzent: a.akzent, bremse: a.bremse, modelle: [] };
+    const modell = { id: a.id, name: a.name, zusatz: `${a.klasse} · ${a.antriebWort}`, motor: a.motor, ps: a.ps, null100: a.null100, spitze: a.spitze, karosserie: a.karosserie, laenge: a.laenge, hoehe: a.hoehe, radstand: a.radstand, rad: a.rad, breite: a.breite, farbe: a.farbe, bremse: a.bremse, felge: a.felge, fluegel: a.fluegel, form: a.form, erfunden: true, auto: a, inReihe: false };
+    marke.modelle.push(modell);
+    return { marke, modell };
+  }
   function zeigeKarte() {
     const { marke, modell } = aktuell;
     const wiki = aktuell.wiki;
     $("as-karte").innerHTML = `<div class="as-marke">${akzent(marke)}<span>${escapeHtml(marke.titel)}</span></div>
       <h2 class="as-name">${escapeHtml(modell.name)}</h2>${modell.zusatz ? `<div class="as-zusatz">${escapeHtml(modell.zusatz)}</div>` : ""}
-      ${modell.frei
+      ${modell.erfunden ? erfundenKarte(modell.auto) : modell.frei
         ? `<p class="as-wiki">${wiki?.text ? escapeHtml(wiki.text) : "Steckbrief wird geladen …"}</p>${wiki?.link ? `<div class="as-hinweis">Text: <a href="${escapeHtml(wiki.link)}" target="_blank" rel="noopener">Wikipedia</a> · noch nicht in Fridays Datenbank</div>` : ""}`
         : `<ul class="as-daten">${datenZeilen(modell)}</ul>
       ${modell.genHinweis ? `<div class="as-gen">${escapeHtml(modell.genHinweis)}</div>` : ""}
@@ -504,7 +521,7 @@
   let echtLaeuft = false;
   function echtHinweis(text) {
     const box = $("as-echt");
-    if (!box || !aktuell || aktuell.echt) return;
+    if (!box || !aktuell || aktuell.echt || aktuell.modell.erfunden) return;
     if (echtLaeuft || aktuell.wartet) { box.innerHTML = "⏳ Friday lädt ein echtes 3D-Modell …"; return; }
     if (text === "schluessel") {
       box.innerHTML = `<span>🔑 Einmalig einen kostenlosen Sketchfab-Schlüssel einfügen (<a href="https://sketchfab.com/settings/password" target="_blank" rel="noopener">sketchfab.com → Einstellungen → Password &amp; API</a>):</span>
@@ -559,8 +576,8 @@
     if (modell.frei) { if (buehneLive.auto) { buehneLive.scene.remove(buehneLive.auto); buehneLive.scene.remove(buehneLive.spiegel); buehneLive.auto = null; } }
     else setzeAuto(buehneLive, baueAuto(modell, aktuell.farbe));
     zeigeKarte();
-    modusSetzen(modus);
-    fotosZeigen(aktuell);
+    modusSetzen(modell.erfunden ? "3d" : modus);
+    if (!modell.erfunden) fotosZeigen(aktuell); // v9.9.0: eine Erfindung hat keine Fotos, nur Fridays 3D-Modell
   }
 
   // ---------- v9.8.0: Echte Fotos ----------
@@ -634,6 +651,7 @@
     const k3d = el.querySelector('[data-modus="3d"]');
     k3d.textContent = aktuell.echt ? "🧊 Echtes 3D" : "🧊 3D";
     k3d.classList.toggle("hidden", Boolean(aktuell.modell.frei && !aktuell.echt));
+    el.querySelector('[data-modus="fotos"]')?.classList.toggle("hidden", Boolean(aktuell.modell.erfunden));
     if (fotos) zerlegenEnde();
     echtHinweis();
   }
@@ -961,6 +979,14 @@
 
   /** Von der Werkstatt aufgerufen: studio = { art: "reihe"|"modell", marke, modell, start, farbe } */
   function zeige(studio) {
+    if (studio?.art === "erfindung" && studio.auto) {
+      const { marke, modell } = erfindungModell(studio.auto);
+      oeffnen();
+      $("as-reihe").classList.add("hidden");
+      Object.assign(ansicht, { yaw: -0.75, pitch: 0.1, drehen: true }); knopfAn("drehen");
+      zeigeModell(marke, modell, modell.farbe, false, "3d");
+      return true;
+    }
     if (studio?.art === "frei" && studio.suche) {
       oeffnen();
       $("as-reihe").classList.add("hidden");
@@ -1047,9 +1073,44 @@
   }
   el.addEventListener("click", (e) => { if (e.target.closest("[data-friday-modell]") && aktuell && !aktuell.modell.frei) zeigeModell(aktuell.marke, aktuell.modell, aktuell.farbe, false, "3d"); });
 
+  // ---------- v9.9.0: Fotos für den Kurzfilm (8 Blickwinkel, 16:9, dunkle Studio-Bühne) ----------
+  async function filmBilder(a, { breite = 1600, hoehe = 900 } = {}) {
+    const { modell } = erfindungModell(a);
+    const c = document.createElement("canvas");
+    const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true });
+    try {
+      r.setPixelRatio(1); r.setSize(breite, hoehe, false);
+      r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping;
+      const b = buehne(r, true);
+      const auto = baueAuto(modell, modell.farbe);
+      setzeAuto(b, auto);
+      const kam = new THREE.PerspectiveCamera(30, breite / hoehe, 0.1, 200);
+      const m = auto.userData.masse;
+      // [Drehung um das Auto, Höhe, Abstand, Brennweite] – Front, Seite, Heck, Nahaufnahmen, Heldenbild
+      // yaw 0 = Seitenansicht, positiv = Richtung Front (+x), negativ = Richtung Heck
+      const shots = [[0.7, 0.1, 1.05, 30], [0, 0.05, 1, 30], [-0.8, 0.15, 1.1, 30], [0.35, 0.02, 0.62, 24], [1.57, 0.06, 1, 30], [-1.57, 0.08, 0.95, 30], [0.9, 0.55, 1.2, 28], [0.5, 0.04, 0.95, 22]];
+      const bilder = [];
+      for (const [yaw, pitch, nah, fov] of shots) {
+        kam.fov = fov; kam.updateProjectionMatrix();
+        kameraSetzen(kam, m, yaw, pitch, kam.aspect, 1.25 * nah);
+        if (nah < 0.8) kam.lookAt(m.L * 0.35, m.H * 0.4, 0);
+        r.render(b.scene, kam);
+        bilder.push(c.toDataURL("image/jpeg", 0.86));
+        await frame();
+      }
+      entsorge(auto);
+      return bilder;
+    } finally { r.dispose(); r.forceContextLoss?.(); }
+  }
+  el.addEventListener("click", (e) => {
+    const sp = e.target.closest("[data-erf-spiel]"), fi = e.target.closest("[data-erf-film]");
+    if (sp) window.FridayErfinder?.spiel(sp.dataset.erfSpiel);
+    if (fi) window.FridayErfinder?.film(fi.dataset.erfFilm, fi);
+  });
+
   // Gemeinsamer Name mit dem Schnitt-Team (schnitt.js): zusammenführen statt überschreiben.
   // v3.10.0 (Werkstatt-Zentrale): zuletzt gezeigtes Auto wieder aufmachen; false, wenn noch keins da war.
   const auf = () => { if (!aktuell) return false; oeffnen(); return true; };
-  window.FridayStudio = Object.assign(window.FridayStudio || {}, { zeige, schliessen, baueAuto, echt, auf, zerlegen, zerlegenEnde });
+  window.FridayStudio = Object.assign(window.FridayStudio || {}, { zeige, schliessen, baueAuto, echt, auf, zerlegen, zerlegenEnde, filmBilder });
   Object.defineProperty(window.FridayStudio, "autoOffen", { get: () => !el.classList.contains("hidden"), configurable: true });
 })();

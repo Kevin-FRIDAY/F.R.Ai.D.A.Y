@@ -16,6 +16,14 @@ import { komponiere, STIMMUNGEN, STIMMUNG_IDS, stimmungAus } from "./musik.js";
 import { denke, jsonAus } from "./denker.js";
 import { eintragen } from "./logbuch.js";
 import { leseAnweisung, LOOK_FILTER, LOOK_NAMEN } from "./regieplan.js";
+import { BILDER_DIR as ERFINDER_BILDER } from "./autoerfinder.js";
+
+// v9.9.0: Szenen-Bilder von außen (Auto-Erfinder: Fotos des erfundenen Autos) – nur aus Fridays eigenem Ordner.
+function eigenesBild(datei) {
+  if (typeof datei !== "string" || !/\.jpe?g$/i.test(datei)) return false;
+  const p = path.resolve(datei);
+  return p.startsWith(path.resolve(ERFINDER_BILDER) + path.sep) && fs.existsSync(p);
+}
 
 export const FORMATE = {
   hoch: { w: 1080, h: 1920, name: "9:16 Hochformat (TikTok, Reels, Shorts)", openverse: "tall" },
@@ -126,8 +134,9 @@ export function normalisiereAuftrag(a = {}) {
     auftrag.vorgabe = {
       titel: kurz(v.titel, 70) || auftrag.thema,
       stimmung: STIMMUNG_IDS.includes(v.stimmung) ? v.stimmung : null,
-      szenen: v.szenen.slice(0, 14).map((s, i) => ({ text: kurz(s?.text, 60), unter: kurz(s?.unter, 90), suche: kurz(s?.suche, 60) || auftrag.thema, farbe: /^#[0-9a-f]{6}$/i.test(s?.farbe || "") ? s.farbe : FARBEN[i % FARBEN.length] })),
+      szenen: v.szenen.slice(0, 14).map((s, i) => ({ text: kurz(s?.text, 60), unter: kurz(s?.unter, 90), suche: kurz(s?.suche, 60) || auftrag.thema, farbe: /^#[0-9a-f]{6}$/i.test(s?.farbe || "") ? s.farbe : FARBEN[i % FARBEN.length], ...(eigenesBild(s?.datei) ? { datei: path.resolve(s.datei), art: "foto", bild: { titel: "Friday-Werkstatt", lizenz: "eigenes" } } : {}) })),
       sprecher: kurz(v.sprecher, 1500), beschreibung: kurz(v.beschreibung, 300), hashtags: kurz(v.hashtags, 120),
+      ...(v.quelle ? { quelle: kurz(v.quelle, 60) } : {}),
     };
   }
   auftrag.regie = regieWerte(plan, auftrag);
@@ -255,7 +264,7 @@ async function drehbuch(a, anzahl, j) {
   const R = a.regie;
   if (a.vorgabe) {
     melde(j, "regie", "läuft", "Nehme das fertige Drehbuch aus dem Großauftrag …", 60);
-    return { ...a.vorgabe, szenen: a.vorgabe.szenen.map((s) => ({ ...s })), quelle: "Drehbuch aus dem Großauftrag" };
+    return { ...a.vorgabe, szenen: a.vorgabe.szenen.map((s) => ({ ...s })), quelle: a.vorgabe.quelle || "Drehbuch aus dem Großauftrag" };
   }
   const system = "Du bist die Regie in Fridays Video-Studio. Du schreibst Drehbücher für kurze Social-Media-Videos auf Deutsch. Der Auftrag ist eine ANWEISUNG an dich (worum es geht, wie es wirken soll) und KEIN Text fürs Video: setze sie um, übernimm keine Sätze daraus wörtlich ins Bild (Ausnahme: Texte in Anführungszeichen). Antworte NUR mit JSON, ohne Erklärung.";
   const vorgaben = [
@@ -388,11 +397,14 @@ async function bilderSuchen(j, db, F) {
     melde(j, "bilder", "fertig", `${dateien.length} eigene ${dateien.length === 1 ? "Datei" : "Dateien"} auf ${db.szenen.length} Szenen verteilt`);
     return;
   }
+  const vorhanden = db.szenen.filter((s) => s.datei).length;
+  if (vorhanden && vorhanden === db.szenen.length) { melde(j, "bilder", "fertig", `${vorhanden} Bilder aus Fridays Werkstatt`); return; }
   melde(j, "bilder", "läuft", "Suche freie Fotos (gemeinfrei, CC0) …", 5);
   let gefunden = 0;
   const benutzt = new Set();
   for (let i = 0; i < db.szenen.length; i++) {
     const s = db.szenen[i];
+    if (s.datei) continue;
     try {
       const treffer = await openverse(s.suche, F.openverse);
       const t = treffer.find((x) => !benutzt.has(x.url)) || treffer[0];

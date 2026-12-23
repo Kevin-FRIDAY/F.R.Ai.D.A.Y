@@ -48,6 +48,7 @@ import { quickCommand as kommandoQuick } from "./kommando.js";
 import { quickCommand as zentraleQuick } from "./zentrale.js";
 import { quickCommand as modiQuick } from "./modi.js";
 import { quickCommand as spielQuick } from "./spiele.js";
+import { quickCommand as erfinderQuick } from "./erfinder-befehle.js";
 import { quickCommand as marktplusQuick } from "./marktplus.js";
 import { quickCommand as kursQuick, spaetQuick as kursSpaetQuick } from "./kursfenster.js";
 import { quickCommand as webvergleichQuick } from "./webvergleich.js";
@@ -499,6 +500,17 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (sp) { actions.push(...sp.actions); return finish(sp.answer); }
     } catch (err) {
       console.error("Live-Sport:", err.message);
+    }
+  }
+
+  // v9.9.0 Auto-Erfinder ("erfind mir ein Auto", danach "bau ein Spiel dazu" / "dreh einen Kurzfilm dazu") –
+  // vor Spiele-Werkstatt und Video-Studio, damit sich "dazu" auf das erfundene Auto bezieht.
+  if (mode !== "translate" && !image && text) {
+    try {
+      const er = erfinderQuick(text, channel);
+      if (er) { actions.push(...er.actions); return finish(er.answer); }
+    } catch (err) {
+      console.error("Auto-Erfinder:", err.message);
     }
   }
 
