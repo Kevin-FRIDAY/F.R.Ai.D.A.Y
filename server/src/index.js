@@ -355,7 +355,7 @@ const validImage = (img) =>
 app.post("/api/chat", asyncRoute(async (req, res) => {
   const { text = "", image, mode, targetLang, standort, karte } = req.body || {};
   if (!text.trim() && !validImage(image)) return res.status(400).json({ error: "Keine Nachricht" });
-  // v10.1.0 Geo-Bau: Mitte der offenen 3D-Karte („bau mir hier eine Brücke“)
+  // v10.3.0 Geo-Bau: Mitte der offenen 3D-Karte („bau mir hier eine Brücke“)
   const kartenBlick = karte && Number.isFinite(+karte.lat) && Number.isFinite(+karte.lon) && Math.abs(+karte.lat) <= 85 && Math.abs(+karte.lon) <= 180 ? { lat: +karte.lat, lon: +karte.lon, hoehe: Number(karte.hoehe) || null } : null;
   const st = gueltigerStandort(standort);
   if (st) standortMerken({ ...st, quelle: "app" });
@@ -848,7 +848,7 @@ app.get("/api/lage/:id/medien", asyncRoute(async (req, res) => {
 standortRouten(app);
 // Google-Karte im Routen-Fenster: Schlüssel nur für angemeldete Geräte und nur, wenn die Karte an ist
 // Cesium 3D-Welt (v7.2.0): Schlüssel nur an angemeldete Geräte (Ion-Tokens sind für den Browser gedacht).
-// v10.1.0 Geo-Bau: Stand eines Baus auf der Karte (Analyse läuft im Hintergrund), Skizze als SVG.
+// v10.3.0 Geo-Bau: Stand eines Baus auf der Karte (Analyse läuft im Hintergrund), Skizze als SVG.
 app.get("/api/geobau/suche", asyncRoute(async (req, res) => {
   const q = String(req.query.q || "").trim().slice(0, 120);
   if (!q) return res.status(400).json({ error: "Kein Ort." });

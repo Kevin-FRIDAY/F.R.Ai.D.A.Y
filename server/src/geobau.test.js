@@ -1,4 +1,4 @@
-// Tests für den Geo-Bau (v10.1.0): Verstehen, Lage-Analyse aus OpenStreetMap-Daten, Bemessung, Bauplan, Skizze.
+// Tests für den Geo-Bau (v10.3.0): Verstehen, Lage-Analyse aus OpenStreetMap-Daten, Bemessung, Bauplan, Skizze.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

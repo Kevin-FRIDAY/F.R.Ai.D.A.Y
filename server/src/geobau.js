@@ -1,4 +1,4 @@
-// v10.1.0 Geo-Bau: Friday baut direkt an einer echten Stelle der Karte.
+// v10.3.0 Geo-Bau: Friday baut direkt an einer echten Stelle der Karte.
 // Kevin schaut sich in der 3D-Welt eine Stelle an (z. B. Berlin an der Spree, IKEA-Parkplatz) und sagt:
 //   „Friday, bau mir hier eine Brücke“            → Lage-Analyse (Fluss, Breite, Ufer, Schifffahrt, Pegel),
 //                                                   passende Brücke mit Spannweite, Durchfahrtshöhe, Gewicht, Traglast, Rampen
