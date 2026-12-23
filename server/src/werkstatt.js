@@ -354,7 +354,7 @@ function planStudio(text, treffer) {
   return { ok: true, ...job };
 }
 
-// v9.9.0 Auto-Erfinder: ein von Friday erfundenes Auto (autoerfinder.js) im Auto-Studio zeigen und am Mac
+// v10.2.0 Auto-Erfinder: ein von Friday erfundenes Auto (autoerfinder.js) im Auto-Studio zeigen und am Mac
 // mit Blender nachbauen (Blaupause, Bauschritte, Bauvideo) – mit Fridays Fahrzeug-Vorlage in den erfundenen Maßen.
 export function zeigeErfindung(text, plan, a) {
   const job = neuerJob(String(text || "").slice(0, 1000), false);

@@ -684,7 +684,7 @@ export function autoZeigen(id) {
 
 /** Sprachbefehl / Chat: "Mach mir ein Drehbuch … dreh den Film … bau eine Webseite … und ein Auto". */
 export function quickCommand(text, channel = "web") {
-  // v9.9.0: „Erfind mir ein Auto und dreh einen Film dazu“ gehört dem Auto-Erfinder (erfinder-befehle.js).
+  // v10.2.0: „Erfind mir ein Auto und dreh einen Film dazu“ gehört dem Auto-Erfinder (erfinder-befehle.js).
   if (istErfindBefehl(text)) return null;
   const e = erkenne(text);
   if (!e) return null;

@@ -1,4 +1,4 @@
-# Auto-Erfinder: Friday erfindet ein brandneues Auto (v9.9.0)
+# Auto-Erfinder: Friday erfindet ein brandneues Auto (v10.2.0)
 
 Sag einfach:
 - „Friday, erfind mir ein Auto“

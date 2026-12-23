@@ -240,9 +240,11 @@
         <div class="hf-reihe"><select class="hf-input" id="wl-fm-von" style="max-width:150px">${d.profile.map((p) => `<option value="${esc(p.id)}">${esc(p.emoji)} ${esc(p.name)}</option>`).join("")}</select><input class="hf-input grow" id="wl-fm-text" placeholder="Was soll an die Pinnwand?"><button class="hf-btn haupt" id="wl-fm-pin" type="button">Anheften</button></div>
         <div class="wl-pins">${d.pinnwand.length ? d.pinnwand.map((x) => { const p = prof(x.von); return `<div class="wl-pin${x.erledigt ? " erledigt" : ""}" style="--pf:${p.farbe}"><span>${esc(x.text)}</span><span class="klein">${esc(p.emoji)} ${esc(p.name)} · ${datum(x.at)}</span><div class="hf-reihe"><button class="hf-mini" data-pin-ok="${esc(x.id)}" data-wert="${x.erledigt ? "0" : "1"}" type="button">${x.erledigt ? "↺" : "✓"}</button><button class="hf-mini" data-pin-weg="${esc(x.id)}" type="button">✕</button></div></div>`; }).join("") : '<div class="hf-leer">Die Pinnwand ist leer.</div>'}</div>`)
         + `<div class="hf-raster">${d.profile.map((p) => karte(`<span style="color:${p.farbe}">${esc(p.emoji)} ${esc(p.name)}</span>${d.profile.length > 1 ? ` <button class="hf-mini wl-rechts" data-prof-weg="${esc(p.id)}" type="button" title="Profil löschen">✕</button>` : ""}`, `
+          <div class="hf-reihe">${d.aktiv === p.id ? '<span class="wl-profil-aktiv">● spricht gerade</span>' : `<button class="hf-btn" data-prof-an="${esc(p.id)}" type="button">🎙 Jetzt spricht ${esc(p.name)}</button>`}<input class="hf-input" data-anrede="${esc(p.id)}" value="${esc(p.anrede || "")}" placeholder="Anrede, z. B. ${esc(p.name)}" style="max-width:170px" title="So spricht Friday ${esc(p.name)} an"></div>
+          ${(d.notizen?.[p.id] || []).length ? `<div class="hf-liste klein" style="margin:6px 0">${d.notizen[p.id].slice().reverse().map((n) => `<div class="hf-zeile"><span class="name">🧠 ${esc(n.text)}</span><button class="hf-mini" data-notiz-weg="${esc(p.id)}|${esc(n.id)}" type="button">✕</button></div>`).join("")}</div>` : ""}
           <div class="hf-reihe"><input class="hf-input grow" data-liste-neu="${esc(p.id)}" placeholder="Auf ${esc(p.name)}s Liste …"></div>
           <div class="hf-liste" style="margin-top:6px">${(d.listen[p.id] || []).slice().reverse().map((x) => `<div class="hf-zeile${x.erledigt ? " wl-durch" : ""}"><input type="checkbox" data-li-ok="${esc(p.id)}|${esc(x.id)}" ${x.erledigt ? "checked" : ""}><span class="name">${esc(x.text)}</span><button class="hf-mini" data-li-weg="${esc(p.id)}|${esc(x.id)}" type="button">✕</button></div>`).join("") || '<span class="klein">Leer</span>'}</div>`)).join("")}
-          ${karte("➕ Profil", '<div class="hf-reihe"><input class="hf-input" id="wl-pf-emoji" placeholder="🙂" style="max-width:60px"><input class="hf-input grow" id="wl-pf-name" placeholder="Name, z. B. Carla"><button class="hf-btn" id="wl-pf-ok" type="button">Anlegen</button></div><p class="hf-hinweis">Sag auch: „Setz Windeln auf Carlas Liste“ oder „Erinner Carla morgen um 8 an den Arzt“.</p>')}</div>`;
+          ${karte("➕ Profil", '<div class="hf-reihe"><input class="hf-input" id="wl-pf-emoji" placeholder="🙂" style="max-width:60px"><input class="hf-input grow" id="wl-pf-name" placeholder="Name, z. B. Carla"><button class="hf-btn" id="wl-pf-ok" type="button">Anlegen</button></div><p class="hf-hinweis">Sag auch: „Setz Windeln auf Carlas Liste“, „Erinner Carla morgen um 8 an den Arzt“ oder „Friday, hier ist Carla“ (dann redet Friday mit Carla, bis „ich bin wieder da“ oder nach 3 Stunden).</p>')}</div>`;
       const neu = () => zeige();
       el.onclick = async (e) => {
         const t = e.target;
@@ -252,6 +254,8 @@
           else if (t.dataset.pinWeg) { await json(`/api/wunsch/familie/pinnwand/${encodeURIComponent(t.dataset.pinWeg)}`, { method: "PATCH", body: { weg: true } }); neu(); }
           else if (t.dataset.liOk) { const [p, id] = t.dataset.liOk.split("|"); await json(`/api/wunsch/familie/liste/${encodeURIComponent(p)}/${encodeURIComponent(id)}`, { method: "PATCH", body: { erledigt: t.checked } }); neu(); }
           else if (t.dataset.liWeg) { const [p, id] = t.dataset.liWeg.split("|"); await json(`/api/wunsch/familie/liste/${encodeURIComponent(p)}/${encodeURIComponent(id)}`, { method: "PATCH", body: { weg: true } }); neu(); }
+          else if (t.dataset.profAn) { await json("/api/wunsch/familie/wechseln", { body: { id: t.dataset.profAn } }); window.dispatchEvent(new Event("friday-profil")); neu(); }
+          else if (t.dataset.notizWeg) { const [p, id] = t.dataset.notizWeg.split("|"); await json(`/api/wunsch/familie/notiz/${encodeURIComponent(p)}/${encodeURIComponent(id)}`, { method: "DELETE" }); neu(); }
           else if (t.dataset.profWeg) { await json(`/api/wunsch/familie/profil/${encodeURIComponent(t.dataset.profWeg)}`, { method: "DELETE" }); neu(); }
           else if (t.id === "wl-pf-ok") { await json("/api/wunsch/familie/profil", { body: { name: $("#wl-pf-name").value, emoji: $("#wl-pf-emoji").value || "🙂" } }); neu(); }
         } catch (err) { status(fehlerText(err), true); }
@@ -264,16 +268,27 @@
           else if (e.target.id === "wl-fm-text") $("#wl-fm-pin").click();
         } catch (err) { status(fehlerText(err), true); }
       };
+      // v10.0.0 Anrede je Profil speichern
+      el.onchange = async (e) => {
+        const id = e.target.dataset?.anrede;
+        if (!id) return;
+        const p = d.profile.find((x) => x.id === id);
+        try { await json("/api/wunsch/familie/profil", { body: { id, name: p.name, emoji: p.emoji, farbe: p.farbe, anrede: e.target.value } }); status("Anrede gespeichert."); } catch (err) { status(fehlerText(err), true); }
+      };
     },
 
     async rueckblick(el) {
-      const d = await json("/api/wunsch/rueckblick?jetzt=1");
+      const d = await json("/api/wunsch/rueckblick?jetzt=1&woche=1");
       const e = d.einstellungen;
       el.innerHTML = sprache() + karte("🌙 Dein Tag bis jetzt", `<p class="wl-text">${esc(d.jetzt.text)}</p><div class="hf-reihe"><button class="hf-btn" id="wl-rb-vorlesen" type="button">🔊 Vorlesen</button></div>`)
-        + karte("⚙ Einstellungen", `<div class="hf-reihe"><label class="wl-schalter"><input type="checkbox" id="wl-rb-an" ${e.an ? "checked" : ""}> Jeden Abend per Telegram</label><label class="hf-feld">Uhrzeit<select id="wl-rb-h">${[18, 19, 20, 21, 22, 23].map((h) => `<option value="${h}"${h === e.stunde ? " selected" : ""}>${h}:00</option>`).join("")}</select></label><button class="hf-btn haupt" id="wl-rb-ok" type="button">Speichern</button></div>`)
+        + (d.woche ? karte("📅 Deine Woche (letzte 7 Tage)", `<p class="wl-text">${esc(d.woche.text)}</p><div class="hf-reihe"><button class="hf-btn" id="wl-rb-woche-vorlesen" type="button">🔊 Vorlesen</button></div>`) : "")
+        + karte("⚙ Einstellungen", `<div class="hf-reihe"><label class="wl-schalter"><input type="checkbox" id="wl-rb-an" ${e.an ? "checked" : ""}> Jeden Abend per Telegram</label><label class="hf-feld">Uhrzeit<select id="wl-rb-h">${[18, 19, 20, 21, 22, 23].map((h) => `<option value="${h}"${h === e.stunde ? " selected" : ""}>${h}:00</option>`).join("")}</select></label></div>
+          <div class="hf-reihe"><label class="wl-schalter"><input type="checkbox" id="wl-rb-woche" ${e.woche !== false ? "checked" : ""}> Wochenrückblick jeden Sonntag</label><label class="hf-feld">Uhrzeit<select id="wl-rb-wh">${[16, 17, 18, 19, 20, 21].map((h) => `<option value="${h}"${h === e.wochenStunde ? " selected" : ""}>${h}:00</option>`).join("")}</select></label><button class="hf-btn haupt" id="wl-rb-ok" type="button">Speichern</button></div>`)
         + (d.verlauf.length ? karte("📚 Frühere Rückblicke", `<div class="hf-liste">${d.verlauf.map((r) => `<div class="hf-zeile" style="align-items:flex-start"><span class="icon">🌙</span><span class="name"><b>${datum(r.at)}</b><br><span class="klein">${esc(r.text)}</span></span></div>`).join("")}</div>`) : "");
-      $("#wl-rb-ok").onclick = async () => { try { await json("/api/wunsch/rueckblick", { body: { an: $("#wl-rb-an").checked, stunde: Number($("#wl-rb-h").value) } }); status("Gespeichert."); } catch (err) { status(fehlerText(err), true); } };
+      $("#wl-rb-ok").onclick = async () => { try { await json("/api/wunsch/rueckblick", { body: { an: $("#wl-rb-an").checked, stunde: Number($("#wl-rb-h").value), woche: $("#wl-rb-woche").checked, wochenStunde: Number($("#wl-rb-wh").value) } }); status("Gespeichert."); } catch (err) { status(fehlerText(err), true); } };
       $("#wl-rb-vorlesen").onclick = () => { try { (window.Friday?.say || ((t) => speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(t), { lang: "de-DE" }))))(d.jetzt.text); } catch { /* egal */ } };
+      const wv = $("#wl-rb-woche-vorlesen");
+      if (wv) wv.onclick = () => { try { (window.Friday?.say || ((t) => speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(t), { lang: "de-DE" }))))(d.woche.text); } catch { /* egal */ } };
     },
 
     async vorlieben(el, opts) {

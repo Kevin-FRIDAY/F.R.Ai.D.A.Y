@@ -1,5 +1,37 @@
 // Wie weit Friday mit einem Auftrag ist (für den Arbeits-Balken im Dashboard).
+import { EventEmitter } from "node:events";
 const stand = new Map(); // Kanal -> { schritt, prozent, text, seit, aktualisiert }
+
+// v10.0.0 Echtzeit-Antworten: Was Claude gerade schreibt, Wort für Wort (GET /api/auftrag/live, Server-Sent Events).
+const liveBus = new EventEmitter();
+liveBus.setMaxListeners(50);
+const liveStand = new Map(); // Kanal -> { text, at }
+/** Regie-Zeichen ([witzig], [lacht] …) gehören nicht in den Live-Text. */
+export const liveSauber = (t) => String(t || "").replace(/\[[a-zäöüß]{3,12}\]/gi, " ").replace(/\[[a-zäöüß]*$/i, "").replace(/\s+/g, " ").trimStart();
+export function liveText(kanal, text) {
+  const t = liveSauber(text).slice(-600);
+  liveStand.set(kanal, { text: t, at: Date.now() });
+  liveBus.emit("live", { kanal, text: t });
+}
+export function liveEnde(kanal) {
+  if (!liveStand.has(kanal)) return;
+  liveStand.delete(kanal);
+  liveBus.emit("live", { kanal, text: "", ende: true });
+}
+export function liveRoute(app) {
+  app.get("/api/auftrag/live", (req, res) => {
+    const kanal = String(req.query.kanal || "web").slice(0, 30);
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.flushHeaders?.();
+    const schreib = (e) => { if (e.kanal === kanal) { try { res.write(`data: ${JSON.stringify(e)}\n\n`); } catch { /* zu */ } } };
+    liveBus.on("live", schreib);
+    try { res.write(": bereit\n\n"); } catch { /* egal */ }
+    const puls = setInterval(() => { try { res.write(": puls\n\n"); } catch { /* egal */ } }, 20000);
+    req.on("close", () => { liveBus.off("live", schreib); clearInterval(puls); });
+  });
+}
 
 const NAMEN = {
   web_search: "sucht im Netz", world_news: "liest die Weltnachrichten", lookup: "schlägt nach", get_weather: "holt das Wetter",

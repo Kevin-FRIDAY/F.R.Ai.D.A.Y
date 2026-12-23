@@ -18,7 +18,7 @@ import { eintragen } from "./logbuch.js";
 import { leseAnweisung, LOOK_FILTER, LOOK_NAMEN } from "./regieplan.js";
 import { BILDER_DIR as ERFINDER_BILDER } from "./autoerfinder.js";
 
-// v9.9.0: Szenen-Bilder von außen (Auto-Erfinder: Fotos des erfundenen Autos) – nur aus Fridays eigenem Ordner.
+// v10.2.0: Szenen-Bilder von außen (Auto-Erfinder: Fotos des erfundenen Autos) – nur aus Fridays eigenem Ordner.
 function eigenesBild(datei) {
   if (typeof datei !== "string" || !/\.jpe?g$/i.test(datei)) return false;
   const p = path.resolve(datei);

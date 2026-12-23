@@ -5281,7 +5281,7 @@ html.set-kompakt .sz-pane { padding-top: 10px; }
 html.set-kompakt .sz-head { padding-top: 12px; padding-bottom: 10px; }
 html.set-ohne-haken #sync-toast.ok, html.set-ohne-haken .fh-haken.fh-ok { display: none !important; }
 
-/* ---------- v9.9.0 Auto-Erfinder: Datenkarte einer Friday-Erfindung ---------- */
+/* ---------- v10.2.0 Auto-Erfinder: Datenkarte einer Friday-Erfindung ---------- */
 .as-erf-ideen { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 5px; font: 12.5px/1.35 var(--font-ui, system-ui, sans-serif); color: #cfdbe6; }
 .as-erf-ideen li { padding-left: 16px; position: relative; }
 .as-erf-ideen li::before { content: "◆"; position: absolute; left: 0; top: 0; font-size: 9px; line-height: 17px; color: var(--cyan, #ff8a1e); }

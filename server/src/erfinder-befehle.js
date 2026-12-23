@@ -1,4 +1,4 @@
-// v9.9.0 Sprachbefehle des Auto-Erfinders (ohne Claude). Steht in brain.js VOR der Spiele-Werkstatt und dem Video-Studio,
+// v10.2.0 Sprachbefehle des Auto-Erfinders (ohne Claude). Steht in brain.js VOR der Spiele-Werkstatt und dem Video-Studio,
 // damit „bau ein Spiel dazu“ / „dreh einen Kurzfilm dazu“ beim erfundenen Auto landen und nicht als neues Thema.
 //   „Friday, erfind mir ein Auto“ / „… einen Elektro-SUV in Blau“ / „… und nenn es Blitz“
 //   „bau ein Spiel dazu“, „bau ein Rennspiel mit dem Auto“

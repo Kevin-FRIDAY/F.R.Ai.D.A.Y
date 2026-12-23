@@ -38,7 +38,7 @@ import { quickCommand as tourQuick } from "./welttour.js";
 import { quickCommand as livecamQuick } from "./livecams.js";
 import { brainModel, SPAR_MODELL, recordUsage, isCreditError, markEmpty } from "./energie.js";
 import { getSettings } from "./einstellungen.js";
-import { setzeAuftrag, auftragFertig, werkzeugName } from "./auftrag.js";
+import { setzeAuftrag, auftragFertig, werkzeugName, liveText, liveEnde } from "./auftrag.js";
 import * as logbuch from "./logbuch.js";
 import * as oekosystem from "./oekosystem.js";
 import { quickCommand as datenbankQuick } from "./datenbank.js";
@@ -103,6 +103,12 @@ import { quickCommand as tagesplanQuick } from "./tagesplan.js";
 import { quickCommand as schnellhilfeQuick } from "./schnellhilfe.js";
 // v9.6.0: Friday steuert den ganzen Mac (jede App, Browser, Fenster, Tasten, Tippen, Fotos, Notizen) ohne Claude.
 import { quickCommand as macQuick } from "./macsteuerung.js";
+import * as privatmodus from "./privatmodus.js";
+import { quickCommand as ueberMichQuick } from "./ueber-mich.js";
+import * as familie from "./familie.js";
+import { quickCommand as nachtQuick } from "./nachtcheck.js";
+import { quickCommand as gewohnheitQuick } from "./gewohnheits-vorschlaege.js";
+import { knopfBefehl as uhrKnopfQuick } from "./uhr.js";
 import { redeflussText } from "./wortschatz.js";
 // Auftrags-Kern (v1.161.0): Aufträge wirklich ausführen und ehrlich melden, ob es geklappt hat.
 import { erkenne as auftragErkennen, neuesProtokoll, nachhakText, sollNachhaken, ehrlich, NUR_ANGEKUENDIGT } from "./auftragskern.js";
@@ -184,8 +190,8 @@ function contextBlock(extra = {}) {
   let text = `Aktuelle Zeit: ${now} (${isoLocal}, Zeitzone ${config.timezone}). Heimatstadt: ${config.city}.
 Mac verbunden: ${isoAgentText()}.
 ${dienstKurzinfo()}
-${profilKurzinfo()}
-${kennenlernen.kontext()}
+${familie.istHauptProfil() ? profilKurzinfo() : ""}
+${familie.istHauptProfil() ? kennenlernen.kontext() : familie.kontextZeile()}
 ${duFormFrei() ? 'Nachrichten an andere (anrufe): Schreib den Text so, wie Boss ihn dem Empfänger selbst sagen würde, direkt in der Du-Form. "Sag meiner Frau, dass ich sie liebe" → Text "Ich liebe dich.", nicht "Ich liebe sie."\n' : ""}Kanal: ${extra.channel === "uhr" ? "uhr (Apple Watch: Boss hört nur zu, antworte in höchstens zwei kurzen Sätzen; Fenster, Bilder und Karten erscheinen auf seinem Handy oder Mac)" : extra.channel || "web"}.
 
 ${kernKontext(extra.frage || "")}
@@ -252,17 +258,20 @@ export async function ask(opts) {
     notifyAll("✅ Friday ist fertig", `${String(opts.text || "").slice(0, 80)}: ${kurz}`, { art: "aufgabe", erzwingen: fw.rufen }).catch(() => {});
   }
   // Erinnerungsintelligenz (v1.179.0): Themen der Frage ins Kurzzeitgedächtnis, oft Gefragtes wandert ins Langzeitgedächtnis.
-  if (opts?.text && opts.mode !== "translate" && (opts.channel || "web") !== "briefing" && !gaeste.aktiv()) gedaechtnis.mitDenken(opts.text);
+  // v10.0.0 Privatmodus: nichts merken, nichts lernen. Nebenprofil (Carla …): nichts in Bosses Gedächtnis.
+  const privat = privatmodus.aktiv() || !(() => { try { return familie.istHauptProfil(); } catch { return true; } })();
+  if (opts?.text && opts.mode !== "translate" && (opts.channel || "web") !== "briefing" && !gaeste.aktiv() && !privat) gedaechtnis.mitDenken(opts.text);
   store.archiviere({
     typ: "gespraech",
     kanal: opts?.channel || "web",
     frage: `${opts?.image ? "📷 " : ""}${String(opts?.text || "")}`.trim().slice(0, 2000),
     antwort: String(res?.answer || "").slice(0, 4000),
     weg: (() => { try { return antwortWeg(res || {}); } catch { return undefined; } })(), // v2.4.0: für den Spar-Berater
+    ...(() => { try { const a = familie.aktivesProfil(); return a.haupt ? {} : { profil: a.name }; } catch { return {}; } })(), // v10.0.0
     ...(res?.actions?.length ? { aktionen: res.actions.filter((a) => typeof a === "string").slice(0, 8) } : {}),
   });
   // Selbstlernen (v1.184.0): Antwortqualität prüfen, Wissenslücken sammeln, Antwortwege zählen.
-  if (opts?.text && opts.mode !== "translate" && !gaeste.aktiv()) { try { selbstlernenNach({ frage: opts.text, antwort: res?.answer, kanal, res }); } catch { /* egal */ } }
+  if (opts?.text && opts.mode !== "translate" && !gaeste.aktiv() && !privat) { try { selbstlernenNach({ frage: opts.text, antwort: res?.answer, kanal, res }); } catch { /* egal */ } }
   return res;
 }
 
@@ -272,6 +281,11 @@ function logbuchBefehl(opts, res, dauer) {
   const frage = `${opts?.image ? "📷 " : ""}${String(opts?.text || "").trim()}`.trim() || (opts?.image ? "📷 Foto" : "");
   const aktionen = (res?.actions || []).filter((a) => typeof a === "string" && a !== "zuhoeren");
   const briefing = kanal === "briefing";
+  // v10.0.0 Privatmodus: nur festhalten, DASS etwas lief – ohne Frage und Antwort.
+  if (!briefing && privatmodus.aktiv() && !(res?.actions || []).includes("privatmodus")) {
+    logbuch.eintragen({ bereich: "befehl", titel: "🔒 Privat-Befehl", kanal, ok: !res?.fehler, dauer_ms: dauer });
+    return;
+  }
   logbuch.eintragen({
     bereich: briefing ? "briefing" : "befehl",
     titel: briefing ? "Morgenbriefing erstellt" : frage || "(leer)",
@@ -326,6 +340,16 @@ async function askVerstanden(opts) {
     if (!gaeste.aktiv()) verstehen.merke(kanal, { frage, antwort: res.answer, actions: res.actions, claude: res.claude, angelegt: verstehen.neuSeit(vorher) });
     return res;
   };
+
+  // v10.0.0 Profil wechseln („hier ist Carla“) und Privatmodus – vor dem Mitlernen, sonst landet „ich bin Carla“ als Fakt im Gedächtnis.
+  if (!gast) {
+    try {
+      const pb = familie.profilBefehl(text) || privatmodus.quickCommand(text);
+      if (pb) return fertig(pb);
+    } catch (err) {
+      console.error("Profil/Privat:", err.message);
+    }
+  }
 
   // 0. Friday lernt dich kennen (v1.171.0): Aussagen über Boss ("ich mag Sushi") nebenbei merken.
   //    Ist der ganze Satz nur so eine Aussage, antwortet Friday gleich selbst (ohne Claude).
@@ -404,6 +428,26 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   const protokoll = neuesProtokoll(auftrag);
   let kernAktiv = false; // erst ab dem Claude-Teil prüfen (Schnellbefehle melden selbst ehrlich)
   let nichtGeklappt = false; // Claude nicht erreichbar und auch offline keine Antwort
+
+  // v10.0.0 Privatmodus an/aus/Stand – ganz vorne, ohne Claude.
+  if (mode !== "translate" && !image && text) {
+    const pm = privatmodus.quickCommand(text);
+    if (pm) { actions.push(...pm.actions); return finish(pm.answer); }
+  }
+  // v10.0.0 „Was weißt du über mich?“ → Fenster mit allem, was Friday gespeichert hat (nie im Gäste-Modus).
+  if (mode !== "translate" && !image && text && !gastModus) {
+    const um = ueberMichQuick(text);
+    if (um) { actions.push(...um.actions); return finish(um.answer); }
+  }
+  // v10.0.0 Nacht-Check-Bericht, Gewohnheits-Vorschläge („übernimm das“), Uhr-Knöpfe – ohne Claude.
+  if (mode !== "translate" && !image && text && !gastModus) {
+    try {
+      const x = nachtQuick(text) || gewohnheitQuick(text) || uhrKnopfQuick(text);
+      if (x) { actions.push(...x.actions); return finish(x.answer); }
+    } catch (err) {
+      console.error("Erweiterungspaket:", err.message);
+    }
+  }
 
   // Gäste-Modus schalten/abblocken und eine laufende Vokabel-Abfrage (v1.169.0) – vor allem anderen,
   // damit eine Vokabel-Antwort wie „dog“ oder „danke“ nicht bei einem anderen Befehl landet.
@@ -503,7 +547,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
-  // v9.9.0 Auto-Erfinder ("erfind mir ein Auto", danach "bau ein Spiel dazu" / "dreh einen Kurzfilm dazu") –
+  // v10.2.0 Auto-Erfinder ("erfind mir ein Auto", danach "bau ein Spiel dazu" / "dreh einen Kurzfilm dazu") –
   // vor Spiele-Werkstatt und Video-Studio, damit sich "dazu" auf das erfundene Auto bezieht.
   if (mode !== "translate" && !image && text) {
     try {
@@ -1041,6 +1085,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       { type: "text", text: seeleKontext() },
       { type: "text", text: contextBlock({ channel, mode, targetLang, frage: text }) },
     ]),
+    ...(privatmodus.aktiv() ? [{ type: "text", text: privatmodus.SYSTEM_HINWEIS }] : []),
   ];
   let denkBloeckeEntfernt = false;
   const schleife = schleifenWaechter(channel); // Schleifen-Schutz (v1.135.0)
@@ -1058,7 +1103,15 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     if (gastModus && params.tools) params.tools = params.tools.filter((t) => !gaeste.PRIVATE_WERKZEUGE.test(t.name || ""));
     let response;
     try {
-      response = ohneFallback ? await client.messages.create(params) : await client.beta.messages.create(params);
+      // v10.0.0 Echtzeit: Claudes Text kommt Wort für Wort ins Dashboard (Live-Text), die Antwort selbst bleibt gleich.
+      // Abschalten: Einstellung echtzeit=false oder FRIDAY_OHNE_STREAM=1 → wie vorher am Stück.
+      if (getSettings().echtzeit !== false && process.env.FRIDAY_OHNE_STREAM !== "1") {
+        const strom = ohneFallback ? client.messages.stream(params) : client.beta.messages.stream(params);
+        strom.on("text", (_neu, bisher) => { try { liveText(channel, bisher); } catch { /* Anzeige egal */ } });
+        response = await strom.finalMessage();
+      } else {
+        response = ohneFallback ? await client.messages.create(params) : await client.beta.messages.create(params);
+      }
     } catch (err) {
       // Sicherheitsnetz: passt ein Denk-Block nicht mehr zum Gespräch, ohne Denk-Blöcke noch einmal fragen.
       if (!denkBloeckeEntfernt && istDenkBlockFehler(err)) {
@@ -1184,6 +1237,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     if (kernAktiv && mode !== "translate") answer = ehrlich(answer, auftrag, protokoll, config.userName);
     const st = kernAktiv ? protokoll.status() : "";
     auftragFertig(channel, !nichtGeklappt && st !== "fehler" && st !== "nicht_erledigt");
+    try { liveEnde(channel); } catch { /* egal */ }
     if (keepHistory) {
       const userText = image ? `[Foto] ${text || ""}`.trim() : text;
       store.saveHistory(channel, [...history, { role: "user", content: userText }, { role: "assistant", content: answer }]);

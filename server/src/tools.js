@@ -730,6 +730,11 @@ async function runToolIntern(name, input = {}, wer = {}) {
     case "get_weather":
       return getWeather(input.city || config.city);
     case "remember":
+      if (store.istPrivat()) return { privat: true, gespeichert: false, hinweis: "Privatmodus ist an – nichts gespeichert. Sag Boss das kurz." };
+      { // v10.0.0 Nebenprofil (z. B. Carla): ins eigene Profil statt in Bosses Gedächtnis
+        const F = await import("./familie.js");
+        if (!F.istHauptProfil()) return F.notizMerken(String(input.fact || ""));
+      }
       if (input.ebene === "kurz") return kurzMerken(String(input.fact || ""));
       if (input.ebene === "projekt" && input.projekt) return projektNotiz(String(input.projekt), String(input.fact || ""));
       return faktMerken(String(input.fact || ""), input.schublade);

@@ -243,7 +243,7 @@ export function autoFuerSpiel(text) {
     a = { name: `${mk.marke} ${mo.name}`, ps: mo.ps, null100: mo.null100, spitze: mo.spitze, karosserie: mo.karosserie, farbe: mo.farbe, akzent: mk.akzent };
   } else if (treffer?.art === "frei") a = { name: treffer.suche };
   else if (AUTO_BEZUG.test(t)) a = letztesAuto();
-  // v9.9.0: „bau ein Spiel dazu“ direkt nach einer Erfindung (autoerfinder.js) → genau dieses Auto
+  // v10.2.0: „bau ein Spiel dazu“ direkt nach einer Erfindung (autoerfinder.js) → genau dieses Auto
   else if (/\b(?:dazu|davon|darueber|darüber|zu dem|zum)\b/.test(t) && letztesAuto(30 * 60e3)?.erfunden) a = letztesAuto(30 * 60e3);
   return a;
 }

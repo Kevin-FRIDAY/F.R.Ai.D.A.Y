@@ -1,4 +1,4 @@
-// v9.9.0 Auto-Erfinder: „Friday, erfind mir ein Auto“ – Friday denkt sich ein brandneues Auto aus, das es noch nicht gibt.
+// v10.2.0 Auto-Erfinder: „Friday, erfind mir ein Auto“ – Friday denkt sich ein brandneues Auto aus, das es noch nicht gibt.
 // Name, Marke, Daten (Leistung, 0–100, Spitze, Reichweite, Gewicht, Preis), Design-Ideen und das 3D-Modell im Auto-Studio
 // (dashboard/autostudio.js baut die Karosserie aus den Maßen und Form-Werten). Blender baut es am Mac mit Blaupause nach.
 // Dazu: „bau ein Spiel dazu“ (Spiele-Werkstatt, Spieler fährt genau dieses Auto) und „dreh einen Kurzfilm dazu“

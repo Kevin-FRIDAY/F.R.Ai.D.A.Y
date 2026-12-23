@@ -1,4 +1,4 @@
-// v9.9.0: Auto-Erfinder – erfundene Autos, Sprachbefehle, Spiel und Kurzfilm dazu.
+// v10.2.0: Auto-Erfinder – erfundene Autos, Sprachbefehle, Spiel und Kurzfilm dazu.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

@@ -1,4 +1,4 @@
-// v9.9.0 Auto-Erfinder im Dashboard: Spiel und Kurzfilm zum erfundenen Auto.
+// v10.2.0 Auto-Erfinder im Dashboard: Spiel und Kurzfilm zum erfundenen Auto.
 // Der Server (autoerfinder.js) denkt sich das Auto aus. Für den Film fotografiert das Dashboard das 3D-Modell aus
 // 8 Blickwinkeln (FridayStudio.filmBilder in autostudio.js), schickt die Bilder an den Server, und das Video-Studio
 // schneidet daraus den Kurzfilm mit Musik, Titeln und Sprecher.

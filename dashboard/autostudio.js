@@ -82,7 +82,7 @@
    * Front zeigt nach +x, Boden y = 0, Mitte z = 0.
    */
   function baueAuto(spec, lackHex) {
-    // v9.9.0: erfundene Autos bringen eigene Form-Werte mit (autoerfinder.js) – jede Erfindung sieht anders aus
+    // v10.2.0: erfundene Autos bringen eigene Form-Werte mit (autoerfinder.js) – jede Erfindung sieht anders aus
     const f = spec.form ? { ...(FORMEN[spec.karosserie] || FORMEN.limousine), ...spec.form } : FORMEN[spec.karosserie] || FORMEN.limousine;
     const L = spec.laenge || 4.7, H = spec.hoehe || 1.42, B = spec.breite || 1.9, R = spec.radstand || 2.85, r = spec.rad || 0.36;
     const mat = materialien(spec, lackHex);
@@ -477,7 +477,7 @@
   function datenZeilen(m) {
     return `<li>${escapeHtml(m.motor)}</li><li><b>${m.ps} PS</b></li><li>0–100 km/h: ${zahl(m.null100)} s</li><li>Spitze: ${escapeHtml(m.spitze)}</li>`;
   }
-  // v9.9.0: Datenkarte einer Friday-Erfindung – Daten, Design-Ideen, Knöpfe für Spiel und Kurzfilm.
+  // v10.2.0: Datenkarte einer Friday-Erfindung – Daten, Design-Ideen, Knöpfe für Spiel und Kurzfilm.
   const tsd = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   function erfundenKarte(a) {
     return `<ul class="as-daten">${datenZeilen(a)}<li>Reichweite: ${a.reichweite} km</li><li>${tsd(a.gewicht)} kg · ${a.sitze} Sitze · ca. ${tsd(a.preis)} €</li></ul>
@@ -577,7 +577,7 @@
     else setzeAuto(buehneLive, baueAuto(modell, aktuell.farbe));
     zeigeKarte();
     modusSetzen(modell.erfunden ? "3d" : modus);
-    if (!modell.erfunden) fotosZeigen(aktuell); // v9.9.0: eine Erfindung hat keine Fotos, nur Fridays 3D-Modell
+    if (!modell.erfunden) fotosZeigen(aktuell); // v10.2.0: eine Erfindung hat keine Fotos, nur Fridays 3D-Modell
   }
 
   // ---------- v9.8.0: Echte Fotos ----------
@@ -1073,7 +1073,7 @@
   }
   el.addEventListener("click", (e) => { if (e.target.closest("[data-friday-modell]") && aktuell && !aktuell.modell.frei) zeigeModell(aktuell.marke, aktuell.modell, aktuell.farbe, false, "3d"); });
 
-  // ---------- v9.9.0: Fotos für den Kurzfilm (8 Blickwinkel, 16:9, dunkle Studio-Bühne) ----------
+  // ---------- v10.2.0: Fotos für den Kurzfilm (8 Blickwinkel, 16:9, dunkle Studio-Bühne) ----------
   async function filmBilder(a, { breite = 1600, hoehe = 900 } = {}) {
     const { modell } = erfindungModell(a);
     const c = document.createElement("canvas");

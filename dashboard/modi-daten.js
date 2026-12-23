@@ -115,7 +115,7 @@
           ["Mein Tag", "Plan für heute", "ck:meintag"],
           ["Briefing", "Dein Tag in Kürze", "#briefing-btn"],
           ["Tagesbericht", "Deine Aktivität", "#aktiv-btn"],
-          ["Abend-Rückblick", "Wie war dein Tag?", "wl:rueckblick"],
+          ["Abend- & Wochenrückblick", "Wie war dein Tag, wie war deine Woche?", "wl:rueckblick"],
         ], "planung"],
         ["Aufgaben & Termine", "Aufgaben, Einkauf, Kalender, Geburtstage", "sammel", [
           ["Aufgaben & Einkauf", "Organizer", "#organizer-btn"],
@@ -282,8 +282,10 @@
           ["Erweiterungszentrum", "Erweiterungen hinzufügen", "#erweiterung-open"],
           ["Freigabe-Glocke", "Freigaben bestätigen", "#glocke-open"],
         ], "kommando"],
-        ["Du & Friday", "Profil, Kennenlernen, Wunschliste, Anrufen", "sammel", [
-          ["Mein Profil", "Was Friday über dich weiß", "#profil-open"],
+        ["Du & Friday", "Was Friday über dich weiß, Profile, Kennenlernen, Anrufen", "sammel", [
+          ["Was Friday über mich weiß", "Ansehen, löschen, Privatmodus", "fn:FridayUeberMich.oeffne"],
+          ["Mein Profil", "Name, Stadt, Vorlieben", "#profil-open"],
+          ["Familien-Profile", "Wer spricht gerade, eigene Anrede", "wl:familie"],
           ["Kennenlernen", "Friday stellt Fragen", "#kennen-open"],
           ["Meine Wunschliste", "Deine ⭐-Ideen", "fn:FridayWunsch.open"],
           ["Friday anrufen", "Freihändig sprechen", "#call-btn"],
@@ -301,7 +303,7 @@
         ["System & Sicherheit", "System-Zentrale, Check, Systemarzt, Mac, Sicherheit", "sammel", [
           ["Friday-System", "System, Gehirn & Datenbank in einem", "nav:system"],
           ["System-Check", "Läuft alles?", "#syscheck-btn"],
-          ["Systemarzt", "Fehler finden & heilen", "ck:arzt"],
+          ["Systemarzt & Nacht-Check", "Fehler finden & heilen, was nachts repariert wurde", "ck:arzt"],
           ["Mac-Zwilling", "Speicher, Apps, Trend", "ck:zwilling"],
           ["Sicherheit", "Anmeldungen, Datenlecks, Schutz", "ck:sicherheit"],
         ], "system"],
