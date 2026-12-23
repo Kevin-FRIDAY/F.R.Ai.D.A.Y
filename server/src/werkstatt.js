@@ -284,7 +284,7 @@ function planHaus(text) {
   return { ok: true, ...job };
 }
 
-// v9.10.0 Geo-Bau: fertiger Bauplan von der Karte (Brücke/Hochhaus an echter Stelle) als Werkstatt-Bau – Schritt für Schritt, Blender.
+// v10.1.0 Geo-Bau: fertiger Bauplan von der Karte (Brücke/Hochhaus an echter Stelle) als Werkstatt-Bau – Schritt für Schritt, Blender.
 export function zeigePlan(text, plan) {
   const job = neuerJob(String(text || plan?.titel || "Geo-Bau").slice(0, 1000), false);
   Object.assign(job, { plan, status: "fertig", ohneClaude: true, lokalKonstruiert: true, geobau: true });

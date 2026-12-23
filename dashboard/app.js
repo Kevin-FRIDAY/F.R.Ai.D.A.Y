@@ -706,7 +706,7 @@
     // Routen: Standort mitschicken, wenn im Routen-Fenster erlaubt ("wie lange brauche ich nach …" ab hier).
     const standort = window.FridayRouten?.standort?.();
     if (standort) body.standort = standort;
-    // Geo-Bau (v9.10.0): bei offener 3D-Karte die Mitte mitschicken („bau mir hier eine Brücke“).
+    // Geo-Bau (v10.1.0): bei offener 3D-Karte die Mitte mitschicken („bau mir hier eine Brücke“).
     const karte = window.FridayWelt3d?.blick?.();
     if (karte) body.karte = karte;
     if ($("translate-toggle").checked) {
@@ -795,7 +795,7 @@
         else if (hat("flugzeuge")) window.FridayFlugzeuge?.oeffne();
         // 3D-Welt mit Cesium (v7.2.0): „zeig mir Berlin in 3D“, „3D-Welt aus“, Gebäude-Wünsche, fehlender Schlüssel → Verbindungen.
         if (data.actions?.some((a) => typeof a === "string" && (a.startsWith("welt3d") || a === "verbindungen"))) window.FridayWelt3d?.aktionen(data.actions);
-        // Geo-Bau (v9.10.0): Brücke/Hochhaus/Abriss direkt in der 3D-Karte.
+        // Geo-Bau (v10.1.0): Brücke/Hochhaus/Abriss direkt in der 3D-Karte.
         if (data.actions?.some((a) => typeof a === "string" && a.startsWith("geobau"))) window.FridayGeobau?.aktionen(data.actions);
         // Klimazonen (v1.119.0)
         if (hat("klimazonen")) window.FridayKlima?.an();

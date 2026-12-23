@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Geo-Bau (v9.10.0): Friday baut direkt in der 3D-Karte.
+// F.R.Ai.D.A.Y Geo-Bau (v10.1.0): Friday baut direkt in der 3D-Karte.
 // „Friday, bau mir hier eine Brücke“ / „reiß das IKEA weg und bau hier ein Hochhaus mit 30 Etagen“ / „reiß das weg“.
 // Der Server analysiert die Stelle mit echten Geodaten (server/src/geobau.js) und liefert einen Bauplan.
 // Hier wird daraus ein echtes 3D-Modell (glTF, im Browser erzeugt) und Schritt für Schritt an die Stelle in

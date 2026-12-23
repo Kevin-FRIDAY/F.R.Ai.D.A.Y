@@ -197,6 +197,37 @@ export async function weitergeben({ frage, res, ziel = "alle" }) {
   return { zugestellt: e.zugestellt, macGeoeffnet };
 }
 
+// ---------- v10.0.0 Watch-Knöpfe (Erweiterungspaket Punkt 13) ----------
+// Ein einziger Kurzbefehl „Friday Knöpfe“ auf der Uhr: holt diese Liste (GET /api/uhr/knoepfe, reiner Text, eine Zeile
+// pro Knopf), zeigt sie mit „Aus Liste auswählen“ und schickt die Wahl wie gesprochen an /api/siri (quelle=uhr).
+// Ändern per Sprache: „Uhr-Knopf hinzufügen: Licht an“, „Uhr-Knopf entfernen: Licht an“, „Welche Uhr-Knöpfe habe ich?“
+export const STANDARD_KNOEPFE = ["Briefing", "Wie wird das Wetter?", "Licht an", "Licht aus", "Timer 10 Minuten", "Was steht heute an?", "Wie war mein Tag?", "Privatmodus an"];
+export function knoepfe() {
+  const l = store.load("uhr-knoepfe", null);
+  return Array.isArray(l) && l.length ? l : STANDARD_KNOEPFE.slice();
+}
+export function knoepfeSetzen(liste) {
+  const l = [...new Set((Array.isArray(liste) ? liste : []).map((x) => String(x || "").replace(/[\r\n]+/g, " ").trim().slice(0, 60)).filter(Boolean))].slice(0, 12);
+  store.save("uhr-knoepfe", l.length ? l : STANDARD_KNOEPFE.slice());
+  return knoepfe();
+}
+export function knopfBefehl(text) {
+  const k = String(text || "").trim().replace(/^(hey |hallo )?friday[,!.:]?\s*/i, "").replace(/[.!?]+$/, "").trim();
+  let m = k.match(/^(?:uhr|watch)-?knopf (?:hinzufügen|hinzufuegen|dazu|anlegen|neu)[: ]+(.{2,60})$/i);
+  if (m) { const l = knoepfeSetzen([...knoepfe(), m[1]]); return { answer: `Neuer Uhr-Knopf: „${m[1]}“. Du hast jetzt ${l.length} Knöpfe.`, actions: [] }; }
+  m = k.match(/^(?:uhr|watch)-?knopf (?:entfernen|löschen|loeschen|weg)[: ]+(.{2,60})$/i);
+  if (m) { const q = m[1].toLowerCase(); const vorher = knoepfe(); const l = knoepfeSetzen(vorher.filter((x) => x.toLowerCase() !== q)); return { answer: l.length < vorher.length ? `Der Uhr-Knopf „${m[1]}“ ist weg.` : `Einen Uhr-Knopf „${m[1]}“ habe ich nicht gefunden.`, actions: [] }; }
+  if (/^(?:welche|zeig mir (?:die|meine)) (?:uhr|watch)-?knöpfe(?: habe ich)?$|^(?:uhr|watch)-?knöpfe$/i.test(k)) return { answer: `Deine Uhr-Knöpfe: ${knoepfe().join(", ")}.`, actions: [] };
+  return null;
+}
+/** Kurzbefehl-Route (mit Kurzbefehl-Schlüssel, wie /api/siri). */
+export function knoepfeRoute(app, requireShortcutOrAuth) {
+  app.get("/api/uhr/knoepfe", requireShortcutOrAuth, (req, res) => {
+    if (req.query.format === "json") return res.json({ knoepfe: knoepfe() });
+    res.type("text/plain; charset=utf-8").send(knoepfe().join("\n"));
+  });
+}
+
 /** Express-Routen (hinter der normalen Anmeldung). */
 export function uhrRouten(app) {
   app.get("/api/uhr/strom", (req, res) => {
@@ -220,6 +251,7 @@ export function uhrRouten(app) {
     const puls = setInterval(() => { try { res.write(": puls\n\n"); } catch { /* egal */ } }, 20000);
     req.on("close", () => { leitungen.delete(nr); clearInterval(puls); });
   });
+  app.post("/api/uhr/knoepfe", (req, res) => res.json({ knoepfe: knoepfeSetzen(req.body?.knoepfe) }));
   app.get("/api/uhr/stand", (req, res) => {
     res.json({ geraete: verbundeneGeraete(), mac_agent: isAgentOnline(), verlauf: verlauf.slice(0, 10) });
   });
