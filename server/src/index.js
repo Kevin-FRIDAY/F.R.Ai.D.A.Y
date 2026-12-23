@@ -28,6 +28,8 @@ import { status as modelleStatus, modellDatei, sketchfabVerbinden, sketchfabTren
 import { getEnergie, aufladen, einnahme } from "./energie.js";
 import { getSettings, setSettings, markActive, getUiSettings, setUiSettings } from "./einstellungen.js";
 import { listSites, buildSite, getSiteHtml, markSold, openSiteDir, startLive, getLiveJob, getLiveAktuell, liveFrei, baueVorlage, vorlagenOptionen, getSiteQualitaet } from "./webseiten.js";
+import * as autoErfinder from "./autoerfinder.js";
+import { spielZu as erfinderSpiel, filmZu as erfinderFilm } from "./erfinder-befehle.js";
 import { listeSpiele, spielHtml, starteSpiel, jobStand, aktuellerJob, spielWegwerfen, claudeBereit, vorlagenListe, plusFrei } from "./spiele.js";
 import { startScheduler, makeBriefing, getLatestBriefing } from "./scheduler.js";
 import { weckrufStart } from "./weckruf.js";
@@ -802,6 +804,16 @@ app.post("/api/spiel", (req, res) => res.json(starteSpiel(req.body?.auftrag, { b
 app.get("/api/spiel/job/:id", (req, res) => { const j = jobStand(req.params.id, req.query.ab); if (!j) return res.status(404).json({ error: "Auftrag nicht gefunden" }); res.json(j); });
 app.get("/api/spiel/:id/html", (req, res) => { const html = spielHtml(req.params.id); if (html == null) return res.status(404).json({ error: "Nicht gefunden" }); res.json({ html }); });
 app.post("/api/spiel/:id/weg", (req, res) => { const r = spielWegwerfen(req.params.id); res.status(r.ok ? 200 : 404).json(r); });
+// v10.2.0 Auto-Erfinder: erfundene Autos, Spiel und Kurzfilm dazu (Bilder macht das Dashboard aus dem 3D-Modell).
+app.get("/api/erfinder", (req, res) => res.json({ autos: autoErfinder.liste() }));
+app.get("/api/erfinder/:id", (req, res) => { const a = autoErfinder.hole(req.params.id); if (!a) return res.status(404).json({ error: "Diese Erfindung kenne ich nicht." }); res.json({ auto: a }); });
+app.post("/api/erfinder/:id/spiel", (req, res) => { const a = autoErfinder.hole(req.params.id); if (!a) return res.status(404).json({ ok: false, error: "Diese Erfindung kenne ich nicht." }); autoErfinder.speichere(a); const r = erfinderSpiel(a, "web"); res.status(r.ok ? 200 : 400).json(r); });
+app.post("/api/erfinder/:id/film", (req, res) => {
+  const b = autoErfinder.speichereBilder(req.params.id, req.body?.bilder);
+  if (!b.ok) return res.status(404).json(b);
+  const r = erfinderFilm(b.auto, b.pfade, "dashboard");
+  res.status(r.ok ? 200 : 400).json({ ...r, bilder: b.pfade.length });
+});
 // Live-Bau mit Countdown (v1.145.0).
 const liveGesperrt = (res) => { if (liveFrei()) return false; res.status(423).json({ ok: false, gesperrt: true, error: "Diese Funktion ist gerade nicht verfügbar." }); return true; };
 app.post("/api/webseite/live", (req, res) => { if (liveGesperrt(res)) return; const r = startLive(req.body?.auftrag, req.body?.basis || null, { stil: req.body?.stil, branche: req.body?.branche, eigen: req.body?.eigen }); res.status(r.ok ? 200 : 400).json(r); });

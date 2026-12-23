@@ -363,6 +363,19 @@ function planStudio(text, treffer) {
   return { ok: true, ...job };
 }
 
+// v10.2.0 Auto-Erfinder: ein von Friday erfundenes Auto (autoerfinder.js) im Auto-Studio zeigen und am Mac
+// mit Blender nachbauen (Blaupause, Bauschritte, Bauvideo) – mit Fridays Fahrzeug-Vorlage in den erfundenen Maßen.
+export function zeigeErfindung(text, plan, a) {
+  const job = neuerJob(String(text || "").slice(0, 1000), false);
+  Object.assign(job, { plan, status: "fertig", ohneClaude: true, studio: true, erfindung: a.id });
+  let vorlage = null;
+  try { vorlage = baueVorlage(KAROSSERIE_ART[a.karosserie] || "limousine", { farbe: a.farbWort, laenge: a.laenge, breite: a.breite, hoehe: a.hoehe, radstand: a.radstand, elektro: a.antrieb === "elektro" || a.antrieb === "wasserstoff" }); } catch { vorlage = null; }
+  if (vorlage) vorlage.titel = a.voll;
+  Object.defineProperty(job, "blenderVorlage", { value: vorlage, enumerable: false });
+  blenderStarten(job);
+  return job;
+}
+
 // Sprachbefehl "Friday, bau mir ein Mehrfamilienhaus" oder "bau mir einen Kampfjet" – sofort und ohne Guthaben.
 // v2.6.2: Rundgang "zeig mir die Wohnung von innen", "nächster Raum", "zeig mir die Küche", "von außen".
 let innenStand = { id: 0, idx: -1 };
