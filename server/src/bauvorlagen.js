@@ -907,7 +907,7 @@ export function erkenneArt(text) {
 }
 
 // Farbwörter nur als ganzes Wort (sonst steckt "gelb" in "Segelboot" und "rot" in "Rotor").
-const W = (stamm) => new RegExp(`\\b(${stamm})(e|er|es|en|em)?\\b`);
+const W = (stamm) => new RegExp(`(?<!\\p{L})(${stamm})(e|er|es|en|em)?(?!\\p{L})`, "u"); // v10.2.0: auch „Weiß“ am Satzende
 const FARBWORTE = [
   [W("rot|feuerrot|knallrot|rosso|red"), "rot"], [W("gelb|giallo|yellow"), "gelb"], [W("orange|orangen|arancio"), "orange"], [W("grün|gruen|verde|green"), "gruen"],
   [W("blau|dunkelblau|hellblau|blue"), "blau"], [W("lila|violett|purple"), "lila"], [W("weiß|weiss|white|bianco"), "weiss"],

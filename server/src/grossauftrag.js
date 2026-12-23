@@ -22,6 +22,7 @@ import { starteStudio, getStudio, studioBereit, findeFfmpeg } from "./videostudi
 import { speichereEigeneSeite } from "./webseiten.js";
 import { startBuild, getBuildJob } from "./werkstatt.js";
 import { findeAuto, alleMarken } from "./autostudio.js";
+import { istErfindBefehl } from "./autoerfinder.js";
 
 const NAME = "grossauftraege";
 const MAX = 40;
@@ -683,6 +684,8 @@ export function autoZeigen(id) {
 
 /** Sprachbefehl / Chat: "Mach mir ein Drehbuch … dreh den Film … bau eine Webseite … und ein Auto". */
 export function quickCommand(text, channel = "web") {
+  // v10.2.0: „Erfind mir ein Auto und dreh einen Film dazu“ gehört dem Auto-Erfinder (erfinder-befehle.js).
+  if (istErfindBefehl(text)) return null;
   const e = erkenne(text);
   if (!e) return null;
   const r = starte(text, { quelle: channel });

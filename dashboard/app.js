@@ -830,6 +830,9 @@
         // Großauftrag (v1.177.0): Drehbuch, Film, Webseite, Auto … der Reihe nach – Fortschritt zeigen.
         const gaA = aktion("grossauftrag:");
         if (gaA) window.FridayGrossauftrag?.open(gaA.slice(13));
+        // v10.2.0 Auto-Erfinder: „dreh einen Kurzfilm dazu“ – das Dashboard fotografiert das erfundene Auto selbst.
+        const erfFilm = aktion("erfinder_film:");
+        if (erfFilm) window.FridayErfinder?.film(erfFilm.slice(14));
         const studioJob = aktion("studio_job:");
         if (studioJob) window.FridayStudio?.verfolge(studioJob.slice(11));
         else if (hat("video_erstellen")) window.FridayStudio?.verfolge(null);

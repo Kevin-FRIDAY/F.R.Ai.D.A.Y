@@ -5280,3 +5280,13 @@ html.set-kompakt #settings .set-g-body > * { padding-top: 6px; padding-bottom: 6
 html.set-kompakt .sz-pane { padding-top: 10px; }
 html.set-kompakt .sz-head { padding-top: 12px; padding-bottom: 10px; }
 html.set-ohne-haken #sync-toast.ok, html.set-ohne-haken .fh-haken.fh-ok { display: none !important; }
+
+/* ---------- v10.2.0 Auto-Erfinder: Datenkarte einer Friday-Erfindung ---------- */
+.as-erf-ideen { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 5px; font: 12.5px/1.35 var(--font-ui, system-ui, sans-serif); color: #cfdbe6; }
+.as-erf-ideen li { padding-left: 16px; position: relative; }
+.as-erf-ideen li::before { content: "◆"; position: absolute; left: 0; top: 0; font-size: 9px; line-height: 17px; color: var(--cyan, #ff8a1e); }
+.as-erf-slogan { margin-top: 9px; font: italic 600 12px var(--font-ui, system-ui, sans-serif); color: #9fb0c2; }
+.as-erf-knoepfe { margin-top: 11px; display: flex; gap: 8px; flex-wrap: wrap; }
+.as-erf-knoepfe .as-knopf { padding: 8px 12px; font-size: 13px; cursor: pointer; }
+.as-erf-knoepfe .as-knopf[disabled] { opacity: .6; cursor: progress; }
+@media (max-width: 700px) { .as-erf-ideen { display: none; } .as-erf-knoepfe .as-knopf { padding: 7px 10px; font-size: 12px; } }
