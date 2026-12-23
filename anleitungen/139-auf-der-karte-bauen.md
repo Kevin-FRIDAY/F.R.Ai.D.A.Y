@@ -22,6 +22,12 @@ Friday schaut in deine offenen Browser-Tabs, findet den Google-Maps-Tab mit dem 
 
 Beim ersten Mal fragt der Mac, ob Friday Safari bzw. Chrome steuern darf. Tipp dann auf **OK**.
 
+## Echte Fotos statt Spielzeug-Look
+
+Wenn Friday auf der Karte baut, schaltet sie die echte Foto-3D-Ansicht ein (fotorealistische Google-Städte über deinen Cesium-Schlüssel). Die Brücke steht dann mitten in den echten Luftbildern, mit Bäumen, Ufer und Häusern drumherum, und sitzt genau auf der echten Wasserfläche. Gibt dein Cesium-Schlüssel die Foto-3D-Ansicht nicht her, nimmt Friday die normale Karte mit Satellitenbild.
+
+Beton, Asphalt, Stein und Stahl bekommen echte Oberflächen-Fotos. Die holt Friday einmal kostenlos von Poly Haven (polyhaven.com, frei nutzbar) und speichert sie in `server/data/texturen`. Ohne Internet bleiben die gezeichneten Oberflächen.
+
 ## Brücke über einen See
 
 Bei einem See sucht Friday die schmalste Stelle in der Nähe deines Pins und baut quer drüber. Auf kleinen Seen fahren nur Ruder-, Tret- und Paddelboote, darum reichen 2,5 m Durchfahrt. Führt keine Hauptstraße zum See, plant Friday eine Fußgänger- und Radbrücke. Willst du Autos drüber, sag „Straßenbrücke“.
@@ -82,6 +88,8 @@ Die Skizze zeigt zusätzlich den **Regelquerschnitt mit Maßkette** und die wich
 - **🔄 Nochmal ansehen** (Rundflug), **✕ Entfernen**
 
 ## Woher die Daten kommen (alles kostenlos, ohne Schlüssel)
+
+- Oberflächen-Fotos: Poly Haven (polyhaven.com), CC0
 
 - **OpenStreetMap** (Overpass): Flüsse, Uferlinien, Wasserstraßenklassen, Gebäude, Parkplätze, Straßen, Brücken
 - **Copernicus-Höhenmodell** (über Open-Meteo): Gelände- und Uferhöhen

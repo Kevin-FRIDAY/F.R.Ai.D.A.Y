@@ -183,7 +183,25 @@
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
     texCache.set(art, t);
+    if (art === "beton" || art === "asphalt") fotoDrueber(art, c, t);
     return t;
+  }
+  // v10.4.0: echtes Oberflächen-Foto (Poly Haven, CC0) über die gezeichnete Struktur legen, sobald es da ist.
+  // Helligkeit angleichen und halb entsättigen – die Farbe kommt weiter vom Material.
+  async function fotoDrueber(art, c, t) {
+    try {
+      const r = await api(`/api/texturen/${art}`);
+      if (!r.ok) return;
+      const bild = await createImageBitmap(await r.blob());
+      const n = c.width; // Größe nicht ändern (WebGL2-Texturspeicher ist fest)
+      const g = c.getContext("2d"); g.drawImage(bild, 0, 0, n, n);
+      const d = g.getImageData(0, 0, n, n), px = d.data;
+      let summe = 0; for (let i = 0; i < px.length; i += 4) summe += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+      const k = 240 / Math.max(20, summe / (px.length / 4));
+      for (let i = 0; i < px.length; i += 4) { const l = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]; for (let j = 0; j < 3; j++) px[i + j] = Math.min(255, (l * 0.6 + px[i + j] * 0.4) * k); }
+      g.putImageData(d, 0, 0);
+      t.needsUpdate = true;
+    } catch { /* bleibt gezeichnet */ }
   }
   function innenMaterial(name) {
     if (matCache.has(name)) return matCache.get(name);

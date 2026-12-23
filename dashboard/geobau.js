@@ -136,7 +136,37 @@
   };
   // Struktur in echter Größe (1 Kachel = 4 m): Schalungsfugen im Beton, Körnung im Asphalt, Walzspuren im Stahl
   const STRUKTUR = { beton: "beton", beton_hell: "beton", asphalt: "asphalt", asphalt_rot: "asphalt", granit: "korn", stahl_weiss: "stahl", stahl_grau: "stahl", stahl_rot: "stahl", stahl_gruen: "stahl", schotter: "korn", stein: "korn" };
-  const texCache = new Map();
+  const texCache = new Map(), fotoCache = new Map();
+  // v10.4.0: echte Oberflächen-Fotos (Poly Haven, CC0) über den eigenen Server. Helligkeit wird angeglichen,
+  // damit die Materialfarbe (z. B. roter Radweg) stimmt – das Foto bringt Körnung, Flecken, Fugen.
+  async function fotoTexturen() {
+    await Promise.all(["beton", "asphalt", "korn", "stahl"].map(async (art) => {
+      if (fotoCache.has(art)) return;
+      fotoCache.set(art, null);
+      try {
+        const r = await F().api(`/api/texturen/${art}`);
+        if (!r.ok) return;
+        const bild = await createImageBitmap(await r.blob());
+        const c = document.createElement("canvas"); c.width = c.height = 512;
+        const g = c.getContext("2d"); g.drawImage(bild, 0, 0, 512, 512);
+        const d = g.getImageData(0, 0, 512, 512), px = d.data;
+        let summe = 0; for (let i = 0; i < px.length; i += 4) summe += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+        const k = 236 / Math.max(20, summe / (px.length / 4));
+        for (let i = 0; i < px.length; i += 4) {
+          const l = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+          for (let j = 0; j < 3; j++) px[i + j] = Math.min(255, (l * 0.7 + px[i + j] * 0.3) * k);
+        }
+        g.putImageData(d, 0, 0);
+        const bin = atob(c.toDataURL("image/jpeg", 0.86).split(",")[1]), u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        fotoCache.set(art, u8);
+      } catch { /* bleibt gezeichnet */ }
+    }));
+  }
+  function strukturBild(art) {
+    const f = fotoCache.get(art);
+    return f ? { daten: f, typ: "image/jpeg" } : { daten: strukturPng(art), typ: "image/png" };
+  }
   function strukturPng(art) {
     if (texCache.has(art)) return texCache.get(art);
     const c = document.createElement("canvas"); c.width = c.height = 256;
@@ -262,7 +292,8 @@
         try {
           if (!bilder.has(g.mat.struktur)) {
             json.images = json.images || []; json.textures = json.textures || []; json.samplers = json.samplers || [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }];
-            json.images.push({ bufferView: ansicht(strukturPng(g.mat.struktur)), mimeType: "image/png" });
+            const sb = strukturBild(g.mat.struktur);
+            json.images.push({ bufferView: ansicht(sb.daten), mimeType: sb.typ });
             json.textures.push({ sampler: 0, source: json.images.length - 1 });
             bilder.set(g.mat.struktur, json.textures.length - 1);
           }
@@ -318,8 +349,13 @@
     const C = window.Cesium, v = await viewerBereit();
     if (!v || nr !== lauf) return;
     const k = e.karte;
+    // v10.4.0: echte Fotos – Foto-3D (Google) als Umgebung, Foto-Oberflächen fürs Bauwerk
+    await Promise.all([W3()?.fotoWelt?.().catch(() => null), fotoTexturen()]);
+    if (nr !== lauf) return;
     if (k.abriss?.length) W3()?.verstecke(k.abriss);
-    const h = await bodenHoehe(v, k.lat, k.lon, e.art === "bruecke" ? k.wasserHoehe : null);
+    let h = await bodenHoehe(v, k.lat, k.lon, e.art === "bruecke" ? k.wasserHoehe : null);
+    const hFoto = await W3()?.fotoHoehe?.(k.lat, k.lon).catch(() => null);
+    if (Number.isFinite(hFoto)) h = hFoto; // auf der echten Wasser-/Bodenfläche des Foto-3D aufsetzen
     if (nr !== lauf) return;
     const mm = C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(k.lon, k.lat, h));
     licht(v, mm);
