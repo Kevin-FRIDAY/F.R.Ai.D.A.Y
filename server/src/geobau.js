@@ -673,15 +673,15 @@ export function ausbauWerkstatt(plan) {
 const ANPRALL = { I: [2, 1], II: [3, 1.5], III: [4, 2], IV: [5, 2.5], Va: [8, 3.5], Vb: [10, 4], VIa: [10, 4], VIb: [14, 5], VIc: [17, 8], VII: [20, 10] };
 
 export function statikBruecke(b, lage) {
-  const L = b.spannweite, Bp = b.typ === "balkenbruecke" ? b.breite : b.typ === "bogenbruecke" ? b.breite - 1.2 : b.breite;
+  const L = b.feld || b.spannweite, Bp = b.typ === "balkenbruecke" ? b.breite : b.typ === "bogenbruecke" ? b.breite - 1.2 : b.breite;
   const q = querschnitt(Bp, b);
-  const ende = b.typ === "haengebruecke" ? L / 2 + L * 0.38 : b.typ === "schraegseilbruecke" ? L / 2 + L * 0.42 : L / 2 + 4;
+  const ende = b.typ === "talbruecke" ? b.spannweite / 2 + 4 : b.typ === "haengebruecke" ? L / 2 + L * 0.38 : b.typ === "schraegseilbruecke" ? L / 2 + L * 0.42 : L / 2 + 4;
   const gesamtLaenge = Math.round(2 * ende + b.rampen[0] + b.rampen[1]);
   const masse = [
     ["Gesamtlänge mit Rampen", `${de(gesamtLaenge)} m`], ["Stützweite Hauptfeld", `${de(L)} m`],
     ["Breite zwischen den Geländern", `${de(Bp - 0.4, 2)} m`], ["Querschnitt", q.text],
-    ["Bauhöhe Überbau", `${de(b.bauhoehe, 2)} m`], ["Fahrbahn über Mittelwasser", `${de(b.deck, 2)} m`],
-    ["Lichte Durchfahrt", `${de(b.durchfahrt, 2)} m hoch × ${de(lage?.gewaesser?.breite || L)} m breit`],
+    ["Bauhöhe Überbau", `${de(b.bauhoehe, 2)} m`], [b.typ === "talbruecke" ? "Fahrbahn über deinem Punkt" : "Fahrbahn über Mittelwasser", `${de(b.deck, 2)} m`],
+    b.typ === "talbruecke" ? ["Frei unter der Brücke", `${de(b.durchfahrt, 1)} m bis zum Talgrund`] : ["Lichte Durchfahrt", `${de(b.durchfahrt, 2)} m hoch × ${de(lage?.gewaesser?.breite || L)} m breit`],
     ["Längsneigung Rampen", `${de(b.steigung * 100, 1)} %`],
   ];
   if (b.typ === "bogenbruecke") { const n = Math.round(L / 7); masse.push(["Bogenstich", `${de(L * 0.18, 1)} m (1/${de(1 / 0.18, 1)} der Spannweite)`], ["Hänger", `${2 * (n - 1)} Stück, alle ${de(L / n, 2)} m, Rundstahl Ø 100 mm`], ["Bogenrohr", `Ø ${de(Math.max(1.4, L / 90) * 1000)} mm, S355`]); }
@@ -691,7 +691,7 @@ export function statikBruecke(b, lage) {
   // Gewichte
   const ausbauT = Math.round(L * Bp * (b.nutzung === "fuss" ? 0.12 : 0.36));
   const betonUeberbauT = Math.round(b.ueberbau - b.stahl - ausbauT > 0 ? b.ueberbau - b.stahl - ausbauT : b.ueberbau * 0.4);
-  const gProM = (b.ueberbau * 9.81) / L; // kN/m
+  const gProM = (b.ueberbau * 9.81) / b.spannweite; // kN/m
   const gewicht = [
     ["Stahlbau", `${de(b.stahl)} t`], ["Betonfahrbahnplatte", `${de(betonUeberbauT)} t`], ["Ausbau (Asphalt, Kappen, Geländer)", `${de(ausbauT)} t`],
     ["Überbau gesamt", `${de(b.ueberbau)} t`], ["Widerlager und Gründung", `${de(b.gesamt - b.ueberbau)} t`], ["Bauwerk gesamt", `${de(b.gesamt)} t`],
@@ -708,17 +708,18 @@ export function statikBruecke(b, lage) {
   const qw = 0.8, wind = qw * 1.3 * (b.bauhoehe + 2) * L; // kN
   const dT = 35, dL = 12e-6 * dT * L * 1000; // mm
   const M = ((1.35 * gProM + 1.5 * qProM) * L * L) / 8 / 1000; // MNm
-  const auflager = ((gProM + qProM) * L) / 2 / 1000; // MN je Brückenende
+  const fA = b.typ === "talbruecke" ? 1.1 : 0.5; // Durchlaufträger: Innenstütze trägt ~1,1 Felder
+  const auflager = ((gProM + qProM) * L * fA) / 1000; // MN je Brückenende bzw. Pfeiler
   const nl = Math.max(2, Math.round(Bp / 5));
   last.push(
     ["Verkehrslast je Meter", `${de(qProM, 0)} kN/m`], ["Größtes Biegemoment (1,35 G + 1,5 Q)", `${de(M, 0)} MNm in Feldmitte`],
-    ["Auflagerkraft je Brückenende", `${de(auflager, 1)} MN, ${de((auflager * 1000) / nl / 9.81)} t je Lager (${nl} Lager)`],
+    [b.typ === "talbruecke" ? "Auflagerkraft je Pfeiler" : "Auflagerkraft je Brückenende", `${de(auflager, 1)} MN, ${de((auflager * 1000) / nl / 9.81)} t je Lager (${nl} Lager)`],
     ["Wind quer (Windzone 2)", `${de(wind)} kN bei ${de(qw, 1)} kN/m²`], ["Temperatur ±35 K", `Längenänderung ±${de(dL)} mm an den Fahrbahnübergängen`],
   );
   const kl = lage?.schiff?.klasse, an = kl && ANPRALL[kl];
   if (an) last.push(["Schiffsanprall (EN 1991-1-7)", `Klasse ${kl}: ${de(an[0])} MN frontal, ${de(an[1], 1)} MN seitlich auf die Widerlager`]);
   last.push(["Bemessungslebensdauer", "100 Jahre, Stahl S355, Beton C35/45"]);
-  const la = lagerAnker({ L, Bp, gProM, qProM, nl, wind, fuss: b.nutzung === "fuss" });
+  const la = lagerAnker({ L, Bp, gProM, qProM, nl, wind, fuss: b.nutzung === "fuss", fA, gesamtL: b.spannweite });
   return [
     { titel: "Maße", zeilen: masse.map(([label, wert]) => ({ label, wert })) },
     { titel: "Gewicht", zeilen: gewicht.map(([label, wert]) => ({ label, wert })) },
@@ -732,13 +733,13 @@ export function statikBruecke(b, lage) {
  * Teilflächenpressung nach EN 1992-1-1, 6.7 (C35/45, f_cd = 19,8 N/mm², Lagersockel doppelt so breit wie die Lagerplatte → bis 2 f_cd).
  * Bremskraft nach EN 1991-2, 4.4.1 (Straße) bzw. 5.4 (Fußgänger). Ankerbolzen M30 8.8 auf Abscheren (EN 1993-1-8, Tab. 3.4).
  */
-export function lagerAnker({ L, Bp, gProM, qProM, nl, wind, fuss }) {
+export function lagerAnker({ L, Bp, gProM, qProM, nl, wind, fuss, fA = 0.5, gesamtL = L }) {
   const fcd = (0.85 * 35) / 1.5; // N/mm²
-  const Fk = ((gProM + qProM) * L) / 2 / nl; // kN je Lager
-  const FEd = ((1.35 * gProM + 1.5 * qProM) * L) / 2 / nl;
+  const Fk = ((gProM + qProM) * L * fA) / nl; // kN je Lager
+  const FEd = ((1.35 * gProM + 1.5 * qProM) * L * fA) / nl;
   const a = Math.max(0.3, Math.ceil(Math.sqrt((FEd * 1e3) / (2 * fcd * 1e6)) * 20) / 20); // Lagerplatte a × a in m
   const sEd = (FEd * 1e3) / (a * a * 1e6), sRd = 2 * fcd; // N/mm²
-  const brems = fuss ? Math.max(0.1 * 5 * Bp * L, 0.6 * 120) : Math.min(900, Math.max(180, 0.6 * 2 * 300 + 0.1 * 9 * 3 * L));
+  const brems = fuss ? Math.max(0.1 * 5 * Bp * gesamtL, 0.6 * 120) : Math.min(900, Math.max(180, 0.6 * 2 * 300 + 0.1 * 9 * 3 * gesamtL));
   const HEd = (1.5 * brems + 1.5 * (wind / 2)) / nl; // kN je festem Lager
   const VRd = (0.6 * 800 * 561) / 1.25 / 1000; // kN je Bolzen M30 8.8
   const n = Math.max(4, 2 * Math.ceil(HEd / VRd / 2 / 0.8)); // 80 % Ausnutzung, gerade Anzahl
@@ -1179,7 +1180,13 @@ async function analyseBruecke(job, wunsch, ort) {
   schritt(job, "Lese Gewässer, Ufer und Brücken aus OpenStreetMap");
   const r = await overpass(overpassAbfrage(lat, lon, "bruecke"), { maxAlterMs: 7 * 24 * 3600e3 });
   const lage = brueckenLage(r.daten, lat, lon);
-  if (!lage) throw Object.assign(new Error("Ich sehe hier keinen Fluss und keinen Kanal. Schieb die Karte so, dass das Wasser in der Mitte ist, und sag es nochmal."), { nett: true });
+  if (!lage) {
+    // v10.4.0: kein Wasser – vielleicht ein Tal? Dann eine Talbrücke aus Spannbeton an der echten Stelle.
+    schritt(job, "Kein Wasser – vermesse das Gelände rundherum");
+    const tal = await talSuchen(lat, lon).catch(() => null);
+    if (tal) return analyseTal(job, wunsch, { lat, lon }, tal, r.daten);
+    throw Object.assign(new Error("Ich sehe hier keinen Fluss, keinen See und kein Tal. Setz den Punkt aufs Wasser oder mitten ins Tal und sag es nochmal."), { nett: true });
+  }
   schritt(job, `${lage.gewaesser.name || lage.gewaesser.art}: ${de(lage.gewaesser.breite)} m breit`);
   schritt(job, "Messe Uferhöhen im Höhenmodell");
   const pts = [lage.mitte, ...lage.uferInnen];
@@ -1207,6 +1214,160 @@ async function analyseBruecke(job, wunsch, ort) {
     lage: { gewaesser: lage.gewaesser, schiff, pegel: pg, uferHoehe, uferHoeheQuelle: hoeheQuelle, bruecken: lage.bruecken, strassen: lage.strassen.map((s) => s.name).filter(Boolean).slice(0, 3) },
     werte: b, kennzahlen: plan.kennzahlen, statik: plan.statik, plan, skizze: skizzeBruecke(lage, b), sprechen, ansage,
     quellen: ["OpenStreetMap (Overpass)", hoeheQuelle === "geschätzt" ? null : "Copernicus-Höhenmodell (Open-Meteo)", pg ? `PEGELONLINE, Pegel ${pg.name}` : null].filter(Boolean),
+  };
+}
+
+// ---------- v10.4.0 Talbrücke: über ein echtes Tal (Höhenprofile aus dem Copernicus-Höhenmodell) ----------
+const TAL_RICHTUNGEN = 8, TAL_SCHRITT = 25, TAL_WEIT = 600;
+
+async function hoehenViele(punkte) {
+  const aus = [];
+  for (let i = 0; i < punkte.length; i += 95) aus.push(...(await hoehen(punkte.slice(i, i + 95))));
+  return aus;
+}
+
+/** Höhenprofile in 8 Richtungen um den Punkt (±600 m, alle 25 m). */
+export async function talSuchen(lat, lon) {
+  const pr = projektion(lat, lon), n = TAL_WEIT / TAL_SCHRITT, profile = [], punkte = [];
+  for (let k = 0; k < TAL_RICHTUNGEN; k++) {
+    const b = (k * 180) / TAL_RICHTUNGEN, r = [Math.sin(b * RAD), Math.cos(b * RAD)];
+    const d = Array.from({ length: 2 * n + 1 }, (_, i) => (i - n) * TAL_SCHRITT);
+    profile.push({ achse: b, d });
+    for (const x of d) punkte.push(pr.von(r[0] * x, r[1] * x));
+  }
+  const z = await hoehenViele(punkte);
+  if (z.length !== punkte.length) return null;
+  profile.forEach((p, k) => { p.z = z.slice(k * p.d.length, (k + 1) * p.d.length); });
+  return talAuswerten(profile);
+}
+
+/** Sucht die kürzeste Querung: Fahrbahn so hoch, dass beide Hänge sie erreichen, höchstens 900 m lang, mindestens 15 m über dem Talgrund. */
+export function talAuswerten(profile) {
+  let best = null;
+  for (const p of profile) {
+    if (!p.z || p.z.some((v) => !Number.isFinite(v))) continue;
+    const m = (p.d.length - 1) / 2, z0 = p.z[m];
+    const links = p.z.slice(0, m + 1).reverse(), rechts = p.z.slice(m);
+    const E = Math.min(Math.max(...links), Math.max(...rechts));
+    const kreuz = (seite, zz) => { for (let i = 1; i < seite.length; i++) if (seite[i] >= zz) { const t = (zz - seite[i - 1]) / Math.max(0.01, seite[i] - seite[i - 1]); return (i - 1 + t) * TAL_SCHRITT; } return null; };
+    for (let zz = E - 1; zz > z0 + 15; zz -= 4) {
+      const dl = kreuz(links, zz), dr = kreuz(rechts, zz);
+      if (dl == null || dr == null) continue;
+      const L = dl + dr;
+      if (L > 900 || L < 40) continue;
+      const innen = p.d.map((d, i) => ({ x: d, z: p.z[i] })).filter((q) => q.x >= -dl && q.x <= dr);
+      const zmin = Math.min(...innen.map((q) => q.z));
+      const tiefe = zz - zmin;
+      if (tiefe < 15) continue;
+      const wert = L / Math.min(tiefe, 80); // kurz und trotzdem ein echtes Tal
+      if (!best || wert < best.wert) best = { wert, achse: kompass(90 - p.achse), richtung: p.achse, dl, dr, laenge: Math.round(L), deckZ: zz, z0, zmin, tiefe: Math.round(tiefe), profil: innen };
+      break; // höchste passende Fahrbahn je Richtung
+    }
+  }
+  return best;
+}
+
+function talHoehe(tal, x) {
+  const p = tal.profil;
+  if (x <= p[0].x) return p[0].z;
+  for (let i = 1; i < p.length; i++) if (p[i].x >= x) { const t = (x - p[i - 1].x) / (p[i].x - p[i - 1].x); return p[i - 1].z + t * (p[i].z - p[i - 1].z); }
+  return p[p.length - 1].z;
+}
+
+export function bemesseTal(tal, { nutzung = "strasse", spuren = null } = {}) {
+  const N = NUTZUNG[nutzung] || NUTZUNG.strasse;
+  const L = tal.laenge, nf = Math.max(2, Math.round(L / 55)), feld = L / nf;
+  let B, fahrstreifen = 0, gleise = 0;
+  if (nutzung === "fuss") B = 5;
+  else if (nutzung === "bahn") { gleise = 2; B = 14; }
+  else { fahrstreifen = Math.max(2, Math.min(8, spuren || 2)); B = fahrstreifen * 3.5 + 2 * 1.8 + 2 * N.gehweg; }
+  const bauhoehe = Math.max(2.5, Math.round((feld / 17) * 10) / 10);
+  const deck = Math.round((tal.deckZ - tal.z0) * 10) / 10, unten = Math.round((tal.deckZ - tal.zmin - bauhoehe) * 10) / 10;
+  const A = L * B;
+  const pfeilerH = []; for (let i = 1; i < nf; i++) { const x = -tal.dl + i * feld; pfeilerH.push(Math.max(3, tal.deckZ - bauhoehe - talHoehe(tal, x))); }
+  const betonUeberbau = A * 0.62, betonPfeiler = pfeilerH.reduce((s, h) => s + 2 * 4.2 * 5.5 * h * 0.55 + 2 * 7.2 * 8.5 * 2.5, 0), widerlager = 2 * (B + 4) * (bauhoehe + 4) * 8;
+  const stahl = A * 0.21 + betonPfeiler * 0.12; // Betonstahl + Spannstahl
+  const ueberbau = betonUeberbau * 2.5 + A * (nutzung === "fuss" ? 0.08 : 0.24);
+  const gesamt = ueberbau + (betonPfeiler + widerlager) * 2.5;
+  let verkehr, verkehrText, lkw = 0;
+  if (nutzung === "fuss") { verkehr = (5 * A) / 9.81; verkehrText = "5 kN pro m² Menschenmenge (Eurocode)"; }
+  else if (nutzung === "bahn") { verkehr = gleise * (4 * 250 + 80 * Math.max(0, L - 6.4)) / 9.81; verkehrText = `Lastmodell 71 auf ${gleise} Gleisen (Eurocode)`; }
+  else {
+    const fb = fahrstreifen * 3.5 + 2 * 1.8; let kN = 0; const tand = [600, 400, 200];
+    for (let i = 0; i < Math.min(3, fahrstreifen); i++) kN += tand[i];
+    kN += 9 * 3 * L + 2.5 * Math.max(0, fb - 3) * L + 3 * 2 * N.gehweg * L;
+    verkehr = kN / 9.81; lkw = Math.max(1, Math.round(verkehr / 40)); verkehrText = "Lastmodell 1 (Eurocode), alle Spuren voll";
+  }
+  return {
+    typ: "talbruecke", typName: "Talbrücke aus Spannbeton", nutzung, nutzungName: N.name, spannweite: L, feld: Math.round(feld * 10) / 10, felder: nf,
+    breite: Math.round(B * 10) / 10, fahrstreifen, gleise, durchfahrt: unten, hwReserve: 0, hwQuelle: "", bauhoehe, deck, uferHoehe: [deck, deck], rampen: [0, 0], steigung: N.steigung,
+    pfeilerMax: Math.round(Math.max(0, ...pfeilerH)), pfeiler: nf - 1, tiefe: tal.tiefe,
+    stahl: Math.round(stahl), beton: Math.round(betonUeberbau + betonPfeiler + widerlager), ueberbau: Math.round(ueberbau), gesamt: Math.round(gesamt),
+    verkehr: Math.round(verkehr), verkehrText, lkw, kosten: Math.round((A * 3400) / 1e5) / 10, bauzeit: Math.round(Math.min(60, 14 + L / 25)), lebensdauer: 100,
+  };
+}
+
+export function planTal(tal, b) {
+  const D = b.deck, h = b.bauhoehe, B = b.breite, x0 = -tal.dl, x1 = tal.dr, L = x1 - x0, xm = (x0 + x1) / 2;
+  const yG = (x) => talHoehe(tal, x) - tal.z0; // Gelände relativ zum Punkt
+  const steps = [];
+  const pf = [];
+  for (let i = 1; i < b.felder; i++) {
+    const x = x0 + i * b.feld, yu = yG(x) - 6; // 6 m tiefer: Fundament im Hang
+    for (const sz of [-1, 1]) {
+      pf.push(box("Pfahlkopfplatte", [x, yu - 1.2, sz * B * 0.22], [7.2, 2.5, 8.5], "grau", "beton", { unterirdisch: true }));
+      pf.push(box("Pfeiler", [x, (yu + D - h - 0.6) / 2, sz * B * 0.22], [4.2, D - h - 0.6 - yu, 5.5], "grau", "beton"));
+    }
+    pf.push(box("Pfeilerkopf", [x, D - h - 0.4, 0], [5, 0.8, B * 0.7], "grau", "beton"));
+    for (const sz of [-1, 1]) pf.push(box("Kalottenlager", [x, D - h - 0.05, sz * B * 0.22], [1.1, 0.12, 1.1], "grau", "stahl_grau"));
+  }
+  steps.push({ status: "Pfeiler", sagen: `${b.pfeiler} Doppelpfeiler aus Stahlbeton, der höchste ist ${de(b.pfeilerMax)} Meter hoch. Sie stehen auf Pfahlkopfplatten im Hang.`, teile: pf });
+  steps.push({ status: "Widerlager", sagen: "An beiden Hängen ein Widerlager aus Stahlbeton.", teile: [x0 - 4, x1 + 4].map((x, i) => box(`Widerlager ${i ? "Ost" : "West"}`, [x, D - h - 3 + (h + 3) / 2 - 1, 0], [8, h + 5, B + 4], "grau", "beton")) });
+  steps.push({ status: "Überbau", sagen: `Der Spannbeton-Hohlkasten, ${de(h, 1)} Meter hoch, im Taktschiebeverfahren über ${b.felder} Felder mit je ${de(b.feld)} Metern.`, teile: [
+    box("Hohlkasten", [xm, D - h / 2 - 0.3, 0], [L + 8, h - 0.6, B * 0.55], "grau", "beton"),
+    ...[-1, 1].map((sz) => box("Kragarm", [xm, D - 0.55, sz * B * 0.36], [L + 8, 0.5, B * 0.3], "grau", "beton")),
+    ...(b.nutzung === "fuss" ? [box("Gehwegplatte", [xm, D - 0.15, 0], [L + 8, 0.3, B], "grau", "beton")] : fahrbahn({ x0: x0 - 4, x1: x1 + 4, y: D - 0.3, B, platte: 0.3, laternen: 40, autos: Math.min(6, Math.round(L / 40)), geh: 1.6 })),
+  ] });
+  const out = ausstatten(steps, { ...b, spannweite: null }, { widerlager: false });
+  const plan = ergebnis("Talbrücke", "Talbrücke aus Spannbeton", out, { Länge: b.spannweite, Felder: b.felder, Breite: b.breite, "Höhe über Talgrund": Math.round(tal.deckZ - tal.zmin) }, `${b.nutzungName} über das Tal.`);
+  plan.titel = "Talbrücke über das Tal"; plan.einleitung = "Ich baue die Talbrücke genau an die Stelle.";
+  plan.kennzahlen = [
+    ["Tal", `${de(b.tiefe)} m tief, ${de(b.spannweite)} m breit auf Fahrbahnhöhe`], ["Brückenart", b.typName],
+    ["Nutzung", b.nutzung === "strasse" ? `${b.fahrstreifen} Fahrstreifen, Rad- und Gehwege` : b.nutzung === "bahn" ? `${b.gleise} Gleise` : "Fuß- und Radweg"],
+    ["Länge", `${de(b.spannweite)} m, ${b.felder} Felder à ${de(b.feld)} m`], ["Breite", `${de(b.breite, 1)} m`],
+    ["Höchster Pfeiler", `${de(b.pfeilerMax)} m`], ["Frei unter der Brücke", `${de(b.durchfahrt)} m bis zum Talgrund`],
+    ["Gewicht", `${de(b.gesamt)} t (Überbau ${de(b.ueberbau)} t)`], ["Stahl", `${de(b.stahl)} t Beton- und Spannstahl`], ["Beton", `${de(b.beton)} m³`],
+    ["Traglast", `${de(b.verkehr)} t Verkehr gleichzeitig`], ...(b.lkw ? [["Das sind", `${de(b.lkw)} Lkw à 40 t`]] : []),
+    ["Baukosten", `ca. ${de(b.kosten, 1)} Mio. €`], ["Bauzeit", `ca. ${de(b.bauzeit)} Monate`],
+  ].map(([label, wert]) => ({ label, wert }));
+  plan.statik = statikBruecke(b, { gewaesser: { breite: b.spannweite }, schiff: {} });
+  plan.fazit = "Fertig, Chef. So steht sie im echten Tal.";
+  return plan;
+}
+
+async function analyseTal(job, wunsch, ort, tal, daten) {
+  schritt(job, `Tal gefunden: ${de(tal.tiefe)} m tief, ${de(tal.laenge)} m breit`);
+  const b = bemesseTal(tal, { nutzung: wunsch.nutzung, spuren: wunsch.spuren });
+  const plan = planTal(tal, b);
+  const pr = projektion(ort.lat, ort.lon), r = [Math.sin(tal.richtung * RAD), Math.cos(tal.richtung * RAD)];
+  const ufer = [pr.von(-r[0] * tal.dl, -r[1] * tal.dl), pr.von(r[0] * tal.dr, r[1] * tal.dr)];
+  const ortName = await ortsname(ort.lat, ort.lon);
+  const strassen = [...new Set((daten?.elements || []).map((e) => e.tags?.highway && e.tags?.name).filter(Boolean))].slice(0, 3);
+  const la = plan.statik.find((x) => x.werte)?.werte;
+  const breit = de(b.breite, 1).replace(/,0$/, "");
+  const ansage = {
+    start: `Ich lege ein Raster über die Stelle und scanne das Gelände. Hier ist kein Wasser, aber ein Tal: ${de(b.tiefe)} Meter tief und auf Fahrbahnhöhe ${de(b.spannweite)} Meter breit. Ich baue eine Talbrücke aus Spannbeton mit ${b.felder} Feldern.`,
+    ende: [`Fertig. Die Talbrücke ist ${de(b.spannweite)} Meter lang und ${breit} Meter breit${b.fahrstreifen ? `, mit ${b.fahrstreifen} Fahrspuren` : ""}.`,
+      `Die Fahrbahn liegt ${de(Math.round(tal.deckZ - tal.zmin))} Meter über dem Talgrund, der höchste Pfeiler ist ${de(b.pfeilerMax)} Meter hoch.`,
+      `Sie braucht ${de(b.stahl)} Tonnen Stahl, wiegt ${de(b.gesamt)} Tonnen und trägt ${de(b.verkehr)} Tonnen Verkehr gleichzeitig.`,
+      ...(la ? [`Jedes Lager drückt mit ${de(la.lastT)} Tonnen auf den Beton, das sind ${de(la.druck, 1)} Newton pro Quadratmillimeter, der Beton ist zu ${la.druckProzent} Prozent ausgelastet. Je Lager halten ${la.bolzen} Ankerbolzen M30, zu ${la.bolzenProzent} Prozent ausgelastet.`] : [])].join(" "),
+  };
+  return {
+    art: "bruecke", titel: plan.titel, ort: { name: ortName, lat: ort.lat, lon: ort.lon },
+    karte: { lat: ort.lat, lon: ort.lon, achse: tal.achse, wasserHoehe: tal.z0, ufer, abriss: [], radius: Math.max(300, b.spannweite * 1.3) },
+    lage: { tal: { tiefe: b.tiefe, laenge: b.spannweite }, strassen },
+    werte: b, kennzahlen: plan.kennzahlen, statik: plan.statik, plan, skizze: null, sprechen: ansage.start, ansage,
+    quellen: ["OpenStreetMap (Overpass)", "Copernicus-Höhenmodell (Open-Meteo), 8 Geländeprofile"],
   };
 }
 

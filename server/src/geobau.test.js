@@ -213,3 +213,25 @@ test("Ohne Karte und ohne Ort: Hinweis auf die 3D-Karte; Bau-Planer öffnen", as
   const p = await G.quickCommand("öffne den Bauplaner");
   assert.deepEqual(p.actions, ["welt3d", "geobau_planer"]);
 });
+
+// Tal ohne Wasser: V-Tal quer zur Ost-West-Richtung (Hänge steigen nach Ost und West), 60 m tief
+test("Talbrücke: kein Wasser, aber ein Tal – Profil, Brücke, Pfeiler auf dem Hang", async () => {
+  const profile = [0, 22.5, 45, 67.5, 90, 112.5, 135, 157.5].map((achse) => {
+    const d = Array.from({ length: 49 }, (_, i) => (i - 24) * 25);
+    const ost = Math.abs(Math.sin(achse * Math.PI / 180));
+    return { achse, d, z: d.map((x) => 100 + Math.min(80, Math.abs(x * ost) * 0.35)) };
+  });
+  const t = G.talAuswerten(profile);
+  assert.ok(t, "Tal erkannt");
+  assert.ok(Math.abs(t.achse - 90) < 1 || Math.abs(t.achse - 270) < 1, `Achse ${t.achse}`);
+  assert.ok(t.tiefe >= 15 && t.laenge <= 900, JSON.stringify({ tiefe: t.tiefe, laenge: t.laenge }));
+  const b = G.bemesseTal(t, { nutzung: "strasse" });
+  assert.equal(b.typ, "talbruecke"); assert.ok(b.felder >= 2 && b.pfeilerMax > 20);
+  const plan = G.planTal(t, b);
+  const teile = plan.schritte.flatMap((s) => s.teile);
+  assert.ok(teile.some((p) => p.name === "Pfeiler") && teile.some((p) => p.name === "Hohlkasten") && teile.some((p) => /Geländer/.test(p.name)));
+  assert.ok(plan.statik.some((g) => g.titel === "Lager und Bolzen"));
+  // flaches Land: kein Tal
+  const flach = profile.map((p) => ({ ...p, z: p.d.map(() => 50) }));
+  assert.equal(G.talAuswerten(flach), null);
+});

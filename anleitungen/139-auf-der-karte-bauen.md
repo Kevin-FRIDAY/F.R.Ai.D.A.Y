@@ -28,6 +28,14 @@ Wenn Friday auf der Karte baut, schaltet sie die echte Foto-3D-Ansicht ein (foto
 
 Beton, Asphalt, Stein und Stahl bekommen echte Oberflächen-Fotos. Die holt Friday einmal kostenlos von Poly Haven (polyhaven.com, frei nutzbar) und speichert sie in `server/data/texturen`. Ohne Internet bleiben die gezeichneten Oberflächen.
 
+## Brücke über ein Tal
+
+Steht dein Punkt nicht am Wasser, sondern in einem Tal, misst Friday das Gelände in 8 Richtungen aus (Copernicus-Höhenmodell) und sucht die kürzeste Querung. Dann baut sie eine Talbrücke aus Spannbeton mit Doppelpfeilern, die auf dem echten Hang stehen, und sagt dir, wie tief das Tal ist, wie hoch der höchste Pfeiler wird und wie viel die Brücke trägt.
+
+## Die Vorführung am Ende
+
+Wenn die Brücke steht, fliegt die Kamera nah ran, einmal langsam um die Brücke herum und zum Schluss seitlich davor, damit du siehst, wie sie im Tal oder über dem Wasser steht. Tipp auf die Karte, dann hört die Vorführung sofort auf.
+
 ## Brücke über einen See
 
 Bei einem See sucht Friday die schmalste Stelle in der Nähe deines Pins und baut quer drüber. Auf kleinen Seen fahren nur Ruder-, Tret- und Paddelboote, darum reichen 2,5 m Durchfahrt. Führt keine Hauptstraße zum See, plant Friday eine Fußgänger- und Radbrücke. Willst du Autos drüber, sag „Straßenbrücke“.

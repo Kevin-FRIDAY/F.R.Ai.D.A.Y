@@ -386,6 +386,42 @@
     };
   }
 
+  // v10.4.0 Vorführung: nah ran, einmal langsam um die fertige Brücke herum, zum Schluss von der Seite
+  // (Blick unter die Brücke ins Tal / aufs Wasser). Jede Berührung beendet die Vorführung.
+  function flug(v, kugel, heading, pitch, range, dauer) {
+    const C = window.Cesium;
+    return new Promise((ok) => v.camera.flyToBoundingSphere(kugel, { offset: new C.HeadingPitchRange(C.Math.toRadians(heading), C.Math.toRadians(pitch), range), duration: dauer, complete: ok, cancel: ok }));
+  }
+  async function vorfuehren(v, nr, kugel, achse, gr) {
+    const C = window.Cesium;
+    let stopp = false;
+    const halt = () => { stopp = true; };
+    const el = v.canvas;
+    for (const t of ["pointerdown", "wheel", "touchstart"]) el.addEventListener(t, halt, { once: true, passive: true });
+    const weiter = () => !stopp && nr === lauf && !v.isDestroyed() && W3()?.offen?.();
+    W3()?.rundflugStopp?.();
+    await flug(v, kugel, achse + 58, -17, gr * 1.05 + 45, 3.2);
+    if (!weiter()) return;
+    await warte(1200);
+    // einmal herum, ~30 s, leicht von oben
+    const start = C.Math.toRadians(achse + 58), range = gr * 1.15 + 60, pitch = C.Math.toRadians(-13), dauer = handy() ? 24000 : 30000;
+    await new Promise((ok) => {
+      const t0 = performance.now();
+      const schritt = (t) => {
+        if (!weiter()) return ok();
+        const x = Math.min(1, (t - t0) / dauer);
+        v.camera.lookAt(kugel.center, new C.HeadingPitchRange(start + x * Math.PI * 2, pitch, range));
+        v.scene.requestRender();
+        if (x < 1) requestAnimationFrame(schritt); else ok();
+      };
+      requestAnimationFrame(schritt);
+    });
+    try { v.camera.lookAtTransform(C.Matrix4.IDENTITY); } catch { /* egal */ }
+    if (!weiter()) return;
+    // von der Seite, knapp über dem Gelände: so sieht man, wie sie im Tal / über dem Wasser steht
+    await flug(v, kugel, achse + 90, -4, gr * 0.85 + 40, 3.5);
+  }
+
   async function aufbauen(e, nr) {
     const C = window.Cesium, v = await viewerBereit();
     if (!v || nr !== lauf) return;
@@ -445,10 +481,10 @@
       const gr = e.art === "bruecke" ? (e.werte?.spannweite || 60) : Math.max(40, (e.werte?.hoehe || 60) * 0.8);
       const mitte = C.Cartesian3.fromDegrees(k.lon, k.lat, h + (e.art === "bruecke" ? (e.werte?.deck || 8) : (e.werte?.hoehe || 60) / 2));
       W3()?.rundflugStopp?.();
-      v.camera.flyToBoundingSphere(new C.BoundingSphere(mitte, gr / 2), { offset: new C.HeadingPitchRange(C.Math.toRadians((k.achse || 0) + 58), C.Math.toRadians(-17), gr * 1.05 + 45), duration: 3.2 });
+      if (ras) ras.weg();
+      if (e.ansage?.ende) sag(e.ansage.ende);
+      await vorfuehren(v, nr, new C.BoundingSphere(mitte, gr / 2), k.achse || 0, gr);
     } catch { /* egal */ }
-    if (ras) ras.weg();
-    if (e.ansage?.ende) sag(e.ansage.ende);
   }
 
   // Tageslicht von Süd-Südwest, 38° hoch, mit weichen Schatten – egal wie spät es gerade ist
