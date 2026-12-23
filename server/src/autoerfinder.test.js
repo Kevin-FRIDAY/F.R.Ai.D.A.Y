@@ -81,3 +81,11 @@ test("Kurzfilm: Drehbuch mit eigenen Bildern, Bilder nur als echtes JPEG", () =>
   assert.ok(v.sprecher.includes(a.voll));
   assert.equal(er.speichereBilder("gibt-es-nicht", []).ok, false);
 });
+
+test("v10.3.1: Werkstatt baut ein neues Auto ohne Marke mit dem Auto-Erfinder statt aus Kästen", async () => {
+  const { nenntEchteMarke, erfindeAuto } = await import("./autoerfinder.js");
+  assert.equal(nenntEchteMarke("bau mir einen Ferrari"), true);
+  assert.equal(nenntEchteMarke("bau mir einen BMW M4"), true);
+  assert.equal(nenntEchteMarke("bau mir ein futuristisches Keilsportcoupé"), false);
+  assert.equal(erfindeAuto("bau mir ein futuristisches Keilsportcoupé", { seed: 3 }).karosserie, "coupe");
+});

@@ -42,3 +42,7 @@ Das erfundene Auto sieht jetzt aus wie ein echtes Auto und nicht mehr wie ein Sp
 - Elektroautos haben keine Auspuffrohre und vorne keinen offenen Grill.
 - Für den Kurzfilm wartet Friday auf das echte Studio-Licht, und das Gitter ist nur noch angedeutet.
 - Farbwünsche wie „in Weiß“ werden jetzt auch am Satzende erkannt.
+
+## Neues Auto in der Werkstatt (v10.3.1)
+
+„Bau mir einen Sportwagen“ oder „bau mir ein futuristisches Sportcoupé“ ohne echte Marke baut die Werkstatt nicht mehr aus Kästen. Friday erfindet das Auto jetzt mit dem echten Karosserie-Modell aus dem Auto-Studio. Nennst du eine echte Marke („bau mir einen Ferrari“), zeigt sie wie bisher das echte Auto.

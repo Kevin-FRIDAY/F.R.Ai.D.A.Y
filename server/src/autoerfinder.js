@@ -56,6 +56,7 @@ const ART = [
   [/\b(limousine|luxus\w*|chauffeur|business|oberklasse)\b/, "limousine"],
   [/\b(gran ?turismo|viertuerer|4-?tuerer|sportback|reiselimousine)\b/, "sportback"],
   [/\b(hypercar|supersportwagen|supersportler|rennwagen|sportwagen|sportler|renner|flitzer|coupe|roadster|schnell\w*|rennstrecke)\b/, "coupe"],
+  [/(coupe|sportwagen|sportler|roadster|keilform|hypercar)/, "coupe"], // v10.4.0: auch in Wortzusammensetzungen („Keilsportcoupé“)
 ];
 const ANTRIEB = [
   [/\b(wasserstoff|brennstoffzelle|h2)\b/, "wasserstoff"],
@@ -109,6 +110,13 @@ const spanne = (rnd, [a, b]) => a + (b - a) * rnd();
 /** Erkennt „erfind mir ein Auto“, „denk dir ein neues Auto aus“, „entwirf ein brandneues Auto“. */
 const ERFIND_VERB = /\b(erfind\w*|ausdenk\w*|denk\w* (?:dir|du|mir|uns)? ?(?:mal )?(?:ein|einen|eine)\b.*\baus|entwirf|entwerf\w*|kreier\w*|designe mir|design mir|erschaff\w*)\b/;
 const AUTO_WORT = /\b(auto|autos|wagen|fahrzeug|karre|sportwagen|supersportwagen|hypercar|rennwagen|suv|limousine|kombi|gelaendewagen|coupe|roadster|flitzer|e-?auto|elektroauto|automarke)\b/;
+// v10.4.0: Nennt der Wunsch eine echte Marke? Dann zeigt die Werkstatt das echte Auto statt einer Erfindung.
+const MARKEN_WORT = /\b(audi|bmw|mercedes|benz|amg|porsche|vw|volkswagen|ferrari|lamborghini|lambo|mclaren|bugatti|koenigsegg|pagani|aston martin|bentley|rolls|maserati|alfa|fiat|opel|ford|tesla|toyota|lexus|honda|nissan|mazda|subaru|mitsubishi|hyundai|kia|skoda|seat|cupra|renault|peugeot|citroen|dacia|volvo|polestar|jaguar|land rover|range rover|jeep|dodge|chevrolet|corvette|cadillac|lotus|mini|smart|byd|nio|xpeng|rimac|lucid|rivian|genesis|maybach|alpine|ds|lancia|suzuki|mg)\b/;
+export function nenntEchteMarke(text) {
+  const t = norm(text);
+  return MARKEN_WORT.test(t) || t.split(/[^a-z0-9]+/).some((w) => w.length > 2 && ECHTE.has(w));
+}
+
 export function istErfindBefehl(text) {
   const t = norm(text);
   if (!t || t.length > 300 || !AUTO_WORT.test(t)) return false;

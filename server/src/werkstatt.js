@@ -9,6 +9,7 @@ import { isHausWunsch, isHausBefehl, planHouse } from "./haus.js";
 import { erkenneArt, erkenneFarbe, baueVorlage, istVorlagenBefehl, masseAusKennzahlen, typVorlage, baueTyp } from "./bauvorlagen.js";
 import { findeLokal, holeModell, sketchfabToken, suchwort, startmodell, modellDatei } from "./modelle.js";
 import { findeAuto, istStudioBefehl, studioPlan } from "./autostudio.js";
+import { erfindeAuto, plan as erfinderPlan, speichere as erfinderSpeichern, nenntEchteMarke } from "./autoerfinder.js";
 import { planKonstruktion } from "./konstruktion.js";
 import { sendToAgent, isAgentOnline } from "./agent-hub.js";
 import { innenAntwort } from "./innen.js";
@@ -408,7 +409,10 @@ export function quickCommand(text) {
   }
   // v6.7.0: „bau mir eine Boeing 747-400 / einen ICE 4“ → echtes Modell oder Typ-Vorlage mit echten Maßen, ohne Claude.
   const typBefehl = /^(hey |ok |okay )?(friday[ ,]+)?(bitte )?(kannst du( mir)? )?(bau|baue|entwirf|entwerfe|zeichne|konstruier|konstruiere|erstell|erstelle|zeig|zeige)\b/i.test(String(text).trim()) && typVorlage(text);
-  if (!istVorlagenBefehl(text) && !typBefehl) return null;
+  // v10.3.1: „bau mir ein futuristisches Keilsportcoupé“ (neues Auto ohne Marke) → Auto-Erfinder, auch ohne Claude
+  const neuesAuto = /^(hey |ok |okay )?(friday[ ,]+)?(bitte )?(kannst du( mir)? )?(bau|baue|entwirf|entwerfe|zeichne|konstruier|konstruiere|erstell|erstelle|design|designe)\b/i.test(String(text).trim())
+    && ["sportwagen", "limousine", "suv"].includes(erkenneArt(text)) && !nenntEchteMarke(text) && !findeAuto(text);
+  if (!istVorlagenBefehl(text) && !typBefehl && !neuesAuto) return null;
   const r = startBuild(String(text).trim().slice(0, 1000)); // echtes Modell, falls vorhanden – sonst Vorlage
   if (!r.ok) return null;
   return { answer: "Einen Moment, Chef.", actions: ["werkstatt"], titel: r.plan?.titel || "" };
@@ -509,6 +513,16 @@ export function startBuild(wunsch, basis = null) {
   }
   if (!basis) { const auto = findeAuto(text); if (auto) return planStudio(text, auto); }
   const art = erkenneArt(text);
+  // v10.4.0: Kevin – „sieht wieder wie ein Spielzeugauto aus“. Ein neues Auto ohne echte Marke baut nicht mehr
+  // Claude aus Kästen, sondern der Auto-Erfinder mit Fridays echtem Karosserie-Modell (Auto-Studio, Lack, Felgen, Licht).
+  if (!basis && ["sportwagen", "limousine", "suv"].includes(art) && !nenntEchteMarke(text)) {
+    const a = erfindeAuto(text);
+    erfinderSpeichern(a);
+    const plan = erfinderPlan(a);
+    const job = zeigeErfindung(text, plan, a);
+    eintragen({ bereich: "werkstatt", titel: `Auto erfunden: ${a.voll}`, details: `${a.klasse} · ${a.ps} PS · ohne Cloud-KI` });
+    return { ok: true, ...job };
+  }
   const optAusText = { farbe: erkenneFarbe(text), elektro: /elektro|e-auto|tesla|taycan|e-tron|\bid\.? ?[3-7]\b/i.test(text) };
   // v1.125.0: Echte 3D-Modelle zuerst – aus der eigenen Bibliothek oder (mit Schlüssel) frisch von Sketchfab.
   if (!basis) {
