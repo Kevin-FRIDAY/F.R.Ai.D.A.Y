@@ -424,7 +424,14 @@ function rampenTeile(o, x, seite, ufer, laenge) {
   const pts = [[x, D - 0.4], [x + s * laenge, ufer], [x + s * laenge, ufer - 1.2], [x, ufer - 1.2]].map(([a, b]) => [a, b]);
   const t = [profil(`Rampe ${s < 0 ? "West" : "Ost"}`, s < 0 ? pts.reverse() : pts, 0, B, "grau", "beton")];
   const L = laenge, ang = Math.atan2(ufer - D, s * L) * 180 / Math.PI;
-  t.push(box(`Rampe Belag ${s < 0 ? "West" : "Ost"}`, [x + s * L / 2, (D + ufer) / 2 + 0.06, 0], [Math.hypot(L, D - ufer), 0.12, B - 2], "schwarz", o.nutzung === "fuss" ? "holz_dunkel" : "asphalt", { drehung: [0, 0, r3(ang)] }));
+  const lang = Math.hypot(L, D - ufer), xm = x + s * L / 2, ym = (D + ufer) / 2, dreh = { drehung: [0, 0, r3(ang)] };
+  t.push(box(`Rampe Belag ${s < 0 ? "West" : "Ost"}`, [xm, ym + 0.06, 0], [lang, 0.12, B - 2], "schwarz", "asphalt", dreh));
+  // Kappen + Geländer auch auf der Rampe, Stützmauer-Abdeckung außen
+  for (const z of [-1, 1]) {
+    t.push(box("Rampe Kappe", [xm, ym + 0.2, z * (B / 2 - 0.5)], [lang, 0.3, 1], "grau", "beton_hell", dreh));
+    t.push(rohr("Rampe Handlauf", [[x, D + 1.35, z * (B / 2 - 0.2)], [x + s * L, ufer + 1.35, z * (B / 2 - 0.2)]], 0.08, "chrom", "edelstahl"));
+    t.push(box("Rampe Geländer Füllstäbe", [xm, ym + 0.95, z * (B / 2 - 0.2)], [lang, 1.0, 0.025], "grau", "gitter", dreh));
+  }
   return t;
 }
 
@@ -439,13 +446,227 @@ function gelaendeTeile(o, lage) {
   return t;
 }
 
+// ---------- Echte Ausstattung: Querschnitt, Kappen, Markierungen, Geländer, Verkehr, Widerlager ----------
+const AUSBAU_WEG = /^(Asphalt|Gehweg (links|rechts)|Randlinie|Mittellinie|Handlauf|Geländerholm|Geländerpfosten|Laternenmast|Laternenarm|Leuchte|Auto |Rad$|Gehwegplatte|Belag|Glasbrüstung)/;
+
+/** Querschnitt der Brücke wie im Regelquerschnitt (RQ): von außen nach innen. */
+export function querschnitt(Bp, b) {
+  if (b.nutzung === "fuss") {
+    const kappe = 0.5, weg = Math.max(2.5, Bp - 2 * kappe);
+    return { art: "fuss", kappe, weg, text: `${de(kappe, 2)} m Kappe + ${de(weg, 2)} m Geh- und Radweg + ${de(kappe, 2)} m Kappe` };
+  }
+  const spuren = Math.max(2, b.fahrstreifen || 2), fb = spuren * 3.5;
+  let rest = (Bp - fb) / 2, rad = Math.min(1.85, Math.max(0, rest - 1.6)), geh = rest - rad;
+  if (rest < 1.6) { rad = 0; geh = rest; }
+  return { art: "strasse", spuren, fb, rad, geh, rest, text: `${de(geh, 2)} m Gehweg + ${rad ? `${de(rad, 2)} m Radweg + ` : ""}${spuren} × 3,50 m Fahrstreifen + ${rad ? `${de(rad, 2)} m Radweg + ` : ""}${de(geh, 2)} m Gehweg` };
+}
+
+function geländer(x0, x1, y, z, hoehe, seite) {
+  const L = x1 - x0, xm = (x0 + x1) / 2, t = [];
+  t.push(rohr(`Handlauf ${seite}`, [[x0, y + hoehe, z], [x1, y + hoehe, z]], 0.08, "chrom", "edelstahl"));
+  t.push(box(`Geländer Untergurt ${seite}`, [xm, y + 0.12, z], [L, 0.08, 0.06], "grau", "stahl_grau"));
+  t.push(box(`Geländer Füllstäbe ${seite}`, [xm, y + hoehe / 2 + 0.05, z], [L, hoehe - 0.15, 0.025], "grau", "gitter"));
+  const n = Math.min(90, Math.max(2, Math.round(L / 2.5)));
+  for (let i = 0; i <= n; i++) t.push(box("Geländerpfosten", [x0 + (i * L) / n, y + hoehe / 2, z], [0.08, hoehe, 0.06], "grau", "stahl_grau"));
+  return t;
+}
+
+function pkw(x, y, z, i, rich) {
+  const f = ["weiss", "schwarz", "grau", "blau", "rot", "silber"][i % 6], t = [];
+  t.push(box("Pkw Karosserie", [x, y + 0.55, z], [4.6, 0.62, 1.84], f === "silber" ? "chrom" : f, f === "silber" ? "alu" : "autolack"));
+  t.push(box("Pkw Fahrgastzelle", [x - rich * 0.25, y + 1.12, z], [2.5, 0.52, 1.66], "schwarz", "scheibe"));
+  for (const dx of [-1.45, 1.4]) for (const dz of [-0.8, 0.8]) t.push(zyl("Pkw Rad", [x + dx, y + 0.33, z + dz], 0.33, 0.24, "z", "gummi", "gummi"));
+  for (const dz of [-0.6, 0.6]) t.push(box("Pkw Licht", [x + rich * 2.31, y + 0.62, z + dz], [0.03, 0.1, 0.3], rich > 0 ? "weiss" : "rot", rich > 0 ? "licht" : "rueck"));
+  return t;
+}
+function lkw(x, y, z, rich) {
+  const t = [];
+  t.push(box("Lkw Zugmaschine", [x + rich * 6.9, y + 1.9, z], [2.3, 2.8, 2.5], "weiss", "lack"));
+  t.push(box("Lkw Frontscheibe", [x + rich * 8.06, y + 2.5, z], [0.03, 0.9, 2.2], "schwarz", "scheibe"));
+  t.push(box("Lkw Auflieger", [x - rich * 1.3, y + 2.35, z], [13.6, 2.9, 2.55], "weiss", "plane"));
+  t.push(box("Lkw Rahmen", [x, y + 0.75, z], [16.4, 0.3, 1.2], "schwarz", "metall_schwarz"));
+  for (const dx of [7.4, 3.9, 3.0, -5.6, -6.9, -8.2]) for (const dz of [-1.0, 1.0]) t.push(zyl("Lkw Rad", [x + rich * dx, y + 0.5, z + dz], 0.5, 0.45, "z", "gummi", "gummi"));
+  return t;
+}
+
+/** Fahrbahn-Ausbau einer Straßenbrücke: Kappen, Gesims, Bord, Rad-/Gehweg, Markierungen, Geländer, Laternen, Abläufe, Übergänge, Verkehr. */
+function ausbauStrasse(x0, x1, y, Bp, q, L) {
+  const t = [], Lg = x1 - x0, xm = (x0 + x1) / 2;
+  t.push(box("Asphalt Fahrbahn", [xm, y + 0.04, 0], [Lg, 0.08, q.fb], "schwarz", "asphalt"));
+  for (const s of [-1, 1]) {
+    const seite = s < 0 ? "links" : "rechts", zi = s * q.fb / 2, zk = s * (q.fb / 2 + q.rest / 2);
+    t.push(box(`Kappe ${seite}`, [xm, y + 0.11, zk], [Lg, 0.22, q.rest], "grau", "beton_hell"));
+    t.push(box(`Gesims ${seite}`, [xm, y - 0.2, s * (Bp / 2 - 0.15)], [Lg, 0.9, 0.36], "grau", "beton"));
+    t.push(box(`Bordstein ${seite}`, [xm, y + 0.1, zi + s * 0.1], [Lg, 0.22, 0.2], "grau", "granit"));
+    if (q.rad) {
+      const zr = zi + s * (0.2 + q.rad / 2);
+      t.push(box(`Radweg ${seite}`, [xm, y + 0.235, zr], [Lg, 0.03, q.rad], "rot", "asphalt_rot"));
+      t.push(box(`Radweg Linie ${seite}`, [xm, y + 0.252, zi + s * (0.2 + q.rad)], [Lg, 0.006, 0.12], "weiss", "markierung"));
+    }
+    t.push(box(`Randlinie ${seite}`, [xm, y + 0.085, zi - s * 0.375], [Lg, 0.008, 0.25], "weiss", "markierung"));
+    t.push(...geländer(x0, x1, y + 0.22, s * (Bp / 2 - 0.2), q.rad ? 1.3 : 1.1, seite));
+    // Straßenabläufe am Bord, alle 15 m
+    const na = Math.min(30, Math.floor(Lg / 15));
+    for (let i = 1; i <= na; i++) t.push(box("Straßenablauf", [x0 + (i * Lg) / (na + 1), y + 0.086, zi - s * 0.3], [0.5, 0.01, 0.35], "schwarz", "metall_schwarz"));
+  }
+  // Leitlinien zwischen den Fahrstreifen (3 m Strich, 6 m Lücke), Mitte bei 4+ Spuren doppelt durchgezogen
+  for (let k = 1; k < q.spuren; k++) {
+    const z = -q.fb / 2 + k * 3.5, mitte = k === q.spuren / 2;
+    if (mitte && q.spuren >= 4) { for (const dz of [-0.15, 0.15]) t.push(box("Fahrstreifenbegrenzung", [xm, y + 0.085, z + dz], [Lg, 0.008, 0.15], "weiss", "markierung")); continue; }
+    const n = Math.floor(Lg / 9);
+    if (n > 60) { t.push(box("Leitlinie", [xm, y + 0.085, z], [Lg, 0.008, 0.12], "weiss", "markierung")); continue; }
+    for (let i = 0; i < n; i++) t.push(box("Leitlinie", [x0 + 4.5 + i * 9, y + 0.085, z], [3, 0.008, 0.12], "weiss", "markierung"));
+  }
+  // Fahrbahnübergänge (Dehnfugen) an beiden Brückenenden
+  for (const s of [-1, 1]) {
+    t.push(box("Fahrbahnübergang", [s * (L / 2 + 2), y + 0.082, 0], [0.4, 0.012, q.fb], "schwarz", "stahl_grau"));
+    t.push(box("Fahrbahnübergang Lamelle", [s * (L / 2 + 2), y + 0.09, 0], [0.08, 0.01, q.fb], "grau", "edelstahl"));
+  }
+  // LED-Mastleuchten wechselseitig alle 32 m
+  const nl = Math.max(2, Math.round(Lg / 32));
+  for (let i = 0; i < nl; i++) {
+    const s = i % 2 ? 1 : -1, x = x0 + ((i + 0.5) * Lg) / nl, zl = s * (Bp / 2 - 0.7);
+    t.push(zyl("Lichtmast", [x, y + 0.22 + 4.5, zl], 0.1, 9, "y", "grau", "stahl_grau", { radius2: 0.065 }));
+    t.push(box("Lichtmast Ausleger", [x, y + 9.1, zl - s * 0.8], [0.1, 0.08, 1.6], "grau", "stahl_grau"));
+    t.push(box("LED-Leuchte", [x, y + 9.02, zl - s * 1.55], [0.7, 0.1, 0.32], "grau", "metall_schwarz"));
+    t.push(box("LED-Leuchtfläche", [x, y + 8.965, zl - s * 1.55], [0.6, 0.01, 0.26], "weiss", "licht"));
+  }
+  // Verkehr: Pkw je Fahrstreifen, ein 40-t-Sattelzug zeigt den Maßstab
+  let i = 0;
+  for (let k = 0; k < q.spuren; k++) {
+    const z = -q.fb / 2 + 1.75 + k * 3.5, rich = k < q.spuren / 2 ? -1 : 1, n = Math.min(4, Math.max(1, Math.round(Lg / 45)));
+    for (let j = 0; j < n; j++) {
+      const x = x0 + Lg * ((j + 0.35 + (k % 2) * 0.4) / (n + 0.4));
+      if (k === q.spuren - 1 && j === 0 && Lg >= 45) t.push(...lkw(x, y + 0.08, z, rich));
+      else t.push(...pkw(x, y + 0.08, z, i++, rich));
+    }
+  }
+  return t;
+}
+
+function ausbauFuss(x0, x1, y, Bp, q) {
+  const t = [], Lg = x1 - x0, xm = (x0 + x1) / 2;
+  t.push(box("Belag Geh- und Radweg", [xm, y + 0.03, 0], [Lg, 0.06, q.weg], "grau", "asphalt"));
+  for (const s of [-1, 1]) {
+    const seite = s < 0 ? "links" : "rechts";
+    t.push(box(`Kappe ${seite}`, [xm, y + 0.08, s * (Bp / 2 - q.kappe / 2)], [Lg, 0.16, q.kappe], "grau", "beton_hell"));
+    t.push(...geländer(x0, x1, y + 0.16, s * (Bp / 2 - 0.15), 1.3, seite));
+    const nl = Math.max(2, Math.round(Lg / 12));
+    for (let i = 0; i < nl; i++) t.push(zyl("Pollerleuchte", [x0 + ((i + 0.5) * Lg) / nl, y + 0.16 + 0.5, s * (Bp / 2 - 0.4)], 0.1, 1, "y", "grau", "stahl_grau"));
+  }
+  t.push(box("Mittellinie Radweg", [xm, y + 0.065, 0], [Lg, 0.006, 0.12], "weiss", "markierung"));
+  return t;
+}
+
+/** Widerlager mit Flügelwänden, Auflagerbank, Lagern und Pfahlgründung (Pfähle nur in der Werkstatt sichtbar). */
+function widerlagerAusbau(b, Bp) {
+  const t = [], L = b.spannweite, D = b.deck;
+  for (const [s, i] of [[-1, 0], [1, 1]]) {
+    const xw = s * (L / 2 + 3), xa = s * (L / 2 + 7.5), u = b.uferHoehe[i];
+    for (const z of [-1, 1]) {
+      const pts = [[xa, D + 0.4], [xa + s * 11, Math.min(D, u + 0.8)], [xa + s * 11, u - 1.5], [xa, u - 1.5]];
+      t.push(profil(`Flügelwand ${s < 0 ? "West" : "Ost"}`, s < 0 ? pts.reverse() : pts, z * (Bp / 2 + 1.6), 0.8, "grau", "beton"));
+    }
+    const nl = Math.max(2, Math.round(Bp / 5));
+    for (let k = 0; k < nl; k++) {
+      const z = -Bp / 2 + 2 + (k * (Bp - 4)) / Math.max(1, nl - 1);
+      t.push(box("Lagersockel", [xw - s * 3.2, D - b.bauhoehe - 0.35, z], [1.2, 0.3, 1.2], "grau", "beton_hell"));
+      t.push(box("Kalottenlager", [xw - s * 3.2, D - b.bauhoehe - 0.12, z], [0.9, 0.16, 0.9], "grau", "stahl_grau"));
+    }
+    const np = Math.max(3, Math.round((Bp + 4) / 3));
+    for (const dx of [-2.2, 2.2]) for (let k = 0; k < np; k++) {
+      const z = -(Bp + 3) / 2 + ((k + 0.5) * (Bp + 3)) / np;
+      t.push(zyl("Bohrpfahl Ø 1,2 m", [xw + dx, -3 - 8, z], 0.6, 16, "y", "grau", "beton", { unterirdisch: true }));
+    }
+  }
+  return t;
+}
+
+function ausstatten(steps, b) {
+  if (b.nutzung === "bahn") return steps;
+  let fertig = false;
+  const out = steps.map((s) => {
+    const platte = (s.teile || []).find((p) => p.name === "Fahrbahnplatte" || p.name === "Gehwegplatte");
+    if (!platte || fertig) return s;
+    fertig = true;
+    const x0 = platte.pos[0] - platte.groesse[0] / 2, x1 = platte.pos[0] + platte.groesse[0] / 2, y = platte.pos[1] + platte.groesse[1] / 2, Bp = platte.groesse[2];
+    const q = querschnitt(Bp, b);
+    const teile = s.teile.filter((p) => !AUSBAU_WEG.test(p.name)).map((p) => (p.name === "Gehwegplatte" ? { ...p, name: "Fahrbahnplatte" } : p));
+    teile.push(...(q.art === "fuss" ? ausbauFuss(x0, x1, y, Bp, q) : ausbauStrasse(x0, x1, y, Bp, q, b.spannweite)));
+    return { ...s, status: "Fahrbahn und Ausbau", sagen: `${s.sagen} Querschnitt: ${q.text}.`, teile };
+  });
+  const platte = out.flatMap((s) => s.teile || []).find((p) => p.name === "Fahrbahnplatte");
+  const Bp = platte ? platte.groesse[2] : b.breite;
+  const iw = out.findIndex((s) => /Widerlager/.test(s.status));
+  const wl = widerlagerAusbau(b, Bp);
+  if (iw >= 0) out[iw] = { ...out[iw], sagen: `${out[iw].sagen} Mit Flügelwänden, Kalottenlagern und ${wl.filter((p) => /Bohrpfahl/.test(p.name)).length} Bohrpfählen, je 16 Meter tief.`, teile: [...out[iw].teile, ...wl] };
+  return out;
+}
+
+// ---------- Statik: Maße, Gewichte, Lasten (Eurocode) ----------
+// Schiffsanprall Binnenschiffe nach EN 1991-1-7, Tabelle C.3: [frontal, seitlich] in MN
+const ANPRALL = { I: [2, 1], II: [3, 1.5], III: [4, 2], IV: [5, 2.5], Va: [8, 3.5], Vb: [10, 4], VIa: [10, 4], VIb: [14, 5], VIc: [17, 8], VII: [20, 10] };
+
+export function statikBruecke(b, lage) {
+  const L = b.spannweite, Bp = b.typ === "balkenbruecke" ? b.breite : b.typ === "bogenbruecke" ? b.breite - 1.2 : b.breite;
+  const q = querschnitt(Bp, b);
+  const ende = b.typ === "haengebruecke" ? L / 2 + L * 0.38 : b.typ === "schraegseilbruecke" ? L / 2 + L * 0.42 : L / 2 + 4;
+  const gesamtLaenge = Math.round(2 * ende + b.rampen[0] + b.rampen[1]);
+  const masse = [
+    ["Gesamtlänge mit Rampen", `${de(gesamtLaenge)} m`], ["Stützweite Hauptfeld", `${de(L)} m`],
+    ["Breite zwischen den Geländern", `${de(Bp - 0.4, 2)} m`], ["Querschnitt", q.text],
+    ["Bauhöhe Überbau", `${de(b.bauhoehe, 2)} m`], ["Fahrbahn über Mittelwasser", `${de(b.deck, 2)} m`],
+    ["Lichte Durchfahrt", `${de(b.durchfahrt, 2)} m hoch × ${de(lage?.gewaesser?.breite || L)} m breit`],
+    ["Längsneigung Rampen", `${de(b.steigung * 100, 1)} %`],
+  ];
+  if (b.typ === "bogenbruecke") { const n = Math.round(L / 7); masse.push(["Bogenstich", `${de(L * 0.18, 1)} m (1/${de(1 / 0.18, 1)} der Spannweite)`], ["Hänger", `${2 * (n - 1)} Stück, alle ${de(L / n, 2)} m, Rundstahl Ø 100 mm`], ["Bogenrohr", `Ø ${de(Math.max(1.4, L / 90) * 1000)} mm, S355`]); }
+  if (b.typ === "schraegseilbruecke") masse.push(["Pylonhöhe über Fahrbahn", `${de(L * 0.24 + 8, 1)} m`], ["Schrägseile", `${4 * Math.max(6, Math.round(L / 24))} Stück, Litzenbündel`]);
+  if (b.typ === "haengebruecke") masse.push(["Pylonhöhe über Fahrbahn", `${de(L * 0.22, 1)} m`], ["Tragkabel", `2 Stück, Durchhang ${de(L / 10, 1)} m`]);
+  if (b.typ === "balkenbruecke") masse.push(["Hauptträger", `${Math.max(3, Math.round(b.breite / 3.2))} geschweißte I-Träger, ${de(b.bauhoehe - 0.3, 2)} m hoch`]);
+  // Gewichte
+  const ausbauT = Math.round(L * Bp * (b.nutzung === "fuss" ? 0.12 : 0.36));
+  const betonUeberbauT = Math.round(b.ueberbau - b.stahl - ausbauT > 0 ? b.ueberbau - b.stahl - ausbauT : b.ueberbau * 0.4);
+  const gProM = (b.ueberbau * 9.81) / L; // kN/m
+  const gewicht = [
+    ["Stahlbau", `${de(b.stahl)} t`], ["Betonfahrbahnplatte", `${de(betonUeberbauT)} t`], ["Ausbau (Asphalt, Kappen, Geländer)", `${de(ausbauT)} t`],
+    ["Überbau gesamt", `${de(b.ueberbau)} t`], ["Widerlager und Gründung", `${de(b.gesamt - b.ueberbau)} t`], ["Bauwerk gesamt", `${de(b.gesamt)} t`],
+    ["Eigengewicht je Meter", `${de(gProM, 0)} kN/m (${de(gProM / 9.81, 1)} t/m)`],
+  ];
+  // Lasten
+  const last = [];
+  let qProM;
+  if (b.nutzung === "strasse") {
+    const fb = q.fb, td = [300, 200, 100].slice(0, Math.min(3, q.spuren));
+    last.push(["Verkehr (LM1, EN 1991-2)", `Doppelachsen ${td.map((x) => `2 × ${x}`).join(" / ")} kN`], ["Flächenlast", `9 kN/m² auf Spur 1, 2,5 kN/m² auf dem Rest`], ["Geh- und Radweg", "5 kN/m² Menschengedränge"]);
+    qProM = 9 * 3 + 2.5 * Math.max(0, fb - 3) + 5 * 2 * q.rest + (2 * td.reduce((s, x) => s + x, 0)) / L;
+  } else { last.push(["Verkehr (EN 1991-2)", "5 kN/m² Menschengedränge, Dienstfahrzeug 12 t"]); qProM = 5 * Bp; }
+  const qw = 0.8, wind = qw * 1.3 * (b.bauhoehe + 2) * L; // kN
+  const dT = 35, dL = 12e-6 * dT * L * 1000; // mm
+  const M = ((1.35 * gProM + 1.5 * qProM) * L * L) / 8 / 1000; // MNm
+  const auflager = ((gProM + qProM) * L) / 2 / 1000; // MN je Brückenende
+  const nl = Math.max(2, Math.round(Bp / 5));
+  last.push(
+    ["Verkehrslast je Meter", `${de(qProM, 0)} kN/m`], ["Größtes Biegemoment (1,35 G + 1,5 Q)", `${de(M, 0)} MNm in Feldmitte`],
+    ["Auflagerkraft je Brückenende", `${de(auflager, 1)} MN, ${de((auflager * 1000) / nl / 9.81)} t je Lager (${nl} Lager)`],
+    ["Wind quer (Windzone 2)", `${de(wind)} kN bei ${de(qw, 1)} kN/m²`], ["Temperatur ±35 K", `Längenänderung ±${de(dL)} mm an den Fahrbahnübergängen`],
+  );
+  const kl = lage?.schiff?.klasse, an = kl && ANPRALL[kl];
+  if (an) last.push(["Schiffsanprall (EN 1991-1-7)", `Klasse ${kl}: ${de(an[0])} MN frontal, ${de(an[1], 1)} MN seitlich auf die Widerlager`]);
+  last.push(["Bemessungslebensdauer", "100 Jahre, Stahl S355, Beton C35/45"]);
+  return [
+    { titel: "Maße", zeilen: masse.map(([label, wert]) => ({ label, wert })) },
+    { titel: "Gewicht", zeilen: gewicht.map(([label, wert]) => ({ label, wert })) },
+    { titel: "Belastung (Eurocode)", zeilen: last.map(([label, wert]) => ({ label, wert })) },
+  ];
+}
+
 /** Werkstatt-Bauplan einer Brücke an der echten Stelle (Gelände-Teile mit umgebung:true fehlen auf der Karte). */
 export function planBruecke(lage, b) {
   const o = { spannweite: b.spannweite, breite: b.breite, deck: b.deck, bauhoehe: b.bauhoehe, nutzung: b.nutzung, uferHoehe: b.uferHoehe, rampen: b.rampen, anlauf: 0 };
   let steps, ende;
   if (b.typ === "balkenbruecke") ({ steps, ende } = balkenbruecke(o));
   else {
-    const roh = BRUECKEN[b.typ]({ ...o, ...(b.typ === "fachwerkbruecke" ? { anlauf: 4 } : {}) });
+    const roh = BRUECKEN[b.typ]({ ...o, ...(b.typ === "fachwerkbruecke" || b.typ === "bogenbruecke" ? { anlauf: 4 } : {}) });
     steps = roh.schritte.filter((s) => !/Fluss und Ufer/.test(s.status));
     const L = b.spannweite;
     ende = b.typ === "haengebruecke" ? L / 2 + L * 0.38 : b.typ === "schraegseilbruecke" ? L / 2 + L * 0.42 : L / 2 + (b.typ === "fachwerkbruecke" ? 4 : 0);
@@ -460,6 +681,7 @@ export function planBruecke(lage, b) {
       steps = steps.map((s) => (/Widerlager/.test(s.status) ? { ...s, teile: [-1, 1].map((sx) => box(`Widerlager ${sx < 0 ? "West" : "Ost"}`, [sx * (L / 2 + 3), b.deck / 2 - 1.5, 0], [9, b.deck + 3, b.breite + 5], "grau", "beton")) } : s));
     }
   }
+  steps = ausstatten(steps, b);
   o.ende = ende;
   const rampen = [];
   for (const [i, s] of [[0, -1], [1, 1]]) rampen.push(...rampenTeile(o, s * ende, s, b.uferHoehe[i], b.rampen[i]));
@@ -479,6 +701,7 @@ export function planBruecke(lage, b) {
   plan.titel = `${TYPNAME[b.typ]} über ${mitArtikel(lage.gewaesser.name, "akk")}`;
   plan.einleitung = `Ich baue die ${TYPNAME[b.typ]} genau an die Stelle.`;
   plan.kennzahlen = kennzahlenBruecke(b, lage);
+  plan.statik = statikBruecke(b, lage);
   plan.fazit = "Fertig, Chef. So steht sie an der echten Stelle.";
   return plan;
 }
@@ -698,8 +921,33 @@ const text = (x, y, t, f = "#e6f2ff", g = 12, a = "middle", extra = "") => `<tex
 const mass = (x1, y1, x2, y2, t, dx = 0, dy = -6) => `${linie(x1, y1, x2, y2, "#ffd27a", 1.4, 'marker-start="url(#pf)" marker-end="url(#pf)"')}${text((x1 + x2) / 2 + dx, (y1 + y2) / 2 + dy, t, "#ffd27a", 12)}`;
 const poly = (pts, f, s, w = 1.5, extra = "") => `<polygon points="${pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")}" fill="${f}" stroke="${s}" stroke-width="${w}" ${extra}/>`;
 
+// Regelquerschnitt mit Maßkette (unten links in der Skizze)
+function querschnittSvg(b, x0, y0, w) {
+  const Bp = b.typ === "bogenbruecke" ? b.breite - 1.2 : b.breite, q = querschnitt(Bp, b), k = (w - 40) / Bp;
+  const X = (z) => x0 + 20 + (z + Bp / 2) * k, Y = (y) => y0 + 70 - y * k;
+  let s = `<rect x="${x0}" y="${y0}" width="${w}" height="170" fill="#06101a" stroke="#1d4a6e"/>` + text(x0 + 8, y0 + 16, `REGELQUERSCHNITT · ${de(Bp, 2)} m`, "#ff8a1e", 11, "start");
+  const platte = Math.min(0.45, b.bauhoehe * 0.3), th = Math.max(0.6, b.bauhoehe - platte);
+  s += poly([[X(-Bp / 2), Y(0)], [X(Bp / 2), Y(0)], [X(Bp / 2), Y(-platte)], [X(-Bp / 2), Y(-platte)]], "#5a5f66", "#b3aea4", 1);
+  s += poly([[X(-Bp / 2 + 1.2), Y(-platte)], [X(Bp / 2 - 1.2), Y(-platte)], [X(Bp / 2 - 1.8), Y(-platte - th)], [X(-Bp / 2 + 1.8), Y(-platte - th)]], "#ff8a1e22", "#ff8a1e", 1);
+  const kette = [];
+  if (q.art === "fuss") kette.push([q.kappe, "Kappe"], [q.weg, "Geh-/Radweg"], [q.kappe, "Kappe"]);
+  else { kette.push([q.geh, "Gehweg"]); if (q.rad) kette.push([q.rad + 0.2, "Rad"]); for (let i = 0; i < q.spuren; i++) kette.push([3.5, "Fahrstr."]); if (q.rad) kette.push([q.rad + 0.2, "Rad"]); kette.push([q.geh, "Gehweg"]); }
+  let z = -Bp / 2;
+  for (const [bw, name] of kette) {
+    const hoch = /Gehweg|Rad|Kappe/.test(name) ? 0.22 : 0.08, farbe = name === "Rad" ? "#8a3b2e" : name === "Fahrstr." ? "#2c2e31" : "#c9c6bf";
+    s += poly([[X(z), Y(0)], [X(z + bw), Y(0)], [X(z + bw), Y(hoch)], [X(z), Y(hoch)]], farbe, "#7f8a96", 0.6);
+    s += mass(X(z), Y(-platte - th) + 18, X(z + bw), Y(-platte - th) + 18, de(bw, 2), 0, 14);
+    s += text(X(z + bw / 2), Y(hoch) - 6, name, "#9fb6cc", 9);
+    z += bw;
+  }
+  for (const sg of [-1, 1]) { const zg = sg * (Bp / 2 - 0.2); s += linie(X(zg), Y(0.22), X(zg), Y(0.22 + (q.rad || q.art === "fuss" ? 1.3 : 1.1)), "#d8e2ee", 2); }
+  s += text(X(Bp / 2) - 6, Y(1.55), `Geländer ${q.rad || q.art === "fuss" ? "1,30" : "1,10"} m`, "#d8e2ee", 9, "end");
+  s += text(X(0), Y(-platte - th / 2) + 4, `Bauhöhe ${de(b.bauhoehe, 2)} m`, "#ffb36b", 10);
+  return s;
+}
+
 export function skizzeBruecke(lage, b) {
-  const W = 1000, H = 560, L = b.spannweite, ende = L / 2 + Math.max(b.rampen[0], b.rampen[1]) + 20;
+  const W = 1000, H = 740, L = b.spannweite, ende = L / 2 + Math.max(b.rampen[0], b.rampen[1]) + 20;
   const sx = 900 / (2 * ende);
   const top = Math.max(b.deck + (b.typ === "bogenbruecke" ? L * 0.18 : b.typ === "schraegseilbruecke" ? L * 0.24 + 8 : b.typ === "haengebruecke" ? L * 0.22 + 4 : b.typ === "fachwerkbruecke" ? Math.max(9, L / 8) : 2), 8);
   const sy = Math.min(sx * 3, 190 / top); // Höhe überhöht, damit man etwas sieht
@@ -747,7 +995,14 @@ export function skizzeBruecke(lage, b) {
   // Kennzahlen links unten
   const kz = [["Gewicht", `${de(b.gesamt)} t`], ["Traglast", `${de(b.verkehr)} t`], ["Stahl", `${de(b.stahl)} t`], ["Beton", `${de(b.beton)} m³`], ["Kosten", `~${de(b.kosten, 1)} Mio. €`], ["Bauzeit", `~${b.bauzeit} Monate`]];
   kz.forEach(([l, w], i) => { s += text(24 + (i % 3) * 200, 400 + Math.floor(i / 3) * 46, l.toUpperCase(), "#7fa8c9", 10, "start") + text(24 + (i % 3) * 200, 420 + Math.floor(i / 3) * 46, w, "#fff", 17, "start", 'font-weight="700"'); });
-  s += text(24, 535, `Ort: ${lage.ortName || ""} · Daten: OpenStreetMap, Copernicus-Höhenmodell${lage.pegel ? ", PEGELONLINE (WSV)" : ""}`, "#5f86a6", 10, "start");
+  s += querschnittSvg(b, 20, 550, 600);
+  // Lasten rechts neben dem Querschnitt
+  const st = statikBruecke(b, lage).find((g) => /Belastung/.test(g.titel))?.zeilen || [];
+  s += `<rect x="640" y="550" width="340" height="170" fill="#06101a" stroke="#1d4a6e"/>` + text(648, 566, "LASTEN (EUROCODE)", "#ff8a1e", 11, "start");
+  st.filter((z) => /Biegemoment|Auflager|Wind|Temperatur|Schiffsanprall|Verkehrslast/.test(z.label)).slice(0, 6).forEach((z, i) => {
+    s += text(648, 588 + i * 22, z.label.replace(/ \(.*\)/, ""), "#7fa8c9", 9.5, "start") + text(972, 588 + i * 22, z.wert.split(", ")[0].replace(/ in Feldmitte| bei .*| an den .*/, ""), "#fff", 11, "end", 'font-weight="600"');
+  });
+  s += text(24, 734, `Ort: ${lage.ortName || ""} · Daten: OpenStreetMap, Copernicus-Höhenmodell${lage.pegel ? ", PEGELONLINE (WSV)" : ""} · Lasten nach EN 1991-2 / EN 1991-1-7`, "#5f86a6", 10, "start");
   return s + "</svg>";
 }
 
@@ -846,7 +1101,7 @@ async function analyseBruecke(job, wunsch, ort) {
     art: "bruecke", titel: plan.titel, ort: { name: lage.ortName, ...lage.mitte },
     karte: { lat: lage.mitte.lat, lon: lage.mitte.lon, achse: lage.achse, wasserHoehe: lage.wasserHoehe, ufer: lage.ufer, abriss: [], radius: Math.max(250, b.spannweite * 1.4 + Math.max(...b.rampen)) },
     lage: { gewaesser: lage.gewaesser, schiff, pegel: pg, uferHoehe, uferHoeheQuelle: hoeheQuelle, bruecken: lage.bruecken, strassen: lage.strassen.map((s) => s.name).filter(Boolean).slice(0, 3) },
-    werte: b, kennzahlen: plan.kennzahlen, plan, skizze: skizzeBruecke(lage, b), sprechen,
+    werte: b, kennzahlen: plan.kennzahlen, statik: plan.statik, plan, skizze: skizzeBruecke(lage, b), sprechen,
     quellen: ["OpenStreetMap (Overpass)", hoeheQuelle === "geschätzt" ? null : "Copernicus-Höhenmodell (Open-Meteo)", pg ? `PEGELONLINE, Pegel ${pg.name}` : null].filter(Boolean),
   };
 }

@@ -33,13 +33,19 @@
   #geobau .gb-wert b { display: block; font-size: 15px; color: #fff; }
   #geobau .gb-wert span { font: 600 10px/1.2 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #d9b48a; }
   #geobau .gb-wert.gross { grid-column: span 2; }
+  #geobau .gb-statik { margin: 8px 0; border: 1px solid rgba(255, 170, 90, .18); border-radius: 12px; background: rgba(255, 140, 40, .04); }
+  #geobau .gb-statik summary { cursor: pointer; padding: 8px 10px; font: 700 11px/1.2 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #ffb36b; }
+  #geobau .gb-statik dl { margin: 0; padding: 0 10px 8px; }
+  #geobau .gb-statik dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px; padding: 5px 0; border-top: 1px solid rgba(255, 255, 255, .06); }
+  #geobau .gb-statik dt { font-size: 11.5px; color: #d9b48a; }
+  #geobau .gb-statik dd { margin: 0; font-size: 12.5px; color: #fff; font-variant-numeric: tabular-nums; }
   #geobau .gb-skizze { width: 100%; border-radius: 12px; border: 1px solid rgba(80, 160, 255, .3); cursor: zoom-in; display: block; margin: 8px 0; background: #081420; }
   #geobau .gb-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   #geobau .gb-knoepfe button { flex: 1 1 auto; min-height: 38px; border-radius: 19px; border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 55%, transparent); background: rgba(255, 140, 40, .12); color: inherit; font: 600 13px system-ui, sans-serif; cursor: pointer; padding: 0 12px; }
   #geobau .gb-quelle { font-size: 10.5px; opacity: .55; margin-top: 10px; }
   #geobau .gb-fehler { color: #ffb0a0; }
   #geobau-gross { position: fixed; inset: 0; z-index: 75; background: rgba(0,0,0,.86); display: grid; place-items: center; padding: 16px; cursor: zoom-out; }
-  #geobau-gross img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+  #geobau-gross img { max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); width: auto; height: auto; border-radius: 12px; }
   @media (max-width: 900px) {
     #geobau { top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); right: 10px; left: 10px; width: auto; max-height: 46vh; }
   }`;
@@ -93,6 +99,7 @@
       <div class="gb-kopf"><div class="gb-titel">${esc(e.titel || "")}</div><button class="gb-zu" type="button" aria-label="Schließen">✕</button></div>
       <div class="gb-ort">${esc(e.ort?.name || "")}</div>
       <div class="gb-werte">${kz.map((k) => `<div class="gb-wert ${String(k.wert).length > 26 ? "gross" : ""}"><span>${esc(k.label)}</span><b>${esc(k.wert)}</b></div>`).join("")}</div>
+      ${(e.statik || []).map((g) => `<details class="gb-statik" open><summary>${esc(g.titel)}</summary><dl>${(g.zeilen || []).map((z) => `<div><dt>${esc(z.label)}</dt><dd>${esc(z.wert)}</dd></div>`).join("")}</dl></details>`).join("")}
       ${skizze ? `<img class="gb-skizze" alt="Skizze" src="${skizze}">` : ""}
       <div class="gb-knoepfe">
         ${e.werkstattId ? `<button type="button" data-k="werkstatt">🛠 Bauschritte</button>` : ""}
@@ -124,28 +131,58 @@
   const MATS = {
     stahl_rot: [0xb8432b, 0.6, 0.45], stahl_weiss: [0xf0f0ee, 0.5, 0.4], stahl_grau: [0x868d95, 0.7, 0.45], stahl_gruen: [0x3e6a4a, 0.5, 0.5],
     beton: [0xb3aea4, 0, 0.9], beton_hell: [0xd4d0c6, 0, 0.85], asphalt: [0x303236, 0, 0.95], markierung: [0xf4f4f0, 0, 0.8], seil: [0xc9d1da, 0.9, 0.3], edelstahl: [0xd0d6dc, 0.9, 0.25],
-    metall_schwarz: [0x25272b, 0.6, 0.5], licht: [0xfff2b0, 0, 0.4], holz_dunkel: [0x6b4a2e, 0, 0.8], schotter: [0x8a857c, 0, 1], stein: [0xa59d8f, 0, 0.9], alu: [0xc9ced4, 0.85, 0.3],
+    metall_schwarz: [0x25272b, 0.6, 0.5], licht: [0xfff6dc, 0, 0.4], holz_dunkel: [0x6b4a2e, 0, 0.8], schotter: [0x8a857c, 0, 1], stein: [0xa59d8f, 0, 0.9], alu: [0xc9ced4, 0.85, 0.3],
+    granit: [0x8e8c88, 0, 0.7], asphalt_rot: [0x8a3b2e, 0, 0.92], scheibe: [0x0d1014, 0.3, 0.06], gummi: [0x1d1f23, 0, 0.92], plane: [0xe7e8ea, 0, 0.85], rueck: [0xb81e16, 0, 0.5],
   };
+  // Struktur in echter Größe (1 Kachel = 4 m): Schalungsfugen im Beton, Körnung im Asphalt, Walzspuren im Stahl
+  const STRUKTUR = { beton: "beton", beton_hell: "beton", asphalt: "asphalt", asphalt_rot: "asphalt", granit: "korn", stahl_weiss: "stahl", stahl_grau: "stahl", stahl_rot: "stahl", stahl_gruen: "stahl", schotter: "korn", stein: "korn" };
+  const texCache = new Map();
+  function strukturPng(art) {
+    if (texCache.has(art)) return texCache.get(art);
+    const c = document.createElement("canvas"); c.width = c.height = 256;
+    const g = c.getContext("2d"), r = (a, b) => a + Math.random() * (b - a);
+    g.fillStyle = "#ececec"; g.fillRect(0, 0, 256, 256);
+    const flecken = (n, gr, alpha, hell) => { for (let i = 0; i < n; i++) { const v = Math.round(r(hell ? 200 : 150, hell ? 255 : 215)); g.fillStyle = `rgba(${v},${v},${v},${alpha})`; g.beginPath(); g.arc(r(0, 256), r(0, 256), r(gr * 0.3, gr), 0, 7); g.fill(); } };
+    if (art === "beton") {
+      flecken(160, 26, 0.08, false); flecken(120, 18, 0.08, true); flecken(2600, 1.2, 0.35, false);
+      g.strokeStyle = "rgba(120,120,120,.55)"; g.lineWidth = 1.4; // Schalungsfugen alle 2 m, Ankerlöcher
+      for (const k of [0, 128]) { g.beginPath(); g.moveTo(0, k + 0.5); g.lineTo(256, k + 0.5); g.stroke(); g.beginPath(); g.moveTo(k + 0.5, 0); g.lineTo(k + 0.5, 256); g.stroke(); }
+      g.fillStyle = "rgba(90,90,90,.6)"; for (const x of [32, 96, 160, 224]) for (const y of [32, 96, 160, 224]) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); }
+      g.fillStyle = "rgba(110,110,110,.10)"; for (let i = 0; i < 14; i++) g.fillRect(r(0, 256), r(0, 200), r(2, 5), r(30, 90)); // Wasserläufe
+    } else if (art === "asphalt") {
+      flecken(5200, 1.1, 0.5, false); flecken(1800, 1, 0.45, true); flecken(40, 30, 0.05, false);
+    } else if (art === "korn") {
+      flecken(3800, 1.6, 0.45, false); flecken(1400, 1.3, 0.5, true);
+    } else {
+      flecken(90, 30, 0.05, false); g.fillStyle = "rgba(160,160,160,.08)"; for (let i = 0; i < 60; i++) g.fillRect(0, r(0, 256), 256, r(0.5, 2));
+    }
+    const b64 = c.toDataURL("image/png").split(",")[1], bin = atob(b64), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    texCache.set(art, u8);
+    return u8;
+  }
   function materialVon(p) {
     if (p.farbe === "glas") return { key: "glas", farbe: 0x86bfe0, metall: 0.1, rau: 0.05, alpha: 0.55 };
+    if (p.mat === "gitter") return { key: "gitter", farbe: 0x3a3f45, metall: 0.5, rau: 0.5, alpha: 0.5 }; // Füllstäbe von weitem
+    if (p.mat === "autolack") return { key: `lack_${p.farbe}`, farbe: COLORS[p.farbe] ?? 0x9aa4b2, metall: 0.55, rau: 0.28, alpha: 1 };
     const m = MATS[p.mat];
-    if (m) return { key: p.mat, farbe: m[0], metall: m[1], rau: m[2], alpha: 1, leuchten: p.mat === "licht" };
+    if (m) return { key: p.mat, farbe: m[0], metall: m[1], rau: m[2], alpha: 1, leuchten: p.mat === "licht" ? [1, 0.95, 0.8] : p.mat === "rueck" ? [0.9, 0.1, 0.05] : null, struktur: STRUKTUR[p.mat] };
     return { key: `f_${p.farbe}`, farbe: COLORS[p.farbe] ?? 0x9aa4b2, metall: 0.1, rau: 0.7, alpha: 1 };
   }
   function geometrie(THREE, p) {
     const v = (a, i, d) => (Array.isArray(a) && Number.isFinite(a[i]) ? Math.max(0.005, a[i]) : d);
     let geo = null, pos = p.pos || [0, 0, 0];
     if (p.form === "box") geo = new THREE.BoxGeometry(v(p.groesse, 0, 1), v(p.groesse, 1, 1), v(p.groesse, 2, 1));
-    else if (p.form === "kugel") geo = new THREE.SphereGeometry(p.radius || 0.5, 12, 8);
+    else if (p.form === "kugel") geo = new THREE.SphereGeometry(p.radius || 0.5, 18, 12);
     else if (p.form === "zylinder") {
       const r1 = Math.max(0.002, Number(p.radius) || 0.3), r2 = Number.isFinite(p.radius2) ? Math.max(0, p.radius2) : r1;
-      geo = new THREE.CylinderGeometry(r2, r1, p.hoehe || 1, 14);
+      geo = new THREE.CylinderGeometry(r2, r1, p.hoehe || 1, 22);
       if (p.achse === "x") geo.rotateZ(Math.PI / 2);
       if (p.achse === "z") geo.rotateX(Math.PI / 2);
     } else if (p.form === "rohr" && Array.isArray(p.punkte) && p.punkte.length >= 2) {
       const path = new THREE.CurvePath();
       for (let i = 1; i < p.punkte.length; i++) path.add(new THREE.LineCurve3(new THREE.Vector3(...p.punkte[i - 1]), new THREE.Vector3(...p.punkte[i])));
-      geo = new THREE.TubeGeometry(path, Math.max(2, Math.min(80, (p.punkte.length - 1) * 2)), Math.max(0.02, (p.dicke || 0.05) / 2), 6, false);
+      geo = new THREE.TubeGeometry(path, Math.max(2, Math.min(80, (p.punkte.length - 1) * 2)), Math.max(0.02, (p.dicke || 0.05) / 2), (p.dicke || 0) > 0.5 ? 20 : 10, false);
       pos = [0, 0, 0];
     } else if (p.form === "profil") {
       const pts = (p.punkte2d || []).filter((q) => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]));
@@ -181,13 +218,16 @@
       const geo = geometrie(THREE, p);
       if (!geo) continue;
       const mat = materialVon(p);
-      const g = gruppen.get(mat.key) || { mat, pos: [], nor: [], idx: [], n: 0 };
+      const g = gruppen.get(mat.key) || { mat, pos: [], nor: [], uv: [], idx: [], n: 0 };
       const P = geo.attributes.position, N = geo.attributes.normal;
       for (let i = 0; i < P.count; i++) {
         const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
         g.pos.push(x * sb + z * cb, x * cb - z * sb, y); // Ost, Nord, Oben
         const nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i);
         g.nor.push(nx * sb + nz * cb, nx * cb - nz * sb, ny);
+        // Würfel-Projektion in Metern: Struktur liegt in echter Größe auf jeder Fläche (4 m je Kachel)
+        const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
+        if (ay >= ax && ay >= az) g.uv.push(x / 4, z / 4); else if (ax >= az) g.uv.push(z / 4, y / 4); else g.uv.push(x / 4, y / 4);
       }
       if (geo.index) for (let i = 0; i < geo.index.count; i++) g.idx.push(g.n + geo.index.getX(i));
       else for (let i = 0; i < P.count; i++) g.idx.push(g.n + i);
@@ -197,11 +237,11 @@
     }
     if (!gruppen.size) return null;
     const json = { asset: { version: "2.0", generator: "F.R.Ai.D.A.Y Geo-Bau" }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], meshes: [{ primitives: [] }], materials: [], accessors: [], bufferViews: [], buffers: [{ byteLength: 0 }] };
-    const stuecke = [];
+    const stuecke = [], bilder = new Map();
     let laenge = 0;
     const ansicht = (arr, target) => {
       const buf = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
-      json.bufferViews.push({ buffer: 0, byteOffset: laenge, byteLength: buf.byteLength, target });
+      json.bufferViews.push({ buffer: 0, byteOffset: laenge, byteLength: buf.byteLength, ...(target ? { target } : {}) });
       stuecke.push(buf); laenge += buf.byteLength;
       const pad = (4 - (laenge % 4)) % 4; if (pad) { stuecke.push(new Uint8Array(pad)); laenge += pad; }
       return json.bufferViews.length - 1;
@@ -213,12 +253,25 @@
       const a0 = json.accessors.push({ bufferView: ansicht(pos, 34962), componentType: 5126, count: pos.length / 3, type: "VEC3", min, max }) - 1;
       const a1 = json.accessors.push({ bufferView: ansicht(nor, 34962), componentType: 5126, count: nor.length / 3, type: "VEC3" }) - 1;
       const a2 = json.accessors.push({ bufferView: ansicht(idx, 34963), componentType: 5125, count: idx.length, type: "SCALAR" }) - 1;
+      const a3 = json.accessors.push({ bufferView: ansicht(new Float32Array(g.uv), 34962), componentType: 5126, count: g.uv.length / 2, type: "VEC2" }) - 1;
       const c = g.mat.farbe, lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
       const m = { pbrMetallicRoughness: { baseColorFactor: [lin((c >> 16) & 255), lin((c >> 8) & 255), lin(c & 255), g.mat.alpha], metallicFactor: g.mat.metall, roughnessFactor: g.mat.rau }, doubleSided: true };
       if (g.mat.alpha < 1) m.alphaMode = "BLEND";
-      if (g.mat.leuchten) m.emissiveFactor = [1, 0.9, 0.55];
+      if (g.mat.leuchten) m.emissiveFactor = g.mat.leuchten;
+      if (g.mat.struktur) {
+        try {
+          if (!bilder.has(g.mat.struktur)) {
+            json.images = json.images || []; json.textures = json.textures || []; json.samplers = json.samplers || [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }];
+            json.images.push({ bufferView: ansicht(strukturPng(g.mat.struktur)), mimeType: "image/png" });
+            json.textures.push({ sampler: 0, source: json.images.length - 1 });
+            bilder.set(g.mat.struktur, json.textures.length - 1);
+          }
+          m.pbrMetallicRoughness.baseColorTexture = { index: bilder.get(g.mat.struktur) };
+          m.pbrMetallicRoughness.baseColorFactor = m.pbrMetallicRoughness.baseColorFactor.map((v, i) => (i < 3 ? Math.min(1, v * 1.08) : v));
+        } catch { /* ohne Struktur */ }
+      }
       json.materials.push(m);
-      json.meshes[0].primitives.push({ attributes: { POSITION: a0, NORMAL: a1 }, indices: a2, material: json.materials.length - 1 });
+      json.meshes[0].primitives.push({ attributes: { POSITION: a0, NORMAL: a1, TEXCOORD_0: a3 }, indices: a2, material: json.materials.length - 1 });
     }
     json.buffers[0].byteLength = laenge;
     const enc = new TextEncoder();
@@ -269,6 +322,7 @@
     const h = await bodenHoehe(v, k.lat, k.lon, e.art === "bruecke" ? k.wasserHoehe : null);
     if (nr !== lauf) return;
     const mm = C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(k.lon, k.lat, h));
+    licht(v, mm);
     // Überblick: Flussbreite / Abriss-Umrisse
     const ents = aktuell.entities;
     if (e.art === "bruecke" && k.ufer?.length === 2) {
@@ -298,6 +352,28 @@
       } catch (err) { console.warn("Geo-Bau Modell:", err); URL.revokeObjectURL(url); }
       await warte(pause);
     }
+    // Zum Schluss nah ranfliegen, damit man die Details sieht
+    if (nr !== lauf || v.isDestroyed()) return;
+    try {
+      const gr = e.art === "bruecke" ? (e.werte?.spannweite || 60) : Math.max(40, (e.werte?.hoehe || 60) * 0.8);
+      const mitte = C.Cartesian3.fromDegrees(k.lon, k.lat, h + (e.art === "bruecke" ? (e.werte?.deck || 8) : (e.werte?.hoehe || 60) / 2));
+      W3()?.rundflugStopp?.();
+      v.camera.flyToBoundingSphere(new C.BoundingSphere(mitte, gr / 2), { offset: new C.HeadingPitchRange(C.Math.toRadians((k.achse || 0) + 58), C.Math.toRadians(-17), gr * 1.05 + 45), duration: 3.2 });
+    } catch { /* egal */ }
+  }
+
+  // Tageslicht von Süd-Südwest, 38° hoch, mit weichen Schatten – egal wie spät es gerade ist
+  function licht(v, mm) {
+    const C = window.Cesium;
+    try {
+      if (!aktuell.altLicht) aktuell.altLicht = { light: v.scene.light, shadows: v.shadows };
+      const az = 200 * Math.PI / 180, el = 38 * Math.PI / 180;
+      const enu = new C.Cartesian3(-Math.sin(az) * Math.cos(el), -Math.cos(az) * Math.cos(el), -Math.sin(el));
+      const dir = C.Matrix4.multiplyByPointAsVector(mm, enu, new C.Cartesian3());
+      C.Cartesian3.normalize(dir, dir);
+      v.scene.light = new C.DirectionalLight({ direction: dir, intensity: 2.4 });
+      if (!handy()) { v.shadows = true; const sm = v.shadowMap; sm.softShadows = true; sm.size = 2048; sm.darkness = 0.42; sm.maximumDistance = 2500; }
+    } catch (err) { console.warn("Geo-Bau Licht:", err); }
   }
 
   async function start(id) {
@@ -334,6 +410,7 @@
       for (const { m, url } of aktuell.modelle) { try { if (v && !v.isDestroyed()) v.scene.primitives.remove(m); } catch { /* egal */ } URL.revokeObjectURL(url); }
       for (const en of aktuell.entities) { try { v?.entities.remove(en); } catch { /* egal */ } }
       if (aktuell.skizze) URL.revokeObjectURL(aktuell.skizze);
+      if (aktuell.altLicht && v && !v.isDestroyed()) { try { v.scene.light = aktuell.altLicht.light; v.shadows = aktuell.altLicht.shadows; } catch { /* egal */ } }
       aktuell = null;
       try { W3()?.verstecke([]); } catch { /* egal */ }
       try { v?.scene.requestRender(); } catch { /* egal */ }

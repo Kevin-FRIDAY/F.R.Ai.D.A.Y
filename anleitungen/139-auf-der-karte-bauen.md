@@ -34,6 +34,24 @@ Dann wählt sie die passende Brückenart (kurz = Balkenbrücke, mittel = Stabbog
 immer **ohne Pfeiler im Wasser**, und rechnet: Spannweite, Breite, Gewicht, Stahl, Beton, **Traglast nach Eurocode**
 („so viel wie 14 Lkw à 40 t“), Rampen, Kosten, Bauzeit.
 
+## So echt sieht die Brücke aus
+
+- **Echter Querschnitt** wie beim Straßenbauamt: Gehweg, roter Radweg, Bordstein, Fahrstreifen à 3,50 m, Kappen und Gesims
+- **Markierungen** (Randlinien, Leitlinien 3 m / 6 m), **Geländer 1,30 m** mit Füllstäben, LED-Lichtmasten, Straßenabläufe
+- **Fahrbahnübergänge** (Dehnfugen) an beiden Enden, **Kalottenlager**, **Flügelwände** und **Bohrpfähle** (Pfähle nur in den Bauschritten sichtbar)
+- **Verkehr zum Vergleich**: Autos und ein 40-t-Sattelzug
+- **Oberflächen**: Beton mit Schalungsfugen, Asphalt-Körnung, Stahl; Tageslicht mit weichen Schatten (am iPhone ohne Schatten, damit es flüssig bleibt)
+- Am Ende fliegt die Kamera **nah an die Brücke**
+
+Im Fenster stehen unter den Kacheln drei Listen:
+
+- **Maße**: Gesamtlänge mit Rampen, Stützweite, Querschnitt, Bauhöhe, lichte Durchfahrt, Bogenstich, Hänger, Pylone
+- **Gewicht**: Stahlbau, Betonplatte, Ausbau, Widerlager, gesamt, Eigengewicht je Meter
+- **Belastung (Eurocode)**: Lastmodell 1 mit Doppelachsen, Flächenlasten, größtes Biegemoment, Auflagerkraft je Lager,
+  Wind, Temperatur (Längenänderung an den Dehnfugen), **Schiffsanprall** nach Wasserstraßenklasse
+
+Die Skizze zeigt zusätzlich den **Regelquerschnitt mit Maßkette** und die wichtigsten Lasten.
+
 ## Was Friday bei einem Hochhaus herausfindet
 
 - **Grundstück**: Gebäude, Parkplatz oder Fläche unter dem Fadenkreuz, Größe in m²

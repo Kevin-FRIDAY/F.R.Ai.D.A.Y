@@ -142,6 +142,8 @@
     stahl_grau: { c: 0x6f757c, r: 0.45, m: 0.6, env: 0.6 }, seil: { c: 0x9aa0a6, r: 0.32, m: 0.9, env: 0.9 }, schotter: { c: 0x77716a, r: 1 },
     gras: { c: 0x5d7f3b, r: 0.96 }, fels: { c: 0x575148, r: 0.97 }, erde: { c: 0x5f4b39, r: 1 }, fluss: { c: 0x1b3f4c, r: 0.05, m: 0.1, env: 1.1 },
     maschine_blau: { c: 0x2a4f86, r: 0.4, m: 0.2, env: 0.7 }, maschine_grau: { c: 0x4d535b, r: 0.5, m: 0.35, env: 0.6 }, maschine_gelb: { c: 0xe5ab17, r: 0.42, m: 0.1 },
+    granit: { c: 0x8e8c88, r: 0.7 }, asphalt_rot: { c: 0x8a3b2e, r: 0.9 }, gitter: { c: 0x3a3f45, r: 0.5, m: 0.5, glas: 0.55 }, scheibe: { c: 0x0b0d10, r: 0.05, env: 1.2 },
+    plane: { c: 0xe7e8ea, r: 0.85 }, rueck: { c: 0xb81e16, r: 0.5, e: 0xff2a1a, ei: 1 },
     hydraulik: { c: 0xb3261e, r: 0.5 }, licht_gruen: { c: 0x3fe07a, r: 0.6, e: 0x3fe07a, ei: 1.2 },
     buch_rot: { c: 0x8e2f2a, r: 0.8 }, buch_blau: { c: 0x2c4a73, r: 0.8 }, buch_gruen: { c: 0x3d5e3a, r: 0.8 }, buch_beige: { c: 0xcbb994, r: 0.8 },
   };
