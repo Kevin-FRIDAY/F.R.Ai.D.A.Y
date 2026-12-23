@@ -98,7 +98,9 @@
       if (u >= f.uWs) { const t = (u - f.uWs) / (1 - f.uWs); return H * (f.nase + (f.haube - f.nase) * (1 - Math.pow(t, f.eckig ? 6 : 2.4))); }
       if (u >= f.uRw) return H * (f.guertel + (f.haube - f.guertel) * ((u - f.uRw) / (f.uWs - f.uRw)));
       const t = u / f.uRw;
-      return H * (f.heck + (f.guertel - f.heck) * Math.pow(smooth(t), 0.6));
+      // v10.4.0: Heckkante abgerundet statt senkrechter Kastenwand
+      const kante = f.eckig ? 0 : 0.07 * H * Math.pow(Math.max(0, 1 - u / 0.045), 2);
+      return H * (f.heck + (f.guertel - f.heck) * Math.pow(smooth(t), 0.6)) - kante;
     };
     // Dachlinie (nur zwischen Heck- und Frontscheibe)
     const yt = (u) => {
@@ -289,7 +291,7 @@
     }
     if (spec.fluegel) { // Heckflügel (GT3)
       const yF = ys(0.06) + 0.16; // v10.2.0: Flügel knapp über dem Heckdeckel statt über dem Dach
-      box([0.3, 0.022, B * 0.8], mat.trim, [X(0.05), yF, 0], [0, 0, -0.08]);
+      box([0.3, 0.04, B * 0.8], mat.trim, [X(0.05), yF, 0], [0, 0, -0.08]);
       for (const s of [-1, 1]) { box([0.012, 0.09, 0.3], mat.trim, [X(0.05), yF, s * B * 0.4]); box([0.07, 0.17, 0.018], mat.trim, [X(0.07), yF - 0.085, s * 0.36]); }
     }
 

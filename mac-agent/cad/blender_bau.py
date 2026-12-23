@@ -364,6 +364,18 @@ def auto_materialien(objs):
             if name == "lack":
                 for n in ("Specular IOR Level", "Specular"):
                     if eingang(b, n): eingang(b, n).default_value = 0.6; break
+                try:  # Metallic-Flocken: feines Rauschen auf der Rauheit unter dem Klarlack
+                    nt = m.node_tree; rausch = nt.nodes.new("ShaderNodeTexNoise"); rausch.inputs["Scale"].default_value = 1800.0
+                    ramp = nt.nodes.new("ShaderNodeMapRange"); ramp.inputs["To Min"].default_value = rau - 0.1; ramp.inputs["To Max"].default_value = rau + 0.1
+                    nt.links.new(rausch.outputs["Fac"], ramp.inputs["Value"]); nt.links.new(ramp.outputs["Result"], b.inputs["Roughness"])
+                except Exception: pass
+            if name == "gummi":  # Reifen: fast schwarz, feine Struktur auf der Flanke
+                b.inputs["Base Color"].default_value = (0.012, 0.012, 0.013, 1)
+                try:
+                    nt = m.node_tree; rausch = nt.nodes.new("ShaderNodeTexNoise"); rausch.inputs["Scale"].default_value = 400.0
+                    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.15
+                    nt.links.new(rausch.outputs["Fac"], bump.inputs["Height"]); nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+                except Exception: pass
     for o in objs:
         try:
             for poly in o.data.polygons: poly.use_smooth = True
@@ -374,7 +386,20 @@ def fotostudio(lo, mitte, gross, objs):
     """Studio wie beim Auto-Fotografen: dunkler Raum, Softbox von oben, zwei Lichtstreifen, Spiegelboden."""
     sc = bpy.context.scene
     w = bpy.data.worlds.new("Studio"); sc.world = w; w.use_nodes = True
-    bg = w.node_tree.nodes.get("Background"); bg.inputs[0].default_value = (0.012, 0.014, 0.018, 1); bg.inputs[1].default_value = 1.0
+    nt = w.node_tree; bg = nt.nodes.get("Background"); bg.inputs[0].default_value = (0.012, 0.014, 0.018, 1); bg.inputs[1].default_value = 1.0
+    # v10.4.0: echte Umgebungsaufnahme (liegt Blender bei) nur für Spiegelungen im Lack – im Bild bleibt das Studio dunkel
+    try:
+        hdr = os.path.join(bpy.utils.system_resource("DATAFILES", path="studiolights/world"), "studio.exr")
+        if os.path.exists(hdr):
+            env = nt.nodes.new("ShaderNodeTexEnvironment"); env.image = bpy.data.images.load(hdr)
+            refl = nt.nodes.new("ShaderNodeBackground"); refl.inputs[1].default_value = 0.55
+            nt.links.new(env.outputs[0], refl.inputs[0])
+            mix = nt.nodes.new("ShaderNodeMixShader"); weg = nt.nodes.new("ShaderNodeLightPath")
+            nt.links.new(weg.outputs["Is Camera Ray"], mix.inputs[0])
+            nt.links.new(refl.outputs[0], mix.inputs[1]); nt.links.new(bg.outputs[0], mix.inputs[2])
+            nt.links.new(mix.outputs[0], nt.nodes.get("World Output").inputs[0])
+    except Exception:
+        pass
     pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
     L = max(max(v.x for v in pts) - lo.x, 1.0)
     h = max(max(v.z for v in pts) - lo.z, 0.5)
@@ -405,14 +430,18 @@ def foto_kamera(sc, mitte, gross, richtung, linse=50, abstand=1.0, ziel_z=0.42):
     cam.location = ziel + Vector(richtung).normalized() * gross * 1.32 * abstand * (linse / 50)
     cam.rotation_euler = (ziel - cam.location).to_track_quat("-Z", "Y").to_euler()
     cam.data.clip_start = 0.05; cam.data.clip_end = gross * 40
+    # leichte Tiefenschärfe wie beim echten Objektiv (Blende 5.6, scharf auf die Automitte)
+    try:
+        cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (cam.location - ziel).length; cam.data.dof.aperture_fstop = 5.6
+    except Exception: pass
     return cam
 
 
 FOTO_BLICKE = [  # Titel, Richtung (x vorn, -y = rechte Seite), Brennweite, Abstand
-    ("Foto: schräg vorne", (0.78, -0.6, 0.16), 50, 1.0),
+    ("Foto: schräg vorne", (0.78, -0.6, 0.14), 70, 1.0),
     ("Foto: Seite", (0.0, -1.0, 0.07), 50, 1.05),
     ("Foto: schräg hinten", (-0.75, -0.62, 0.2), 50, 1.0),
-    ("Foto: von vorne", (1.0, -0.12, 0.1), 50, 0.85),
+    ("Foto: von vorne", (1.0, -0.12, 0.1), 70, 0.85),
     ("Foto: von oben", (0.45, -0.55, 1.0), 40, 0.95),
 ]
 
