@@ -800,7 +800,7 @@
         k.title = b.titel || "";
         const i = document.createElement("img"); i.alt = ""; if (bilderUrl.get(b.nr)) i.src = bilderUrl.get(b.nr);
         const t = document.createElement("span");
-        t.textContent = b.art === "blaupause" ? "📐 Blaupause" : b.art === "fertig" ? "✅ Fertig" : `🔧 ${b.nr}`;
+        t.textContent = b.art === "blaupause" ? "📐 Blaupause" : b.art === "fertig" ? "✅ Fertig" : b.art === "foto" ? "📸 Foto" : `🔧 ${b.nr}`;
         k.append(i, t);
         k.addEventListener("click", () => { blFolgen = b.art === "fertig"; zeigeGross(b.nr); });
         blLeiste.appendChild(k);
@@ -922,6 +922,14 @@
         return;
       }
       if (st.status === "fertig") {
+        // v10.3.1: Fotos aus dem Blender-Fotostudio (erfundenes Auto) gleich im Auto-Studio zeigen
+        const fotos = (st.bilder || []).filter((b) => (b.art === "foto" || b.art === "fertig") && bilderUrl.has(b.nr)).map((b) => ({ url: bilderUrl.get(b.nr), titel: b.art === "fertig" ? "Foto: Heldenbild" : b.titel }));
+        if (!bildGemeldet && fotos.length > 1 && window.FridayStudio?.blenderFotos) {
+          bildGemeldet = true;
+          window.FridayStudio.blenderFotos(fotos.reverse());
+          setCaption(`Blender hat ${fotos.length} Fotos von deinem Auto gemacht, Chef.`);
+          ansage(`Blender hat ${fotos.length} Fotos von deinem Auto gemacht, Chef. Du findest sie in der Datenkarte.`);
+        }
         if (!bildGemeldet) { bildGemeldet = true; setCaption(st.bilder?.length ? `Blender ist fertig, Chef: Blaupause, ${st.bilder.filter((b) => b.art === "schritt").length} Bauschritte und das fertige Bild. Das Bauvideo kommt gleich.` : "Blender ist fertig, Chef. Unten rechts siehst du das Bild. Das Bauvideo kommt gleich."); }
         // Älterer Mac-Agent ohne Schritt-Bilder: nur das Endbild
         if (st.bild && !(st.bilder || []).length && !bilderUrl.has(0)) { bilderUrl.set(0, st.bild); st.bilder = [{ nr: 0, art: "fertig", titel: `Fertig: ${plan?.titel || ""}` }]; blenderZeige(st); }

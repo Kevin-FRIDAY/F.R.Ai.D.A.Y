@@ -1,5 +1,6 @@
 // Fridays Werkstatt: Claude entwirft aus einem Wunsch ("ein Porsche", "ein Wohnhaus mit 12 Etagen")
 // einen 3D-Bauplan aus einfachen Teilen, den das Dashboard Schritt für Schritt als Hologramm aufbaut.
+import fs from "node:fs";
 import { eintragen } from "./logbuch.js";
 import { kiClient, ersatzBereit } from "./ki-client.js";
 import { config } from "./config.js";
@@ -149,6 +150,8 @@ function blenderAuftrag(job) {
   const basis = { titel: p.titel || job.wunsch, kennzahlen: p.kennzahlen || [] };
   const count = (p.schritte || []).reduce((n, s) => n + (s.teile || []).length, 0);
   if (count) return { count, daten: { ...basis, bauwerk: Boolean(p.bauwerk), schritte: p.schritte } };
+  // v10.3.1: erfundenes Auto als echtes Modell im Blender-Fotostudio (Softboxen, Spiegelboden, Autolack)
+  if (job.erfindungGlb && fs.existsSync(job.erfindungGlb)) return { count: 1, daten: { ...basis, schritte: [], glb: job.erfindungGlb, laenge: Number(p.studio?.auto?.laenge) || 0, fotostudio: true } };
   const m = p.modell || p.studio?.datei;
   const glb = m?.id && modellDatei(m.id);
   if (glb) return { count: 1, daten: { ...basis, schritte: [], glb, laenge: Number(m.laenge) || 0 } };
@@ -373,8 +376,25 @@ export function zeigeErfindung(text, plan, a) {
   try { vorlage = baueVorlage(KAROSSERIE_ART[a.karosserie] || "limousine", { farbe: a.farbWort, laenge: a.laenge, breite: a.breite, hoehe: a.hoehe, radstand: a.radstand, elektro: a.antrieb === "elektro" || a.antrieb === "wasserstoff" }); } catch { vorlage = null; }
   if (vorlage) vorlage.titel = a.voll;
   Object.defineProperty(job, "blenderVorlage", { value: vorlage, enumerable: false });
-  blenderStarten(job);
+  // v10.3.1: Blender bekommt Fridays echtes Karosserie-Modell (GLB vom Dashboard, erfindungGlb) und rendert es im
+  // Fotostudio. Kommt in 40 s keine Datei (Dashboard zu), nimmt Blender wie bisher die Fahrzeug-Vorlage.
+  if (getSettings()?.blender !== false && isAgentOnline()) {
+    job.blender = { status: "wartet" };
+    const t = setTimeout(() => { if (!job.erfindungGlb && !job.blenderGestartet) { job.blenderGestartet = true; blenderStarten(job); } }, 40000);
+    t.unref?.();
+  }
   return job;
+}
+
+/** Das Dashboard schickt das 3D-Modell der Erfindung → Blender-Fotostudio am Mac starten. */
+export function erfindungGlb(id, pfad) {
+  const job = [...jobs.values()].reverse().find((j) => j.erfindung === id);
+  if (!job) return { ok: false, error: "Zu dieser Erfindung läuft gerade kein Werkstatt-Bau." };
+  if (job.blenderGestartet) return { ok: true, schon: true, jobId: job.id };
+  job.erfindungGlb = pfad;
+  job.blenderGestartet = true;
+  blenderStarten(job);
+  return { ok: true, jobId: job.id, blender: job.blender?.status || "aus" };
 }
 
 // Sprachbefehl "Friday, bau mir ein Mehrfamilienhaus" oder "bau mir einen Kampfjet" – sofort und ohne Guthaben.

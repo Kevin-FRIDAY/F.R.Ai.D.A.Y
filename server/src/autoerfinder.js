@@ -318,6 +318,19 @@ export function speichereBilder(id, bilder) {
   return { ok: true, auto: a, pfade };
 }
 
+/** v10.3.1: Fridays 3D-Modell des Autos (GLB aus dem Dashboard) – damit Blender am Mac ein Foto davon rendert. */
+export function speichereGlb(id, b64) {
+  const a = hole(id);
+  if (!a) return { ok: false, error: "Diese Erfindung kenne ich nicht." };
+  const buf = Buffer.from(String(b64 || "").replace(/^data:[^,]*,/, ""), "base64");
+  if (buf.length < 1000 || buf.length > 8e6 || buf.toString("ascii", 0, 4) !== "glTF") return { ok: false, error: "Das ist keine gültige 3D-Datei." };
+  const dir = path.join(BILDER_DIR, a.id.replace(/[^a-z0-9-]/g, ""));
+  fs.mkdirSync(dir, { recursive: true });
+  const p = path.join(dir, "auto.glb");
+  fs.writeFileSync(p, buf);
+  return { ok: true, auto: a, pfad: p };
+}
+
 export function logbuch(a) {
   eintragen({ bereich: "werkstatt", titel: `Auto erfunden: ${a.voll}`, details: `${a.klasse}, ${a.antriebWort}, ${a.ps} PS, 0–100 ${zahlDe(a.null100)} s, ${a.spitze}, ${a.reichweite} km · Wunsch: ${a.wunsch}` });
 }

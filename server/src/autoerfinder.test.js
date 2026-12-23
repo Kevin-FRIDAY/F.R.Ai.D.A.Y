@@ -82,10 +82,23 @@ test("Kurzfilm: Drehbuch mit eigenen Bildern, Bilder nur als echtes JPEG", () =>
   assert.equal(er.speichereBilder("gibt-es-nicht", []).ok, false);
 });
 
-test("v10.3.1: Werkstatt baut ein neues Auto ohne Marke mit dem Auto-Erfinder statt aus Kästen", async () => {
+test("v10.4.0: Werkstatt baut ein neues Auto ohne Marke mit dem Auto-Erfinder statt aus Kästen", async () => {
   const { nenntEchteMarke, erfindeAuto } = await import("./autoerfinder.js");
   assert.equal(nenntEchteMarke("bau mir einen Ferrari"), true);
   assert.equal(nenntEchteMarke("bau mir einen BMW M4"), true);
   assert.equal(nenntEchteMarke("bau mir ein futuristisches Keilsportcoupé"), false);
   assert.equal(erfindeAuto("bau mir ein futuristisches Keilsportcoupé", { seed: 3 }).karosserie, "coupe");
+});
+
+test("v10.4.0: 3D-Datei des erfundenen Autos für das Blender-Fotostudio", async () => {
+  const { erfindeAuto, speichere, speichereGlb } = await import("./autoerfinder.js");
+  const a = erfindeAuto("erfind mir einen Sportwagen", { seed: 9 });
+  speichere(a);
+  assert.equal(speichereGlb(a.id, "kein glb").ok, false);
+  const glb = Buffer.concat([Buffer.from("glTF"), Buffer.alloc(2000, 1)]);
+  const g = speichereGlb(a.id, glb.toString("base64"));
+  assert.equal(g.ok, true);
+  assert.ok(fs.existsSync(g.pfad));
+  const w = await import("./werkstatt.js");
+  assert.equal(w.erfindungGlb("erf-unbekannt", g.pfad).ok, false);
 });

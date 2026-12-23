@@ -37,7 +37,7 @@
   function materialien(spec, lackHex) {
     const hell = new THREE.Color(lackHex).getHSL({}).l;
     const lack = new THREE.MeshPhysicalMaterial({ color: lin(lackHex), metalness: hell < 0.15 ? 0.25 : 0.5, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.025, envMapIntensity: hell < 0.15 ? 0.8 : 1.05 });
-    return {
+    const m = {
       lack,
       glas: new THREE.MeshPhysicalMaterial({ color: lin(0x0a0c0f), metalness: 0.1, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.7 }),
       trim: new THREE.MeshPhysicalMaterial({ color: lin(0x0c0d10), metalness: 0.2, roughness: 0.35, clearcoat: 0.6, envMapIntensity: 0.9 }),
@@ -52,6 +52,8 @@
       lichtGlas: new THREE.MeshPhysicalMaterial({ color: lin(0x15181c), metalness: 0.3, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.6 }),
       rueck: new THREE.MeshStandardMaterial({ color: lin(0x7a0710), emissive: 0xff1a2a, emissiveIntensity: 1.2, roughness: 0.3 }),
     };
+    for (const [name, mat] of Object.entries(m)) mat.name = `friday_${name}`; // v10.3.1: Blender erkennt so Lack, Glas, Felge …
+    return m;
   }
 
   // Hülle aus Querschnitten: ring(i) liefert für Schritt i die Punkte [z, y] und x; mats(i, j) das Material.
@@ -1036,6 +1038,7 @@
       $("as-reihe").classList.add("hidden");
       Object.assign(ansicht, { yaw: -0.75, pitch: 0.1, drehen: true }); knopfAn("drehen");
       zeigeModell(marke, modell, modell.farbe, false, "3d");
+      glbSenden(studio.auto);
       return true;
     }
     if (studio?.art === "frei" && studio.suche) {
@@ -1157,6 +1160,55 @@
       return bilder;
     } finally { r.dispose(); r.forceContextLoss?.(); }
   }
+  // ---------- v10.3.1: das erfundene Auto als 3D-Datei (GLB) an Friday – Blender rendert am Mac ein Foto davon ----------
+  const glbGesendet = new Set();
+  function exporterLaden() {
+    if (THREE.GLTFExporter) return Promise.resolve(true);
+    return new Promise((ok) => { const s = document.createElement("script"); s.src = "vendor/GLTFExporter.js"; s.onload = () => ok(Boolean(THREE.GLTFExporter)); s.onerror = () => ok(false); document.head.appendChild(s); });
+  }
+  async function alsGlb(a) {
+    if (!(await exporterLaden())) return null;
+    const { modell } = erfindungModell(a);
+    const auto = baueAuto(modell, modell.farbe);
+    auto.name = a.voll || "Friday-Erfindung";
+    auto.updateMatrixWorld(true);
+    const daten = await new Promise((ok) => new THREE.GLTFExporter().parse(auto, ok, { binary: true }));
+    entsorge(auto);
+    return daten instanceof ArrayBuffer ? daten : null;
+  }
+  async function glbSenden(a) {
+    if (!a?.id || glbGesendet.has(a.id)) return;
+    glbGesendet.add(a.id);
+    try {
+      const buf = await alsGlb(a);
+      if (!buf) return;
+      const bytes = new Uint8Array(buf); let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      await window.Friday.api(`/api/erfinder/${encodeURIComponent(a.id)}/glb`, { method: "POST", body: JSON.stringify({ glb: btoa(bin) }) });
+    } catch (err) { console.warn("Auto-Studio, GLB für Blender:", err); }
+  }
+
+  // v10.3.1: Fotos aus dem Blender-Fotostudio in der Datenkarte; antippen = groß
+  function blenderFotos(fotos) {
+    const karte = $("as-karte");
+    if (!karte || !fotos?.length) return;
+    karte.querySelector(".as-erf-fotos")?.remove();
+    const box = document.createElement("div");
+    box.className = "as-erf-fotos";
+    box.innerHTML = `<div class="as-erf-fotos-titel">📸 Fotos aus Blender</div><div class="as-erf-fotos-reihe">${fotos.map((f, i) => `<button type="button" data-foto="${i}" title="${escapeHtml(f.titel || "")}"><img src="${escapeHtml(f.url)}" alt="${escapeHtml(f.titel || "Foto")}"></button>`).join("")}</div>`;
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-foto]");
+      if (!b) return;
+      const f = fotos[Number(b.dataset.foto)];
+      const gross = document.createElement("div");
+      gross.className = "as-foto-gross";
+      gross.innerHTML = `<img src="${escapeHtml(f.url)}" alt=""><div>${escapeHtml(f.titel || "")}</div>`;
+      gross.addEventListener("click", () => gross.remove());
+      el.appendChild(gross);
+    });
+    karte.appendChild(box);
+  }
+
   el.addEventListener("click", (e) => {
     const sp = e.target.closest("[data-erf-spiel]"), fi = e.target.closest("[data-erf-film]");
     if (sp) window.FridayErfinder?.spiel(sp.dataset.erfSpiel);
@@ -1166,6 +1218,6 @@
   // Gemeinsamer Name mit dem Schnitt-Team (schnitt.js): zusammenführen statt überschreiben.
   // v3.10.0 (Werkstatt-Zentrale): zuletzt gezeigtes Auto wieder aufmachen; false, wenn noch keins da war.
   const auf = () => { if (!aktuell) return false; oeffnen(); return true; };
-  window.FridayStudio = Object.assign(window.FridayStudio || {}, { zeige, schliessen, baueAuto, echt, auf, zerlegen, zerlegenEnde, filmBilder });
+  window.FridayStudio = Object.assign(window.FridayStudio || {}, { zeige, schliessen, baueAuto, echt, auf, zerlegen, zerlegenEnde, filmBilder, alsGlb, blenderFotos });
   Object.defineProperty(window.FridayStudio, "autoOffen", { get: () => !el.classList.contains("hidden"), configurable: true });
 })();
