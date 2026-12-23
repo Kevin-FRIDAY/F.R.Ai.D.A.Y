@@ -29,3 +29,16 @@ Ist der Mac verbunden, baut Blender es zusätzlich mit Blaupause und Bauschritte
 ## Wiederfinden
 - „Zeig mir mein erfundenes Auto“ öffnet die letzte Erfindung wieder.
 - Friday merkt sich die letzten 40 Erfindungen (`server/data/erfindungen.json`).
+
+## Echter Look (v10.2.0)
+
+Das erfundene Auto sieht jetzt aus wie ein echtes Auto und nicht mehr wie ein Spielzeug:
+
+- Die Karosserie ist unten eingezogen und oben zur Scheibe hin eingerollt. Die Kotflügel sind über den Rädern ausgestellt, es gibt eine scharfe Schulterlinie und schwarze Seitenschweller.
+- Die Räder füllen die Radläufe und sitzen bündig mit dem Kotflügel. Die Felgen haben 10 schlanke Speichen.
+- Scheinwerfer und Rückleuchten sind schmale Lichtbänder, die der Form folgen. Hinten leuchtet ein durchgehendes rotes Band.
+- Die Außenspiegel sitzen auf einem Arm. Hat das Auto „Kameras statt Außenspiegel“, sind es kleine Kameras.
+- Der Heckflügel sitzt knapp über dem Heck, Sportwagen liegen tiefer.
+- Elektroautos haben keine Auspuffrohre und vorne keinen offenen Grill.
+- Für den Kurzfilm wartet Friday auf das echte Studio-Licht, und das Gitter ist nur noch angedeutet.
+- Farbwünsche wie „in Weiß“ werden jetzt auch am Satzende erkannt.

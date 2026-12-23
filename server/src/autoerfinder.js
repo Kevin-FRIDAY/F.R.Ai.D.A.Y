@@ -199,6 +199,7 @@ export function erfindeAuto(text = "", { seed } = {}) {
     uRf: runde({ coupe: 0.55, sportback: 0.6, limousine: 0.6, kombi: 0.61, schraeg: 0.6, suv: 0.63, suvcoupe: 0.62, gelaende: 0.78 }[karosserie] + (rnd() - 0.5) * 0.05, 3),
   };
   if (form.uRf - form.uRe < 0.18) form.uRe = runde(form.uRf - 0.18, 3);
+  if (sport) form.boden = 0.1; // v10.2.0: Sportwagen liegen tiefer
 
   const besonderheiten = [...picks(rnd, [...(sport ? DESIGN.sport : []), ...DESIGN.alle, ...(["limousine", "suv", "sportback"].includes(karosserie) ? DESIGN.gross : []), ...(karosserie === "gelaende" ? DESIGN.gelaende : [])], 3), pick(rnd, INNEN)];
   const antriebWort = { elektro: "Elektroantrieb", wasserstoff: "Wasserstoff-Antrieb", hybrid: "Plug-in-Hybrid", v8: "V8-Biturbo", v12: "V12-Saugmotor" }[antrieb];
@@ -210,7 +211,7 @@ export function erfindeAuto(text = "", { seed } = {}) {
   return {
     id, erfunden: true, marke, name: modellName, voll, klasse, slogan, karosserie, antrieb, antriebWort,
     laenge, hoehe, radstand, rad, breite, form, fluegel: sport && (hyper || rnd() < 0.45),
-    farbe: lack[1], farbName: lack[0], farbWort: lack[2], akzent, bremse: akzent[0], felge: pick(rnd, ["#2b2e33", "#9aa0a8", "#14161b", "#c9ccd1"]),
+    farbe: lack[1], farbName: lack[0], farbWort: lack[2], akzent, bremse: akzent[0], felge: pick(rnd, ["#9aa0a8", "#c9ccd1", "#5b6068", "#b8bcc2"]),
     motor, ps, kw: Math.round(ps * 0.7355), null100, spitze: `${spitze} km/h`, spitzeZahl: spitze, reichweite, verbrauch, gewicht: kg, sitze, preis,
     besonderheiten, wunsch: String(text).slice(0, 300), erstellt: new Date().toISOString(),
     idee: `Der ${voll} ist ${ein(karosserie)} ${klasse} mit ${antriebWort}, ${ps} PS und ${reichweite} Kilometern Reichweite. Das Besondere: ${besonderheiten[0]} und ${besonderheiten[1]}.`,

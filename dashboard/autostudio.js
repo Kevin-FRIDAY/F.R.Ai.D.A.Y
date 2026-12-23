@@ -88,7 +88,7 @@
     const mat = materialien(spec, lackHex);
     const auto = new THREE.Group();
     const xF = L / 2 - (L - R) * f.vorne, xH = xF - R;
-    const ra = r + 0.035; // Radlauf
+    const ra = r + 0.026; // Radlauf (v10.2.0: enger, Reifen füllen den Radlauf wie beim echten Auto)
     const X = (u) => -L / 2 + u * L;
 
     // Oberkante Unterbau (Haube, Gürtellinie, Heckdeckel)
@@ -118,7 +118,7 @@
     // Halbe Breite in der Draufsicht (vorn/hinten gerundet)
     const hw = (u) => {
       const t = Math.abs(u * 2 - 1);
-      const p = f.eckig ? 9 : u < 0.5 ? 7 : 5.5; // Heck flacher, Front runder
+      const p = f.eckig ? 9 : u < 0.5 ? 4.2 : 4.2; // v10.2.0: Front läuft keilförmig zu, Heck gerundet – keine „Badewanne“ mehr
       return (B / 2) * Math.pow(Math.max(0, 1 - Math.pow(t, p)), 1 / p);
     };
 
@@ -134,9 +134,14 @@
         const c = Math.cos(a), s = Math.sin(a);
         const ys2 = Math.sign(s) * Math.pow(Math.abs(s), 2 / n);
         const yAbs = y0 + hy * ys2;
-        const schulter = 0.018 * Math.exp(-Math.pow((yAbs - (y0 + hy * 0.55)) / 0.05, 2));
-        const kotfluegel = f.eckig ? 0 : 0.02 * fl * smooth(1 - Math.abs(yAbs - (r * 1.6)) / 0.5);
-        pts.push([z0 + wz * (1 + schulter + kotfluegel) * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), yAbs]);
+        // v10.2.0: scharfe Schulterlinie (fängt das Licht wie beim echten Blech) und eine Sicke unten in den Türen
+        const schulter = 0.024 * Math.exp(-Math.pow((yAbs - (y0 + hy * 0.55)) / 0.032, 2)) - (f.eckig ? 0 : 0.01 * Math.exp(-Math.pow((yAbs - (y0 - hy * 0.25)) / 0.05, 2)));
+        // v10.2.0: echte Karosserie statt Kasten – unten eingezogen (Schweller), oben zur Scheibe hin eingerollt,
+        // ausgestellte Kotflügel über den Rädern und eine schmalere Taille dazwischen.
+        const v = (ys2 + 1) / 2;
+        const form = f.eckig ? 1 - 0.02 * smooth((0.2 - v) / 0.2) : 1 - 0.075 * smooth((0.32 - v) / 0.32) - 0.05 * smooth((v - 0.7) / 0.3);
+        const kotfluegel = f.eckig ? 0.012 * fl : 0.05 * fl * smooth(1 - Math.abs(yAbs - r * 1.3) / 0.55) - 0.018 * (1 - fl);
+        pts.push([z0 + wz * (1 + schulter + kotfluegel) * form * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), yAbs]);
       }
       return pts;
     };
@@ -149,6 +154,8 @@
     }, (i, j) => {
       const s = Math.sin(((j + 0.5) / NU) * Math.PI * 2), c = Math.abs(Math.cos(((j + 0.5) / NU) * Math.PI * 2));
       if (s < -0.82) return 1; // Unterboden/Schweller dunkel
+      // v10.2.0: Seitenschweller in Schwarz glänzend zwischen den Rädern (streckt das Auto optisch)
+      if (!f.eckig && s < -0.66 && c > 0.5) { const x = X((uOf(i) + uOf(i + 1)) / 2); if (x < xF - ra - 0.04 && x > xH + ra + 0.04) return 2; }
       // Türfugen: schmale dunkle Linien auf der Flanke
       if (c > 0.45 && s > -0.7 && s < 0.85) { const x = X((uOf(i) + uOf(i + 1)) / 2); if (fugen.some((xf) => Math.abs(x - xf) < 0.006)) return 2; }
       if (f.beplankung && s < -0.55) { const u = uOf(i), x = X(u); if ([xF, xH].some((xa) => Math.abs(x - xa) < ra + 0.08)) return 1; }
@@ -196,42 +203,82 @@
     const tb = 0.26 + (r - 0.35) * 0.4;
     for (const xa of [xF, xH]) for (const seite of [-1, 1]) {
       const rd = rad(r, tb, seite, mat, xa === xF);
-      rd.position.set(xa, r, seite * (B / 2 - tb / 2 - 0.035));
+      const uA = (xa + L / 2) / L, aussen = hw(uA) * 0.965 * (f.eckig ? 1.012 : 1.03) - 0.018; // Reifenflanke bündig mit dem Kotflügel
+      rd.position.set(xa, r, seite * (aussen - tb / 2));
       auto.add(rd);
       // dunkles Radhaus, damit man nicht durchs Auto schaut
       const haus = new THREE.Mesh(new THREE.CircleGeometry(ra, 32), mat.matt);
-      haus.position.set(xa, r, seite * (B / 2 - tb - 0.06));
+      haus.position.set(xa, r, seite * (aussen - tb - 0.04));
       haus.rotation.y = seite < 0 ? Math.PI : 0;
+      haus.scale.y = clamp((ys(uA) - 0.03 - r) / ra, 0.5, 1); // v10.2.0: darf nicht durch die Motorhaube schauen
       auto.add(haus);
       const haus2 = haus.clone(); haus2.rotation.y += Math.PI; auto.add(haus2);
     }
 
-    // --- Lichter, Spiegel, Details ---
+    // --- Lichter, Spiegel, Details (v10.2.0: auf der Karosserie-Kontur statt aufgesetzter Kästen) ---
     const box = (gr, m, pos, rot) => { const o = new THREE.Mesh(new THREE.BoxGeometry(...gr), m); o.position.set(...pos); if (rot) o.rotation.set(...rot); auto.add(o); return o; };
-    const uL = 0.915, wl = hw(uL) * 0.96, yl = ys(uL) - (f.eckig ? 0.12 : 0.07);
+    // x der Außenhaut bei seitlichem Abstand z (vorne oder hinten), aus der Draufsicht hw() zurückgerechnet
+    // Halbe Breite der Außenhaut bei u in Höhe y (gleiche Rechnung wie superRing)
+    const breiteBei = (u, y) => {
+      const w = hw(u) * 0.965;
+      if (y == null) return w;
+      // Unterkante ohne Radläufe (die sind nur seitlich offen, Front und Heck haben dort Blech)
+      const top = ys(u), bot = Math.min(f.boden + (u > 0.93 ? (u - 0.93) / 0.07 * 0.16 : 0) + (u < 0.06 ? (0.06 - u) / 0.06 * 0.14 : 0), top - 0.02);
+      if (y <= bot || y >= top) return 0;
+      const ys2 = (y - (top + bot) / 2) / ((top - bot) / 2), sn = Math.pow(Math.abs(ys2), f.n / 2), cs = Math.sqrt(Math.max(0, 1 - sn * sn));
+      const v = (ys2 + 1) / 2, form = f.eckig ? 1 : 1 - 0.075 * smooth((0.32 - v) / 0.32) - 0.05 * smooth((v - 0.7) / 0.3);
+      return w * form * Math.pow(cs, 2 / f.n);
+    };
+    // (in Höhe y: nur dort, wo die Karosserie in dieser Höhe auch Blech hat – Frontlippe/Diffusor steigen an)
+    const kanteX = (z, vorne, y = null) => {
+      const da = (m) => breiteBei(m, y) > Math.abs(z);
+      let a = vorne ? 0.5 : 0, b = vorne ? 1 : 0.5;
+      for (let k = 0; k < 30; k++) { const m = (a + b) / 2, innen = da(m); if (vorne ? innen : !innen) a = m; else b = m; }
+      return X((a + b) / 2);
+    };
+    // Lichtband als flaches Rohr entlang der Kontur
+    const band = (z0, z1, y, vorne, dicke, m, raus = 0.006, n = 24) => {
+      const pts = [];
+      for (let k = 0; k <= n; k++) { const z = z0 + (z1 - z0) * (k / n); pts.push(new THREE.Vector3(kanteX(z, vorne, y) + (vorne ? raus : -raus), y, z)); }
+      const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, dicke, 8, false);
+      const o = new THREE.Mesh(geo, m); o.scale.y = 0.55; o.position.y = y * 0.45; auto.add(o); return o;
+    };
+    const elektrisch = /elektro|wasserstoff|brennstoff/i.test(`${spec.motor || ""} ${spec.auto?.antrieb || ""}`);
+    const wF = hw(0.93) * 0.965, wR = hw(0.04) * 0.965;
+    const yl = ys(0.93) - (f.eckig ? 0.13 : 0.075), yr = ys(0.03) - 0.075;
     for (const s of [-1, 1]) {
-      // Scheinwerfer: dunkles Glas mit leuchtendem Tagfahrlicht-Strich
-      box([0.34, 0.07, 0.24], mat.lichtGlas, [X(uL), yl, s * (wl * 0.92 - 0.12)], [0, s * 0.42, f.eckig ? 0 : -0.1]);
-      box([0.3, 0.014, 0.2], mat.licht, [X(uL) + 0.01, yl + 0.014, s * (wl * 0.92 - 0.1)], [0, s * 0.42, f.eckig ? 0 : -0.1]);
-      // Rückleuchten
-      const uT = 0.045, wt = hw(uT);
-      box([0.12, 0.045, 0.42], mat.rueck, [X(uT), ys(uT) - 0.075, s * (wt - 0.2)], [0, s * -0.3, 0]);
-      // Außenspiegel
-      const uS = f.uWs - 0.035, sp = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 14), mat.lack);
-      sp.scale.set(1.3, 0.75, 1.1); sp.position.set(X(uS), ys(uS) + 0.09, s * (hw(uS) + 0.06)); sp.castShadow = true; auto.add(sp);
-      box([0.1, 0.03, 0.08], mat.trim, [X(uS) - 0.02, ys(uS) + 0.04, s * (hw(uS) + 0.01)]);
+      // Scheinwerfer: schmales dunkles Glas, darin das Tagfahrlicht
+      band(s * wF * 0.38, s * wF * 0.97, yl, true, f.eckig ? 0.05 : 0.034, mat.lichtGlas, 0);
+      band(s * wF * 0.42, s * wF * 0.95, yl + 0.008, true, 0.01, mat.licht, f.eckig ? 0.045 : 0.03);
+      // Außenspiegel: flaches Gehäuse auf einem Arm (oder Kamera)
+      const uS = f.uWs - 0.03, xS = X(uS), zS = hw(uS) * 0.93;
+      const kamera = (spec.auto?.besonderheiten || []).some((t) => /Kamera/i.test(t));
+      const kopf = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 16), mat.lack);
+      kopf.scale.set(kamera ? 0.45 : 0.62, kamera ? 0.32 : 0.6, kamera ? 0.7 : 1.15);
+      kopf.position.set(xS - 0.03, ys(uS) + 0.075, s * (zS + (kamera ? 0.08 : 0.13)));
+      auto.add(kopf);
+      const glas = new THREE.Mesh(new THREE.CircleGeometry(0.075, 20), mat.chrom);
+      glas.scale.set(1, 0.6, 1); glas.rotation.y = -Math.PI / 2; glas.position.set(xS - 0.03 - 0.056, ys(uS) + 0.075, s * (zS + 0.14));
+      if (!kamera) auto.add(glas);
+      box([0.09, 0.022, 0.1], mat.trim, [xS, ys(uS) + 0.04, s * (zS + 0.05)]);
       // Türgriff (bündig)
       const uG2 = f.uRe + (f.uRf - f.uRe) * (f.bPfosten ? 0.62 : 0.4);
-      box([0.17, 0.018, 0.02], mat.trim, [X(uG2), ys(uG2) - 0.11, s * (hw(uG2) * 0.995)]);
+      box([0.17, 0.016, 0.012], mat.trim, [X(uG2), ys(uG2) - 0.11, s * (hw(uG2) * 0.965 * 0.99)]);
     }
-    // Kühlergrill / Lufteinlass vorn, Diffusor und Endrohre hinten
-    box([0.06, H * (f.eckig ? 0.16 : 0.1), B * 0.4], mat.trim, [X(0.985), H * f.nase * 0.62, 0]);
-    box([0.05, 0.07, B * 0.6], mat.trim, [X(0.975), f.boden + 0.17, 0]);
-    box([0.14, 0.1, B * 0.6], mat.matt, [X(0.03), f.boden + 0.12, 0]);
-    const rohre = spec.ps >= 500 ? [-0.62, -0.5, 0.5, 0.62] : [-0.55, 0.55];
-    for (const z of rohre) {
-      const ro = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.12, 20), mat.chrom);
-      ro.rotation.z = Math.PI / 2; ro.position.set(X(0.012), f.boden + 0.12, z * B / 2 * 0.8); auto.add(ro);
+    // Rückleuchten: durchgehendes Lichtband über das ganze Heck
+    band(-wR * 0.97, wR * 0.97, yr, false, 0.03, mat.lichtGlas, 0);
+    band(-wR * 0.95, wR * 0.95, yr, false, 0.02, mat.rueck, 0.022);
+    // Kühlergrill / Lufteinlass vorn (Elektro: geschlossen), Diffusor hinten
+    if (!elektrisch || f.eckig) band(-wF * 0.36, wF * 0.36, H * f.nase * (f.eckig ? 0.66 : 0.6), true, H * (f.eckig ? 0.08 : 0.05), mat.trim, 0.002);
+    band(-wF * 0.66, wF * 0.66, f.boden + 0.15, true, 0.07, mat.trim, -0.05); // großer Lufteinlass unten
+    band(-wR * 0.8, wR * 0.8, f.boden + 0.12, false, 0.1, mat.trim, -0.075); // Diffusor
+    if (!elektrisch) {
+      const rohre = spec.ps >= 500 ? [-0.62, -0.5, 0.5, 0.62] : [-0.55, 0.55];
+      for (const zr of rohre) {
+        const z = zr * wR * 0.85, ro = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.1, 24, 1, true), mat.chrom);
+        ro.rotation.z = Math.PI / 2; ro.position.set(kanteX(z, false, f.boden + 0.1) + 0.02, f.boden + 0.1, z); auto.add(ro);
+        const loch = new THREE.Mesh(new THREE.CircleGeometry(0.036, 20), mat.matt); loch.rotation.y = -Math.PI / 2; loch.position.set(kanteX(z, false, f.boden + 0.1) - 0.028, f.boden + 0.1, z); auto.add(loch);
+      }
     }
     if (spec.karosserie === "gelaende") { // Reserverad hinten
       const rr = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.95, r * 0.95, 0.24, 36), mat.gummi);
@@ -239,8 +286,9 @@
       box([0.04, H * 0.08, B * 0.92], mat.trim, [0, H * 0.62, 0]); // Zierleiste umlaufend angedeutet
     }
     if (spec.fluegel) { // Heckflügel (GT3)
-      box([0.32, 0.025, B * 0.82], mat.trim, [-L / 2 + 0.3, H * 1.02, 0]);
-      for (const s of [-1, 1]) box([0.08, H * 0.26, 0.02], mat.trim, [-L / 2 + 0.36, H * 0.86, s * 0.36]);
+      const yF = ys(0.06) + 0.16; // v10.2.0: Flügel knapp über dem Heckdeckel statt über dem Dach
+      box([0.3, 0.022, B * 0.8], mat.trim, [X(0.05), yF, 0], [0, 0, -0.08]);
+      for (const s of [-1, 1]) { box([0.012, 0.09, 0.3], mat.trim, [X(0.05), yF, s * B * 0.4]); box([0.07, 0.17, 0.018], mat.trim, [X(0.07), yF - 0.085, s * 0.36]); }
     }
 
     auto.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -262,7 +310,7 @@
     // Bremsscheibe + Sattel (hinter den Speichen)
     const scheibe = new THREE.Mesh(new THREE.CylinderGeometry(rr * 0.7, rr * 0.7, 0.03, 40), mat.scheibe);
     scheibe.rotation.x = Math.PI / 2; scheibe.position.z = seite * (tb / 2 - 0.1); g.add(scheibe);
-    const sattel = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.07), mat.sattel);
+    const sattel = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.07, 0.06), mat.sattel);
     const wink = vorne ? Math.PI * 0.18 : Math.PI * 0.82; // vorn hinter, hinten vor der Achse
     sattel.position.set(Math.cos(wink) * rr * 0.68, Math.sin(wink) * rr * 0.68, seite * (tb / 2 - 0.075));
     sattel.rotation.z = wink - Math.PI / 2; g.add(sattel);
@@ -270,10 +318,13 @@
     const horn = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.014, 8, 56), mat.felge);
     horn.position.z = seite * (tb / 2 - 0.02); g.add(horn);
     // 10 Speichen (5 Doppelspeichen)
+    // v10.2.0: 10 schlanke Speichen, außen schmaler und nach innen gewölbt (wie Schmiedefelgen) statt flacher Windrad-Blätter
+    const spGeo = new THREE.BoxGeometry(rr * 0.86, 0.034, 0.03, 6, 1, 1);
+    { const pa = spGeo.attributes.position; for (let k = 0; k < pa.count; k++) { const t = (pa.getX(k) / (rr * 0.86)) + 0.5; pa.setY(k, pa.getY(k) * (1.3 - 0.6 * t)); } spGeo.computeVertexNormals(); }
     for (let k = 0; k < 10; k++) {
-      const a = Math.floor(k / 2) * (Math.PI * 2 / 5) + (k % 2 ? 0.17 : -0.17);
-      const sp = new THREE.Mesh(new THREE.BoxGeometry(rr * 0.9, 0.065, 0.035), mat.felge);
-      sp.position.set(Math.cos(a) * rr * 0.5, Math.sin(a) * rr * 0.5, seite * (tb / 2 - 0.035));
+      const a = k * (Math.PI * 2 / 10);
+      const sp = new THREE.Mesh(spGeo, mat.felge);
+      sp.position.set(Math.cos(a) * rr * 0.53, Math.sin(a) * rr * 0.53, seite * (tb / 2 - 0.035));
       sp.rotation.z = a; g.add(sp);
     }
     const nabe = new THREE.Mesh(new THREE.CylinderGeometry(rr * 0.2, rr * 0.22, 0.05, 24), mat.felge);
@@ -1074,7 +1125,7 @@
   el.addEventListener("click", (e) => { if (e.target.closest("[data-friday-modell]") && aktuell && !aktuell.modell.frei) zeigeModell(aktuell.marke, aktuell.modell, aktuell.farbe, false, "3d"); });
 
   // ---------- v10.2.0: Fotos für den Kurzfilm (8 Blickwinkel, 16:9, dunkle Studio-Bühne) ----------
-  async function filmBilder(a, { breite = 1600, hoehe = 900 } = {}) {
+  async function filmBilder(a, { breite = 1600, hoehe = 900, nur = null } = {}) {
     const { modell } = erfindungModell(a);
     const c = document.createElement("canvas");
     const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true });
@@ -1082,15 +1133,19 @@
       r.setPixelRatio(1); r.setSize(breite, hoehe, false);
       r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping;
       const b = buehne(r, true);
+      // v10.2.0: auf das echte Studio-Licht (HDR) warten – sonst wirkt der Lack wie Plastik
+      if (window.FridayFoto?.ladeHdr) { await window.FridayFoto.ladeHdr(); await frame(); await frame(); }
       const auto = baueAuto(modell, modell.farbe);
       setzeAuto(b, auto);
+      if (b.gitter) b.gitter.material.opacity = 0.1; // v10.2.0: Fotostudio-Look – Gitter nur noch angedeutet
       const kam = new THREE.PerspectiveCamera(30, breite / hoehe, 0.1, 200);
       const m = auto.userData.masse;
       // [Drehung um das Auto, Höhe, Abstand, Brennweite] – Front, Seite, Heck, Nahaufnahmen, Heldenbild
       // yaw 0 = Seitenansicht, positiv = Richtung Front (+x), negativ = Richtung Heck
       const shots = [[0.7, 0.1, 1.05, 30], [0, 0.05, 1, 30], [-0.8, 0.15, 1.1, 30], [0.35, 0.02, 0.62, 24], [1.57, 0.06, 1, 30], [-1.57, 0.08, 0.95, 30], [0.9, 0.55, 1.2, 28], [0.5, 0.04, 0.95, 22]];
       const bilder = [];
-      for (const [yaw, pitch, nah, fov] of shots) {
+      for (const [k, [yaw, pitch, nah, fov]] of shots.entries()) {
+        if (nur && !nur.includes(k)) continue;
         kam.fov = fov; kam.updateProjectionMatrix();
         kameraSetzen(kam, m, yaw, pitch, kam.aspect, 1.25 * nah);
         if (nah < 0.8) kam.lookAt(m.L * 0.35, m.H * 0.4, 0);
