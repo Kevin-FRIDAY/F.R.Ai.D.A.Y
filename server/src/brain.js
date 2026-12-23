@@ -38,7 +38,7 @@ import { quickCommand as tourQuick } from "./welttour.js";
 import { quickCommand as livecamQuick } from "./livecams.js";
 import { brainModel, SPAR_MODELL, recordUsage, isCreditError, markEmpty } from "./energie.js";
 import { getSettings } from "./einstellungen.js";
-import { setzeAuftrag, auftragFertig, werkzeugName } from "./auftrag.js";
+import { setzeAuftrag, auftragFertig, werkzeugName, liveText, liveEnde } from "./auftrag.js";
 import * as logbuch from "./logbuch.js";
 import * as oekosystem from "./oekosystem.js";
 import { quickCommand as datenbankQuick } from "./datenbank.js";
@@ -257,7 +257,8 @@ export async function ask(opts) {
     notifyAll("✅ Friday ist fertig", `${String(opts.text || "").slice(0, 80)}: ${kurz}`, { art: "aufgabe", erzwingen: fw.rufen }).catch(() => {});
   }
   // Erinnerungsintelligenz (v1.179.0): Themen der Frage ins Kurzzeitgedächtnis, oft Gefragtes wandert ins Langzeitgedächtnis.
-  const privat = privatmodus.aktiv(); // v10.0.0 Privatmodus: nichts merken, nichts lernen
+  // v10.0.0 Privatmodus: nichts merken, nichts lernen. Nebenprofil (Carla …): nichts in Bosses Gedächtnis.
+  const privat = privatmodus.aktiv() || !(() => { try { return familie.istHauptProfil(); } catch { return true; } })();
   if (opts?.text && opts.mode !== "translate" && (opts.channel || "web") !== "briefing" && !gaeste.aktiv() && !privat) gedaechtnis.mitDenken(opts.text);
   store.archiviere({
     typ: "gespraech",
@@ -1090,7 +1091,15 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     if (gastModus && params.tools) params.tools = params.tools.filter((t) => !gaeste.PRIVATE_WERKZEUGE.test(t.name || ""));
     let response;
     try {
-      response = ohneFallback ? await client.messages.create(params) : await client.beta.messages.create(params);
+      // v10.0.0 Echtzeit: Claudes Text kommt Wort für Wort ins Dashboard (Live-Text), die Antwort selbst bleibt gleich.
+      // Abschalten: Einstellung echtzeit=false oder FRIDAY_OHNE_STREAM=1 → wie vorher am Stück.
+      if (getSettings().echtzeit !== false && process.env.FRIDAY_OHNE_STREAM !== "1") {
+        const strom = ohneFallback ? client.messages.stream(params) : client.beta.messages.stream(params);
+        strom.on("text", (_neu, bisher) => { try { liveText(channel, bisher); } catch { /* Anzeige egal */ } });
+        response = await strom.finalMessage();
+      } else {
+        response = ohneFallback ? await client.messages.create(params) : await client.beta.messages.create(params);
+      }
     } catch (err) {
       // Sicherheitsnetz: passt ein Denk-Block nicht mehr zum Gespräch, ohne Denk-Blöcke noch einmal fragen.
       if (!denkBloeckeEntfernt && istDenkBlockFehler(err)) {
@@ -1216,6 +1225,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     if (kernAktiv && mode !== "translate") answer = ehrlich(answer, auftrag, protokoll, config.userName);
     const st = kernAktiv ? protokoll.status() : "";
     auftragFertig(channel, !nichtGeklappt && st !== "fehler" && st !== "nicht_erledigt");
+    try { liveEnde(channel); } catch { /* egal */ }
     if (keepHistory) {
       const userText = image ? `[Foto] ${text || ""}`.trim() : text;
       store.saveHistory(channel, [...history, { role: "user", content: userText }, { role: "assistant", content: answer }]);

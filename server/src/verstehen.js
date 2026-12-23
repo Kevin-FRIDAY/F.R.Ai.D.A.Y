@@ -137,6 +137,7 @@ export function gespraechsBefehl(text, kanal) {
 
   if (MERK_DAS.test(t)) {
     if (!letzteAntwort || letzteAntwort.length < 8) return { answer: "Was soll ich mir merken? Sag zum Beispiel: Merk dir, dass ich Pizza mag.", actions: ["verstehen"] };
+    if (store.istPrivat()) return { answer: "Der Privatmodus ist an, darum merke ich mir das nicht.", actions: ["verstehen", "privatmodus"] };
     const vorher = schnappschuss();
     store.addMemory(`Friday hat ${config.userName} gesagt: ${letzteAntwort.slice(0, 450)}`);
     if (z) z.angelegt = { ...neuSeit(vorher), zeit: Date.now() };

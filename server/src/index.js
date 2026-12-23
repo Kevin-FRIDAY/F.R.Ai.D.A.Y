@@ -53,7 +53,7 @@ import { statistik as lexikonStatistik, zufallsFakt as lexikonFakt } from "./wis
 const { alleEintraege } = datenbank;
 import { alleDokumente, dokument, antwortenSpeichern } from "./dokumente.js";
 import { tabellenPfad, amMacOeffnen } from "./tabellen.js";
-import { auftragStand } from "./auftrag.js";
+import { auftragStand, liveRoute } from "./auftrag.js";
 import { grossauftragRouten, grossauftragStart, erkenne as grossauftragErkennen, starte as grossauftragStarte, standFuerTask } from "./grossauftrag.js";
 import { COUNTRIES, findCountry, getOverview, getQuakes, getEonet, getSatellites, getInfra, getMedia, getNewsImages, getCountryInfo, getCountryNews, REGIONS, ROUTES, HOTSPOTS, getRegionNews, getPlanes, startAutoScan, getSummary, friendlyError, getWorldVideos, getAlarm } from "./lagezentrum.js";
 import { getLandInfo, findeLand } from "./laenderinfo.js";
@@ -459,6 +459,7 @@ app.post("/api/tabellen/:id/oeffnen", (req, res) => {
   return amMacOeffnen(p.voll) ? res.json({ ok: true }) : res.status(400).json({ error: "Öffnen geht nur, wenn Friday auf dem Mac läuft." });
 });
 // Wie weit Friday mit dem aktuellen Auftrag ist (Arbeits-Balken).
+liveRoute(app); // v10.0.0 Echtzeit-Antworten (Live-Text)
 app.get("/api/auftrag/fortschritt", (req, res) => res.json(auftragStand(String(req.query.kanal || "web")) || {}));
 
 app.get("/api/wissen/datenbank", (req, res) => {
