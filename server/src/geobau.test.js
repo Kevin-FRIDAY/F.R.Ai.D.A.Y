@@ -106,9 +106,13 @@ test("See: schmalste Stelle am Pin, Fußbrücke, Google-Maps-Stelle ohne 3D-Kart
   const r3 = await G.quickCommand(`bau mir eine Brücke bei ${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`, { macOrt: async () => null });
   assert.match(r3.answer, /Koordinaten/);
   await warte(Number(r3.actions[1].slice(7)));
+  // angetippte Stelle im Weltgeschehen (Lagezentrum)
+  const r4 = await G.quickCommand("bau mir hier eine Brücke", { tipp: { lat: p.lat, lon: p.lon, t: Date.now() }, macOrt: async () => null });
+  assert.match(r4.answer, /Weltgeschehen angetippt/);
+  await warte(Number(r4.actions[1].slice(7)));
   // ohne Pin, ohne Ort und ohne frische Karte bleibt „bau mir eine Brücke“ bei der Werkstatt
   G.merkeKarte(null);
-  assert.equal(await G.quickCommand("bau mir eine Brücke", { macOrt: async () => null }), null);
+  assert.equal(await G.quickCommand("bau mir eine Brücke", { macOrt: async () => null, tipp: null }), null);
 });
 
 test("Schifffahrt: Klassen aus OpenStreetMap", () => {

@@ -789,9 +789,11 @@
       meshS = 1;
       if (da) {
         ctx.globalCompositeOperation = "screen";
-        ctx.globalAlpha = 0.95;
+        // v10.5.1: je näher, desto weniger Wolken – ganz nah sieht man den Boden statt einer grauen Wolkendecke
+        const nah = projection ? projection.scale() / baseScale : 1;
+        ctx.globalAlpha = 0.95 * Math.max(0, Math.min(1, (14 - nah) / 9));
         ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(wolkenCanvas, 0, 0, hw * 2, hh * 2);
+        if (ctx.globalAlpha > 0.01) ctx.drawImage(wolkenCanvas, 0, 0, hw * 2, hh * 2);
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = "source-over";
       }
@@ -1209,7 +1211,7 @@
   window.FridayGlobus = {
     bereit: () => mapReady || Promise.resolve(),
     // v5.2.0: Zoomen per Sprache („näher ran“, „weiter weg“, „ganze Welt“).
-    zoom: (f) => { spinning = false; zoomBy(Number(f) || 1); },
+    zoom: (f) => { spinning = false; if (Number(f) > 1 && projection && projection.scale() >= baseScale * ZOOM_MAX * 0.995 && inDie3dWelt()) return; zoomBy(Number(f) || 1); },
     welt: () => flyToWorld(),
     el, visible,
     projektion: () => projection,
@@ -1242,6 +1244,7 @@
     gewaehlt: () => selected,
     // Detailkarte (Leaflet) + Umriss des gewählten Landes – für das 3D-Gelände (gelaende.js)
     detailKarte: () => detailMap,
+    in3d: inDie3dWelt,
     detailUmriss: () => {
       const f = selected ? landFeature(selected) : null;
       return f ? ohneDatumsgrenze(f, landMitteLon(f)) : null;
@@ -1258,10 +1261,24 @@
   let dragMoved = false;
   // Zoomen (Mausrad + Knöpfe)
   // v8.10.0: Zoom gleitet weich zum Ziel (Mausrad, Sprache, Knöpfe); zwei Finger zoomen direkt.
-  let zielScale = null, zoomRaf = 0;
+  let zielScale = null, zoomRaf = 0, amAnschlag = 0, anschlagZeit = 0;
+  // v10.5.1: Weiter rein als der Globus kann → in die 3D-Welt (Cesium: echtes Satellitenbild bis auf die Straße).
+  function inDie3dWelt() {
+    if (!projection || !window.FridayWelt3d) return false;
+    const r = projection.rotate(), lat = -r[1], lon = ((-r[0] + 540) % 360) - 180;
+    const halbBreitePx = W / 2, km = (halbBreitePx / projection.scale()) * 6371;
+    const radius = Math.max(400, Math.min(20000, Math.round(km * 1000 * 0.6)));
+    window.FridayWelt3d.open({ lat, lon, radius, name: "" });
+    return true;
+  }
   function zoomBy(factor, sofort = false) {
     if (!projection) return;
     const min = baseScale * 0.85, max = baseScale * ZOOM_MAX;
+    if (factor > 1 && projection.scale() >= max * 0.995) {
+      const jetzt = performance.now();
+      amAnschlag = jetzt - anschlagZeit < 1500 ? amAnschlag + 1 : 1; anschlagZeit = jetzt;
+      if (amAnschlag >= 3 && inDie3dWelt()) { amAnschlag = 0; return; }
+    }
     if (sofort) {
       zielScale = null;
       projection.scale(Math.max(min, Math.min(max, projection.scale() * factor)));

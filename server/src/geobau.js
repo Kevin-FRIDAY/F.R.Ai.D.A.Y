@@ -14,6 +14,7 @@ import { normalize } from "./offline.js";
 import { overpass, hole } from "./dossier/netz.js";
 import { ortFinden } from "./welt3d.js";
 import { ortAusText, ortVomMac } from "./kartenlink.js";
+import { letzterTipp } from "./steckbrief.js";
 import { BRUECKEN, box, zyl, rohr, profil, fahrbahn, pfeiler, auto, baeume, fmt, r3, ergebnis } from "./bauwerke.js";
 
 const de = (v, d = 0) => fmt(v, d);
@@ -1483,7 +1484,8 @@ export async function quickCommand(text, opts = {}) {
   if (R_WERKSTATT.test(t) && letzterJob()?.ergebnis?.werkstattId) return { answer: "Hier Schritt für Schritt.", actions: ["geobau_werkstatt"] };
   const ausText = ortAusText(text);
   const macOrt = opts.macOrt || ortVomMac;
-  let w = erkenne(text, { karteOffen: Boolean(opts.karte || karteFrisch || ausText) });
+  const tipp = opts.karte ? null : "tipp" in opts ? opts.tipp : letzterTipp(); // v10.5.1: angetippte Stelle im Weltgeschehen
+  let w = erkenne(text, { karteOffen: Boolean(opts.karte || karteFrisch || ausText || tipp) });
   let mac = null;
   // „bau mir eine Brücke“ ohne Ortsangabe, aber in Google Maps ist eine Stelle markiert → die nehmen
   if (!w && !opts.karte) {
@@ -1497,6 +1499,7 @@ export async function quickCommand(text, opts = {}) {
     try { ort = await (opts.finden || ortFinden)(w.ortText || w.flussName); } catch (err) { return { answer: err.message || "Der Kartendienst ist gerade nicht erreichbar.", actions: [] }; }
     if (!ort) return { answer: `„${w.ortText || w.flussName}“ finde ich auf der Karte nicht.`, actions: [] };
   } else if (opts.karte) ort = { lat: +opts.karte.lat, lon: +opts.karte.lon, name: "" };
+  else if (tipp) ort = { lat: tipp.lat, lon: tipp.lon, name: "" };
   else {
     if (!mac) mac = await macOrt({ nurGenau: false }).catch(() => null);
     if (mac) ort = { lat: mac.lat, lon: mac.lon, name: mac.name || "" };
@@ -1504,7 +1507,7 @@ export async function quickCommand(text, opts = {}) {
   }
   if (!ort) return { answer: OHNE_ORT, actions: ["welt3d"] };
   const job = starte(w, ort, text);
-  const woher = ausText ? "Ich nehme deine Koordinaten. " : mac ? `Ich nehme die Stelle aus ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")}${mac.name ? `: ${mac.name}` : ""}. ` : "";
+  const woher = ausText ? "Ich nehme deine Koordinaten. " : !opts.karte && tipp && ort.lat === tipp.lat ? "Ich nehme die Stelle, die du im Weltgeschehen angetippt hast. " : mac ? `Ich nehme die Stelle aus ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")}${mac.name ? `: ${mac.name}` : ""}. ` : "";
   const satz = w.art === "bruecke" ? "Ich schaue mir die Stelle an: Wasser, Ufer und Schifffahrt." : w.art === "abriss" ? "Ich schaue, was da steht." : "Ich schaue mir das Grundstück an.";
   return { answer: woher + satz, actions: ["welt3d", `geobau:${job.id}`] };
 }
