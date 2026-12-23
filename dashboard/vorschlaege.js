@@ -20,6 +20,7 @@
     { id: "doktor", name: "Doktor", icon: "🩺" },
     { id: "sparer", name: "Sparen", icon: "💡" },
     { id: "scout", name: "3D-Werkstatt", icon: "🛰️" },
+    { id: "gewohnheiten", name: "Gewohnheiten", icon: "🔁" },
   ];
   const ICON = Object.fromEntries(AGENTEN.map((a) => [a.id, a.icon]));
   const STATUS = { uebernommen: "✓ übernommen", gemerkt: "⭐ als Auftrag gemerkt", verworfen: "✕ verworfen", behoben: "✓ von selbst behoben", erledigt: "✓ erledigt", abgelaufen: "⌛ abgelaufen", durchgefallen: "⚠ Test nicht bestanden" };

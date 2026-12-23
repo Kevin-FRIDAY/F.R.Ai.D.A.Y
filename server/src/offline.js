@@ -15,6 +15,7 @@ import { lagebildAnswer } from "./lagebild.js";
 import { lageplusAnswer } from "./lageplus.js";
 import { einer } from "./persoenlichkeit.js";
 import { smalltalkPlus, sag } from "./wortschatz.js";
+import * as familie from "./familie.js"; // v10.0.0 Profile (Kreis-Import ist ok: nur in Funktionen benutzt)
 
 // JavaScript kennt bei \b nur englische Buchstaben. U() macht daraus echte Wortgrenzen (auch für ä, ö, ü, ß).
 const WB = "(?:(?<![\\p{L}\\p{N}])(?=[\\p{L}\\p{N}])|(?<=[\\p{L}\\p{N}])(?![\\p{L}\\p{N}]))";
@@ -463,6 +464,8 @@ async function offlineAnswerIntern(text, { notfall = false } = {}) {
     const w = fakt.split(" ");
     const pos = /^(ich|wir|du|er|sie|es)$/i.test(w[0]) ? 1 : /^(mein|meine|meiner|der|die|das|unser|unsere)$/i.test(w[0]) ? 2 : 0;
     if (pos && w.length > pos + 1 && U(/\bdass? /i).test(merk[0] + " ")) fakt = [...w.slice(0, pos), w.at(-1), ...w.slice(pos, -1)].join(" ");
+    if (store.istPrivat()) return ok("Der Privatmodus ist an, darum merke ich mir das nicht. Sag „Privatmodus aus“, wenn ich wieder speichern soll.", "privatmodus");
+    if (!familie.istHauptProfil()) { const p = familie.aktivesProfil(); familie.notizMerken(fakt, p.id); return ok(`Gemerkt, ${familie.anredeVon(p)}. Das bleibt in deinem Profil.`, "remember"); }
     store.addMemory(`${name()} sagt: ${fakt}`);
     return ok(einer(["Gespeichert.", "Hab ich mir gemerkt.", "Ist notiert, Boss.", "[witzig] Gespeichert. Ich vergesse nie was. Fast nie.", "[warm] Merk ich mir, Boss."], "merken"), "remember");
   }

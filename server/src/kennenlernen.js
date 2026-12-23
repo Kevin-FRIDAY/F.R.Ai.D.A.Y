@@ -360,9 +360,19 @@ function saetze(text) {
 }
 
 let zuletzt = { at: 0, liste: [] };
+// v10.0.0: Spricht gerade ein anderes Profil (familie.js, „hier ist Carla“)? Direkt aus der Datei, ohne Kreis-Import.
+function nebenprofilAktiv() {
+  try {
+    const f = store.load("familie", {});
+    if (!f.aktiv || !f.profile?.length || f.aktiv === f.profile[0].id) return false;
+    return !f.aktivSeit || Date.now() - Date.parse(f.aktivSeit) <= 3 * 3600 * 1000;
+  } catch { return false; }
+}
 /** Nebenbei mitlernen: speichert Aussagen über Boss. Gibt die Treffer zurück (leer, wenn nichts). */
 export function mitlernen(text, { quelle = "gespraech" } = {}) {
   if (runde && runde.bis > Date.now()) return [];
+  if (store.istPrivat()) return []; // v10.0.0 Privatmodus
+  if (nebenprofilAktiv()) return []; // v10.0.0 Carla & Co. sind nicht Boss
   const d = laden();
   if (!d.mitlernen) return [];
   const treffer = [];

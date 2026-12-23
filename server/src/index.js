@@ -53,7 +53,7 @@ import { statistik as lexikonStatistik, zufallsFakt as lexikonFakt } from "./wis
 const { alleEintraege } = datenbank;
 import { alleDokumente, dokument, antwortenSpeichern } from "./dokumente.js";
 import { tabellenPfad, amMacOeffnen } from "./tabellen.js";
-import { auftragStand } from "./auftrag.js";
+import { auftragStand, liveRoute } from "./auftrag.js";
 import { grossauftragRouten, grossauftragStart, erkenne as grossauftragErkennen, starte as grossauftragStarte, standFuerTask } from "./grossauftrag.js";
 import { COUNTRIES, findCountry, getOverview, getQuakes, getEonet, getSatellites, getInfra, getMedia, getNewsImages, getCountryInfo, getCountryNews, REGIONS, ROUTES, HOTSPOTS, getRegionNews, getPlanes, startAutoScan, getSummary, friendlyError, getWorldVideos, getAlarm } from "./lagezentrum.js";
 import { getLandInfo, findeLand } from "./laenderinfo.js";
@@ -102,6 +102,10 @@ import * as produkt from "./produkt.js";
 import { listBackups, createBackup, startRestore, getRestoreStatus, backupDir } from "./backup.js";
 import { ereignisRouten } from "./ereignisbus.js";
 import * as uhr from "./uhr.js";
+import { privatRouten } from "./privatmodus.js"; // v10.0.0 Erweiterungspaket
+import { ueberMichRouten } from "./ueber-mich.js";
+import { nachtRouten, nachtStart } from "./nachtcheck.js";
+import { gewohnheitsStart } from "./gewohnheits-vorschlaege.js";
 import { cockpitRouten } from "./cockpit.js";
 import { agentenleitungRouten } from "./agentenleitung.js";
 import { weltRouten, weltStart } from "./weltintelligenz.js";
@@ -227,6 +231,8 @@ app.post("/api/health", requireShortcutOrAuth, (req, res) => {
 kurzbefehlRoute(app, requireShortcutOrAuth);
 // iPhone-Widget (Scriptable, v1.160.0): lädt mit dem Kurzbefehl-Schlüssel.
 widgetRoute(app, requireShortcutOrAuth);
+// v10.0.0 Watch-Knöpfe: Liste für den Kurzbefehl „Friday Knöpfe“ (Kurzbefehl-Schlüssel reicht).
+uhr.knoepfeRoute(app, requireShortcutOrAuth);
 
 // Spotify schickt den Browser nach der Anmeldung hierher zurück. Öffentlich, aber nur mit dem einmaligen "state" gültig.
 app.get("/api/spotify/callback", asyncRoute(async (req, res) => {
@@ -453,6 +459,7 @@ app.post("/api/tabellen/:id/oeffnen", (req, res) => {
   return amMacOeffnen(p.voll) ? res.json({ ok: true }) : res.status(400).json({ error: "Öffnen geht nur, wenn Friday auf dem Mac läuft." });
 });
 // Wie weit Friday mit dem aktuellen Auftrag ist (Arbeits-Balken).
+liveRoute(app); // v10.0.0 Echtzeit-Antworten (Live-Text)
 app.get("/api/auftrag/fortschritt", (req, res) => res.json(auftragStand(String(req.query.kanal || "web")) || {}));
 
 app.get("/api/wissen/datenbank", (req, res) => {
@@ -951,6 +958,9 @@ jarvisRouten(app, asyncRoute);
 // Mark XII (v1.178.0): Ereignis-Bus (Live-Strom) und Gehirn-Cockpit (KI-Schwarm, Labor, Tests, Warnungen, System, Freigaben).
 ereignisRouten(app);
 uhr.uhrRouten(app);
+privatRouten(app); // v10.0.0 Privatmodus
+ueberMichRouten(app); // v10.0.0 Was Friday über mich weiß
+nachtRouten(app, asyncRoute); // v10.0.0 Nacht-Check
 cockpitRouten(app, asyncRoute);
 agentenleitungRouten(app, asyncRoute);
 weltRouten(app, asyncRoute);
@@ -1002,6 +1012,8 @@ lebenStart().catch(() => {});
 umgebungStart().catch(() => {});
 sicherheitStart().catch(() => {});
 arztStart().catch(() => {});
+nachtStart().catch((err) => console.error("Nacht-Check:", err.message)); // v10.0.0
+gewohnheitsStart().catch((err) => console.error("Gewohnheits-Vorschläge:", err.message)); // v10.0.0
 vorausStart().catch(() => {});
 kontextStart().catch(() => {});
 selbstlernenStart().catch(() => {});

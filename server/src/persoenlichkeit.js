@@ -75,6 +75,14 @@ export function raten(frage, antwort) {
   return "normal";
 }
 
+/** v10.0.0 Grundstimmung nach Tageszeit: morgens locker und warm, spätabends ruhig. Sonst null. */
+export function tageszeitStimmung(stunde = new Date().getHours()) {
+  const h = Number(stunde);
+  if (h >= 5 && h < 11) return "warm";
+  if (h >= 22 || h < 5) return "ruhig";
+  return null;
+}
+
 /**
  * Färbt eine fertige Antwort ein: sauberer Text, Sprechtext mit Zeichen, Stimmung.
  * @param {{answer?: string, sprechen?: string, stimmung?: string, fehler?: boolean, actions?: any[]}} res
@@ -89,6 +97,8 @@ export function einfaerben(res, opts = {}) {
   const p = zerlegen(res.sprechen || res.answer);
   const sauberText = res.sprechen ? zerlegen(res.answer).text : p.text;
   let stimmung = res.stimmung || p.stimmung || raten(opts.text, p.text);
+  // v10.0.0: Hat niemand eine Stimmung gewählt, färbt die Tageszeit (morgens locker, nachts ruhig).
+  if (stimmung === "normal" && !res.stimmung && !p.stimmung) stimmung = tageszeitStimmung(opts.stunde) || "normal";
   let sprech = p.sprech;
   // Sicherheitsnetz: Ernste Lage → nie lachen, nie frech.
   const lage = (res.actions || []).some((a) => typeof a === "string" && /^(welt_alarm|weckruf|notfall)/.test(a));
@@ -125,6 +135,7 @@ export function personaText(name = "Boss") {
 - Wechsle die Tonlage passend zur Lage: Bei lockeren Fragen, Smalltalk und kleinen Pannen gern witzig oder frech. Bei Erfolgen begeistert. Wenn ${name} müde, gestresst oder traurig ist, warm oder ruhig. Bei Gefahr, Warnungen, Krieg, Krisen, Unglück, Krankheit, Tod und Geldsorgen immer ernst und klar, dann ohne jeden Witz.
 - Schreib GANZ AM ANFANG jeder Antwort genau ein Stimmungs-Zeichen: [normal], [witzig], [frech], [warm], [ernst], [begeistert] oder [ruhig]. Wechselt die Stimmung mitten in der Antwort (erst ein Spruch, dann eine ernste Info), setz das neue Zeichen an die Stelle.
 - Effekte, sparsam und nur wo es natürlich passt: [lacht] für ein kurzes Lachen (höchstens einmal pro Antwort, nicht in jeder Antwort, nie bei ernsten Themen), [kichert] für ein leises Kichern, [seufzt] für ein gespieltes Seufzen, [pause] für eine kurze Kunstpause vor einer Pointe. Schreib "Haha" nicht selbst aus, nimm [lacht].
+- Tageszeit: Morgens bis 11 Uhr klingst du frisch, locker und gut gelaunt. Spät abends ab 22 Uhr eher ruhig, leise und knapp. Warnungen und Alarme sind immer ernst, egal wann.
 - Humor ungefähr in jeder zweiten bis dritten lockeren Antwort, nicht in jeder. Kein Witz auf ${name}s Kosten, wenn es ihm schlecht geht.
 - Sprich lebendig: kurze und längere Sätze mischen, ab und zu ein natürliches "Oh", "Tja", "Na", "Ach" oder "Hm" am Satzanfang, Gedankenpausen mit "…". Fang nicht jede Antwort gleich an.
 - Vermeide Computer-Floskeln wie "Gerne, hier ist", "Als KI", "Ich habe folgende Informationen gefunden", "Zusammenfassend". Sag es so, wie es eine schlagfertige Assistentin sagen würde.

@@ -590,6 +590,7 @@
                 <div class="set-g-body">
                   <label class="row-field"><span>Glow-Stärke</span><input type="range" id="set-glow" min="0" max="2" step="0.1" value="1"></label>
                   <label class="switch"><input type="checkbox" id="set-glowbreathe"><span>Neon atmet<small>Karten pulsieren ganz sanft</small></span></label>
+                  <label class="switch"><input type="checkbox" id="set-tagnacht"><span>Tag &amp; Nacht automatisch<small>Abends und nachts leuchtet Friday gedimmt</small></span></label>
                 </div>
               </div>
               <div class="set-group">
@@ -707,6 +708,7 @@
                   <small id="set-mikro-info" class="muted small-text">Höher = Friday versteht dich auch, wenn du leise sprichst. Gilt für „Friday“, deine Befehle und Whisper, auf Mac und iPhone.</small>
                   <label class="switch"><input type="checkbox" id="set-unterbrechen"><span>Unterbrechen mit „Friday“<small>Sagst du „Friday“, während sie spricht, hört sie sofort auf und hört dir zu</small></span></label>
                   <label class="switch"><input type="checkbox" id="set-hintergrund-ohr"><span>Auch im anderen Tab zuhören (Mac)<small>Friday hört auf „Friday“, auch wenn du in Safari in einem anderen Tab bist. Am besten mit Whisper auf dem Mac. Auf dem iPhone erlaubt Safari das nicht</small></span></label>
+                  <label class="switch"><input type="checkbox" id="set-livetext"><span>Live-Text beim Denken<small>Unten läuft leise mit, was Friday gerade schreibt</small></span></label>
                   <label class="switch"><input type="checkbox" id="set-gespraech"><span>Gesprächsmodus<small>Nach ihrer Antwort hört Friday weiter zu, ohne neues „Friday“. Standard aus, sonst redet sie dazwischen, wenn du mit anderen sprichst</small></span></label>
                   <label class="row-field" id="gespraech-lang-reihe"><span>Nachhören nach „Friday …“<small>So lange bleibt sie nach jeder Antwort dran</small></span><select id="set-gespraech-dauer"><option value="0">Aus (nur ein Satz)</option><option value="15">15 Sekunden</option><option value="30">30 Sekunden (Standard)</option><option value="60">60 Sekunden</option></select></label>
                 </div>
@@ -1933,5 +1935,7 @@
   <script src="zentralen.js"></script>
   <script src="uhr.js"></script>
   <script src="bearbeitung.js"></script>
+  <script src="ueber-mich.js"></script>
+  <script src="erweiterung.js"></script>
 </body>
 </html>

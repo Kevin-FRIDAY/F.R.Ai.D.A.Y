@@ -11,6 +11,7 @@ const DEFAULTS = {
   tempo: "schnell",       // Denk-Tempo: blitz (Haiku) | schnell (Sonnet) | gruendlich (Opus) | auto (je nach Frage)
   anrede: "",             // Wie Friday dich nennt (leer = USER_NAME aus .env)
   stadt: "",              // Stadt für Wetter und Briefing (leer = CITY aus .env)
+  echtzeit: true,         // v10.0.0 Live-Text: Claudes Antwort erscheint schon beim Schreiben im Dashboard
 };
 // Werte aus der .env merken, damit "leer" wieder darauf zurückfällt.
 const ENV_WERTE = { anrede: config.userName, stadt: config.city };

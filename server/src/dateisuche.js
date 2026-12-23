@@ -186,6 +186,14 @@ export function oeffneNr(nr) {
   return amMac(id, "oeffnen");
 }
 
+// v10.0.0: Nur echte Unterlagen – „wo ist mein Handy/Auto/Paket“ gehört zu anderen Modulen.
+const DOK_WORT = /(vertrag|verträge|rechnung|quittung|beleg|ausweis|reisepass|führerschein|fuehrerschein|zeugnis|bescheinigung|bescheid|urkunde|police|versicherung|steuer|lohnabrechnung|gehaltsabrechnung|abrechnung|kontoauszug|kündigung|kuendigung|attest|lebenslauf|bewerbung|unterlagen|dokument|datei|pdf|präsentation|praesentation|tabelle|formular|antrag|nachweis|garantie|handbuch|anleitung|brief|scan|zertifikat|mietvertrag|kaufvertrag|arbeitsvertrag)/;
+export function woIstDokument(tl) {
+  const m = String(tl || "").match(/^(?:wo (?:ist|war|liegt|lag|sind|waren|finde ich|habe ich|hab ich)|wo zum teufel ist)(?: denn| nochmal| noch mal| eigentlich)*(?: nochmal| denn)? ((?:mein|meine|meinen|meines|die|der|das|den|unser|unsere) .{2,80}?)(?: gespeichert| abgelegt| hin| hingetan| hingelegt| gelassen)?$/);
+  if (!m || !DOK_WORT.test(m[1])) return null;
+  return m[1].replace(/^(?:mein|meine|meinen|meines|die|der|das|den|unser|unsere) /, "");
+}
+
 // Schnellbefehl ohne Claude: „Friday, such die Datei Sushi for you Lohnabrechnungen“, „öffne Treffer 2“.
 const ZAHLWORT = { erste: 1, ersten: 1, eins: 1, zweite: 2, zweiten: 2, zwei: 2, dritte: 3, dritten: 3, drei: 3, vierte: 4, vierten: 4, vier: 4, fünfte: 5, fünften: 5, fünf: 5 };
 export async function quick(text) {
@@ -200,6 +208,19 @@ export async function quick(text) {
     const n = r.treffer.length;
     if (!n) return { answer: `Ich habe keine Datei mit „${q}“ gefunden.`, actions: ["dateien"] };
     return { answer: `${n === 1 ? "Eine Datei" : `${n} Dateien`} gefunden${n === 1 ? `: ${r.treffer[0].name}` : ""}. Tipp sie an, dann öffne ich sie.`, actions: ["dateien"] };
+  }
+  // v10.0.0 „Wo war nochmal mein Mietvertrag?“ – Dateiname am Mac + Inhalt in Fridays Dokumenten-Wissen.
+  const wo = woIstDokument(tl);
+  if (wo) {
+    const q = wo;
+    const [r, inhalt] = await Promise.all([suche(q).catch(() => ({ online: false, treffer: [] })), (async () => { try { return (await import("./dokwissen.js")).suche(q, 3); } catch { return []; } })()]);
+    const n = r.treffer?.length || 0;
+    const imWissen = [...new Set((inhalt || []).map((h) => h.datei))].slice(0, 2);
+    const teile = [];
+    if (n) teile.push(`${n === 1 ? `Ich habe eine passende Datei gefunden: ${r.treffer[0].name}, im Ordner ${r.treffer[0].ordner || "?"}` : `Ich habe ${n} passende Dateien gefunden, ganz oben ${r.treffer[0].name}`}. Tipp sie an, dann öffne ich sie.`);
+    if (imWissen.length) teile.push(`In deinen Dokumenten ${n ? "steht es außerdem" : "steht es"} in ${imWissen.join(" und ")}.`);
+    if (!teile.length) teile.push(r.online === false ? `Der Mac ist gerade nicht verbunden, und in Fridays Dokumenten-Wissen habe ich zu „${q}“ nichts gefunden.` : `Ich habe zu „${q}“ weder eine Datei noch etwas in deinen Dokumenten gefunden. Sag mir ein anderes Stichwort, zum Beispiel den Vermieter oder das Jahr.`);
+    return { answer: teile.join(" "), actions: n ? ["dateien"] : imWissen.length ? ["dokwissen"] : [] };
   }
   const o = tl.match(/^(?:öffne|oeffne|mach)(?: mir)? (?:die |den )?(?:(erste|ersten|zweite|zweiten|dritte|dritten|vierte|vierten|fünfte|fünften)(?: datei| treffer)?|(?:datei|treffer)(?: nummer| nr\.?)? (\d{1,2}|eins|zwei|drei|vier|fünf))(?: auf)?$/);
   if (o && letzte.ids.length && Date.now() - letzte.zeit < 15 * 60 * 1000) {
