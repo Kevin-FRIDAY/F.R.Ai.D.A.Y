@@ -718,11 +718,43 @@ export function statikBruecke(b, lage) {
   const kl = lage?.schiff?.klasse, an = kl && ANPRALL[kl];
   if (an) last.push(["Schiffsanprall (EN 1991-1-7)", `Klasse ${kl}: ${de(an[0])} MN frontal, ${de(an[1], 1)} MN seitlich auf die Widerlager`]);
   last.push(["Bemessungslebensdauer", "100 Jahre, Stahl S355, Beton C35/45"]);
+  const la = lagerAnker({ L, Bp, gProM, qProM, nl, wind, fuss: b.nutzung === "fuss" });
   return [
     { titel: "Maße", zeilen: masse.map(([label, wert]) => ({ label, wert })) },
     { titel: "Gewicht", zeilen: gewicht.map(([label, wert]) => ({ label, wert })) },
     { titel: "Belastung (Eurocode)", zeilen: last.map(([label, wert]) => ({ label, wert })) },
+    { titel: "Lager und Bolzen", zeilen: la.zeilen.map(([label, wert]) => ({ label, wert })), werte: la.werte },
   ];
+}
+
+/**
+ * v10.4.0 Lager und Ankerbolzen: wie stark drücken Lager und Bolzen in den Beton?
+ * Teilflächenpressung nach EN 1992-1-1, 6.7 (C35/45, f_cd = 19,8 N/mm², Lagersockel doppelt so breit wie die Lagerplatte → bis 2 f_cd).
+ * Bremskraft nach EN 1991-2, 4.4.1 (Straße) bzw. 5.4 (Fußgänger). Ankerbolzen M30 8.8 auf Abscheren (EN 1993-1-8, Tab. 3.4).
+ */
+export function lagerAnker({ L, Bp, gProM, qProM, nl, wind, fuss }) {
+  const fcd = (0.85 * 35) / 1.5; // N/mm²
+  const Fk = ((gProM + qProM) * L) / 2 / nl; // kN je Lager
+  const FEd = ((1.35 * gProM + 1.5 * qProM) * L) / 2 / nl;
+  const a = Math.max(0.3, Math.ceil(Math.sqrt((FEd * 1e3) / (2 * fcd * 1e6)) * 20) / 20); // Lagerplatte a × a in m
+  const sEd = (FEd * 1e3) / (a * a * 1e6), sRd = 2 * fcd; // N/mm²
+  const brems = fuss ? Math.max(0.1 * 5 * Bp * L, 0.6 * 120) : Math.min(900, Math.max(180, 0.6 * 2 * 300 + 0.1 * 9 * 3 * L));
+  const HEd = (1.5 * brems + 1.5 * (wind / 2)) / nl; // kN je festem Lager
+  const VRd = (0.6 * 800 * 561) / 1.25 / 1000; // kN je Bolzen M30 8.8
+  const n = Math.max(4, 2 * Math.ceil(HEd / VRd / 2 / 0.8)); // 80 % Ausnutzung, gerade Anzahl
+  const V = HEd / n, d = 30, hef = 12 * d;
+  const sBolz = (V * 1e3) / (d * 5 * d); // N/mm², Lochleibung im Beton über 5 d
+  const pct = (x, y) => Math.round((x / y) * 100);
+  const zeilen = [
+    ["Last je Lager", `${de(Fk / 9.81)} t im Betrieb, mit Sicherheitsbeiwerten ${de(FEd / 9.81)} t`],
+    ["Lagerplatte", `${de(a * 100)} × ${de(a * 100)} cm auf Lagersockel ${de(2 * a * 100)} × ${de(2 * a * 100)} cm`],
+    ["Druck des Lagers auf den Beton", `${de(sEd, 1)} N/mm² – Beton C35/45 hält hier ${de(sRd, 1)} N/mm² aus (${pct(sEd, sRd)} %)`],
+    ["Bremskraft", `${de(brems)} kN längs, nimmt das feste Lager auf`],
+    ["Ankerbolzen je festem Lager", `${n} × M30, Festigkeit 8.8, ${de(hef)} mm tief einbetoniert`],
+    ["Kraft je Bolzen", `${de(V)} kN quer – hält ${de(VRd)} kN (${pct(V, VRd)} %)`],
+    ["Druck der Bolzen in den Beton", `${de(sBolz, 1)} N/mm² seitlich – zulässig ${de(sRd, 1)} N/mm² (${pct(sBolz, sRd)} %)`],
+  ];
+  return { zeilen, werte: { lastT: Math.round(FEd / 9.81), platteCm: Math.round(a * 100), druck: Math.round(sEd * 10) / 10, druckProzent: pct(sEd, sRd), bolzen: n, bolzenProzent: pct(V, VRd), bolzenDruck: Math.round(sBolz * 10) / 10 } };
 }
 
 /** Werkstatt-Bauplan einer Brücke an der echten Stelle (Gelände-Teile mit umgebung:true fehlen auf der Karte). */
@@ -1168,13 +1200,32 @@ async function analyseBruecke(job, wunsch, ort) {
   const b = bemesseBruecke({ breiteWasser: lage.gewaesser.breite, uferHoehe, schiff, pegelInfo: pg, nutzung, typWunsch: wunsch.typ, spuren: wunsch.spuren });
   const plan = planBruecke(lage, b);
   const sprechen = sprechBruecke(lage, b);
+  const ansage = ansageBruecke(lage, b, plan.statik);
   return {
     art: "bruecke", titel: plan.titel, ort: { name: lage.ortName, ...lage.mitte },
     karte: { lat: lage.mitte.lat, lon: lage.mitte.lon, achse: lage.achse, wasserHoehe: lage.wasserHoehe, ufer: lage.ufer, abriss: [], radius: Math.max(250, b.spannweite * 1.4 + Math.max(...b.rampen)) },
     lage: { gewaesser: lage.gewaesser, schiff, pegel: pg, uferHoehe, uferHoeheQuelle: hoeheQuelle, bruecken: lage.bruecken, strassen: lage.strassen.map((s) => s.name).filter(Boolean).slice(0, 3) },
-    werte: b, kennzahlen: plan.kennzahlen, statik: plan.statik, plan, skizze: skizzeBruecke(lage, b), sprechen,
+    werte: b, kennzahlen: plan.kennzahlen, statik: plan.statik, plan, skizze: skizzeBruecke(lage, b), sprechen, ansage,
     quellen: ["OpenStreetMap (Overpass)", hoeheQuelle === "geschätzt" ? null : "Copernicus-Höhenmodell (Open-Meteo)", pg ? `PEGELONLINE, Pegel ${pg.name}` : null].filter(Boolean),
   };
+}
+
+/** v10.4.0 Ansage in drei Teilen: vor dem Scan, je Bauschritt (sagen im Plan), am Ende alle Zahlen. */
+function ansageBruecke(lage, b, statik) {
+  const g = lage.gewaesser, n = g.name ? mitArtikel(g.name).replace(/^./, (c) => c.toUpperCase()) : "Das Gewässer";
+  const la = (statik || []).find((x) => x.werte)?.werte;
+  const start = [`Ich lege ein Raster über die Stelle und scanne das Gelände. ${n} ist hier ${de(g.breite)} Meter breit.`];
+  if (lage.schiff.klasse) start.push(`Wasserstraße der Klasse ${lage.schiff.klasse}, hier fahren ${lage.schiff.schiff}.`);
+  else if (g.typ === "lake") start.push(`Auf dem See fahren nur ${lage.schiff.schiff}.`);
+  if (lage.nutzungGrund) start.push(lage.nutzungGrund);
+  start.push(`Ich baue eine ${b.typName} mit ${de(b.spannweite)} Metern Spannweite.`);
+  const breit = de(b.breite, 1).replace(/,0$/, "");
+  const ende = [`Fertig. Die Brücke ist ${breit} Meter breit${b.fahrstreifen ? ` und hat ${b.fahrstreifen} Fahrspuren` : ", für Fußgänger und Radfahrer"}.`,
+    `Die Fahrbahn liegt ${de(b.deck, 1)} Meter über dem Wasser, unten bleiben ${de(b.durchfahrt, 1)} Meter frei.`,
+    `Sie braucht ${de(b.stahl)} Tonnen Stahl, wiegt insgesamt ${de(b.gesamt)} Tonnen und trägt ${de(b.verkehr)} Tonnen Verkehr gleichzeitig.`];
+  if (la) ende.push(`Jedes Lager drückt mit ${de(la.lastT)} Tonnen auf den Beton, das sind ${de(la.druck, 1)} Newton pro Quadratmillimeter. Der Beton ist damit zu ${la.druckProzent} Prozent ausgelastet.`,
+    `Je Lager halten ${la.bolzen} Ankerbolzen M30 die Brücke fest. Sie drücken mit ${de(la.bolzenDruck, 1)} Newton pro Quadratmillimeter seitlich in den Beton und sind zu ${la.bolzenProzent} Prozent ausgelastet.`);
+  return { start: start.join(" "), ende: ende.join(" ") };
 }
 
 function sprechBruecke(lage, b) {

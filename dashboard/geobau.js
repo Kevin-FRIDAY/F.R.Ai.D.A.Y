@@ -345,6 +345,47 @@
     W3()?.fliege({ lat: k.lat, lon: k.lon, radius: k.radius || 300, name: e.titel || "" });
   }
 
+  // Sprechen und dabei weiterbauen: wartet, bis der Satz gesagt ist (höchstens so lange, wie er ungefähr dauert)
+  function sag(text) {
+    if (!text) return Promise.resolve();
+    return Promise.race([Promise.resolve(F().say?.(text)).catch(() => {}), warte(Math.min(16000, 1500 + text.length * 75))]);
+  }
+
+  // v10.4.0 Scan-Raster: oranges Gitter auf die Stelle legen, eine Scan-Linie fährt drüber, dann hebt es sich in 3D.
+  function raster(v, mm, e, h) {
+    const C = window.Cesium, k = e.karte;
+    const L = (e.werte?.spannweite || 60) * 1.5 + 50, Bq = Math.max(50, L * 0.55);
+    const th = ((k.achse || 0) * Math.PI) / 180, ax = [Math.sin(th), Math.cos(th)], qu = [Math.cos(th), -Math.sin(th)];
+    const punkt = (a, b, z = 0) => C.Matrix4.multiplyByPoint(mm, new C.Cartesian3(ax[0] * a + qu[0] * b, ax[1] * a + qu[1] * b, z), new C.Cartesian3());
+    const ecken = [[-L / 2, -Bq / 2], [L / 2, -Bq / 2], [L / 2, Bq / 2], [-L / 2, Bq / 2]].map(([a, b]) => punkt(a, b, 0.6));
+    const oben = (e.werte?.deck || 8) + 14;
+    const zustand = { t0: performance.now(), hebe: 0, alpha: 0.9, scan: 0, fertig: false };
+    const farbe = () => C.Color.fromCssColorString("#ff8a1e").withAlpha(zustand.alpha);
+    const ent = v.entities.add({
+      polygon: {
+        hierarchy: new C.PolygonHierarchy(ecken), perPositionHeight: true,
+        extrudedHeight: new C.CallbackProperty(() => h + 0.6 + zustand.hebe * oben, false),
+        material: new C.GridMaterialProperty({ color: new C.CallbackProperty(farbe, false), cellAlpha: 0.06, lineCount: new C.Cartesian2(Math.round(L / 8), Math.round(Bq / 8)), lineThickness: new C.Cartesian2(1.4, 1.4) }),
+        outline: true, outlineColor: new C.CallbackProperty(farbe, false),
+      },
+    });
+    const linie = v.entities.add({
+      polyline: {
+        positions: new C.CallbackProperty(() => { const a = -L / 2 + zustand.scan * L; return [punkt(a, -Bq / 2, 1 + zustand.hebe * oben), punkt(a, Bq / 2, 1 + zustand.hebe * oben)]; }, false),
+        width: 4, material: new C.PolylineGlowMaterialProperty({ glowPower: 0.35, color: C.Color.fromCssColorString("#ffd08a") }),
+      },
+    });
+    aktuell.entities.push(ent, linie);
+    const loop = () => { if (zustand.fertig || v.isDestroyed()) return; v.scene.requestRender(); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+    const anim = (ms, f) => new Promise((ok) => { const t0 = performance.now(); const s = () => { const x = Math.min(1, (performance.now() - t0) / ms); f(x * x * (3 - 2 * x)); x < 1 && !v.isDestroyed() ? requestAnimationFrame(s) : ok(); }; requestAnimationFrame(s); });
+    return {
+      scannen: () => anim(2600, (x) => { zustand.scan = x; }),
+      heben: async () => { await anim(1600, (x) => { zustand.hebe = x; }); linie.show = false; await anim(900, (x) => { zustand.alpha = 0.9 - 0.65 * x; }); },
+      weg: async () => { await anim(1200, (x) => { zustand.alpha = 0.25 * (1 - x); }); ent.show = false; zustand.fertig = true; v.scene.requestRender(); },
+    };
+  }
+
   async function aufbauen(e, nr) {
     const C = window.Cesium, v = await viewerBereit();
     if (!v || nr !== lauf) return;
@@ -371,6 +412,15 @@
     const titelHoehe = e.art === "hochhaus" ? (e.werte?.hoehe || 60) + 12 : e.art === "bruecke" ? (e.werte?.deck || 8) + 30 : 25;
     ents.push(v.entities.add({ position: C.Cartesian3.fromDegrees(k.lon, k.lat, h + titelHoehe), label: { text: e.art === "bruecke" ? `${e.werte.typName} · ${e.werte.spannweite} m` : e.art === "hochhaus" ? `${e.werte.etagen} Etagen · ${String(e.werte.hoehe).replace(".", ",")} m` : "Abriss", font: "600 15px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true, backgroundColor: C.Color.fromCssColorString("rgba(20,10,2,0.7)"), pixelOffset: new C.Cartesian2(0, -10), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
     v.scene.requestRender();
+    // v10.4.0: Raster drüberlegen, scannen, in 3D anheben – und dabei erzählen
+    let ras = null;
+    if (e.ansage) {
+      try { ras = raster(v, mm, e, h); } catch (err) { console.warn("Geo-Bau Raster:", err); }
+      const satz = sag(e.ansage.start);
+      if (ras) { await ras.scannen(); await ras.heben(); }
+      await satz;
+      if (nr !== lauf) return;
+    }
     // Schritt für Schritt aufbauen (ohne Gelände: das echte Gelände ist ja da)
     const schritte = (e.schritte || []).map((s) => ({ ...s, teile: (s.teile || []).filter((t) => !t.umgebung && !t.unterirdisch) })).filter((s) => s.teile.length);
     const pause = handy() ? 500 : 900;
@@ -379,6 +429,7 @@
       const daten = glb(s.teile, k.achse);
       if (!daten) continue;
       const url = URL.createObjectURL(new Blob([daten], { type: "model/gltf-binary" }));
+      const satz = e.ansage ? sag(s.sagen) : null;
       try {
         const m = await C.Model.fromGltfAsync({ url, modelMatrix: mm, upAxis: C.Axis.Z, forwardAxis: C.Axis.X, shadows: handy() ? C.ShadowMode.DISABLED : C.ShadowMode.ENABLED });
         if (nr !== lauf || v.isDestroyed()) { URL.revokeObjectURL(url); return; }
@@ -386,7 +437,7 @@
         aktuell.modelle.push({ m, url });
         v.scene.requestRender();
       } catch (err) { console.warn("Geo-Bau Modell:", err); URL.revokeObjectURL(url); }
-      await warte(pause);
+      await Promise.all([warte(pause), satz]);
     }
     // Zum Schluss nah ranfliegen, damit man die Details sieht
     if (nr !== lauf || v.isDestroyed()) return;
@@ -396,6 +447,8 @@
       W3()?.rundflugStopp?.();
       v.camera.flyToBoundingSphere(new C.BoundingSphere(mitte, gr / 2), { offset: new C.HeadingPitchRange(C.Math.toRadians((k.achse || 0) + 58), C.Math.toRadians(-17), gr * 1.05 + 45), duration: 3.2 });
     } catch { /* egal */ }
+    if (ras) ras.weg();
+    if (e.ansage?.ende) sag(e.ansage.ende);
   }
 
   // Tageslicht von Süd-Südwest, 38° hoch, mit weichen Schatten – egal wie spät es gerade ist
@@ -436,7 +489,7 @@
     zeigeErgebnis(job, skizze);
     hinfliegen(e);
     aufbauen(e, nr).catch((err) => console.warn("Geo-Bau:", err));
-    if (e.sprechen) F().say?.(e.sprechen);
+    if (e.sprechen && !e.ansage) F().say?.(e.sprechen); // Brücke: Friday erzählt beim Bauen (aufbauen)
   }
 
   function weg({ still = false, behalteLauf = false } = {}) {

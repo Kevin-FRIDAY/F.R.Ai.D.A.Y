@@ -159,6 +159,12 @@ test("Brücke komplett: Auftrag, Bauplan mit Gelände-Teilen, Skizze, Ansage", a
   assert.ok(teile.some((t) => t.umgebung) && teile.some((t) => !t.umgebung));
   assert.ok(teile.some((t) => /Rampe/.test(t.name)));
   assert.match(e.skizze, /^<svg/); assert.match(e.skizze, /Durchfahrt/);
+  // v10.4.0: Raster-Ansage, Lager und Bolzen
+  assert.match(e.ansage.start, /Raster/); assert.match(e.ansage.ende, /Fahrspuren/); assert.match(e.ansage.ende, /Ankerbolzen M30/);
+  const lb = e.statik.find((g) => g.titel === "Lager und Bolzen");
+  assert.ok(lb && lb.werte.druckProzent > 0 && lb.werte.druckProzent <= 100, JSON.stringify(lb?.werte));
+  assert.ok(lb.werte.bolzenProzent <= 100);
+  assert.ok(e.plan.schritte.every((st) => typeof st.sagen === "string"));
   assert.ok(e.karte.achse >= 0 && e.karte.achse < 360);
 });
 
