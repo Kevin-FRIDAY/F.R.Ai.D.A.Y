@@ -1,4 +1,4 @@
-# Auf der Karte bauen: Brücke, Hochhaus, Abriss (v10.3.0)
+# Auf der Karte bauen: Brücke, Hochhaus, Abriss (v10.5.0)
 
 Friday baut jetzt **direkt in der 3D-Karte**, genau an der Stelle, die du dir anschaust.
 Sie schaut sich die Stelle mit **echten Geodaten** an, rechnet alles aus, setzt das 3D-Modell an den Ort
@@ -10,6 +10,35 @@ und erklärt dir laut, was sie gebaut hat.
 2. Zur Stelle fliegen: oben ins Feld **Ort suchen** tippen (z. B. „Oberbaumbrücke“) oder ziehen und zoomen.
 3. Das **orange Fadenkreuz** in der Mitte ist „hier“.
 4. Sagen, was gebaut werden soll.
+
+## Stelle aus Google Maps übernehmen (neu in 10.5.0)
+
+Du musst die 3D-Karte nicht öffnen. Markier die Stelle einfach in Google Maps (Safari oder Chrome am Mac) und sag:
+
+- „Friday, bau mir auf dem Punkt eine Brücke.“
+- „Friday, bau mir da eine Brücke.“
+
+Friday schaut in deine offenen Browser-Tabs, findet den Google-Maps-Tab mit dem Pin und baut genau dort. Das klappt auch, wenn du einen Google-Maps-Link kopiert hast (auch die kurzen maps.app.goo.gl-Links) oder wenn du Koordinaten sagst, zum Beispiel „bau mir eine Brücke bei 52.554284, 13.629089“. Oder sag einfach den Ort: „bau mir eine Brücke über den Retsee in Hönow“.
+
+Beim ersten Mal fragt der Mac, ob Friday Safari bzw. Chrome steuern darf. Tipp dann auf **OK**.
+
+## Echte Fotos statt Spielzeug-Look
+
+Wenn Friday auf der Karte baut, schaltet sie die echte Foto-3D-Ansicht ein (fotorealistische Google-Städte über deinen Cesium-Schlüssel). Die Brücke steht dann mitten in den echten Luftbildern, mit Bäumen, Ufer und Häusern drumherum, und sitzt genau auf der echten Wasserfläche. Gibt dein Cesium-Schlüssel die Foto-3D-Ansicht nicht her, nimmt Friday die normale Karte mit Satellitenbild.
+
+Beton, Asphalt, Stein und Stahl bekommen echte Oberflächen-Fotos. Die holt Friday einmal kostenlos von Poly Haven (polyhaven.com, frei nutzbar) und speichert sie in `server/data/texturen`. Ohne Internet bleiben die gezeichneten Oberflächen.
+
+## Brücke über ein Tal
+
+Steht dein Punkt nicht am Wasser, sondern in einem Tal, misst Friday das Gelände in 8 Richtungen aus (Copernicus-Höhenmodell) und sucht die kürzeste Querung. Dann baut sie eine Talbrücke aus Spannbeton mit Doppelpfeilern, die auf dem echten Hang stehen, und sagt dir, wie tief das Tal ist, wie hoch der höchste Pfeiler wird und wie viel die Brücke trägt.
+
+## Die Vorführung am Ende
+
+Wenn die Brücke steht, fliegt die Kamera nah ran, einmal langsam um die Brücke herum und zum Schluss seitlich davor, damit du siehst, wie sie im Tal oder über dem Wasser steht. Tipp auf die Karte, dann hört die Vorführung sofort auf.
+
+## Brücke über einen See
+
+Bei einem See sucht Friday die schmalste Stelle in der Nähe deines Pins und baut quer drüber. Auf kleinen Seen fahren nur Ruder-, Tret- und Paddelboote, darum reichen 2,5 m Durchfahrt. Führt keine Hauptstraße zum See, plant Friday eine Fußgänger- und Radbrücke. Willst du Autos drüber, sag „Straßenbrücke“.
 
 ## Beispiele
 
@@ -67,6 +96,8 @@ Die Skizze zeigt zusätzlich den **Regelquerschnitt mit Maßkette** und die wich
 - **🔄 Nochmal ansehen** (Rundflug), **✕ Entfernen**
 
 ## Woher die Daten kommen (alles kostenlos, ohne Schlüssel)
+
+- Oberflächen-Fotos: Poly Haven (polyhaven.com), CC0
 
 - **OpenStreetMap** (Overpass): Flüsse, Uferlinien, Wasserstraßenklassen, Gebäude, Parkplätze, Straßen, Brücken
 - **Copernicus-Höhenmodell** (über Open-Meteo): Gelände- und Uferhöhen

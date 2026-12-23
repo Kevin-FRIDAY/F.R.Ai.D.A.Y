@@ -304,6 +304,29 @@ export function macheSteuerung({ run, osa }) {
       return { browser: "Standard-Browser", url: u };
     },
 
+    // v10.4.0: Offene Karten-Tabs (Google Maps, Apple Karten, OpenStreetMap) in allen laufenden Browsern –
+    // damit „Friday, bau mir da eine Brücke“ die Stelle aus Google Maps nimmt. Nur Karten-Adressen, sonst nichts.
+    async karten_tabs() {
+      const KARTE = /^https?:\/\/((www\.|maps\.)?google\.[a-z.]+\/maps|maps\.google\.|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.apple\.com|(www\.)?openstreetmap\.org)/i;
+      let laufend = [];
+      try { laufend = String(await sys("name of every application process whose background only is false")).split(/,\s*/).map((x) => x.trim()); } catch { return { tabs: [] }; }
+      const reihe = await appReihe();
+      const apps = [...new Set([...reihe, ...laufend])].filter((a) => BROWSER_APPS.has(a) && laufend.includes(a));
+      const tabs = [];
+      for (const app of apps) {
+        let roh = "";
+        try {
+          if (app === "Safari") roh = await osa('set o to ""\ntell application "Safari"\nrepeat with w in windows\nset c to current tab of w\nrepeat with t in tabs of w\nset o to o & (URL of t) & tab & (name of t) & tab & (((index of t) = (index of c)) as string) & linefeed\nend repeat\nend repeat\nend tell\nreturn o');
+          else if (CHROME_ARTIG.has(app)) roh = await osa('set o to ""\ntell application (item 1 of argv)\nrepeat with w in windows\nset c to active tab index of w\nset i to 0\nrepeat with t in tabs of w\nset i to i + 1\nset o to o & (URL of t) & tab & (title of t) & tab & ((i = c) as string) & linefeed\nend repeat\nend repeat\nend tell\nreturn o', app);
+        } catch { continue; }
+        for (const z of String(roh).split(/\n/)) {
+          const [url = "", titel = "", vorne = ""] = z.split("\t");
+          if (KARTE.test(url.trim())) tabs.push({ browser: app, url: url.trim().slice(0, 2000), titel: titel.slice(0, 200), vorne: vorne.trim() === "true" });
+        }
+      }
+      return { tabs: tabs.slice(0, 20) };
+    },
+
     // Welche Seite ist im Browser offen? (vorderster Browser, der nicht Friday zeigt)
     async browser_seite({ value }) {
       const { browser } = jsonVal(value);

@@ -177,6 +177,27 @@
     }
   }
 
+  // v10.5.0: Für „bau mir hier …“ die fotorealistische Umgebung einschalten (wenn der Cesium-Schlüssel sie hergibt).
+  async function fotoWelt() {
+    if (!viewer || gebaeudeArt === "google" || wahl === "aus") return gebaeudeArt === "google";
+    await gebaeudeSetzen("google");
+    if (gebaeudeArt === "google") { hinweis("Echte Foto-3D-Ansicht an."); setTimeout(() => hinweis(""), 3000); }
+    return gebaeudeArt === "google";
+  }
+  // Höhe der echten Oberfläche im Foto-3D (Wasser, Wiese, Straße) – null ohne Foto-3D.
+  async function fotoHoehe(lat, lon) {
+    const C = window.Cesium;
+    if (!viewer || !C || gebaeudeArt !== "google" || !viewer.scene.sampleHeightSupported) return null;
+    for (let i = 0; i < 3; i++) {
+      try {
+        const [c] = await viewer.scene.sampleHeightMostDetailed([C.Cartographic.fromDegrees(lon, lat)], [], 1);
+        if (Number.isFinite(c?.height)) return c.height;
+      } catch { /* Kacheln laden noch */ }
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    return null;
+  }
+
   async function aufbauen() {
     if (viewer) return true;
     if (start) return start;
@@ -345,5 +366,5 @@
     if (e.key === "Escape" && offen) { e.stopImmediatePropagation(); e.preventDefault(); close(); }
   }, true);
 
-  window.FridayWelt3d = { open: (z) => open(z && typeof z === "object" ? z : undefined), close, offen: () => offen, fliege: (z) => open(z), aktionen, gebaeude: gebaeudeBefehl, _viewer: () => viewer, blick, verstecke, tipp, rundflugStopp };
+  window.FridayWelt3d = { open: (z) => open(z && typeof z === "object" ? z : undefined), close, offen: () => offen, fliege: (z) => open(z), aktionen, gebaeude: gebaeudeBefehl, _viewer: () => viewer, blick, verstecke, tipp, rundflugStopp, fotoWelt, fotoHoehe };
 })();

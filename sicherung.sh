@@ -46,11 +46,11 @@ copy_if VERSION
 LETZTE="$(cd "$ROOT" 2>/dev/null && ls -1d 20??-??-??_* 2>/dev/null | sort -r | head -1)"
 if [ -d "$DEST/server/data" ]; then
   if [ -n "$LETZTE" ] && [ -d "$ROOT/$LETZTE/server/data" ]; then
-    rsync -a --chmod=go-rwx --exclude '*.tmp' --exclude autofotos --link-dest="$ROOT/$LETZTE/server/data/" "$DEST/server/data/" "$WORK/server/data/" 2>/dev/null \
-      || { rm -rf "$WORK/server/data"; rsync -a --exclude '*.tmp' --exclude autofotos "$DEST/server/data/" "$WORK/server/data/"; } \
+    rsync -a --chmod=go-rwx --exclude '*.tmp' --exclude autofotos --exclude texturen --link-dest="$ROOT/$LETZTE/server/data/" "$DEST/server/data/" "$WORK/server/data/" 2>/dev/null \
+      || { rm -rf "$WORK/server/data"; rsync -a --exclude '*.tmp' --exclude autofotos --exclude texturen "$DEST/server/data/" "$WORK/server/data/"; } \
       || { rm -rf "$WORK"; echo "Daten ließen sich nicht kopieren." >&2; exit 1; }
   else
-    rsync -a --exclude '*.tmp' --exclude autofotos "$DEST/server/data/" "$WORK/server/data/" || { rm -rf "$WORK"; echo "Daten ließen sich nicht kopieren." >&2; exit 1; }
+    rsync -a --exclude '*.tmp' --exclude autofotos --exclude texturen "$DEST/server/data/" "$WORK/server/data/" || { rm -rf "$WORK"; echo "Daten ließen sich nicht kopieren." >&2; exit 1; }
   fi
 fi
 if [ "$PROGRAMM" = 1 ]; then

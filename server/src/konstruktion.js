@@ -1,5 +1,6 @@
 import { planObjektfamilie } from "./objektfamilien.js";
 import { planBauwerk } from "./bauwerke.js";
+import { ausbauWerkstatt } from "./geobau.js";
 // Parametrische, lokale Konstruktionsvorlagen für wiederholbare Maschinenbau-Baugruppen.
 // Koordinaten: Meter; Turbinenachse X; Y ist oben. Keine externen Modelle oder API-Schlüssel nötig.
 const round = (n) => Math.round(n * 1000) / 1000;
@@ -162,7 +163,7 @@ export function planKonstruktion(wunsch, { streng = false } = {}) {
   const text=String(wunsch||"").trim();
   if (streng && !istBauAuftrag(text)) return null;
   const bauwerk=planBauwerk(text); // v7.3.0 Brücken + Metallpresse
-  if (bauwerk) return bauwerk;
+  if (bauwerk) return ausbauWerkstatt(bauwerk); // v10.5.0 echter Fahrbahn-Ausbau wie auf der Karte
   const familie=planObjektfamilie(text);
   if (familie) return familie;
   const t=text.toLowerCase();

@@ -72,6 +72,45 @@ test("verstehen: Brücke hier, mit Ort, Hochhaus, Abriss – und was NICHT abgef
   assert.equal(G.erkenne("bau mir eine Brücke", { karteOffen: true }).art, "bruecke");
 });
 
+// Schmaler See (Retsee): 70 m breit von West nach Ost, 600 m lang Nord–Süd, keine Hauptstraße.
+function seeDaten() {
+  const ring = [ll(-35, -300), ll(35, -300), ll(35, 300), ll(-35, 300), ll(-35, -300)];
+  return { elements: [
+    { type: "way", id: 20, tags: { natural: "water", water: "lake", name: "Retsee" }, geometry: ring },
+    { type: "way", id: 21, tags: { highway: "residential", name: "Am See" }, geometry: [ll(80, -100), ll(80, 100)] },
+  ] };
+}
+
+test("See: schmalste Stelle am Pin, Fußbrücke, Google-Maps-Stelle ohne 3D-Karte", async () => {
+  const lage = G.brueckenLage(seeDaten(), ll(5, 20).lat, ll(5, 20).lon);
+  assert.equal(lage.gewaesser.typ, "lake"); assert.equal(lage.gewaesser.name, "Retsee");
+  assert.ok(Math.abs(lage.gewaesser.breite - 70) < 3, `Breite ${lage.gewaesser.breite}`);
+  assert.ok(Math.abs(lage.achse - 90) < 6 || Math.abs(lage.achse - 270) < 6, `Achse ${lage.achse}`);
+  assert.equal(G.schifffahrt({}, "lake").klasse, null);
+  // „bau mir auf dem Punkt eine Brücke“, keine 3D-Karte, in Safari ist Google Maps mit Pin offen
+  G.merkeKarte(null);
+  daten = seeDaten();
+  const p = ll(5, 20);
+  const r = await G.quickCommand("Friday, bau mir auf dem Punkt eine Brücke", { macOrt: async () => ({ lat: p.lat, lon: p.lon, genau: true, name: "Retsee", quelle: "Google Maps (Safari)" }) });
+  assert.match(r.answer, /Google Maps: Retsee/);
+  const j = await warte(Number(r.actions[1].slice(7)));
+  assert.equal(j.status, "fertig", j.fehler);
+  assert.equal(j.ergebnis.werte.nutzung, "fuss");
+  assert.match(j.ergebnis.sprechen, /Retsee ist hier 70 Meter breit/);
+  assert.match(j.ergebnis.sprechen, /Ruder-, Tret- und Paddelboote/);
+  // Straßenbrücke ausdrücklich gewünscht
+  const r2 = await G.quickCommand("bau hier eine Straßenbrücke", { karte: p });
+  const j2 = await warte(Number(r2.actions[1].slice(7)));
+  assert.equal(j2.ergebnis.werte.nutzung, "strasse");
+  // Koordinaten im Satz
+  const r3 = await G.quickCommand(`bau mir eine Brücke bei ${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`, { macOrt: async () => null });
+  assert.match(r3.answer, /Koordinaten/);
+  await warte(Number(r3.actions[1].slice(7)));
+  // ohne Pin, ohne Ort und ohne frische Karte bleibt „bau mir eine Brücke“ bei der Werkstatt
+  G.merkeKarte(null);
+  assert.equal(await G.quickCommand("bau mir eine Brücke", { macOrt: async () => null }), null);
+});
+
 test("Schifffahrt: Klassen aus OpenStreetMap", () => {
   assert.equal(G.schifffahrt({ CEMT: "Vb" }, "river").h, 5.25);
   assert.equal(G.schifffahrt({ CEMT: "VIb" }, "river").klasse, "VIb");
@@ -120,6 +159,12 @@ test("Brücke komplett: Auftrag, Bauplan mit Gelände-Teilen, Skizze, Ansage", a
   assert.ok(teile.some((t) => t.umgebung) && teile.some((t) => !t.umgebung));
   assert.ok(teile.some((t) => /Rampe/.test(t.name)));
   assert.match(e.skizze, /^<svg/); assert.match(e.skizze, /Durchfahrt/);
+  // v10.4.0: Raster-Ansage, Lager und Bolzen
+  assert.match(e.ansage.start, /Raster/); assert.match(e.ansage.ende, /Fahrspuren/); assert.match(e.ansage.ende, /Ankerbolzen M30/);
+  const lb = e.statik.find((g) => g.titel === "Lager und Bolzen");
+  assert.ok(lb && lb.werte.druckProzent > 0 && lb.werte.druckProzent <= 100, JSON.stringify(lb?.werte));
+  assert.ok(lb.werte.bolzenProzent <= 100);
+  assert.ok(e.plan.schritte.every((st) => typeof st.sagen === "string"));
   assert.ok(e.karte.achse >= 0 && e.karte.achse < 360);
 });
 
@@ -167,4 +212,26 @@ test("Ohne Karte und ohne Ort: Hinweis auf die 3D-Karte; Bau-Planer öffnen", as
   assert.ok(r.actions.includes("welt3d"));
   const p = await G.quickCommand("öffne den Bauplaner");
   assert.deepEqual(p.actions, ["welt3d", "geobau_planer"]);
+});
+
+// Tal ohne Wasser: V-Tal quer zur Ost-West-Richtung (Hänge steigen nach Ost und West), 60 m tief
+test("Talbrücke: kein Wasser, aber ein Tal – Profil, Brücke, Pfeiler auf dem Hang", async () => {
+  const profile = [0, 22.5, 45, 67.5, 90, 112.5, 135, 157.5].map((achse) => {
+    const d = Array.from({ length: 49 }, (_, i) => (i - 24) * 25);
+    const ost = Math.abs(Math.sin(achse * Math.PI / 180));
+    return { achse, d, z: d.map((x) => 100 + Math.min(80, Math.abs(x * ost) * 0.35)) };
+  });
+  const t = G.talAuswerten(profile);
+  assert.ok(t, "Tal erkannt");
+  assert.ok(Math.abs(t.achse - 90) < 1 || Math.abs(t.achse - 270) < 1, `Achse ${t.achse}`);
+  assert.ok(t.tiefe >= 15 && t.laenge <= 900, JSON.stringify({ tiefe: t.tiefe, laenge: t.laenge }));
+  const b = G.bemesseTal(t, { nutzung: "strasse" });
+  assert.equal(b.typ, "talbruecke"); assert.ok(b.felder >= 2 && b.pfeilerMax > 20);
+  const plan = G.planTal(t, b);
+  const teile = plan.schritte.flatMap((s) => s.teile);
+  assert.ok(teile.some((p) => p.name === "Pfeiler") && teile.some((p) => p.name === "Hohlkasten") && teile.some((p) => /Geländer/.test(p.name)));
+  assert.ok(plan.statik.some((g) => g.titel === "Lager und Bolzen"));
+  // flaches Land: kein Tal
+  const flach = profile.map((p) => ({ ...p, z: p.d.map(() => 50) }));
+  assert.equal(G.talAuswerten(flach), null);
 });

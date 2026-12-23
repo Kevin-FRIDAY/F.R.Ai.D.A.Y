@@ -2,6 +2,7 @@
 import { holeJob as holeGeobau } from "./geobau.js";
 import { ortFinden as geobauOrt } from "./welt3d.js";
 import { fotosFuer as autoFotos, bild as autoBild } from "./autofotos.js";
+import { textur as texturFoto } from "./texturen.js";
 import { getTiefenlage } from "./tiefenlage.js";
 import * as dateisuche from "./dateisuche.js";
 import http from "node:http";
@@ -758,6 +759,13 @@ app.get("/api/autos/fotos", asyncRoute(async (req, res) => res.json(await autoFo
 app.get("/api/autos/bild/:id", asyncRoute(async (req, res) => {
   const b = await autoBild(req.params.id).catch(() => null);
   if (!b) return res.status(404).json({ error: "Foto nicht da." });
+  res.type(b.typ).setHeader("Cache-Control", "private, max-age=2592000");
+  res.send(b.buf);
+}));
+// v10.4.0: echte Oberflächen-Fotos (Poly Haven, CC0) für Beton, Asphalt, Stein und Stahl.
+app.get("/api/texturen/:art", asyncRoute(async (req, res) => {
+  const b = await texturFoto(String(req.params.art || "").slice(0, 20)).catch(() => null);
+  if (!b) return res.status(404).json({ error: "Kein Foto." });
   res.type(b.typ).setHeader("Cache-Control", "private, max-age=2592000");
   res.send(b.buf);
 }));

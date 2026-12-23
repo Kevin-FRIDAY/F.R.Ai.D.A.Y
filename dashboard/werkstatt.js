@@ -125,7 +125,7 @@
   // ---------- v6.0.0: echte Innenraum-Materialien (Haus: Massiv + Rundgang) ----------
   // Matte Oberflächen (Putz, Parkett, Fliesen, Stoff) statt Lack – sonst spiegeln Wände den Himmel.
   const MATS = {
-    putz: { c: 0xf1ede6, r: 0.92 }, fassade: { c: 0xe8e4dc, r: 0.88 }, beton: { c: 0xa9a7a2, r: 0.9 }, decke: { c: 0xf7f5f1, r: 0.95 },
+    putz: { c: 0xf1ede6, r: 0.92 }, fassade: { c: 0xe8e4dc, r: 0.88 }, beton: { c: 0xa9a7a2, r: 0.9, tex: "beton" }, decke: { c: 0xf7f5f1, r: 0.95 },
     parkett: { c: 0xc69563, r: 0.55, tex: "parkett" }, fliesen: { c: 0xdfe1e2, r: 0.35, tex: "fliesen" }, fliesen_wand: { c: 0xf4f5f5, r: 0.25, tex: "fliesen" },
     estrich: { c: 0x9b9a95, r: 0.85 }, stein: { c: 0xc9c4bb, r: 0.6 }, dach: { c: 0x3b3f45, r: 0.8 }, solar: { c: 0x102246, r: 0.18, m: 0.5, env: 1.2 },
     rahmen: { c: 0x3a3e44, r: 0.45, m: 0.3 }, lack: { c: 0xf5f4f1, r: 0.38 }, fuge: { c: 0x8f949a, r: 0.6 }, sockel: { c: 0x2b2d31, r: 0.7 },
@@ -137,12 +137,12 @@
     keramik: { c: 0xfafafa, r: 0.12, env: 0.8 }, keramik_matt: { c: 0xece8e1, r: 0.7 }, arbeitsplatte: { c: 0x2c2e31, r: 0.3 }, glaskeramik: { c: 0x0c0d10, r: 0.08, env: 1 },
     tv: { c: 0x07080a, r: 0.06, env: 1 }, pflanze: { c: 0x3d7a3a, r: 0.9 }, lampenschirm: { c: 0xf3e6c8, r: 1, e: 0xffd9a0, ei: 0.6 }, licht: { c: 0xfff3dc, r: 1, e: 0xfff0d6, ei: 1.4 },
     // v7.3.0 Bauwerke (Brücken, Metallpresse)
-    asphalt: { c: 0x2c2e31, r: 0.88 }, markierung: { c: 0xf4f4ef, r: 0.55 }, markierung_gelb: { c: 0xf2c418, r: 0.55 }, beton_hell: { c: 0xc9c6bf, r: 0.86 },
+    asphalt: { c: 0x2c2e31, r: 0.88, tex: "asphalt" }, markierung: { c: 0xf4f4ef, r: 0.55 }, markierung_gelb: { c: 0xf2c418, r: 0.55 }, beton_hell: { c: 0xc9c6bf, r: 0.86, tex: "beton" },
     stahl_rot: { c: 0xb8402c, r: 0.48, m: 0.25, env: 0.6 }, stahl_weiss: { c: 0xeef0f1, r: 0.4, m: 0.15, env: 0.6 }, stahl_gruen: { c: 0x45614c, r: 0.55, m: 0.25, env: 0.5 },
     stahl_grau: { c: 0x6f757c, r: 0.45, m: 0.6, env: 0.6 }, seil: { c: 0x9aa0a6, r: 0.32, m: 0.9, env: 0.9 }, schotter: { c: 0x77716a, r: 1 },
     gras: { c: 0x5d7f3b, r: 0.96 }, fels: { c: 0x575148, r: 0.97 }, erde: { c: 0x5f4b39, r: 1 }, fluss: { c: 0x1b3f4c, r: 0.05, m: 0.1, env: 1.1 },
     maschine_blau: { c: 0x2a4f86, r: 0.4, m: 0.2, env: 0.7 }, maschine_grau: { c: 0x4d535b, r: 0.5, m: 0.35, env: 0.6 }, maschine_gelb: { c: 0xe5ab17, r: 0.42, m: 0.1 },
-    granit: { c: 0x8e8c88, r: 0.7 }, asphalt_rot: { c: 0x8a3b2e, r: 0.9 }, gitter: { c: 0x3a3f45, r: 0.5, m: 0.5, glas: 0.55 }, scheibe: { c: 0x0b0d10, r: 0.05, env: 1.2 },
+    granit: { c: 0x8e8c88, r: 0.7, tex: "asphalt" }, asphalt_rot: { c: 0x8a3b2e, r: 0.9 }, gitter: { c: 0x3a3f45, r: 0.5, m: 0.5, glas: 0.55 }, scheibe: { c: 0x0b0d10, r: 0.05, env: 1.2 },
     plane: { c: 0xe7e8ea, r: 0.85 }, rueck: { c: 0xb81e16, r: 0.5, e: 0xff2a1a, ei: 1 },
     hydraulik: { c: 0xb3261e, r: 0.5 }, licht_gruen: { c: 0x3fe07a, r: 0.6, e: 0x3fe07a, ei: 1.2 },
     buch_rot: { c: 0x8e2f2a, r: 0.8 }, buch_blau: { c: 0x2c4a73, r: 0.8 }, buch_gruen: { c: 0x3d5e3a, r: 0.8 }, buch_beige: { c: 0xcbb994, r: 0.8 },
@@ -167,6 +167,15 @@
       g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
       g.fillStyle = "rgba(0,0,0,.03)"; g.fillRect(0, 0, 128, 128); g.fillRect(128, 128, 128, 128);
       g.fillStyle = "#b9bcbf"; for (const k of [0, 128]) { g.fillRect(k, 0, 3, 256); g.fillRect(0, k, 256, 3); }
+    } else if (art === "beton") { // v10.5.0 Sichtbeton: Körnung, Poren, Schalungsfugen (1 Kachel = 1 m)
+      g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 2600; i++) { const v = 200 + Math.random() * 55 | 0; g.fillStyle = `rgba(${v},${v},${v - 4},.5)`; g.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 3, 2 + Math.random() * 3); }
+      g.fillStyle = "rgba(60,60,58,.35)"; for (let i = 0; i < 140; i++) g.fillRect(Math.random() * 256, Math.random() * 256, 1.4, 1.4);
+      g.globalAlpha = 0.08; g.fillStyle = "#5a5852"; for (let i = 0; i < 6; i++) g.fillRect(0, Math.random() * 256, 256, 6 + Math.random() * 18); g.globalAlpha = 1;
+      g.fillStyle = "rgba(90,88,84,.45)"; g.fillRect(0, 0, 256, 1.5); g.fillRect(0, 0, 1.5, 256);
+    } else if (art === "asphalt") { // v10.5.0 Splitt-Körnung statt glatter Fläche
+      g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 5200; i++) { const v = 150 + Math.random() * 105 | 0; g.fillStyle = `rgb(${v},${v},${v})`; const r = 0.8 + Math.random() * 1.8; g.fillRect(Math.random() * 256, Math.random() * 256, r, r); }
     } else { // Holzmaserung
       g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
       g.globalAlpha = 0.12; for (let i = 0; i < 90; i++) { g.fillStyle = "#4a2c14"; const y = Math.random() * 256; g.fillRect(0, y, 256, 1 + Math.random() * 2); }
@@ -174,7 +183,25 @@
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
     texCache.set(art, t);
+    if (art === "beton" || art === "asphalt") fotoDrueber(art, c, t);
     return t;
+  }
+  // v10.5.0: echtes Oberflächen-Foto (Poly Haven, CC0) über die gezeichnete Struktur legen, sobald es da ist.
+  // Helligkeit angleichen und halb entsättigen – die Farbe kommt weiter vom Material.
+  async function fotoDrueber(art, c, t) {
+    try {
+      const r = await api(`/api/texturen/${art}`);
+      if (!r.ok) return;
+      const bild = await createImageBitmap(await r.blob());
+      const n = c.width; // Größe nicht ändern (WebGL2-Texturspeicher ist fest)
+      const g = c.getContext("2d"); g.drawImage(bild, 0, 0, n, n);
+      const d = g.getImageData(0, 0, n, n), px = d.data;
+      let summe = 0; for (let i = 0; i < px.length; i += 4) summe += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+      const k = 240 / Math.max(20, summe / (px.length / 4));
+      for (let i = 0; i < px.length; i += 4) { const l = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]; for (let j = 0; j < 3; j++) px[i + j] = Math.min(255, (l * 0.6 + px[i + j] * 0.4) * k); }
+      g.putImageData(d, 0, 0);
+      t.needsUpdate = true;
+    } catch { /* bleibt gezeichnet */ }
   }
   function innenMaterial(name) {
     if (matCache.has(name)) return matCache.get(name);
