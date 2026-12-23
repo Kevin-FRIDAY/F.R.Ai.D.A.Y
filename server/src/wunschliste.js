@@ -173,10 +173,12 @@ export function wunschRouten(app, asyncRoute) {
   app.post("/api/wunsch/familie/pinnwand", r(async (req) => familie.anPinnwand(req.body || {})));
   app.patch("/api/wunsch/familie/pinnwand/:id", r(async (req) => ({ ok: familie.pinnAendern(req.params.id, req.body || {}) })));
   app.post("/api/wunsch/familie/liste", r(async (req) => familie.aufListe(req.body || {})));
+  app.post("/api/wunsch/familie/wechseln", r(async (req) => { const x = familie.wechseln(String(req.body?.id || "")); if (x.error) throw new Error(x.error); return { ...x, stand: familie.stand() }; })); // v10.0.0
+  app.delete("/api/wunsch/familie/notiz/:profil/:id", r(async (req) => ({ ok: familie.notizWeg(req.params.profil, req.params.id) })));
   app.patch("/api/wunsch/familie/liste/:profil/:id", r(async (req) => ({ ok: familie.listeAendern(req.params.profil, req.params.id, req.body || {}) })));
 
   // Abend-Rückblick
-  app.get("/api/wunsch/rueckblick", r(async (req) => ({ einstellungen: rueckblick.einstellungen(), verlauf: rueckblick.verlauf().slice(0, 14), ...(req.query.jetzt === "1" ? { jetzt: await rueckblick.bauen() } : {}) })));
+  app.get("/api/wunsch/rueckblick", r(async (req) => ({ einstellungen: rueckblick.einstellungen(), verlauf: rueckblick.verlauf().slice(0, 14), wochen: rueckblick.wochenVerlauf().slice(0, 8), ...(req.query.jetzt === "1" ? { jetzt: await rueckblick.bauen() } : {}), ...(req.query.woche === "1" ? { woche: await rueckblick.woche() } : {}) })));
   app.post("/api/wunsch/rueckblick", r(async (req) => ({ einstellungen: rueckblick.einstellen(req.body || {}) })));
 
   // Friday lernt dich kennen

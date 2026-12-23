@@ -241,6 +241,7 @@ export function mitDenken(frage = "") {
 export function kurzMerken(text, { stunden = 48 } = {}) {
   const t = String(text || "").trim().slice(0, 300);
   if (!t) return { error: "Was soll ich mir merken?" };
+  if (store.istPrivat()) return { privat: true, gespeichert: false, hinweis: "Privatmodus ist an – nichts gespeichert." };
   const l = kurzzeit();
   const gleich = l.find((x) => x.art === "notiz" && x.text.toLowerCase() === t.toLowerCase());
   if (gleich) { gleich.bis = new Date(Date.now() + stunden * 3600000).toISOString(); kurzSpeichern(l); return gleich; }

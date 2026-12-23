@@ -39,8 +39,16 @@ test("Fehler: ruhig statt lustig", () => {
 test("Ohne Zeichen: Stimmung wird geraten", () => {
   assert.equal(raten("hallo friday", "Guten Abend."), "warm");
   assert.equal(raten("wie spät ist es", "Es ist acht."), "normal");
-  const r = einfaerben({ answer: "Es ist acht." }, { text: "wie spät" });
+  const r = einfaerben({ answer: "Es ist acht." }, { text: "wie spät", stunde: 14 });
   assert.equal(r.sprechen, "[normal] Es ist acht.");
+});
+
+test("v10.0.0 Tageszeit: morgens warm, nachts ruhig, Alarm bleibt ernst, gesetzte Stimmung bleibt", () => {
+  assert.equal(einfaerben({ answer: "Es ist acht." }, { text: "wie spät", stunde: 8 }).stimmung, "warm");
+  assert.equal(einfaerben({ answer: "Es ist elf." }, { text: "wie spät", stunde: 23 }).stimmung, "ruhig");
+  assert.equal(einfaerben({ answer: "Es ist zwei." }, { text: "wie spät", stunde: 14 }).stimmung, "normal");
+  assert.equal(einfaerben({ answer: "[frech] Klar doch." }, { text: "machst du das", stunde: 23 }).stimmung, "frech");
+  assert.equal(einfaerben({ answer: "Achtung, Erdbeben in der Nähe." }, { text: "was ist los", stunde: 8 }).stimmung, "ernst");
 });
 
 test("Übersetzer bekommt nie Zeichen oder Stimmung", () => {

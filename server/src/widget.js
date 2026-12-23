@@ -11,7 +11,11 @@ import * as kalender from "./kalender.js";
 import * as geb from "./geburtstage.js";
 import * as unwetter from "./unwetter.js";
 import * as pakete from "./pakete.js";
-import { uhrzeit } from "./wunsch-hilfe.js";
+import { uhrzeit, tagStr } from "./wunsch-hilfe.js";
+import * as privatmodus from "./privatmodus.js";
+import * as familie from "./familie.js";
+import * as nachtcheck from "./nachtcheck.js";
+import * as gewohnheiten from "./gewohnheiten.js";
 
 export async function daten() {
   const [wetter, termin, warn] = await Promise.all([
@@ -39,6 +43,11 @@ export async function daten() {
     geburtstag: g ? { name: g.name, tage: g.tage } : null,
     warnung: warn?.warnungen?.[0] ? { text: warn.warnungen[0].ereignis || warn.warnungen[0].titel, farbe: warn.warnungen[0].farbe } : null,
     paket: paket ? { name: paket.name, text: paket.status.text } : null,
+    // v10.0.0 Erweiterungspaket: Privatmodus, wer gerade spricht, Nacht-Check, beste Gewohnheits-Serie
+    privat: (() => { try { return privatmodus.aktiv(); } catch { return false; } })(),
+    profil: (() => { try { const a = familie.aktivesProfil(); return a.haupt ? null : a.name; } catch { return null; } })(),
+    nacht: (() => { try { const b = nachtcheck.letzter(); return b && b.tag === tagStr() && b.wichtig ? { text: b.text.slice(0, 120) } : null; } catch { return null; } })(),
+    serie: (() => { try { const g = (gewohnheiten.stand().liste || []).filter((x) => x.aktuell > 1).sort((a, b) => b.aktuell - a.aktuell)[0]; return g ? { name: g.name, tage: g.aktuell, heute: g.heute } : null; } catch { return null; } })(),
   };
 }
 
@@ -46,7 +55,7 @@ export async function daten() {
 export function skript({ adresse, schluessel }) {
   const a = JSON.stringify(String(adresse || "").replace(/\/+$/, ""));
   const k = JSON.stringify(String(schluessel || ""));
-  return `// F.R.Ai.D.A.Y Widget (Scriptable) – v1.160.0
+  return `// F.R.Ai.D.A.Y Widget (Scriptable) – v10.0.0
 // In Scriptable: + → Skript einfügen → Name "Friday". Dann Home-Bildschirm → Widget → Scriptable → Skript "Friday".
 const FRIDAY = ${a};
 const SCHLUESSEL = ${k};
@@ -66,7 +75,7 @@ const bg = new LinearGradient(); bg.colors = [new Color("#0b0603"), new Color("#
 w.setPadding(12, 14, 12, 14);
 w.url = FRIDAY;
 const kopf = w.addStack(); kopf.centerAlignContent();
-const titel = kopf.addText("F.R.Ai.D.A.Y"); titel.font = Font.boldSystemFont(12); titel.textColor = ORANGE;
+const titel = kopf.addText("F.R.Ai.D.A.Y" + (d && d.privat ? " 🔒" : "") + (d && d.profil ? " · " + d.profil : "")); titel.font = Font.boldSystemFont(12); titel.textColor = ORANGE;
 kopf.addSpacer();
 if (d && d.wetter) { const t = kopf.addText(d.wetter.grad + "° " + d.wetter.text); t.font = Font.mediumSystemFont(12); t.textColor = WEISS; }
 w.addSpacer(6);
@@ -80,6 +89,8 @@ else {
   if (config.widgetFamily !== "small") {
     if (d.aufgaben.anzahl) zeile("✅", d.aufgaben.anzahl + " offen: " + d.aufgaben.erste.join(", "));
     if (d.paket) zeile("📦", d.paket.name + ": " + d.paket.text);
+    if (d.serie) zeile("🔥", d.serie.name + ": " + d.serie.tage + " Tage am Stück" + (d.serie.heute ? " ✓" : " – heute noch offen"));
+    if (d.nacht) zeile("🌅", d.nacht.text, ROT);
     if (d.geburtstag) zeile("🎂", d.geburtstag.name + (d.geburtstag.tage === 0 ? " heute!" : d.geburtstag.tage === 1 ? " morgen" : " in " + d.geburtstag.tage + " Tagen"));
   }
 }

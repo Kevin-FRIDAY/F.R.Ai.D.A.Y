@@ -38,7 +38,7 @@ const kurz = (s, n) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
 const jetzt = () => new Date().toISOString();
 const zufall = (l) => l[Math.floor(Math.random() * l.length)];
 
-export const AGENT_NAMEN = { atelier: "Design-Atelier", schmiede: "Modul-Schmiede", doktor: "Friday-Doktor", sparer: "Spar-Berater", scout: "Werkstatt-Scout" };
+export const AGENT_NAMEN = { atelier: "Design-Atelier", schmiede: "Modul-Schmiede", doktor: "Friday-Doktor", sparer: "Spar-Berater", scout: "Werkstatt-Scout", gewohnheiten: "Gewohnheiten" };
 
 // =====================================================================================
 // 🎨 Design-Atelier – Farben, Kontrast, Namen (reine Mathematik, kein Claude)
@@ -309,7 +309,9 @@ async function scoutListe() {
 
 export async function vorschlaege({ status = "offen" } = {}) {
   const d = lade();
-  const alle = [...d.vorschlaege, ...(await scoutListe())];
+  let gw = [];
+  try { gw = (await import("./gewohnheits-vorschlaege.js")).alsAgentenVorschlaege(); } catch { /* egal */ } // v10.0.0
+  const alle = [...d.vorschlaege, ...(await scoutListe()), ...gw];
   const liste = status === "alle" ? alle : status === "offen" ? alle.filter((v) => v.status === "neu") : alle.filter((v) => v.status === status);
   liste.sort((a, b) => String(b.at).localeCompare(String(a.at)));
   const zaehle = (ag) => alle.filter((v) => v.agent === ag && v.status === "neu").length;
@@ -332,6 +334,7 @@ async function auftragMerken(v) {
 }
 
 export async function uebernehmen(id) {
+  if (String(id).startsWith("gewohnheit:")) return (await import("./gewohnheits-vorschlaege.js")).annehmen(id.slice(11));
   if (String(id).startsWith("scout:")) {
     const vid = id.slice(6);
     const v = (await scoutListe()).find((x) => x.id === id);
@@ -388,6 +391,7 @@ export async function uebernehmen(id) {
 }
 
 export async function verwerfen(id) {
+  if (String(id).startsWith("gewohnheit:")) return (await import("./gewohnheits-vorschlaege.js")).ablehnen(id.slice(11));
   if (String(id).startsWith("scout:")) {
     const r = (await import("./wissensagenten.js")).scoutMarkieren(id.slice(6), "verworfen");
     return r.error ? r : { ok: true };

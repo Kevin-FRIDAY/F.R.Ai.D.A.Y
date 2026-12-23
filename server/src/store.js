@@ -42,9 +42,16 @@ export function logActivity(cat, label, opts = {}) {
   }
 }
 
+// --- v10.0.0 Privatmodus: solange er an ist, speichert Friday nichts Persönliches (Archiv, Gedächtnis, Verlauf). ---
+// privatmodus.js meldet sich hier an (kein Import andersherum, sonst Kreis-Import).
+let privatSperre = () => false;
+export function privatSperreSetzen(fn) { if (typeof fn === "function") privatSperre = fn; }
+export function istPrivat() { try { return Boolean(privatSperre()); } catch { return false; } }
+
 // --- Friday-Datenbank: jedes Gespräch dauerhaft, eine Datei pro Monat (data/archiv/2026-11.jsonl) ---
 const ARCHIV_DIR = path.join(DATA_DIR, "archiv");
 export function archiviere(eintrag) {
+  if (istPrivat()) return;
   try {
     const at = new Date().toISOString();
     fs.mkdirSync(ARCHIV_DIR, { recursive: true });
@@ -92,6 +99,7 @@ export function getMemories() {
 }
 
 export function addMemory(text) {
+  if (istPrivat()) return { id: null, text: String(text || "").slice(0, 500), privat: true, hinweis: "Privatmodus ist an – nichts gespeichert." };
   const memories = getMemories();
   const entry = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, text: text.slice(0, 500), created: new Date().toISOString() };
   memories.push(entry);
@@ -186,6 +194,7 @@ export function getHistory(channel) {
 }
 
 export function saveHistory(channel, messages) {
+  if (istPrivat()) return;
   // Nur ganze Frage/Antwort-Paare behalten, damit der Verlauf gültig bleibt.
   let trimmed = messages;
   while (trimmed.length > MAX_TURNS * 2) trimmed = trimmed.slice(2);
