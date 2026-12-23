@@ -163,7 +163,7 @@ export function planKonstruktion(wunsch, { streng = false } = {}) {
   const text=String(wunsch||"").trim();
   if (streng && !istBauAuftrag(text)) return null;
   const bauwerk=planBauwerk(text); // v7.3.0 Brücken + Metallpresse
-  if (bauwerk) return ausbauWerkstatt(bauwerk); // v10.4.0 echter Fahrbahn-Ausbau wie auf der Karte
+  if (bauwerk) return ausbauWerkstatt(bauwerk); // v10.5.0 echter Fahrbahn-Ausbau wie auf der Karte
   const familie=planObjektfamilie(text);
   if (familie) return familie;
   const t=text.toLowerCase();

@@ -1,10 +1,10 @@
-// v10.4.0 Echte Oberflächen-Fotos für Brücken und Bauwerke: CC0-Texturen von Poly Haven (polyhaven.com).
+// v10.5.0 Echte Oberflächen-Fotos für Brücken und Bauwerke: CC0-Texturen von Poly Haven (polyhaven.com).
 // Einmal geholt, dann aus data/texturen. Ohne Internet bleibt es bei den gezeichneten Strukturen.
 import fs from "node:fs";
 import path from "node:path";
 import { DATA_DIR } from "./config.js";
 
-const UA = { "User-Agent": "F.R.Ai.D.A.Y/10.4 (privater Assistent; Brücken-Oberflächen)" };
+const UA = { "User-Agent": "F.R.Ai.D.A.Y/10.5 (privater Assistent; Brücken-Oberflächen)" };
 const ORDNER = () => path.join(DATA_DIR, "texturen");
 const API = "https://api.polyhaven.com";
 const TAGE = 90;

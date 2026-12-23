@@ -137,7 +137,7 @@
   // Struktur in echter Größe (1 Kachel = 4 m): Schalungsfugen im Beton, Körnung im Asphalt, Walzspuren im Stahl
   const STRUKTUR = { beton: "beton", beton_hell: "beton", asphalt: "asphalt", asphalt_rot: "asphalt", granit: "korn", stahl_weiss: "stahl", stahl_grau: "stahl", stahl_rot: "stahl", stahl_gruen: "stahl", schotter: "korn", stein: "korn" };
   const texCache = new Map(), fotoCache = new Map();
-  // v10.4.0: echte Oberflächen-Fotos (Poly Haven, CC0) über den eigenen Server. Helligkeit wird angeglichen,
+  // v10.5.0: echte Oberflächen-Fotos (Poly Haven, CC0) über den eigenen Server. Helligkeit wird angeglichen,
   // damit die Materialfarbe (z. B. roter Radweg) stimmt – das Foto bringt Körnung, Flecken, Fugen.
   async function fotoTexturen() {
     await Promise.all(["beton", "asphalt", "korn", "stahl"].map(async (art) => {
@@ -351,7 +351,7 @@
     return Promise.race([Promise.resolve(F().say?.(text)).catch(() => {}), warte(Math.min(16000, 1500 + text.length * 75))]);
   }
 
-  // v10.4.0 Scan-Raster: oranges Gitter auf die Stelle legen, eine Scan-Linie fährt drüber, dann hebt es sich in 3D.
+  // v10.5.0 Scan-Raster: oranges Gitter auf die Stelle legen, eine Scan-Linie fährt drüber, dann hebt es sich in 3D.
   function raster(v, mm, e, h) {
     const C = window.Cesium, k = e.karte;
     const L = (e.werte?.spannweite || 60) * 1.5 + 50, Bq = Math.max(50, L * 0.55);
@@ -386,7 +386,7 @@
     };
   }
 
-  // v10.4.0 Vorführung: nah ran, einmal langsam um die fertige Brücke herum, zum Schluss von der Seite
+  // v10.5.0 Vorführung: nah ran, einmal langsam um die fertige Brücke herum, zum Schluss von der Seite
   // (Blick unter die Brücke ins Tal / aufs Wasser). Jede Berührung beendet die Vorführung.
   function flug(v, kugel, heading, pitch, range, dauer) {
     const C = window.Cesium;
@@ -426,7 +426,7 @@
     const C = window.Cesium, v = await viewerBereit();
     if (!v || nr !== lauf) return;
     const k = e.karte;
-    // v10.4.0: echte Fotos – Foto-3D (Google) als Umgebung, Foto-Oberflächen fürs Bauwerk
+    // v10.5.0: echte Fotos – Foto-3D (Google) als Umgebung, Foto-Oberflächen fürs Bauwerk
     await Promise.all([W3()?.fotoWelt?.().catch(() => null), fotoTexturen()]);
     if (nr !== lauf) return;
     if (k.abriss?.length) W3()?.verstecke(k.abriss);
@@ -448,7 +448,7 @@
     const titelHoehe = e.art === "hochhaus" ? (e.werte?.hoehe || 60) + 12 : e.art === "bruecke" ? (e.werte?.deck || 8) + 30 : 25;
     ents.push(v.entities.add({ position: C.Cartesian3.fromDegrees(k.lon, k.lat, h + titelHoehe), label: { text: e.art === "bruecke" ? `${e.werte.typName} · ${e.werte.spannweite} m` : e.art === "hochhaus" ? `${e.werte.etagen} Etagen · ${String(e.werte.hoehe).replace(".", ",")} m` : "Abriss", font: "600 15px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true, backgroundColor: C.Color.fromCssColorString("rgba(20,10,2,0.7)"), pixelOffset: new C.Cartesian2(0, -10), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
     v.scene.requestRender();
-    // v10.4.0: Raster drüberlegen, scannen, in 3D anheben – und dabei erzählen
+    // v10.5.0: Raster drüberlegen, scannen, in 3D anheben – und dabei erzählen
     let ras = null;
     if (e.ansage) {
       try { ras = raster(v, mm, e, h); } catch (err) { console.warn("Geo-Bau Raster:", err); }

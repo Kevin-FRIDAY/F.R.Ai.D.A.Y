@@ -1,4 +1,4 @@
-// v10.4.0 Ort aus Google Maps & Co. übernehmen.
+// v10.5.0 Ort aus Google Maps & Co. übernehmen.
 // Kevin markiert in Google Maps (normaler Browser-Tab) eine Stelle, z. B. den Retsee in Hönow, und sagt
 // „Friday, bau mir da eine Brücke“. Friday nimmt dann genau diese Stelle:
 //   1. Koordinaten oder ein Karten-Link direkt im Satz („… bei 52.554284, 13.629089“)

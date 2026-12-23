@@ -167,13 +167,13 @@
       g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
       g.fillStyle = "rgba(0,0,0,.03)"; g.fillRect(0, 0, 128, 128); g.fillRect(128, 128, 128, 128);
       g.fillStyle = "#b9bcbf"; for (const k of [0, 128]) { g.fillRect(k, 0, 3, 256); g.fillRect(0, k, 256, 3); }
-    } else if (art === "beton") { // v10.4.0 Sichtbeton: Körnung, Poren, Schalungsfugen (1 Kachel = 1 m)
+    } else if (art === "beton") { // v10.5.0 Sichtbeton: Körnung, Poren, Schalungsfugen (1 Kachel = 1 m)
       g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
       for (let i = 0; i < 2600; i++) { const v = 200 + Math.random() * 55 | 0; g.fillStyle = `rgba(${v},${v},${v - 4},.5)`; g.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 3, 2 + Math.random() * 3); }
       g.fillStyle = "rgba(60,60,58,.35)"; for (let i = 0; i < 140; i++) g.fillRect(Math.random() * 256, Math.random() * 256, 1.4, 1.4);
       g.globalAlpha = 0.08; g.fillStyle = "#5a5852"; for (let i = 0; i < 6; i++) g.fillRect(0, Math.random() * 256, 256, 6 + Math.random() * 18); g.globalAlpha = 1;
       g.fillStyle = "rgba(90,88,84,.45)"; g.fillRect(0, 0, 256, 1.5); g.fillRect(0, 0, 1.5, 256);
-    } else if (art === "asphalt") { // v10.4.0 Splitt-Körnung statt glatter Fläche
+    } else if (art === "asphalt") { // v10.5.0 Splitt-Körnung statt glatter Fläche
       g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
       for (let i = 0; i < 5200; i++) { const v = 150 + Math.random() * 105 | 0; g.fillStyle = `rgb(${v},${v},${v})`; const r = 0.8 + Math.random() * 1.8; g.fillRect(Math.random() * 256, Math.random() * 256, r, r); }
     } else { // Holzmaserung
@@ -186,7 +186,7 @@
     if (art === "beton" || art === "asphalt") fotoDrueber(art, c, t);
     return t;
   }
-  // v10.4.0: echtes Oberflächen-Foto (Poly Haven, CC0) über die gezeichnete Struktur legen, sobald es da ist.
+  // v10.5.0: echtes Oberflächen-Foto (Poly Haven, CC0) über die gezeichnete Struktur legen, sobald es da ist.
   // Helligkeit angleichen und halb entsättigen – die Farbe kommt weiter vom Material.
   async function fotoDrueber(art, c, t) {
     try {
@@ -827,7 +827,7 @@
         k.title = b.titel || "";
         const i = document.createElement("img"); i.alt = ""; if (bilderUrl.get(b.nr)) i.src = bilderUrl.get(b.nr);
         const t = document.createElement("span");
-        t.textContent = b.art === "blaupause" ? "📐 Blaupause" : b.art === "fertig" ? "✅ Fertig" : `🔧 ${b.nr}`;
+        t.textContent = b.art === "blaupause" ? "📐 Blaupause" : b.art === "fertig" ? "✅ Fertig" : b.art === "foto" ? "📸 Foto" : `🔧 ${b.nr}`;
         k.append(i, t);
         k.addEventListener("click", () => { blFolgen = b.art === "fertig"; zeigeGross(b.nr); });
         blLeiste.appendChild(k);
@@ -949,6 +949,14 @@
         return;
       }
       if (st.status === "fertig") {
+        // v10.3.1: Fotos aus dem Blender-Fotostudio (erfundenes Auto) gleich im Auto-Studio zeigen
+        const fotos = (st.bilder || []).filter((b) => (b.art === "foto" || b.art === "fertig") && bilderUrl.has(b.nr)).map((b) => ({ url: bilderUrl.get(b.nr), titel: b.art === "fertig" ? "Foto: Heldenbild" : b.titel }));
+        if (!bildGemeldet && fotos.length > 1 && window.FridayStudio?.blenderFotos) {
+          bildGemeldet = true;
+          window.FridayStudio.blenderFotos(fotos.reverse());
+          setCaption(`Blender hat ${fotos.length} Fotos von deinem Auto gemacht, Chef.`);
+          ansage(`Blender hat ${fotos.length} Fotos von deinem Auto gemacht, Chef. Du findest sie in der Datenkarte.`);
+        }
         if (!bildGemeldet) { bildGemeldet = true; setCaption(st.bilder?.length ? `Blender ist fertig, Chef: Blaupause, ${st.bilder.filter((b) => b.art === "schritt").length} Bauschritte und das fertige Bild. Das Bauvideo kommt gleich.` : "Blender ist fertig, Chef. Unten rechts siehst du das Bild. Das Bauvideo kommt gleich."); }
         // Älterer Mac-Agent ohne Schritt-Bilder: nur das Endbild
         if (st.bild && !(st.bilder || []).length && !bilderUrl.has(0)) { bilderUrl.set(0, st.bild); st.bilder = [{ nr: 0, art: "fertig", titel: `Fertig: ${plan?.titel || ""}` }]; blenderZeige(st); }

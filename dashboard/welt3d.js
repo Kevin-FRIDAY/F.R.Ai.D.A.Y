@@ -177,7 +177,7 @@
     }
   }
 
-  // v10.4.0: Für „bau mir hier …“ die fotorealistische Umgebung einschalten (wenn der Cesium-Schlüssel sie hergibt).
+  // v10.5.0: Für „bau mir hier …“ die fotorealistische Umgebung einschalten (wenn der Cesium-Schlüssel sie hergibt).
   async function fotoWelt() {
     if (!viewer || gebaeudeArt === "google" || wahl === "aus") return gebaeudeArt === "google";
     await gebaeudeSetzen("google");

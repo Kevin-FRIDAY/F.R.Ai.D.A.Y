@@ -5290,3 +5290,13 @@ html.set-ohne-haken #sync-toast.ok, html.set-ohne-haken .fh-haken.fh-ok { displa
 .as-erf-knoepfe .as-knopf { padding: 8px 12px; font-size: 13px; cursor: pointer; }
 .as-erf-knoepfe .as-knopf[disabled] { opacity: .6; cursor: progress; }
 @media (max-width: 700px) { .as-erf-ideen { display: none; } .as-erf-knoepfe .as-knopf { padding: 7px 10px; font-size: 12px; } }
+
+/* ---------- v10.3.1: Fotos aus dem Blender-Fotostudio (erfundenes Auto) ---------- */
+.as-erf-fotos { margin-top: 10px; }
+.as-erf-fotos-titel { font-size: 12px; letter-spacing: .08em; opacity: .8; margin-bottom: 6px; }
+.as-erf-fotos-reihe { display: flex; gap: 6px; overflow-x: auto; }
+.as-erf-fotos-reihe button { flex: 0 0 auto; padding: 0; border: 1px solid rgba(255,138,30,.45); border-radius: 6px; background: none; cursor: pointer; overflow: hidden; }
+.as-erf-fotos-reihe img { display: block; width: 92px; height: 52px; object-fit: cover; }
+.as-foto-gross { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(0,0,0,.88); cursor: zoom-out; }
+.as-foto-gross img { max-width: 94%; max-height: 86%; border-radius: 8px; box-shadow: 0 0 40px rgba(0,0,0,.6); }
+.as-foto-gross div { color: #fff; font-size: 14px; opacity: .85; }

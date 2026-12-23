@@ -1,4 +1,4 @@
-# Auf der Karte bauen: Brücke, Hochhaus, Abriss (v10.4.0)
+# Auf der Karte bauen: Brücke, Hochhaus, Abriss (v10.5.0)
 
 Friday baut jetzt **direkt in der 3D-Karte**, genau an der Stelle, die du dir anschaust.
 Sie schaut sich die Stelle mit **echten Geodaten** an, rechnet alles aus, setzt das 3D-Modell an den Ort
@@ -11,7 +11,7 @@ und erklärt dir laut, was sie gebaut hat.
 3. Das **orange Fadenkreuz** in der Mitte ist „hier“.
 4. Sagen, was gebaut werden soll.
 
-## Stelle aus Google Maps übernehmen (neu in 10.4.0)
+## Stelle aus Google Maps übernehmen (neu in 10.5.0)
 
 Du musst die 3D-Karte nicht öffnen. Markier die Stelle einfach in Google Maps (Safari oder Chrome am Mac) und sag:
 

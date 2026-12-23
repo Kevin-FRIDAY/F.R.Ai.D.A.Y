@@ -305,7 +305,7 @@ export function brueckenLage(daten, lat, lon) {
       if (!best || wert < best.wert) best = { ...n, wert, el: l.el };
     }
   }
-  // v10.4.0 See/Teich: Steht der Punkt auf (oder dicht an) einem See, quer über die schmalste Stelle dort bauen.
+  // v10.5.0 See/Teich: Steht der Punkt auf (oder dicht an) einem See, quer über die schmalste Stelle dort bauen.
   let seeTreffer = null;
   for (const see of seen) {
     const drin = imPolygon(P, see.ring), d = drin ? 0 : abstandZuRing(P, see.ring);
@@ -652,7 +652,7 @@ function ausstatten(steps, b, { widerlager = true } = {}) {
   return out;
 }
 
-/** v10.4.0: Auch die Werkstatt-Brücken („bau mir eine Hängebrücke“) bekommen den echten Fahrbahn-Ausbau. */
+/** v10.5.0: Auch die Werkstatt-Brücken („bau mir eine Hängebrücke“) bekommen den echten Fahrbahn-Ausbau. */
 export function ausbauWerkstatt(plan) {
   if (!plan || !/^(haenge|schraegseil|bogen|fachwerk|tal)bruecke$/.test(plan.vorlage || "")) return plan;
   const platte = (plan.schritte || []).flatMap((s) => s.teile || []).find((p) => p.name === "Fahrbahnplatte");
@@ -729,7 +729,7 @@ export function statikBruecke(b, lage) {
 }
 
 /**
- * v10.4.0 Lager und Ankerbolzen: wie stark drücken Lager und Bolzen in den Beton?
+ * v10.5.0 Lager und Ankerbolzen: wie stark drücken Lager und Bolzen in den Beton?
  * Teilflächenpressung nach EN 1992-1-1, 6.7 (C35/45, f_cd = 19,8 N/mm², Lagersockel doppelt so breit wie die Lagerplatte → bis 2 f_cd).
  * Bremskraft nach EN 1991-2, 4.4.1 (Straße) bzw. 5.4 (Fußgänger). Ankerbolzen M30 8.8 auf Abscheren (EN 1993-1-8, Tab. 3.4).
  */
@@ -1181,7 +1181,7 @@ async function analyseBruecke(job, wunsch, ort) {
   const r = await overpass(overpassAbfrage(lat, lon, "bruecke"), { maxAlterMs: 7 * 24 * 3600e3 });
   const lage = brueckenLage(r.daten, lat, lon);
   if (!lage) {
-    // v10.4.0: kein Wasser – vielleicht ein Tal? Dann eine Talbrücke aus Spannbeton an der echten Stelle.
+    // v10.5.0: kein Wasser – vielleicht ein Tal? Dann eine Talbrücke aus Spannbeton an der echten Stelle.
     schritt(job, "Kein Wasser – vermesse das Gelände rundherum");
     const tal = await talSuchen(lat, lon).catch(() => null);
     if (tal) return analyseTal(job, wunsch, { lat, lon }, tal, r.daten);
@@ -1217,7 +1217,7 @@ async function analyseBruecke(job, wunsch, ort) {
   };
 }
 
-// ---------- v10.4.0 Talbrücke: über ein echtes Tal (Höhenprofile aus dem Copernicus-Höhenmodell) ----------
+// ---------- v10.5.0 Talbrücke: über ein echtes Tal (Höhenprofile aus dem Copernicus-Höhenmodell) ----------
 const TAL_RICHTUNGEN = 8, TAL_SCHRITT = 25, TAL_WEIT = 600;
 
 async function hoehenViele(punkte) {
@@ -1371,7 +1371,7 @@ async function analyseTal(job, wunsch, ort, tal, daten) {
   };
 }
 
-/** v10.4.0 Ansage in drei Teilen: vor dem Scan, je Bauschritt (sagen im Plan), am Ende alle Zahlen. */
+/** v10.5.0 Ansage in drei Teilen: vor dem Scan, je Bauschritt (sagen im Plan), am Ende alle Zahlen. */
 function ansageBruecke(lage, b, statik) {
   const g = lage.gewaesser, n = g.name ? mitArtikel(g.name).replace(/^./, (c) => c.toUpperCase()) : "Das Gewässer";
   const la = (statik || []).find((x) => x.werte)?.werte;

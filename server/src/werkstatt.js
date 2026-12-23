@@ -1,5 +1,6 @@
 // Fridays Werkstatt: Claude entwirft aus einem Wunsch ("ein Porsche", "ein Wohnhaus mit 12 Etagen")
 // einen 3D-Bauplan aus einfachen Teilen, den das Dashboard Schritt für Schritt als Hologramm aufbaut.
+import fs from "node:fs";
 import { eintragen } from "./logbuch.js";
 import { kiClient, ersatzBereit } from "./ki-client.js";
 import { config } from "./config.js";
@@ -9,6 +10,7 @@ import { isHausWunsch, isHausBefehl, planHouse } from "./haus.js";
 import { erkenneArt, erkenneFarbe, baueVorlage, istVorlagenBefehl, masseAusKennzahlen, typVorlage, baueTyp } from "./bauvorlagen.js";
 import { findeLokal, holeModell, sketchfabToken, suchwort, startmodell, modellDatei } from "./modelle.js";
 import { findeAuto, istStudioBefehl, studioPlan } from "./autostudio.js";
+import { erfindeAuto, plan as erfinderPlan, speichere as erfinderSpeichern, nenntEchteMarke } from "./autoerfinder.js";
 import { planKonstruktion } from "./konstruktion.js";
 import { sendToAgent, isAgentOnline } from "./agent-hub.js";
 import { innenAntwort } from "./innen.js";
@@ -148,6 +150,8 @@ function blenderAuftrag(job) {
   const basis = { titel: p.titel || job.wunsch, kennzahlen: p.kennzahlen || [] };
   const count = (p.schritte || []).reduce((n, s) => n + (s.teile || []).length, 0);
   if (count) return { count, daten: { ...basis, bauwerk: Boolean(p.bauwerk), schritte: p.schritte } };
+  // v10.3.1: erfundenes Auto als echtes Modell im Blender-Fotostudio (Softboxen, Spiegelboden, Autolack)
+  if (job.erfindungGlb && fs.existsSync(job.erfindungGlb)) return { count: 1, daten: { ...basis, schritte: [], glb: job.erfindungGlb, laenge: Number(p.studio?.auto?.laenge) || 0, fotostudio: true } };
   const m = p.modell || p.studio?.datei;
   const glb = m?.id && modellDatei(m.id);
   if (glb) return { count: 1, daten: { ...basis, schritte: [], glb, laenge: Number(m.laenge) || 0 } };
@@ -372,8 +376,25 @@ export function zeigeErfindung(text, plan, a) {
   try { vorlage = baueVorlage(KAROSSERIE_ART[a.karosserie] || "limousine", { farbe: a.farbWort, laenge: a.laenge, breite: a.breite, hoehe: a.hoehe, radstand: a.radstand, elektro: a.antrieb === "elektro" || a.antrieb === "wasserstoff" }); } catch { vorlage = null; }
   if (vorlage) vorlage.titel = a.voll;
   Object.defineProperty(job, "blenderVorlage", { value: vorlage, enumerable: false });
-  blenderStarten(job);
+  // v10.3.1: Blender bekommt Fridays echtes Karosserie-Modell (GLB vom Dashboard, erfindungGlb) und rendert es im
+  // Fotostudio. Kommt in 40 s keine Datei (Dashboard zu), nimmt Blender wie bisher die Fahrzeug-Vorlage.
+  if (getSettings()?.blender !== false && isAgentOnline()) {
+    job.blender = { status: "wartet" };
+    const t = setTimeout(() => { if (!job.erfindungGlb && !job.blenderGestartet) { job.blenderGestartet = true; blenderStarten(job); } }, 40000);
+    t.unref?.();
+  }
   return job;
+}
+
+/** Das Dashboard schickt das 3D-Modell der Erfindung → Blender-Fotostudio am Mac starten. */
+export function erfindungGlb(id, pfad) {
+  const job = [...jobs.values()].reverse().find((j) => j.erfindung === id);
+  if (!job) return { ok: false, error: "Zu dieser Erfindung läuft gerade kein Werkstatt-Bau." };
+  if (job.blenderGestartet) return { ok: true, schon: true, jobId: job.id };
+  job.erfindungGlb = pfad;
+  job.blenderGestartet = true;
+  blenderStarten(job);
+  return { ok: true, jobId: job.id, blender: job.blender?.status || "aus" };
 }
 
 // Sprachbefehl "Friday, bau mir ein Mehrfamilienhaus" oder "bau mir einen Kampfjet" – sofort und ohne Guthaben.
@@ -408,7 +429,10 @@ export function quickCommand(text) {
   }
   // v6.7.0: „bau mir eine Boeing 747-400 / einen ICE 4“ → echtes Modell oder Typ-Vorlage mit echten Maßen, ohne Claude.
   const typBefehl = /^(hey |ok |okay )?(friday[ ,]+)?(bitte )?(kannst du( mir)? )?(bau|baue|entwirf|entwerfe|zeichne|konstruier|konstruiere|erstell|erstelle|zeig|zeige)\b/i.test(String(text).trim()) && typVorlage(text);
-  if (!istVorlagenBefehl(text) && !typBefehl) return null;
+  // v10.3.1: „bau mir ein futuristisches Keilsportcoupé“ (neues Auto ohne Marke) → Auto-Erfinder, auch ohne Claude
+  const neuesAuto = /^(hey |ok |okay )?(friday[ ,]+)?(bitte )?(kannst du( mir)? )?(bau|baue|entwirf|entwerfe|zeichne|konstruier|konstruiere|erstell|erstelle|design|designe)\b/i.test(String(text).trim())
+    && ["sportwagen", "limousine", "suv"].includes(erkenneArt(text)) && !nenntEchteMarke(text) && !findeAuto(text);
+  if (!istVorlagenBefehl(text) && !typBefehl && !neuesAuto) return null;
   const r = startBuild(String(text).trim().slice(0, 1000)); // echtes Modell, falls vorhanden – sonst Vorlage
   if (!r.ok) return null;
   return { answer: "Einen Moment, Chef.", actions: ["werkstatt"], titel: r.plan?.titel || "" };
@@ -509,6 +533,16 @@ export function startBuild(wunsch, basis = null) {
   }
   if (!basis) { const auto = findeAuto(text); if (auto) return planStudio(text, auto); }
   const art = erkenneArt(text);
+  // v10.4.0: Kevin – „sieht wieder wie ein Spielzeugauto aus“. Ein neues Auto ohne echte Marke baut nicht mehr
+  // Claude aus Kästen, sondern der Auto-Erfinder mit Fridays echtem Karosserie-Modell (Auto-Studio, Lack, Felgen, Licht).
+  if (!basis && ["sportwagen", "limousine", "suv"].includes(art) && !nenntEchteMarke(text)) {
+    const a = erfindeAuto(text);
+    erfinderSpeichern(a);
+    const plan = erfinderPlan(a);
+    const job = zeigeErfindung(text, plan, a);
+    eintragen({ bereich: "werkstatt", titel: `Auto erfunden: ${a.voll}`, details: `${a.klasse} · ${a.ps} PS · ohne Cloud-KI` });
+    return { ok: true, ...job };
+  }
   const optAusText = { farbe: erkenneFarbe(text), elektro: /elektro|e-auto|tesla|taycan|e-tron|\bid\.? ?[3-7]\b/i.test(text) };
   // v1.125.0: Echte 3D-Modelle zuerst – aus der eigenen Bibliothek oder (mit Schlüssel) frisch von Sketchfab.
   if (!basis) {
