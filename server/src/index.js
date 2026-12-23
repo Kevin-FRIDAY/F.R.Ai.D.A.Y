@@ -21,7 +21,7 @@ import { getStudio, starteStudio, listeVideos, zeigeImFinder, posterPfad } from 
 import { leseAnweisung } from "./regieplan.js";
 import { komponiere, STIMMUNG_IDS } from "./musik.js";
 import { getForecast } from "./markt.js";
-import { planBuild, getLatestBuild, getBuildJob, blenderBild, blenderVideo, freecadZeichnung, blenderSchrittBild, startModell as startWerkstattModell } from "./werkstatt.js";
+import { planBuild, getLatestBuild, getBuildJob, blenderBild, blenderVideo, freecadZeichnung, blenderSchrittBild, startModell as startWerkstattModell, erfindungGlb } from "./werkstatt.js";
 import { listeWerkstattQuellen, sucheWerkstattQuellen } from "./werkstatt-quellen.js";
 import * as engine3d from "./engine3d.js";
 import { status as modelleStatus, modellDatei, sketchfabVerbinden, sketchfabTrennen, startmodelleLaden, autoModell } from "./modelle.js";
@@ -808,6 +808,12 @@ app.post("/api/spiel/:id/weg", (req, res) => { const r = spielWegwerfen(req.para
 app.get("/api/erfinder", (req, res) => res.json({ autos: autoErfinder.liste() }));
 app.get("/api/erfinder/:id", (req, res) => { const a = autoErfinder.hole(req.params.id); if (!a) return res.status(404).json({ error: "Diese Erfindung kenne ich nicht." }); res.json({ auto: a }); });
 app.post("/api/erfinder/:id/spiel", (req, res) => { const a = autoErfinder.hole(req.params.id); if (!a) return res.status(404).json({ ok: false, error: "Diese Erfindung kenne ich nicht." }); autoErfinder.speichere(a); const r = erfinderSpiel(a, "web"); res.status(r.ok ? 200 : 400).json(r); });
+// v10.3.1: Dashboard schickt Fridays 3D-Modell des erfundenen Autos → Blender rendert es am Mac im Fotostudio
+app.post("/api/erfinder/:id/glb", (req, res) => {
+  const g = autoErfinder.speichereGlb(req.params.id, req.body?.glb);
+  if (!g.ok) return res.status(400).json(g);
+  res.json(erfindungGlb(g.auto.id, g.pfad));
+});
 app.post("/api/erfinder/:id/film", (req, res) => {
   const b = autoErfinder.speichereBilder(req.params.id, req.body?.bilder);
   if (!b.ok) return res.status(404).json(b);

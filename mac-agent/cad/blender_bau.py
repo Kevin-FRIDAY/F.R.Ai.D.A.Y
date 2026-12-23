@@ -328,6 +328,157 @@ def rendern(pfad, schnell=False, sc=None, aufloesung=(1600, 900), flach=False):
     return "Cycles", fehler
 
 
+# ---------- v10.3.1: Fotostudio für Fridays erfundene Autos (GLB aus dem Auto-Studio) ----------
+# Dunkles Studio mit großen Softboxen und Lichtstreifen, glänzender Boden, echter Autolack mit Klarlack.
+# Die Materialien heißen im GLB friday_lack, friday_glas, friday_felge … (dashboard/autostudio.js).
+AUTO_MATS = {  # Name: (Rauheit, Metall, Klarlack, Klarlack-Rauheit)
+    "lack": (0.32, 0.55, 1.0, 0.02), "glas": (0.06, 0.0, 0.0, 0.0), "trim": (0.38, 0.05, 0.25, 0.1), "matt": (0.8, 0.0, 0, 0),
+    "gummi": (0.86, 0.0, 0, 0), "felge": (0.22, 1.0, 0, 0), "felgeTief": (0.5, 0.6, 0, 0), "scheibe": (0.45, 1.0, 0, 0),
+    "sattel": (0.35, 0.1, 1.0, 0.05), "chrom": (0.06, 1.0, 0, 0), "kennzeichen": (0.4, 0.0, 0.3, 0.1), "blinker": (0.25, 0.0, 0.5, 0.05), "lichtGlas": (0.08, 0.1, 0.3, 0.05),
+}
+
+
+def auto_materialien(objs):
+    """Materialien aus dem Auto-Studio auf Fotoqualität bringen (Klarlack, Metall, Licht leuchtet)."""
+    fertig = set()
+    for o in objs:
+        for slot in o.material_slots:
+            m = slot.material
+            if not m or m.name in fertig or not m.use_nodes: continue
+            fertig.add(m.name)
+            name = m.name.split(".")[0].replace("friday_", "")
+            b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+            if not b: continue
+            if name in ("licht", "rueck", "blinker"):
+                eingang(b, "Emission Strength") and setattr(eingang(b, "Emission Strength"), "default_value", {"licht": 6.0, "rueck": 4.0}.get(name, 2.0))
+                continue
+            werte = AUTO_MATS.get(name)
+            if not werte: continue
+            rau, metall, coat, coat_rau = werte
+            b.inputs["Roughness"].default_value = rau
+            b.inputs["Metallic"].default_value = metall
+            c = eingang(b, "Coat Weight", "Clearcoat")
+            if c: c.default_value = coat
+            cr = eingang(b, "Coat Roughness", "Clearcoat Roughness")
+            if cr: cr.default_value = coat_rau
+            if name == "lack":
+                for n in ("Specular IOR Level", "Specular"):
+                    if eingang(b, n): eingang(b, n).default_value = 0.6; break
+                try:  # Metallic-Flocken: feines Rauschen auf der Rauheit unter dem Klarlack
+                    nt = m.node_tree; rausch = nt.nodes.new("ShaderNodeTexNoise"); rausch.inputs["Scale"].default_value = 1800.0
+                    ramp = nt.nodes.new("ShaderNodeMapRange"); ramp.inputs["To Min"].default_value = rau - 0.1; ramp.inputs["To Max"].default_value = rau + 0.1
+                    nt.links.new(rausch.outputs["Fac"], ramp.inputs["Value"]); nt.links.new(ramp.outputs["Result"], b.inputs["Roughness"])
+                except Exception: pass
+            if name == "gummi":  # Reifen: fast schwarz, feine Struktur auf der Flanke
+                b.inputs["Base Color"].default_value = (0.012, 0.012, 0.013, 1)
+                try:
+                    nt = m.node_tree; rausch = nt.nodes.new("ShaderNodeTexNoise"); rausch.inputs["Scale"].default_value = 400.0
+                    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.15
+                    nt.links.new(rausch.outputs["Fac"], bump.inputs["Height"]); nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+                except Exception: pass
+    for o in objs:
+        try:
+            for poly in o.data.polygons: poly.use_smooth = True
+        except Exception: pass
+
+
+def fotostudio(lo, mitte, gross, objs):
+    """Studio wie beim Auto-Fotografen: dunkler Raum, Softbox von oben, zwei Lichtstreifen, Spiegelboden."""
+    sc = bpy.context.scene
+    w = bpy.data.worlds.new("Studio"); sc.world = w; w.use_nodes = True
+    nt = w.node_tree; bg = nt.nodes.get("Background"); bg.inputs[0].default_value = (0.012, 0.014, 0.018, 1); bg.inputs[1].default_value = 1.0
+    # v10.4.0: echte Umgebungsaufnahme (liegt Blender bei) nur für Spiegelungen im Lack – im Bild bleibt das Studio dunkel
+    try:
+        hdr = os.path.join(bpy.utils.system_resource("DATAFILES", path="studiolights/world"), "studio.exr")
+        if os.path.exists(hdr):
+            env = nt.nodes.new("ShaderNodeTexEnvironment"); env.image = bpy.data.images.load(hdr)
+            refl = nt.nodes.new("ShaderNodeBackground"); refl.inputs[1].default_value = 0.55
+            nt.links.new(env.outputs[0], refl.inputs[0])
+            mix = nt.nodes.new("ShaderNodeMixShader"); weg = nt.nodes.new("ShaderNodeLightPath")
+            nt.links.new(weg.outputs["Is Camera Ray"], mix.inputs[0])
+            nt.links.new(refl.outputs[0], mix.inputs[1]); nt.links.new(bg.outputs[0], mix.inputs[2])
+            nt.links.new(mix.outputs[0], nt.nodes.get("World Output").inputs[0])
+    except Exception:
+        pass
+    pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
+    L = max(max(v.x for v in pts) - lo.x, 1.0)
+    h = max(max(v.z for v in pts) - lo.z, 0.5)
+    def flaeche(name, groesse, ort, energie, farbe=(1, 1, 1), form="RECTANGLE"):
+        li = bpy.data.lights.new(name, "AREA"); li.shape = form; li.size, li.size_y = groesse; li.energy = energie; li.color = farbe
+        ob = bpy.data.objects.new(name, li); sc.collection.objects.link(ob); ob.location = ort
+        ob.rotation_euler = (mitte - Vector(ort)).to_track_quat("-Z", "Y").to_euler()
+        return ob
+    flaeche("Softbox oben", (L * 1.2, L * 0.45), (mitte.x, mitte.y, h + 2.4), 600 * L / 4.5)
+    flaeche("Streifen links", (L * 1.5, 0.3), (mitte.x, mitte.y + 3.4, h * 1.7), 240 * L / 4.5)
+    flaeche("Streifen rechts", (L * 1.5, 0.3), (mitte.x, mitte.y - 3.6, h * 1.7), 300 * L / 4.5)
+    flaeche("Kante hinten", (0.6, 2.5), (mitte.x - L * 1.1, mitte.y + 1.2, h * 1.4), 160 * L / 4.5, (0.75, 0.85, 1.0))
+    # Spiegelboden: dunkel, leicht glänzend – das Auto spiegelt sich weich darin
+    me = bpy.data.meshes.new("Studioboden")
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=gross * 8); bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new("Studioboden", me); sc.collection.objects.link(ob); ob.location = (mitte.x, mitte.y, lo.z - 0.001)
+    m = bpy.data.materials.new("Studioboden"); m.use_nodes = True
+    b = m.node_tree.nodes.get("Principled BSDF"); b.inputs["Base Color"].default_value = (0.005, 0.006, 0.008, 1); b.inputs["Roughness"].default_value = 0.24
+    me.materials.append(m)
+
+
+def foto_kamera(sc, mitte, gross, richtung, linse=50, abstand=1.0, ziel_z=0.42):
+    cam = sc.camera
+    if cam is None:
+        cam = bpy.data.objects.new("Kamera", bpy.data.cameras.new("Kamera")); sc.collection.objects.link(cam); sc.camera = cam
+    cam.data.lens = linse
+    ziel = Vector((mitte.x, mitte.y, mitte.z * ziel_z / 0.5))
+    cam.location = ziel + Vector(richtung).normalized() * gross * 1.32 * abstand * (linse / 50)
+    cam.rotation_euler = (ziel - cam.location).to_track_quat("-Z", "Y").to_euler()
+    cam.data.clip_start = 0.05; cam.data.clip_end = gross * 40
+    # leichte Tiefenschärfe wie beim echten Objektiv (Blende 5.6, scharf auf die Automitte)
+    try:
+        cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (cam.location - ziel).length; cam.data.dof.aperture_fstop = 5.6
+    except Exception: pass
+    return cam
+
+
+FOTO_BLICKE = [  # Titel, Richtung (x vorn, -y = rechte Seite), Brennweite, Abstand
+    ("Foto: schräg vorne", (0.78, -0.6, 0.14), 70, 1.0),
+    ("Foto: Seite", (0.0, -1.0, 0.07), 50, 1.05),
+    ("Foto: schräg hinten", (-0.75, -0.62, 0.2), 50, 1.0),
+    ("Foto: von vorne", (1.0, -0.12, 0.1), 70, 0.85),
+    ("Foto: von oben", (0.45, -0.55, 1.0), 40, 0.95),
+]
+
+
+def gpu_an():
+    """Cycles auf der Grafikkarte (Mac: Metal), wenn es geht."""
+    try:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        for typ in ("METAL", "OPTIX", "CUDA", "HIP"):
+            try:
+                prefs.compute_device_type = typ; prefs.get_devices()
+                if any(d.type == typ for d in prefs.devices):
+                    for d in prefs.devices: d.use = True
+                    bpy.context.scene.cycles.device = "GPU"; return typ
+            except Exception: continue
+    except Exception: pass
+    return None
+
+
+def foto_rendern(sc, pfad, schnell=False, aufloesung=(1920, 1080)):
+    """Fotos immer mit Cycles (echte Spiegelungen im Lack), mit Entrauschen."""
+    sc.render.resolution_x, sc.render.resolution_y = aufloesung; sc.render.resolution_percentage = 100
+    sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 92
+    sc.view_settings.view_transform = "AgX" if "AgX" in [i.identifier for i in sc.view_settings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
+    try: sc.view_settings.look = "AgX - Punchy" if sc.view_settings.view_transform == "AgX" else "None"
+    except TypeError: pass
+    sc.view_settings.exposure = 0.0
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = 24 if schnell else 160
+    sc.cycles.max_bounces = 8
+    try: sc.cycles.use_denoising = True
+    except Exception: pass
+    sc.render.filepath = pfad
+    bpy.ops.render.render(write_still=True, scene=sc.name)
+    return "Cycles"
+
+
 GLB_ABSCHNITTE = ["Fundament und Unterbau", "Tragende Struktur", "Hauptkörper", "Verkleidung", "Aufbauten", "Details und Feinschliff"]
 
 
@@ -392,9 +543,15 @@ def main():
     sc["friday_titel"] = str(plan.get("titel") or "")[:60]
     if not objs:
         raise ValueError("Keins der Bauteile ließ sich bauen.")
+    foto = bool(plan.get("fotostudio")) and bool(glb_quelle)
     lo, mitte, gross = kamera(objs)
-    welt_und_licht(gross, mitte)
-    if not plan.get("bauwerk"): boden(lo, mitte, gross)  # Brücken bringen ihr Gelände selbst mit
+    if foto:  # v10.3.1: erfundenes Auto im Fotostudio
+        auto_materialien(objs)
+        fotostudio(lo, mitte, gross, objs)
+        gpu_an()
+    else:
+        welt_und_licht(gross, mitte)
+        if not plan.get("bauwerk"): boden(lo, mitte, gross)  # Brücken bringen ihr Gelände selbst mit
     name = "".join(c if c.isalnum() or c in "-_" else "-" for c in str(plan.get("titel") or "friday-bau").lower()).strip("-")[:50] or "friday-bau"
     programm = "Blender " + bpy.app.version_string
     erg = {"ok": True, "programm": programm, "teile": len(objs), "dateien": [], "fehler": []}
@@ -435,10 +592,24 @@ def main():
                                         lambda s, p, flach: rendern(p, schnell, sc=s, aufloesung=None), melde)
         n_schritte = sum(1 for b in stand["bilder"] if b["art"] == "schritt")
         if n_schritte: erg["dateien"].append({"pfad": os.path.join(ziel, "schritte"), "format": f"{n_schritte} Schritt-Bilder"})
-    # 3. Fertiges Bild
+    # 3. Fertiges Bild (Fotostudio: Heldenbild + weitere Blickwinkel, alles mit Cycles)
     bild = os.path.join(ziel, name + ".jpg")
-    engine, f = rendern(bild, schnell=schnell)
-    erg["engine"] = engine; erg["fehler"] += f
+    if foto:
+        for i, (titel, richtung, linse, abstand) in enumerate(FOTO_BLICKE[1:], 1):
+            try:
+                foto_kamera(sc, mitte, gross, richtung, linse, abstand)
+                p = os.path.join(ziel, f"{name}-foto-{i}.jpg")
+                foto_rendern(sc, p, schnell, (1280, 720) if schnell else (1920, 1080))
+                if os.path.exists(p):
+                    melde("foto", titel, p); erg["dateien"].append({"pfad": p, "format": f"JPG ({titel})"})
+            except Exception as e:
+                erg["fehler"].append(f"{titel}: {str(e)[:120]}")
+        foto_kamera(sc, mitte, gross, *FOTO_BLICKE[0][1:])
+        engine = foto_rendern(sc, bild, schnell, (1280, 720) if schnell else (1920, 1080))
+    else:
+        engine, f = rendern(bild, schnell=schnell)
+        erg["fehler"] += f
+    erg["engine"] = engine
     if os.path.exists(bild):
         erg["bild"] = bild; erg["dateien"].append({"pfad": bild, "format": "JPG (Blender-Bild)"})
         melde("fertig", f"Fertig: {sc['friday_titel'] or 'Friday-Bau'}", bild)
