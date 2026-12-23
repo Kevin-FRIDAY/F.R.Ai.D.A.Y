@@ -49,6 +49,7 @@
       sattel: new THREE.MeshPhysicalMaterial({ color: lin(spec.bremse || "#c8102e"), metalness: 0.2, roughness: 0.35, clearcoat: 1, envMapIntensity: 1 }),
       chrom: new THREE.MeshStandardMaterial({ color: lin(0xd9dde2), metalness: 1, roughness: 0.12, envMapIntensity: 1.3 }),
       licht: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.6, roughness: 0.2 }),
+      blinker: new THREE.MeshStandardMaterial({ color: 0xff9a2a, emissive: 0xff7a00, emissiveIntensity: 0.5, roughness: 0.25 }),
       lichtGlas: new THREE.MeshPhysicalMaterial({ color: lin(0x15181c), metalness: 0.3, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.6 }),
       rueck: new THREE.MeshStandardMaterial({ color: lin(0x7a0710), emissive: 0xff1a2a, emissiveIntensity: 1.2, roughness: 0.3 }),
     };
@@ -152,6 +153,7 @@
     const uOf = (i) => { const t = i / S; return 0.5 - 0.5 * Math.cos(Math.PI * t); }; // dichter an den Enden
     const xA = X(f.uWs) - 0.06, xBp = X(f.uRe + (f.uRf - f.uRe) * 0.45);
     const fugen = f.bPfosten ? [xA, xBp, X(f.uRe) + (f.dPfosten ? 0.25 : 0.05)] : [xA, X(f.uRe) + 0.25];
+    const querFugen = f.eckig ? [] : [X(f.uWs + (1 - f.uWs) * 0.82), X(f.uRw * 0.3)];
     const unterbau = huelle(S, NU, (i) => {
       const u = uOf(i), top = ys(u), bot = Math.min(yb(u), top - 0.02);
       return { x: X(u), punkte: superRing(f.n, 0, (top + bot) / 2, Math.max(0.002, hw(u) * 0.965), Math.max(0.005, (top - bot) / 2), NU, X(u)) };
@@ -162,6 +164,8 @@
       if (!f.eckig && s < -0.66 && c > 0.5) { const x = X((uOf(i) + uOf(i + 1)) / 2); if (x < xF - ra - 0.04 && x > xH + ra + 0.04) return 2; }
       // Türfugen: schmale dunkle Linien auf der Flanke
       if (c > 0.45 && s > -0.7 && s < 0.85) { const x = X((uOf(i) + uOf(i + 1)) / 2); if (fugen.some((xf) => Math.abs(x - xf) < 0.006)) return 2; }
+      // v10.4.0: Querfugen von Motorhaube und Heckdeckel oben auf dem Blech
+      if (s > 0.5 && c < 0.8) { const x0 = X(uOf(i)), x1 = X(uOf(i + 1)); if (querFugen.some((xf) => xf >= x0 && xf < x1)) return 2; }
       if (f.beplankung && s < -0.55) { const u = uOf(i), x = X(u); if ([xF, xH].some((xa) => Math.abs(x - xa) < ra + 0.08)) return 1; }
       return 0;
     }, [mat.lack, mat.matt, mat.trim]);
@@ -268,6 +272,32 @@
       // Türgriff (bündig)
       const uG2 = f.uRe + (f.uRf - f.uRe) * (f.bPfosten ? 0.62 : 0.4);
       box([0.17, 0.016, 0.012], mat.trim, [X(uG2), ys(uG2) - 0.11, s * (hw(uG2) * 0.965 * 0.99)]);
+      // v10.4.0: Blinker im Spiegel, Zierleiste an der Fensterunterkante, Scheibenwischer
+      if (!kamera) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.09), mat.blinker); bl.position.set(xS - 0.03 + 0.05, ys(uS) + 0.06, s * (zS + 0.15)); auto.add(bl); }
+      const leiste = [];
+      for (let k = 0; k <= 40; k++) { const u = f.uRw + 0.015 + (f.uWs - f.uRw - 0.03) * (k / 40); leiste.push(new THREE.Vector3(X(u), ys(u) - 0.012, s * (hw(u) * 0.93 + 0.004))); }
+      auto.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leiste), 80, 0.006, 6, false), f.eckig ? mat.trim : mat.chrom));
+      const wi = box([0.018, 0.014, B * 0.28], mat.trim, [X(f.uWs) + 0.03, ys(f.uWs) + 0.012, s * B * 0.13], [0, s * 0.12, 0]);
+      wi.rotation.z = 0.25;
+    }
+    // Haifischflossen-Antenne hinten auf dem Dach
+    { const uA2 = f.uRe + 0.02, fin = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 12), mat.trim);
+      fin.scale.set(0.9, 0.45, 0.22); fin.position.set(X(uA2), yt(uA2) + 0.005, 0); auto.add(fin); }
+    // Kennzeichen vorne und hinten (Name des Autos statt Buchstaben/Zahlen)
+    {
+      const cv = document.createElement("canvas"); cv.width = 520; cv.height = 110;
+      const g = cv.getContext("2d"); g.fillStyle = "#f4f4f2"; g.fillRect(0, 0, 520, 110); g.strokeStyle = "#111"; g.lineWidth = 6; g.strokeRect(4, 4, 512, 102);
+      g.fillStyle = "#1d3f9a"; g.fillRect(7, 7, 46, 96); g.fillStyle = "#111"; g.font = "bold 70px Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(String(spec.kennzeichen || "FRIDAY 1").toUpperCase().slice(0, 10), 286, 58);
+      const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+      const schild = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, name: "friday_kennzeichen" });
+      const yV = f.boden + 0.27, yH = yr - 0.2;
+      for (const [vorne, yk] of [[true, yV], [false, yH]]) {
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.11), schild);
+        const xk = kanteX(0, vorne, yk);
+        p.position.set(xk + (vorne ? 0.012 : -0.012), yk, 0); p.rotation.y = vorne ? Math.PI / 2 : -Math.PI / 2;
+        auto.add(p);
+      }
     }
     // Rückleuchten: durchgehendes Lichtband über das ganze Heck
     band(-wR * 0.97, wR * 0.97, yr, false, 0.03, mat.lichtGlas, 0);
@@ -275,6 +305,7 @@
     // Kühlergrill / Lufteinlass vorn (Elektro: geschlossen), Diffusor hinten
     if (!elektrisch || f.eckig) band(-wF * 0.36, wF * 0.36, H * f.nase * (f.eckig ? 0.66 : 0.6), true, H * (f.eckig ? 0.08 : 0.05), mat.trim, 0.002);
     band(-wF * 0.66, wF * 0.66, f.boden + 0.15, true, 0.07, mat.trim, -0.05); // großer Lufteinlass unten
+    for (const dy of [-0.022, 0.022]) band(-wF * 0.62, wF * 0.62, f.boden + 0.15 + dy, true, 0.006, mat.chrom, -0.02); // Lamellen
     band(-wR * 0.8, wR * 0.8, f.boden + 0.12, false, 0.1, mat.trim, -0.075); // Diffusor
     if (!elektrisch) {
       const rohre = spec.ps >= 500 ? [-0.62, -0.5, 0.5, 0.62] : [-0.55, 0.55];
