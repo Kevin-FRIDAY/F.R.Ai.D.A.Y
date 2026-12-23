@@ -28,6 +28,17 @@
   #welt3d .w3-quelle { position: absolute; left: 10px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 20px); font: 10px/1.3 system-ui, sans-serif; opacity: .65; }
   #welt3d .w3-quelle img { max-height: 14px; vertical-align: middle; }
   #welt3d .w3-quelle a { color: inherit; }
+  /* v10.3.0 Geo-Bau: Fadenkreuz = „hier“, Suchfeld */
+  #welt3d .w3-kreuz { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; transform: translate(-50%, -50%); pointer-events: none; opacity: .85; }
+  #welt3d .w3-kreuz::before, #welt3d .w3-kreuz::after { content: ""; position: absolute; background: var(--cyan, #ff8a1e); box-shadow: 0 0 6px var(--cyan, #ff8a1e); }
+  #welt3d .w3-kreuz::before { left: 16px; top: 0; width: 2px; height: 34px; }
+  #welt3d .w3-kreuz::after { top: 16px; left: 0; height: 2px; width: 34px; }
+  #welt3d .w3-kreuz i { position: absolute; inset: 9px; border: 1.5px solid var(--cyan, #ff8a1e); border-radius: 50%; }
+  #welt3d .w3-suche { pointer-events: auto; width: min(240px, 38vw); height: 34px; border-radius: 17px; border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 50%, transparent); background: rgba(10, 6, 3, .6); color: #f3ece4; padding: 0 14px; font: 15px system-ui, sans-serif; outline: none; }
+  #welt3d .w3-suche:focus { box-shadow: 0 0 12px var(--cyan, #ff8a1e); }
+  #welt3d .w3-tipp { position: absolute; left: 50%; bottom: calc(34px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); text-align: center; font: 14px/1.4 system-ui, sans-serif; padding: 10px 16px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 45%, transparent); background: rgba(10, 6, 3, .7); pointer-events: none; }
+  #welt3d .w3-tipp:empty { display: none; }
+  html.geobau-werkstatt #welt3d { visibility: hidden; }
   `;
   function bauen() {
     if (document.getElementById("welt3d")) return document.getElementById("welt3d");
@@ -35,11 +46,24 @@
     const box = document.createElement("div");
     box.id = "welt3d"; box.className = "hidden"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "3D-Welt");
     box.innerHTML = `<div id="welt3d-karte"></div>
-      <div class="w3-kopf"><span class="w3-titel">◆ 3D-WELT</span><span class="w3-ort"></span><button class="w3-zu" type="button" aria-label="3D-Welt schließen">✕</button></div>
+      <div class="w3-kopf"><span class="w3-titel">◆ 3D-WELT</span><span class="w3-ort"></span><input class="w3-suche" type="search" enterkeyhint="go" placeholder="Ort suchen …" aria-label="Ort suchen"><button class="w3-zu" type="button" aria-label="3D-Welt schließen">✕</button></div>
+      <div class="w3-kreuz" aria-hidden="true"><i></i></div>
+      <div class="w3-tipp"></div>
       <div class="w3-hinweis"></div>
       <div class="w3-quelle"></div>`;
     document.body.append(box);
     box.querySelector(".w3-zu").addEventListener("click", close);
+    // v10.3.0: Ort suchen und hinfliegen (ohne dass Friday etwas sagt)
+    const su = box.querySelector(".w3-suche");
+    su.addEventListener("keydown", async (e) => {
+      if (e.key !== "Enter" || !su.value.trim()) return;
+      e.preventDefault(); su.blur();
+      try {
+        const r = await F().api(`/api/geobau/suche?q=${encodeURIComponent(su.value.trim())}`);
+        const o = r.ok ? await r.json() : null;
+        if (o?.lat != null) fliege(o); else { hinweis(`„${su.value.trim()}“ finde ich nicht.`); setTimeout(() => hinweis(""), 3500); }
+      } catch { /* egal */ }
+    });
     return box;
   }
   const $ = (sel) => document.querySelector(`#welt3d ${sel}`);
@@ -88,14 +112,50 @@
     return /^#[0-9a-f]{3,8}$/i.test(v) ? v : "#ff8a1e";
   };
 
+  // v10.3.0 Geo-Bau: abgerissene Gebäude (OpenStreetMap-IDs + Umriss) verschwinden aus der 3D-Welt.
+  let versteckt = { ids: [], polygone: [] };
+  function abrissAnwenden() {
+    const C = window.Cesium;
+    if (!C || !gebaeude) return;
+    if (gebaeudeArt === "google") {
+      try {
+        gebaeude.clippingPolygons = versteckt.polygone.length
+          ? new C.ClippingPolygonCollection({ polygons: versteckt.polygone.map((p) => new C.ClippingPolygon({ positions: C.Cartesian3.fromDegreesArray(p.flatMap(([la, lo]) => [lo, la])) })) })
+          : undefined;
+      } catch (err) { console.warn("3D-Welt Abriss:", err); }
+    }
+  }
   function stilAnwenden() {
     const C = window.Cesium;
-    if (!C || !gebaeude || gebaeudeArt !== "osm") return;
+    if (!C || !gebaeude) return;
+    abrissAnwenden();
+    if (gebaeudeArt !== "osm") return;
+    const show = versteckt.ids.length ? { conditions: [...versteckt.ids.map((id) => [`\${elementId} === ${Number(id)}`, "false"]), ["true", "true"]] } : "true";
     gebaeude.style = holo
-      ? new C.Cesium3DTileStyle({ color: `color('${themaFarbe()}', 0.62)` })
-      : new C.Cesium3DTileStyle({ color: "color('#f1ece4', 1.0)" });
+      ? new C.Cesium3DTileStyle({ color: `color('${themaFarbe()}', 0.62)`, show })
+      : new C.Cesium3DTileStyle({ color: "color('#f1ece4', 1.0)", show });
     viewer?.scene.requestRender();
   }
+  function verstecke(liste = []) {
+    versteckt = { ids: liste.map((g) => Number(g.id)).filter(Number.isFinite), polygone: liste.map((g) => g.polygon).filter((p) => Array.isArray(p) && p.length >= 3) };
+    stilAnwenden();
+  }
+  // Wohin schaut Kevin? Mitte des Bildes auf dem Gelände (Fadenkreuz).
+  function blick() {
+    const C = window.Cesium;
+    if (!offen || !viewer || !C) return null;
+    try {
+      const cv = viewer.canvas, mitte = new C.Cartesian2(cv.clientWidth / 2, cv.clientHeight / 2);
+      const ray = viewer.camera.getPickRay(mitte);
+      const p = (ray && viewer.scene.globe.pick(ray, viewer.scene)) || viewer.camera.pickEllipsoid(mitte);
+      if (!p) return null;
+      const c = C.Cartographic.fromCartesian(p);
+      const hoehe = viewer.camera.positionCartographic.height - (c.height || 0);
+      if (hoehe > 60000) return null; // vom Weltall aus gibt es kein „hier“
+      return { lat: +C.Math.toDegrees(c.latitude).toFixed(6), lon: +C.Math.toDegrees(c.longitude).toFixed(6), hoehe: Math.round(hoehe) };
+    } catch { return null; }
+  }
+  const tipp = (t) => { const e = $(".w3-tipp"); if (e) e.textContent = t || ""; };
 
   async function gebaeudeSetzen(art) {
     const C = window.Cesium;
@@ -251,7 +311,8 @@
     if (warteFlug) { const z = warteFlug; warteFlug = null; fliege(z); }
   }
   function close() {
-    offen = false; warteFlug = null;
+    offen = false; warteFlug = null; versteckt = { ids: [], polygone: [] };
+    try { window.FridayGeobau?.weg?.({ still: true }); } catch { /* egal */ }
     document.getElementById("welt3d")?.classList.add("hidden");
     document.documentElement.classList.remove("welt3d-offen");
     ortName(""); hinweis("");
@@ -274,6 +335,7 @@
       const [lat, lon, radius, ...name] = ort.slice(11).split("|");
       open({ lat: Number(lat), lon: Number(lon), radius: Number(radius), name: name.join("|") });
     } else if (a.includes("welt3d")) open();
+    if (a.includes("geobau_planer")) { tipp("Flieg zu einer Stelle und sag: „Friday, bau mir hier eine Brücke“ – oder „reiß das weg und bau hier ein Hochhaus mit 30 Etagen“. Das Fadenkreuz ist „hier“."); setTimeout(() => tipp(""), 20000); }
     const g = a.find((x) => x.startsWith("welt3d_gebaeude:"));
     if (g && offen) gebaeudeBefehl(g.slice(16));
   }
@@ -283,5 +345,5 @@
     if (e.key === "Escape" && offen) { e.stopImmediatePropagation(); e.preventDefault(); close(); }
   }, true);
 
-  window.FridayWelt3d = { open: (z) => open(z && typeof z === "object" ? z : undefined), close, offen: () => offen, fliege: (z) => open(z), aktionen, gebaeude: gebaeudeBefehl, _viewer: () => viewer };
+  window.FridayWelt3d = { open: (z) => open(z && typeof z === "object" ? z : undefined), close, offen: () => offen, fliege: (z) => open(z), aktionen, gebaeude: gebaeudeBefehl, _viewer: () => viewer, blick, verstecke, tipp, rundflugStopp };
 })();

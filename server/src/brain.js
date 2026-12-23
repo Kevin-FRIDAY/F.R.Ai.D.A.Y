@@ -14,9 +14,11 @@ import { notifyAll } from "./notify.js";
 import { quickCommand as tvQuick } from "./fernseher.js";
 import { quickCommand as beamerQuick, merkeKontext as beamerMerke, letzterOrt as beamerLetzterOrt } from "./beamer.js";
 import { quickCommand as welt3dQuick } from "./welt3d.js";
+import { quickCommand as geobauQuick, setzeWerkstatt as geobauWerkstatt } from "./geobau.js";
 import { quickCommand as dienstQuick, dienstKurzinfo } from "./dienste.js";
 import { offlineAnswer, notfallText } from "./offline.js";
-import { quickCommand as hausQuick, getLatestBuild as letzterBau } from "./werkstatt.js";
+import { quickCommand as hausQuick, getLatestBuild as letzterBau, zeigePlan as werkstattZeigePlan } from "./werkstatt.js";
+geobauWerkstatt(werkstattZeigePlan);
 import { quickCommand as engine3dQuick } from "./engine3d.js";
 import { quickCommand as zerlegeQuick } from "./teilebank.js";
 import { quickCommand as landQuick } from "./laenderinfo.js";
@@ -409,7 +411,7 @@ async function askVerstanden(opts) {
   return fertig(await askIntern({ ...opts, satzstueck: verstehen.istSatzstueck(text) }));
 }
 
-async function askIntern({ text, channel = "web", image, mode = "normal", targetLang, keepHistory = true, standort, nurSchnell = false, verlaufLesen = false, satzstueck = false }) {
+async function askIntern({ text, channel = "web", image, mode = "normal", targetLang, keepHistory = true, standort, karte = null, nurSchnell = false, verlaufLesen = false, satzstueck = false }) {
   // Gäste-Modus (v1.169.0): Besuch bekommt keinen privaten Gesprächsverlauf zu sehen, und nichts davon wird gespeichert.
   const gastModus = mode !== "translate" && gaeste.aktiv();
   if (gastModus) { keepHistory = false; verlaufLesen = false; }
@@ -467,6 +469,18 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (kf) { actions.push(...kf.actions); return finish(kf.answer); }
     } catch (err) {
       console.error("Kennenlernen:", err.message);
+    }
+  }
+
+  // Geo-Bau (v10.3.0): „bau mir hier eine Brücke“, „reiß das IKEA weg und bau hier ein Hochhaus mit 30 Etagen“ – an der Stelle,
+  // auf die Kevin in der 3D-Karte schaut (karte = Kartenmitte aus dem Dashboard). Ohne Claude, mit echten offenen Geodaten.
+  // Vor der 3D-Welt und weit vor der Werkstatt („bau mir eine Brücke“ ohne Ort/Karte bleibt bei der Werkstatt).
+  if (mode !== "translate" && !image && text) {
+    try {
+      const gb = await geobauQuick(text, { karte });
+      if (gb) { actions.push(...gb.actions); return finish(gb.answer); }
+    } catch (err) {
+      console.error("Geo-Bau:", err.message);
     }
   }
 

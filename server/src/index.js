@@ -1,4 +1,6 @@
 // F.R.Ai.D.A.Y Server - startet alles.
+import { holeJob as holeGeobau } from "./geobau.js";
+import { ortFinden as geobauOrt } from "./welt3d.js";
 import { fotosFuer as autoFotos, bild as autoBild } from "./autofotos.js";
 import { getTiefenlage } from "./tiefenlage.js";
 import * as dateisuche from "./dateisuche.js";
@@ -353,8 +355,10 @@ const validImage = (img) =>
   img && typeof img.data === "string" && /^image\/(jpeg|png|webp|gif)$/.test(img.mediaType) ? img : undefined;
 
 app.post("/api/chat", asyncRoute(async (req, res) => {
-  const { text = "", image, mode, targetLang, standort } = req.body || {};
+  const { text = "", image, mode, targetLang, standort, karte } = req.body || {};
   if (!text.trim() && !validImage(image)) return res.status(400).json({ error: "Keine Nachricht" });
+  // v10.3.0 Geo-Bau: Mitte der offenen 3D-Karte („bau mir hier eine Brücke“)
+  const kartenBlick = karte && Number.isFinite(+karte.lat) && Number.isFinite(+karte.lon) && Math.abs(+karte.lat) <= 85 && Math.abs(+karte.lon) <= 180 ? { lat: +karte.lat, lon: +karte.lon, hoehe: Number(karte.hoehe) || null } : null;
   const st = gueltigerStandort(standort);
   if (st) standortMerken({ ...st, quelle: "app" });
   const result = await ask({
@@ -364,6 +368,7 @@ app.post("/api/chat", asyncRoute(async (req, res) => {
     targetLang: typeof targetLang === "string" ? targetLang.slice(0, 40) : undefined,
     channel: "web",
     standort: st,
+    karte: kartenBlick,
   });
   res.json(result);
 }));
@@ -855,6 +860,26 @@ app.get("/api/lage/:id/medien", asyncRoute(async (req, res) => {
 standortRouten(app);
 // Google-Karte im Routen-Fenster: Schlüssel nur für angemeldete Geräte und nur, wenn die Karte an ist
 // Cesium 3D-Welt (v7.2.0): Schlüssel nur an angemeldete Geräte (Ion-Tokens sind für den Browser gedacht).
+// v10.3.0 Geo-Bau: Stand eines Baus auf der Karte (Analyse läuft im Hintergrund), Skizze als SVG.
+app.get("/api/geobau/suche", asyncRoute(async (req, res) => {
+  const q = String(req.query.q || "").trim().slice(0, 120);
+  if (!q) return res.status(400).json({ error: "Kein Ort." });
+  const o = await geobauOrt(q).catch(() => null);
+  res.json(o || {});
+}));
+app.get("/api/geobau/:id", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const j = holeGeobau(req.params.id);
+  if (!j) return res.status(404).json({ error: "Unbekannter Bau." });
+  const { ergebnis, ...rest } = j;
+  res.json(ergebnis ? { ...rest, ergebnis: { ...ergebnis, plan: undefined, skizze: undefined, hatSkizze: Boolean(ergebnis.skizze), schritte: ergebnis.plan?.schritte } } : rest);
+});
+app.get("/api/geobau/:id/skizze", (req, res) => {
+  const s = holeGeobau(req.params.id)?.ergebnis?.skizze;
+  if (!s) return res.status(404).json({ error: "Keine Skizze." });
+  res.type("image/svg+xml").setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'");
+  res.send(s);
+});
 app.get("/api/welt3d/schluessel", (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(cesiumFuersDashboard()); });
 app.get("/api/routen/googlekarte", (req, res) => res.json({ an: googleKarteAn(), key: googleKartenSchluessel() }));
 // Routen & Verbindungen: Auto, Fahrrad, zu Fuß, Bahn & Bus (alles kostenlos, ohne Claude)

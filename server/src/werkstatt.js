@@ -284,6 +284,15 @@ function planHaus(text) {
   return { ok: true, ...job };
 }
 
+// v10.3.0 Geo-Bau: fertiger Bauplan von der Karte (Brücke/Hochhaus an echter Stelle) als Werkstatt-Bau – Schritt für Schritt, Blender.
+export function zeigePlan(text, plan) {
+  const job = neuerJob(String(text || plan?.titel || "Geo-Bau").slice(0, 1000), false);
+  Object.assign(job, { plan, status: "fertig", ohneClaude: true, lokalKonstruiert: true, geobau: true });
+  cadAufMac(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
+  eintragen({ bereich: "werkstatt", titel: `Auf der Karte gebaut: ${plan?.titel || text}`, details: `${eckdaten(plan)} · ohne Cloud-KI` });
+  return job.id;
+}
+
 // Fahrzeuge & Co. aus Fridays Vorlagen (server/src/bauvorlagen.js) – ohne Claude, sofort fertig.
 function planVorlage(text, art, opt = {}, grund = "") {
   const plan = baueVorlage(art, opt);

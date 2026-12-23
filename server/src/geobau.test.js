@@ -1,0 +1,170 @@
+// Tests für den Geo-Bau (v10.3.0): Verstehen, Lage-Analyse aus OpenStreetMap-Daten, Bemessung, Bauplan, Skizze.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+process.env.FRIDAY_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "friday-geobau-test-"));
+const netz = await import("./dossier/netz.js");
+const G = await import("./geobau.js");
+
+const LAT = 52.5, LON = 13.4;
+const ky = 110540, kx = 111320 * Math.cos(LAT * Math.PI / 180);
+const ll = (x, y) => ({ lat: LAT + y / ky, lon: LON + x / kx });
+
+// Spree: fließt von West nach Ost, 60 m breit, Klasse IV. Kevin schaut 10 m neben die Flussmitte.
+function flussDaten() {
+  const linie = [-600, -300, 0, 300, 600].map((x) => ll(x, 0));
+  const ufer = [ll(-600, 30), ll(600, 30), ll(600, -30), ll(-600, -30), ll(-600, 30)];
+  return { elements: [
+    { type: "way", id: 1, tags: { waterway: "river", name: "Spree", CEMT: "IV", boat: "yes" }, geometry: linie },
+    { type: "relation", id: 2, tags: { natural: "water", water: "river" }, members: [{ type: "way", role: "outer", geometry: ufer }] },
+    { type: "way", id: 3, tags: { bridge: "yes", highway: "secondary", name: "Oberbaumbrücke" }, geometry: [ll(250, -40), ll(250, 40)] },
+    { type: "way", id: 4, tags: { highway: "residential", name: "Uferstraße" }, geometry: [ll(-200, 45), ll(200, 45)] },
+  ] };
+}
+// IKEA-Parkplatz: Parkplatz 120 × 80 m um die Kartenmitte, IKEA-Haus 150 m nördlich.
+function ikeaDaten() {
+  const rect = (cx, cy, w, h) => [ll(cx - w / 2, cy - h / 2), ll(cx + w / 2, cy - h / 2), ll(cx + w / 2, cy + h / 2), ll(cx - w / 2, cy + h / 2), ll(cx - w / 2, cy - h / 2)];
+  return { elements: [
+    { type: "way", id: 10, tags: { amenity: "parking", name: "IKEA Parkplatz" }, geometry: rect(0, 0, 120, 80) },
+    { type: "way", id: 11, tags: { building: "retail", shop: "furniture", name: "IKEA Berlin-Lichtenberg", height: "20" }, geometry: rect(0, 150, 160, 110) },
+    { type: "way", id: 12, tags: { building: "apartments", "building:levels": "6" }, geometry: rect(160, -40, 30, 20) },
+  ] };
+}
+
+let daten = flussDaten();
+function fakeFetch(url, opt = {}) {
+  const ok = (obj) => Promise.resolve({ ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify(obj), arrayBuffer: async () => Buffer.from(JSON.stringify(obj)) });
+  if (/interpreter/.test(url)) return ok(daten);
+  if (/open-meteo/.test(url)) { const n = new URL(url).searchParams.get("latitude").split(",").length; return ok({ elevation: [32, 35.4, 34.1].slice(0, n) }); }
+  if (/photon.*reverse/.test(url)) return ok({ features: [{ properties: { street: "Mühlenstraße", district: "Friedrichshain", city: "Berlin" } }] });
+  if (/pegelonline/.test(url)) return ok([{ uuid: "u1", longname: "BERLIN-MÜHLENDAMM UP", latitude: LAT + 0.01, longitude: LON, water: { longname: "SPREE-ODER-WASSERSTRASSE" }, timeseries: [{ shortname: "W", unit: "cm", currentMeasurement: { value: 312 }, characteristicValues: [{ shortname: "MW", value: 300 }, { shortname: "HSW", value: 420 }] }] }]);
+  void opt;
+  return Promise.reject(new Error("unbekannt " + url));
+}
+netz.setzeFetch(fakeFetch);
+
+async function warte(id) {
+  for (let i = 0; i < 200; i++) { const j = G.holeJob(id); if (j.status !== "laeuft") return j; await new Promise((r) => setTimeout(r, 10)); }
+  throw new Error("Zeit");
+}
+
+test("verstehen: Brücke hier, mit Ort, Hochhaus, Abriss – und was NICHT abgefangen wird", () => {
+  assert.equal(G.erkenne("Friday, bau mir hier eine Brücke").art, "bruecke");
+  assert.equal(G.erkenne("bau mir eine Fußgängerbrücke hierhin").nutzung, "fuss");
+  assert.equal(G.erkenne("plane hier eine Eisenbahnbrücke").nutzung, "bahn");
+  assert.equal(G.erkenne("bau hier eine Hängebrücke").typ, "haengebruecke");
+  const m = G.erkenne("bau mir eine Brücke über die Spree in Berlin");
+  assert.equal(m.flussName, "spree"); assert.equal(m.ortText, "berlin");
+  const h = G.erkenne("reiß das IKEA weg und bau mir hier ein Hochhaus mit 30 Etagen");
+  assert.equal(h.art, "hochhaus"); assert.equal(h.etagen, 30); assert.equal(h.abriss, true); assert.equal(h.abrissName, "ikea");
+  assert.equal(G.erkenne("bau hier ein Bürohochhaus, 150 Meter hoch").hoehe, 150);
+  assert.equal(G.erkenne("reiß das weg", { karteOffen: true }).art, "abriss");
+  assert.equal(G.erkenne("reiß das weg"), null);
+  // ohne Karte/Ort: bleibt bei der Werkstatt
+  assert.equal(G.erkenne("bau mir eine Brücke"), null);
+  assert.equal(G.erkenne("bau mir eine Hängebrücke mit 300 m Spannweite"), null);
+  assert.equal(G.erkenne("bau mir ein Haus"), null);
+  assert.equal(G.erkenne("bau mir ein Motorrad mit Gabelbrücke hier"), null);
+  // mit offener Karte reicht „bau mir eine Brücke“
+  assert.equal(G.erkenne("bau mir eine Brücke", { karteOffen: true }).art, "bruecke");
+});
+
+test("Schifffahrt: Klassen aus OpenStreetMap", () => {
+  assert.equal(G.schifffahrt({ CEMT: "Vb" }, "river").h, 5.25);
+  assert.equal(G.schifffahrt({ CEMT: "VIb" }, "river").klasse, "VIb");
+  assert.equal(G.schifffahrt({}, "stream").klasse, null);
+});
+
+test("Brücke: Lage aus OSM – Breite an der Uferlinie, Achse quer zum Fluss", () => {
+  const p = ll(15, 10);
+  const lage = G.brueckenLage(flussDaten(), p.lat, p.lon);
+  assert.equal(lage.gewaesser.name, "Spree");
+  assert.ok(Math.abs(lage.gewaesser.breite - 60) < 1.5, `Breite ${lage.gewaesser.breite}`);
+  assert.ok(Math.abs(lage.achse - 0) < 6 || Math.abs(lage.achse - 180) < 6, `Achse ${lage.achse}`); // Fluss O–W → Brücke N–S
+  assert.ok(Math.abs(lage.mitte.lat - LAT) < 0.00005, "Brückenmitte liegt in der Flussmitte");
+  assert.equal(lage.bruecken[0].name, "Oberbaumbrücke");
+});
+
+test("Brücke bemessen: Spannweite, Durchfahrt über HSW, Rampen, Traglast", () => {
+  const b = G.bemesseBruecke({ breiteWasser: 60, uferHoehe: [3, 3], schiff: G.schifffahrt({ CEMT: "IV" }, "river"), pegelInfo: { name: "Test", MW: 300, HSW: 420 } });
+  assert.equal(b.typ, "bogenbruecke");
+  assert.ok(b.spannweite >= 70 && b.spannweite <= 80);
+  assert.equal(b.durchfahrt, 5.25);
+  assert.equal(b.hwReserve, 1.2);
+  assert.ok(Math.abs(b.deck - (1.2 + 5.25 + 1.5)) < 0.01);
+  assert.equal(b.rampen[0], Math.round((b.deck - 3) / 0.04));
+  assert.ok(b.verkehr > 300 && b.lkw > 5, `Verkehr ${b.verkehr}`);
+  assert.ok(b.gesamt > b.ueberbau && b.ueberbau > 500);
+  assert.equal(G.waehleTyp(30, "strasse"), "balkenbruecke");
+  assert.equal(G.waehleTyp(300, "strasse"), "schraegseilbruecke");
+  assert.equal(G.waehleTyp(900, "strasse"), "haengebruecke");
+});
+
+test("Brücke komplett: Auftrag, Bauplan mit Gelände-Teilen, Skizze, Ansage", async () => {
+  daten = flussDaten();
+  const r = await G.quickCommand("Friday, bau mir hier eine Brücke", { karte: ll(15, 10) });
+  assert.match(r.actions[1], /^geobau:\d+$/);
+  const j = await warte(Number(r.actions[1].slice(7)));
+  assert.equal(j.status, "fertig", j.fehler);
+  const e = j.ergebnis;
+  assert.equal(e.art, "bruecke");
+  assert.equal(e.lage.pegel.name, "Berlin-Mühlendamm Up");
+  assert.deepEqual(e.lage.uferHoehe, [3.4, 2.1]);
+  assert.match(e.sprechen, /Spree ist hier 60 Meter breit/);
+  assert.match(e.sprechen, /Klasse IV/);
+  assert.doesNotMatch(e.sprechen + JSON.stringify(e.plan), /nur ein Entwurf|keine Statik/i);
+  const teile = e.plan.schritte.flatMap((s) => s.teile);
+  assert.ok(teile.some((t) => t.umgebung) && teile.some((t) => !t.umgebung));
+  assert.ok(teile.some((t) => /Rampe/.test(t.name)));
+  assert.match(e.skizze, /^<svg/); assert.match(e.skizze, /Durchfahrt/);
+  assert.ok(e.karte.achse >= 0 && e.karte.achse < 360);
+});
+
+test("Ohne Fluss: ehrliche Meldung", async () => {
+  daten = { elements: [] };
+  const r = await G.quickCommand("bau mir hier eine Brücke", { karte: ll(0, 0) });
+  const j = await warte(Number(r.actions[1].slice(7)));
+  assert.equal(j.status, "fehler");
+  assert.match(j.fehler, /keinen Fluss/);
+});
+
+test("Hochhaus auf dem IKEA-Parkplatz, IKEA wird abgerissen", async () => {
+  daten = ikeaDaten();
+  const r = await G.quickCommand("Reiß das IKEA weg und bau mir hier ein Hochhaus mit 30 Etagen", { karte: ll(5, -5) });
+  const j = await warte(Number(r.actions[1].slice(7)));
+  assert.equal(j.status, "fertig", j.fehler);
+  const e = j.ergebnis;
+  assert.equal(e.art, "hochhaus");
+  assert.equal(e.lage.grund.art, "parkplatz");
+  assert.equal(e.karte.abriss[0].id, 11);
+  assert.ok(e.karte.abriss[0].polygon.length >= 4);
+  assert.equal(e.werte.etagen, 30);
+  assert.ok(e.werte.hoehe > 100 && e.werte.hoehe < 115, `Höhe ${e.werte.hoehe}`);
+  assert.ok(e.werte.wohnungen > 100);
+  assert.ok(e.werte.schutt > 1000);
+  assert.match(e.sprechen, /IKEA Berlin-Lichtenberg ist weg/);
+  assert.match(e.skizze, /Abriss/);
+  // Achse folgt der langen Seite des Parkplatzes (Ost–West)
+  assert.ok(Math.abs(e.karte.achse - 90) < 3 || Math.abs(e.karte.achse - 270) < 3, `Achse ${e.karte.achse}`);
+});
+
+test("Nur abreißen", async () => {
+  daten = ikeaDaten();
+  const r = await G.quickCommand("reiß das weg", { karte: ll(0, 150) });
+  const j = await warte(Number(r.actions[1].slice(7)));
+  assert.equal(j.ergebnis.art, "abriss");
+  assert.equal(j.ergebnis.karte.abriss[0].id, 11);
+  assert.match(j.ergebnis.sprechen, /Bauschutt/);
+});
+
+test("Ohne Karte und ohne Ort: Hinweis auf die 3D-Karte; Bau-Planer öffnen", async () => {
+  G.merkeKarte(null);
+  const r = await G.quickCommand("bau mir hier ein Hochhaus");
+  // letzter Kartenblick aus den Tests davor ist frisch → baut dort; ohne Blick gäbe es den Hinweis
+  assert.ok(r.actions.includes("welt3d"));
+  const p = await G.quickCommand("öffne den Bauplaner");
+  assert.deepEqual(p.actions, ["welt3d", "geobau_planer"]);
+});

@@ -6,7 +6,6 @@
 // Brückenarten: Hängebrücke, Schrägseilbrücke, Bogenbrücke, Fachwerkbrücke (Eisenbahn), Talbrücke (Balken).
 // Dazu eine hydraulische Vier-Säulen-Metallpresse.
 // Koordinaten wie überall in der Werkstatt: Meter, X = Länge, Y = oben, Z = Breite. Wasserspiegel y = 0.
-// Entwürfe zum Anschauen – keine Statik, keine Baufreigabe.
 
 const r3 = (n) => Math.round(n * 1000) / 1000;
 const fmt = (v, d = 1) => Number(v).toLocaleString("de-DE", { maximumFractionDigits: d });
@@ -127,7 +126,7 @@ function pfeiler(name, x, yUnten, yOben, b, t, z = 0) {
 
 // ---------- Brücken ----------
 function haengebruecke(o) {
-  const L = o.spannweite || 280, B = o.breite || 24, S = L * 0.38, D = Math.max(22, L * 0.1);
+  const L = o.spannweite || 280, B = o.breite || 24, S = L * 0.38, D = o.deck ?? Math.max(22, L * 0.1);
   const top = D + Math.max(40, L * 0.22), zc = B / 2 + 1.6, ufer = L / 2 + 25, ende = L / 2 + S + 45;
   const steps = [];
   steps.push({ status: "Fluss und Ufer", sagen: `Zuerst der Fluss und die beiden Ufer. Die Brücke spannt ${fmt(L, 0)} Meter frei über das Wasser.`, teile: [...flusstal({ ufer, oben: L / 2 + S, ende, h: D, tiefe: Math.max(140, B * 5) }), ...baeume([-(L / 2 + S + 22), L / 2 + S + 22, -(L / 2 + S + 36), L / 2 + S + 36], D, B * 1.4)] });
@@ -178,7 +177,7 @@ function haengebruecke(o) {
 }
 
 function schraegseilbruecke(o) {
-  const L = o.spannweite || 240, B = o.breite || 26, S = L * 0.42, D = Math.max(18, L * 0.09);
+  const L = o.spannweite || 240, B = o.breite || 26, S = L * 0.42, D = o.deck ?? Math.max(18, L * 0.09);
   const hp = D + Math.max(38, L * 0.24), zc = B / 2 + 1.2, ufer = L / 2 + 22, ende = L / 2 + S + 40;
   const steps = [];
   steps.push({ status: "Fluss und Ufer", sagen: `Erst Fluss und Ufer. Das Hauptfeld ist ${fmt(L, 0)} Meter lang.`, teile: [...flusstal({ ufer, oben: L / 2 + S * 0.55, ende, h: D, tiefe: Math.max(140, B * 5) }), ...baeume([-(L / 2 + S + 20), L / 2 + S + 20], D, B * 1.3)] });
@@ -220,7 +219,7 @@ function schraegseilbruecke(o) {
 }
 
 function bogenbruecke(o) {
-  const L = o.spannweite || 140, B = o.breite || 18, D = Math.max(12, L * 0.08), f = L * 0.18, zc = B / 2 + 0.5;
+  const L = o.spannweite || 140, B = o.breite || 18, D = o.deck ?? Math.max(12, L * 0.08), f = L * 0.18, zc = B / 2 + 0.5, an = o.anlauf ?? 70;
   const steps = [];
   steps.push({ status: "Fluss und Ufer", sagen: `Fluss und Ufer. Der Bogen spannt ${fmt(L, 0)} Meter.`, teile: [...flusstal({ ufer: L / 2 - 6, oben: L / 2 + 10, ende: L / 2 + 70, h: D, tiefe: Math.max(110, B * 6) }), ...baeume([-(L / 2 + 30), L / 2 + 30, -(L / 2 + 50), L / 2 + 50], D, B * 1.2)] });
   const w = [];
@@ -245,14 +244,14 @@ function bogenbruecke(o) {
   steps.push({ status: "Stahlbogen", sagen: `Zwei weiße Stahlbögen, ${fmt(f, 0)} Meter hoch, mit ${2 * (n - 1)} Hängern.`, teile: a });
   steps.push({ status: "Fahrbahn", sagen: "Die Fahrbahn hängt unter dem Bogen, das Zugband hält ihn zusammen.", teile: [
     box("Querträger-Rost", [0, D - 1.2, 0], [L + 4, 1.2, B], "grau", "stahl_grau"),
-    ...fahrbahn({ x0: -L / 2 - 70, x1: L / 2 + 70, y: D, B: B - 1.2, platte: 0.5, laternen: 35, autos: 5 }),
+    ...fahrbahn({ x0: -L / 2 - an, x1: L / 2 + an, y: D, B: B - 1.2, platte: 0.5, laternen: 35, autos: 5 }),
   ] });
   return ergebnis("Bogenbrücke", "Stabbogenbrücke", steps, { Spannweite: L, Bogenhöhe: f, Breite: B, "Durchfahrtshöhe": D - 2 },
     "Der Bogen trägt, das Zugband unten nimmt den Schub auf – typisch für Flussbrücken in Deutschland.");
 }
 
 function fachwerkbruecke(o) {
-  const L = o.spannweite || 96, B = o.breite || 7.5, D = Math.max(9, L * 0.09), H = Math.max(9, L / 8), zc = B / 2;
+  const L = o.spannweite || 96, B = o.breite || 7.5, D = o.deck ?? Math.max(9, L * 0.09), H = Math.max(9, L / 8), zc = B / 2, an = o.anlauf ?? 30;
   const n = Math.max(6, Math.round(L / 8)), p = L / n;
   const steps = [];
   steps.push({ status: "Fluss und Ufer", sagen: `Fluss und Ufer. Die Eisenbahnbrücke spannt ${fmt(L, 0)} Meter.`, teile: [...flusstal({ ufer: L / 2 - 5, oben: L / 2 + 8, ende: L / 2 + 55, h: D, tiefe: Math.max(90, B * 10) }), ...baeume([-(L / 2 + 24), L / 2 + 24, -(L / 2 + 42), L / 2 + 42], D, 10)] });
@@ -279,10 +278,10 @@ function fachwerkbruecke(o) {
     if (i < n - 1) t.push(rohr("Windverband", [[x, D + H, -zc], [x + p, D + H, zc]], 0.22, "gruen", "stahl_gruen"));
   }
   steps.push({ status: "Fachwerk", sagen: `Das Fachwerk aus Stahl: ${n} Felder, ${fmt(H, 1)} Meter hoch.`, teile: t });
-  const g = [box("Fahrbahntrog", [0, D - 0.1, 0], [L, 0.6, B - 0.4], "grau", "stahl_grau"), box("Schotterbett", [0, D + 0.45, 0], [L + 60, 0.5, 4], "grau", "schotter")];
-  const ns = Math.round((L + 60) / 1.5);
-  for (let i = 0; i <= ns; i++) g.push(box("Schwelle", [-(L + 60) / 2 + i * 1.5, D + 0.78, 0], [0.28, 0.18, 2.6], "grau", "beton"));
-  for (const dz of [-0.7175, 0.7175]) g.push(box("Schiene", [0, D + 0.95, dz], [L + 60, 0.16, 0.08], "chrom", "edelstahl"));
+  const g = [box("Fahrbahntrog", [0, D - 0.1, 0], [L, 0.6, B - 0.4], "grau", "stahl_grau"), box("Schotterbett", [0, D + 0.45, 0], [L + 2 * an, 0.5, 4], "grau", "schotter")];
+  const ns = Math.round((L + 2 * an) / 1.5);
+  for (let i = 0; i <= ns; i++) g.push(box("Schwelle", [-(L + 2 * an) / 2 + i * 1.5, D + 0.78, 0], [0.28, 0.18, 2.6], "grau", "beton"));
+  for (const dz of [-0.7175, 0.7175]) g.push(box("Schiene", [0, D + 0.95, dz], [L + 2 * an, 0.16, 0.08], "chrom", "edelstahl"));
   steps.push({ status: "Gleis", sagen: "Gleis mit Schotter, Schwellen und Schienen in Normalspur.", teile: g });
   return ergebnis("Fachwerkbrücke", "Eisenbahn-Fachwerkbrücke", steps, { Spannweite: L, Fachwerkhöhe: H, Breite: B, Felder: n },
     "Ein Ständerfachwerk mit fallenden Diagonalen – wie viele alte Eisenbahnbrücken über Rhein und Main.");
@@ -369,7 +368,7 @@ function ergebnis(titel, typ, steps, masse, kurz, { einheit, bauwerk = true } = 
   return {
     titel,
     einleitung: bauwerk ? `Sehr gern, Chef. Ich baue eine ${titel} mit Gelände drumherum, damit du die Größe siehst.` : `Sehr gern, Chef. Ich baue eine ${titel}.`,
-    steckbrief: { typ, baujahr: "–", preis: "–", kurz: `${kurz} Entwurf zum Anschauen, keine Statik.` },
+    steckbrief: { typ, baujahr: "–", preis: "–", kurz },
     kennzahlen: [...Object.entries(masse).map(([label, w]) => ({ label, wert: `${fmt(w, w < 20 ? 1 : 0)}${einheit ? einheit(label) : /^(Felder|Presskraft)/.test(label) ? "" : " m"}` })), { label: "Bauteile", wert: String(n) }],
     schritte: steps.filter((s) => s.teile.length),
     fazit: `Fertig, Chef: ${n} Bauteile. Dreh die ${titel} mit dem Finger, tipp ein Teil an, dann siehst du, was es ist.`,
@@ -415,6 +414,10 @@ export function masseAusText(text) {
   else if (tonnen) o.kraftKN = Math.max(500, Math.min(50000, tonnen * 10));
   return o;
 }
+
+// v10.3.0: Bausteine für den Geo-Bau (server/src/geobau.js – Brücke direkt an einer echten Stelle der Karte).
+export { box, zyl, kugel, rohr, profil, stab, fahrbahn, pfeiler, auto, baeume, fmt, r3, ergebnis };
+export const BRUECKEN = { haengebruecke, schraegseilbruecke, bogenbruecke, fachwerkbruecke };
 
 /** Fertiger Werkstatt-Bauplan für eine Brücke oder die Metallpresse, sonst null. */
 export function planBauwerk(text) {
