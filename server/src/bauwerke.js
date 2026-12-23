@@ -415,7 +415,7 @@ export function masseAusText(text) {
   return o;
 }
 
-// v9.9.0: Bausteine für den Geo-Bau (server/src/geobau.js – Brücke direkt an einer echten Stelle der Karte).
+// v9.10.0: Bausteine für den Geo-Bau (server/src/geobau.js – Brücke direkt an einer echten Stelle der Karte).
 export { box, zyl, kugel, rohr, profil, stab, fahrbahn, pfeiler, auto, baeume, fmt, r3, ergebnis };
 export const BRUECKEN = { haengebruecke, schraegseilbruecke, bogenbruecke, fachwerkbruecke };
 

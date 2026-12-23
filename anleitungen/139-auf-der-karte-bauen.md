@@ -1,4 +1,4 @@
-# Auf der Karte bauen: Brücke, Hochhaus, Abriss (v9.9.0)
+# Auf der Karte bauen: Brücke, Hochhaus, Abriss (v9.10.0)
 
 Friday baut jetzt **direkt in der 3D-Karte**, genau an der Stelle, die du dir anschaust.
 Sie schaut sich die Stelle mit **echten Geodaten** an, rechnet alles aus, setzt das 3D-Modell an den Ort

@@ -28,7 +28,7 @@
   #welt3d .w3-quelle { position: absolute; left: 10px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 20px); font: 10px/1.3 system-ui, sans-serif; opacity: .65; }
   #welt3d .w3-quelle img { max-height: 14px; vertical-align: middle; }
   #welt3d .w3-quelle a { color: inherit; }
-  /* v9.9.0 Geo-Bau: Fadenkreuz = „hier“, Suchfeld */
+  /* v9.10.0 Geo-Bau: Fadenkreuz = „hier“, Suchfeld */
   #welt3d .w3-kreuz { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; transform: translate(-50%, -50%); pointer-events: none; opacity: .85; }
   #welt3d .w3-kreuz::before, #welt3d .w3-kreuz::after { content: ""; position: absolute; background: var(--cyan, #ff8a1e); box-shadow: 0 0 6px var(--cyan, #ff8a1e); }
   #welt3d .w3-kreuz::before { left: 16px; top: 0; width: 2px; height: 34px; }
@@ -53,7 +53,7 @@
       <div class="w3-quelle"></div>`;
     document.body.append(box);
     box.querySelector(".w3-zu").addEventListener("click", close);
-    // v9.9.0: Ort suchen und hinfliegen (ohne dass Friday etwas sagt)
+    // v9.10.0: Ort suchen und hinfliegen (ohne dass Friday etwas sagt)
     const su = box.querySelector(".w3-suche");
     su.addEventListener("keydown", async (e) => {
       if (e.key !== "Enter" || !su.value.trim()) return;
@@ -112,7 +112,7 @@
     return /^#[0-9a-f]{3,8}$/i.test(v) ? v : "#ff8a1e";
   };
 
-  // v9.9.0 Geo-Bau: abgerissene Gebäude (OpenStreetMap-IDs + Umriss) verschwinden aus der 3D-Welt.
+  // v9.10.0 Geo-Bau: abgerissene Gebäude (OpenStreetMap-IDs + Umriss) verschwinden aus der 3D-Welt.
   let versteckt = { ids: [], polygone: [] };
   function abrissAnwenden() {
     const C = window.Cesium;

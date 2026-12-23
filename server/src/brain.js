@@ -427,7 +427,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
-  // Geo-Bau (v9.9.0): „bau mir hier eine Brücke“, „reiß das IKEA weg und bau hier ein Hochhaus mit 30 Etagen“ – an der Stelle,
+  // Geo-Bau (v9.10.0): „bau mir hier eine Brücke“, „reiß das IKEA weg und bau hier ein Hochhaus mit 30 Etagen“ – an der Stelle,
   // auf die Kevin in der 3D-Karte schaut (karte = Kartenmitte aus dem Dashboard). Ohne Claude, mit echten offenen Geodaten.
   // Vor der 3D-Welt und weit vor der Werkstatt („bau mir eine Brücke“ ohne Ort/Karte bleibt bei der Werkstatt).
   if (mode !== "translate" && !image && text) {

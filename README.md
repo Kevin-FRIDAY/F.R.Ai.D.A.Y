@@ -34,7 +34,7 @@ Danach startet Friday jedes Mal automatisch, wenn du dich am Mac anmeldest.
 | Offline-Befehle | Uhrzeit, Wetter, Timer, Listen, Kurse, Nachrichten – ohne Guthaben | [Offline-Befehle](anleitungen/14-offline-befehle.md) |
 | Verbindungen | Apple Kalender & Erinnerungen, ElevenLabs-Stimme, Spotify, Home Assistant, Philips Hue, Todoist, Notion | [Verbindungen](anleitungen/15-verbindungen.md) |
 | Haus-Werkstatt | "Friday, bau mir ein Mehrfamilienhaus": Wohnungen, Grundrisse, Möbel, Leitungen für Wasser, Heizung, Strom – ohne Guthaben | [Haus-Werkstatt](anleitungen/16-haus-werkstatt.md) |
-| Auf der Karte bauen | In der 3D-Karte: "Friday, bau mir hier eine Brücke" oder "reiß das IKEA weg und bau hier ein Hochhaus mit 30 Etagen" – mit echten Geodaten, Traglast, Gewicht, Durchfahrtshöhe, Skizze | [Auf der Karte bauen](anleitungen/138-auf-der-karte-bauen.md) |
+| Auf der Karte bauen | In der 3D-Karte: "Friday, bau mir hier eine Brücke" oder "reiß das IKEA weg und bau hier ein Hochhaus mit 30 Etagen" – mit echten Geodaten, Traglast, Gewicht, Durchfahrtshöhe, Skizze | [Auf der Karte bauen](anleitungen/139-auf-der-karte-bauen.md) |
 | Auto-Studio | "Friday, zeig mir den Porsche 911 GT3": echte Fotos, 13 Marken, Werkzeuge zum Bearbeiten in der Werkstatt, "schließ die Werkstatt" | [Auto-Studio](anleitungen/137-auto-studio-echte-fotos-und-werkzeuge.md) |
 | Fernseher | Samsung-TV: an/aus, Lautstärke, Sender, Netflix & Co. ("Friday, mach Netflix an") | [Fernseher](anleitungen/12-fernseher.md) |
 | Updates | Roter Knopf = neue Version, grüner Knopf = aktuell | [Updates](anleitungen/10-updates.md) |
