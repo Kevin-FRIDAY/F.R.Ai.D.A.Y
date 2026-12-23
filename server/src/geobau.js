@@ -13,6 +13,7 @@
 import { normalize } from "./offline.js";
 import { overpass, hole } from "./dossier/netz.js";
 import { ortFinden } from "./welt3d.js";
+import { ortAusText, ortVomMac } from "./kartenlink.js";
 import { BRUECKEN, box, zyl, rohr, profil, fahrbahn, pfeiler, auto, baeume, fmt, r3, ergebnis } from "./bauwerke.js";
 
 const de = (v, d = 0) => fmt(v, d);
@@ -23,7 +24,7 @@ const BAU_VERB = /(?:^|\s)(bau|baue|bauen|errichte|errichten|stell|stelle|setz|s
 const R_BRUECKE = /(?<![a-zäöüß])(?:(fu(?:ß|ss)g(?:ä|ae)nger|fu(?:ß|ss)|rad|radweg|eisenbahn|bahn|s-bahn|u-bahn|zug|stra(?:ß|ss)en|auto|autobahn|h(?:ä|ae)nge|schr(?:ä|ae)gseil|bogen|stabbogen|fachwerk|balken)-?)?br(?:ü|ue)cke(?![a-zäöüß])/;
 const R_HOCH = /hochhaus|wolkenkratzer|skyscraper|tower|turm(?:haus)?(?![a-zäöüß])|b(?:ü|ue)rohochhaus|wohnturm|(\d{1,3})\s*-?\s*(?:etagen|etagig|stockwerke?|st(?:ö|oe)ckig|geschosse?|geschossig)/;
 const R_ABRISS = /(?:^|\s)(rei(?:ß|ss)|reiss|rei(?:ß|ss)t|abrei(?:ß|ss)en|abreissen|abriss|weg ?rei(?:ß|ss)en|entfern|entferne|platt ?machen|plattmachen|sprengen|spreng|abtragen)(?:\s|$)|(?:^|\s)(weg|abrei(?:ß|ss)en)(?:\s|$)/;
-const R_HIER = /(?:^|\s)(hier|hierhin|hierher|da|dahin|dort|dorthin|an diese stelle|an dieser stelle|an der stelle|auf die karte|in der karte|auf der karte|mitte der karte)(?:\s|$)/;
+const R_HIER = /(?:^|\s)(hier|hierhin|hierher|da|dahin|dort|dorthin|an diese stelle|an dieser stelle|an der stelle|auf die karte|in der karte|auf der karte|mitte der karte|(?:auf|an|bei) (?:dem|den|diesem|diesen|meinem|meinen) (?:punkt|pin|marker|ort)|am punkt|an der markierung|an die markierung|wo (?:der|mein) (?:punkt|pin|marker)|markierte(?:n|m)? (?:stelle|ort|punkt)|in google maps|auf google maps|bei google maps|in maps|in google)(?:\s|$)/;
 const R_WEG = /^(?:friday )?(?:entfern|entferne|l(?:ö|oe)sch|l(?:ö|oe)sche|nimm|mach)(?: mal)? (?:die |das |den )?(?:neue |gebaute |geplante )?(?:br(?:ü|ue)cke|hochhaus|bau|modell|geb(?:ä|ae)ude|turm)(?: wieder)?(?: weg| raus| aus)?$/;
 const R_PLANER = /^(?:friday )?(?:(?:öffne|oeffne|starte|zeig|zeige|mach)(?: mir)? (?:den |die |das )?)(?:bau-?planer|geo-?bau|bau-?karte|karte zum bauen|karten-?bau|stadtplaner|stadt-?planer)(?: auf| an)?$/;
 const R_WERKSTATT = /^(?:friday )?(?:zeig|zeige|öffne|oeffne)(?: mir)? (?:die |das |den )?(?:br(?:ü|ue)cke|hochhaus|bau|modell)(?: von der karte)? (?:in der werkstatt|als bauplan|schritt f(?:ü|ue)r schritt)$/;
@@ -47,7 +48,7 @@ export function erkenne(text, { karteOffen = false } = {}) {
   const fluss = t.match(/(?:über|ueber) (?:die |den |das )?([a-zäöüß-]{3,30}(?: [a-zäöüß-]{3,20})?)(?= in | bei | am | an | zwischen |$)/);
   const ortM = t.match(/(?:^|\s)(?:in|bei|am|an der|an dem|im) ([a-zäöüß][a-zäöüß .-]{2,50}?)(?: mit | als | und |$)/);
   let ortText = ortM ? ortM[1].trim() : "";
-  if (/^(der|die|das|dieser|diese|dem)$|stelle|karte|mitte/.test(ortText)) ortText = "";
+  if (/^(der|die|das|dieser|diese|dem|den)$|stelle|karte|mitte|punkt|pin|marker|markierung|google|maps|^\d/.test(ortText)) ortText = "";
   const flussName = fluss && !/^(den fluss|die straße|die strasse|das tal|das wasser|den kanal|die bahn)$/.test(fluss[1]) ? fluss[1].replace(/ (in|bei)$/, "") : "";
   const ortsangabe = Boolean(hier || ortText || flussName || karteOffen);
 
@@ -58,7 +59,8 @@ export function erkenne(text, { karteOffen = false } = {}) {
       : /bahn|zug/.test(wort) || /f(?:ü|ue)r (?:die )?(?:bahn|z(?:ü|ue)ge|s-bahn|u-bahn|stra(?:ß|ss)enbahn|tram)/.test(t) ? "bahn" : "strasse";
     const spuren = t.match(/(\d|zwei|vier|sechs|acht)\s*-?\s*(?:spurig|spuren|fahrstreifen)/);
     const SP = { zwei: 2, vier: 4, sechs: 6, acht: 8 };
-    return { art: "bruecke", hier, ortText, flussName, typ: typ || (nutzung === "bahn" ? null : null), nutzung, spuren: spuren ? (SP[spuren[1]] || Number(spuren[1])) : null };
+    const nutzungExplizit = nutzung !== "strasse" || /stra(?:ß|ss)en|auto/.test(wort) || /f(?:ü|ue)r (?:die )?(?:autos|lkw|verkehr)|autobr|stra(?:ß|ss)enbr/.test(t) || Boolean(spuren);
+    return { art: "bruecke", hier, ortText, flussName, typ: typ || (nutzung === "bahn" ? null : null), nutzung, nutzungExplizit, spuren: spuren ? (SP[spuren[1]] || Number(spuren[1])) : null };
   }
   if (h && (bauen || abriss) && ortsangabe) {
     let etagen = h[1] ? Number(h[1]) : null;
@@ -226,6 +228,7 @@ const KLASSEN = {
   VII: { h: 9.1, schiff: "die größten Schubverbände Europas" },
 };
 export function schifffahrt(tags = {}, typ = "river") {
+  if (typ === "lake") return /yes|designated/.test(`${tags.boat || ""}${tags.motorboat || ""}`) ? { klasse: "0", ...KLASSEN["0"], quelle: "Boote laut OpenStreetMap" } : { klasse: null, h: 2.5, schiff: "Ruder-, Tret- und Paddelboote", quelle: "See ohne Schifffahrt" };
   const c = String(tags.CEMT || tags.cemt || "").toUpperCase().replace(/\s/g, "");
   if (KLASSEN[c]) return { klasse: c === "VA" ? "Va" : c === "VB" ? "Vb" : c.startsWith("VI") && c.length === 3 ? `VI${c[2].toLowerCase()}` : c, ...KLASSEN[c], quelle: "Wasserstraßenklasse aus OpenStreetMap" };
   const boote = /yes|designated/.test(`${tags.boat || ""}${tags.ship || ""}${tags.motorboat || ""}`);
@@ -235,17 +238,55 @@ export function schifffahrt(tags = {}, typ = "river") {
 }
 
 // ---------- Lage für eine Brücke ----------
+function seeLage(see, { proj, P, wasserKanten, bruecken, strassen }) {
+  // Startpunkt im Wasser: der Punkt selbst oder knapp hinter dem nächsten Ufer
+  let Q = P;
+  if (!see.drin) {
+    let n = null; for (let i = 0; i < see.ring.length; i++) { const k = naechsterPunkt(P, see.ring[i], see.ring[(i + 1) % see.ring.length]); if (!n || k.d < n.d) n = k; }
+    const r = sub(n.q, P), l = Math.hypot(...r) || 1;
+    Q = add(n.q, mul(r, 3 / l));
+  }
+  let quer = null;
+  for (let w = 0; w < 180; w += 4) {
+    const n = [Math.cos(w * RAD), Math.sin(w * RAD)];
+    let dl = Infinity, dr = Infinity;
+    for (const [a, b] of wasserKanten) {
+      const s1 = strahlTreffer(Q, n, a, b); if (s1 != null && s1 > 0.5) dr = Math.min(dr, s1);
+      const s2 = strahlTreffer(Q, mul(n, -1), a, b); if (s2 != null && s2 > 0.5) dl = Math.min(dl, s2);
+    }
+    if (dl < 3000 && dr < 3000 && (!quer || dl + dr < quer.breite)) quer = { breite: dl + dr, n, dl, dr };
+  }
+  if (!quer) return null;
+  const { n } = quer, breite = quer.breite, mitte = add(Q, mul(n, (quer.dr - quer.dl) / 2));
+  const tg = see.tg, art = /pond/.test(tg.water || "") ? "Teich" : /reservoir|basin/.test(tg.water || "") ? "Becken" : "See";
+  const u = n, v = [-n[1], n[0]], zuB = (p) => { const d = sub(p, mitte); return [dot(d, u), dot(d, v)]; };
+  bruecken.sort((a, b) => a.d - b.d);
+  return {
+    gewaesser: { name: tg.name || "", art, typ: "lake", breite: Math.round(breite * 10) / 10, breiteQuelle: "schmalste Stelle am markierten Punkt, gemessen an der Uferlinie (OpenStreetMap)", tags: { CEMT: null, boat: tg.boat || null, ship: null } },
+    mitte: proj.von(...mitte), achse: kompass(Math.atan2(n[1], n[0]) / RAD), flussRichtung: kompass(Math.atan2(v[1], v[0]) / RAD),
+    ufer: [add(mitte, mul(n, -breite / 2)), add(mitte, mul(n, breite / 2))].map((p) => proj.von(...p)),
+    uferInnen: [add(mitte, mul(n, -breite / 2 - 18)), add(mitte, mul(n, breite / 2 + 18))].map((p) => proj.von(...p)),
+    bruecken: bruecken.filter((b) => b.d < 700).slice(0, 3).map((b) => ({ ...b, d: Math.round(b.d) })),
+    strassen: strassen.slice(0, 6),
+    kanten: wasserKanten.map(([a, b]) => [zuB(a), zuB(b)]).filter(([a, b]) => naechsterPunkt([0, 0], a, b).d < 450).slice(0, 600),
+    see: true,
+  };
+}
+
 export function brueckenLage(daten, lat, lon) {
   const proj = projektion(lat, lon);
   const P = [0, 0];
   const els = daten?.elements || [];
-  const laeufe = [], wasserKanten = [], bruecken = [], strassen = [];
+  const laeufe = [], wasserKanten = [], bruecken = [], strassen = [], seen = [];
   for (const el of els) {
     const tg = el.tags || {};
     if (tg.waterway && /^(river|canal|stream|tidal_channel|ditch|drain|fairway)$/.test(tg.waterway) && !tg.tunnel) {
       for (const s of strecken(el)) laeufe.push({ el, pts: s.map((g) => proj.zu(g.lat, g.lon)) });
     }
-    if (tg.natural === "water" || tg.waterway === "riverbank") for (const r of ringe(el, proj)) for (let i = 1; i < r.pts.length; i++) wasserKanten.push([r.pts[i - 1], r.pts[i]]);
+    if (tg.natural === "water" || tg.waterway === "riverbank") for (const r of ringe(el, proj)) {
+      for (let i = 1; i < r.pts.length; i++) wasserKanten.push([r.pts[i - 1], r.pts[i]]);
+      if (tg.natural === "water" && !/river|canal|stream|ditch|drain/.test(tg.water || "") && r.rolle !== "inner" && r.pts.length >= 4) seen.push({ tg, ring: r.pts });
+    }
     if (tg.bridge && (tg.highway || tg.railway)) {
       const g = strecken(el)[0]; if (!g) continue;
       const pts = g.map((x) => proj.zu(x.lat, x.lon));
@@ -264,6 +305,13 @@ export function brueckenLage(daten, lat, lon) {
       if (!best || wert < best.wert) best = { ...n, wert, el: l.el };
     }
   }
+  // v10.4.0 See/Teich: Steht der Punkt auf (oder dicht an) einem See, quer über die schmalste Stelle dort bauen.
+  let seeTreffer = null;
+  for (const see of seen) {
+    const drin = imPolygon(P, see.ring), d = drin ? 0 : abstandZuRing(P, see.ring);
+    if (d <= 150 && (!seeTreffer || d < seeTreffer.d)) seeTreffer = { ...see, d, drin };
+  }
+  if (seeTreffer && (!best || seeTreffer.drin || best.d > 40)) return seeLage(seeTreffer, { proj, P, wasserKanten, bruecken, strassen });
   if (!best || best.d > 480) return null;
   const tg = best.el.tags;
   const Q = best.q;
@@ -359,7 +407,7 @@ export function bemesseBruecke({ breiteWasser, uferHoehe = [2.5, 2.5], schiff, p
   const betonDeck = A * (nutzung === "bahn" ? 0.72 : nutzung === "fuss" ? 0.2 : 0.3); // m³
   const ausbau = A * (nutzung === "bahn" ? 1.1 : nutzung === "fuss" ? 0.08 : 0.24); // t (Asphalt, Schotter, Kappen)
   const widerlager = 2 * (B + 4) * (deck + 3) * 6; // m³
-  const pylon = typ === "schraegseilbruecke" ? 2 * (deck + L * 0.24 + 8) * 2 * 5 * 3.6 : typ === "haengebruecke" ? 2 * (deck + L * 0.22) * 2 * 5 * 5.5 + 2 * 16 * 12 * (B + 11) : 0;
+  const pylon = typ === "schraegseilbruecke" ? 2 * (deck + L * 0.24 + 8) * 2 * 5 * 3.6 : typ === "haengebruecke" ? 2 * (deck + L * 0.22) * 2 * 5 * 5.5 + 2 * Math.min(16, 4 + L * 0.02) * Math.min(12, 3 + L * 0.015) * (B + Math.min(11, 2 + L * 0.01)) : 0; // Ankerblöcke wachsen mit der Spannweite
   const ueberbau = stahl + betonDeck * 2.5 + ausbau;
   const gesamt = ueberbau + (widerlager + pylon) * 2.4;
   // Traglast nach Eurocode
@@ -518,9 +566,9 @@ function ausbauStrasse(x0, x1, y, Bp, q, L) {
     for (let i = 0; i < n; i++) t.push(box("Leitlinie", [x0 + 4.5 + i * 9, y + 0.085, z], [3, 0.008, 0.12], "weiss", "markierung"));
   }
   // Fahrbahnübergänge (Dehnfugen) an beiden Brückenenden
-  for (const s of [-1, 1]) {
-    t.push(box("Fahrbahnübergang", [s * (L / 2 + 2), y + 0.082, 0], [0.4, 0.012, q.fb], "schwarz", "stahl_grau"));
-    t.push(box("Fahrbahnübergang Lamelle", [s * (L / 2 + 2), y + 0.09, 0], [0.08, 0.01, q.fb], "grau", "edelstahl"));
+  for (const xf of L ? [-(L / 2 + 2), L / 2 + 2] : [x0 + 0.4, x1 - 0.4]) {
+    t.push(box("Fahrbahnübergang", [xf, y + 0.082, 0], [0.4, 0.012, q.fb], "schwarz", "stahl_grau"));
+    t.push(box("Fahrbahnübergang Lamelle", [xf, y + 0.09, 0], [0.08, 0.01, q.fb], "grau", "edelstahl"));
   }
   // LED-Mastleuchten wechselseitig alle 32 m
   const nl = Math.max(2, Math.round(Lg / 32));
@@ -582,7 +630,7 @@ function widerlagerAusbau(b, Bp) {
   return t;
 }
 
-function ausstatten(steps, b) {
+function ausstatten(steps, b, { widerlager = true } = {}) {
   if (b.nutzung === "bahn") return steps;
   let fertig = false;
   const out = steps.map((s) => {
@@ -595,12 +643,29 @@ function ausstatten(steps, b) {
     teile.push(...(q.art === "fuss" ? ausbauFuss(x0, x1, y, Bp, q) : ausbauStrasse(x0, x1, y, Bp, q, b.spannweite)));
     return { ...s, status: "Fahrbahn und Ausbau", sagen: `${s.sagen} Querschnitt: ${q.text}.`, teile };
   });
+  if (!widerlager) return out;
   const platte = out.flatMap((s) => s.teile || []).find((p) => p.name === "Fahrbahnplatte");
   const Bp = platte ? platte.groesse[2] : b.breite;
   const iw = out.findIndex((s) => /Widerlager/.test(s.status));
   const wl = widerlagerAusbau(b, Bp);
   if (iw >= 0) out[iw] = { ...out[iw], sagen: `${out[iw].sagen} Mit Flügelwänden, Kalottenlagern und ${wl.filter((p) => /Bohrpfahl/.test(p.name)).length} Bohrpfählen, je 16 Meter tief.`, teile: [...out[iw].teile, ...wl] };
   return out;
+}
+
+/** v10.4.0: Auch die Werkstatt-Brücken („bau mir eine Hängebrücke“) bekommen den echten Fahrbahn-Ausbau. */
+export function ausbauWerkstatt(plan) {
+  if (!plan || !/^(haenge|schraegseil|bogen|fachwerk|tal)bruecke$/.test(plan.vorlage || "")) return plan;
+  const platte = (plan.schritte || []).flatMap((s) => s.teile || []).find((p) => p.name === "Fahrbahnplatte");
+  if (!platte) return plan;
+  const Bp = platte.groesse[2], spuren = Math.max(2, 2 * Math.floor((Bp - 6.8) / 7));
+  const schritte = ausstatten(plan.schritte, { nutzung: "strasse", fahrstreifen: spuren, spannweite: null }, { widerlager: false });
+  const n = schritte.reduce((a, s) => a + (s.teile || []).length, 0), alt = plan.konstruktion?.einzelteile;
+  const zahl = (t) => (alt ? String(t).replace(new RegExp(`\\b${alt}\\b`), String(n)) : t);
+  return {
+    ...plan, schritte, fazit: zahl(plan.fazit),
+    kennzahlen: (plan.kennzahlen || []).map((k) => (k.label === "Bauteile" ? { ...k, wert: String(n) } : k)),
+    konstruktion: plan.konstruktion ? { ...plan.konstruktion, einzelteile: n } : plan.konstruktion,
+  };
 }
 
 // ---------- Statik: Maße, Gewichte, Lasten (Eurocode) ----------
@@ -1058,6 +1123,7 @@ var werkstattZeigen; // wird von brain gesetzt (vermeidet Kreis-Import mit werks
 
 export function setzeWerkstatt(fn) { werkstattZeigen = fn; }
 export function merkeKarte(k) {
+  if (k === null) { letzteKarte = null; return; }
   if (k && Number.isFinite(+k.lat) && Number.isFinite(+k.lon) && Math.abs(+k.lat) <= 85 && Math.abs(+k.lon) <= 180) letzteKarte = { lat: +k.lat, lon: +k.lon, hoehe: Number(k.hoehe) || null, zeit: Date.now() };
 }
 export const holeJob = (id) => jobs.get(Number(id)) || null;
@@ -1071,7 +1137,8 @@ async function analyseBruecke(job, wunsch, ort) {
   if (wunsch.flussName && !wunsch.hier) {
     schritt(job, `Suche ${wunsch.flussName} bei ${ort.name || "dem Ort"}`);
     const name = wunsch.flussName.replace(/^(die|den|das) /, "");
-    const r = await overpass(`way(around:9000,${lat.toFixed(5)},${lon.toFixed(5)})[waterway][name~"^${name.replace(/[^a-zäöüß -]/gi, "")}",i];out geom 60;`).catch(() => null);
+    const nm = name.replace(/[^a-zäöüß -]/gi, ""), um = `(around:9000,${lat.toFixed(5)},${lon.toFixed(5)})`;
+    const r = await overpass(`(way${um}[waterway][name~"^${nm}",i];way${um}[natural=water][name~"^${nm}",i];relation${um}[natural=water][name~"^${nm}",i];);out geom 60;`).catch(() => null);
     const pr = projektion(lat, lon);
     let best = null;
     for (const el of r?.daten?.elements || []) for (const s of strecken(el)) for (let i = 1; i < s.length; i++) { const n = naechsterPunkt([0, 0], pr.zu(s[i - 1].lat, s[i - 1].lon), pr.zu(s[i].lat, s[i].lon)); if (!best || n.d < best.d) best = n; }
@@ -1090,11 +1157,15 @@ async function analyseBruecke(job, wunsch, ort) {
   lage.wasserHoehe = Number.isFinite(e[0]) ? e[0] : null;
   schritt(job, "Prüfe Schifffahrt und Pegel");
   const schiff = schifffahrt(lage.gewaesser.tags, lage.gewaesser.typ);
-  const pg = lage.gewaesser.typ === "stream" || lage.gewaesser.typ === "ditch" ? null : await pegel(lage.mitte.lat, lage.mitte.lon, lage.gewaesser.name);
+  const pg = /^(stream|ditch|drain|lake)$/.test(lage.gewaesser.typ) ? null : await pegel(lage.mitte.lat, lage.mitte.lon, lage.gewaesser.name);
   lage.pegel = pg; lage.schiff = schiff; lage.uferHoeheQuelle = hoeheQuelle;
   lage.ortName = await ortsname(lage.mitte.lat, lage.mitte.lon);
   schritt(job, "Berechne die Brücke");
-  const b = bemesseBruecke({ breiteWasser: lage.gewaesser.breite, uferHoehe, schiff, pegelInfo: pg, nutzung: wunsch.nutzung, typWunsch: wunsch.typ, spuren: wunsch.spuren });
+  // Über einen See ohne Straße in der Nähe: Fuß- und Radwegbrücke (außer Kevin sagt Straßenbrücke)
+  const autoStrasse = lage.strassen.some((x) => /^(motorway|trunk|primary|secondary|tertiary)$/.test(x.art));
+  const nutzung = wunsch.nutzungExplizit || !(lage.see && !autoStrasse) ? wunsch.nutzung : "fuss";
+  lage.nutzungGrund = nutzung !== wunsch.nutzung ? "Am See führt keine Hauptstraße hin, darum eine Fuß- und Radwegbrücke. Sag „Straßenbrücke“, wenn Autos drüber sollen." : "";
+  const b = bemesseBruecke({ breiteWasser: lage.gewaesser.breite, uferHoehe, schiff, pegelInfo: pg, nutzung, typWunsch: wunsch.typ, spuren: wunsch.spuren });
   const plan = planBruecke(lage, b);
   const sprechen = sprechBruecke(lage, b);
   return {
@@ -1110,10 +1181,11 @@ function sprechBruecke(lage, b) {
   const g = lage.gewaesser, n = g.name ? mitArtikel(g.name).replace(/^./, (c) => c.toUpperCase()) : `${g.art === "Gewässer" ? "Das" : g.art === "Fahrrinne" ? "Die" : "Der"} ${g.art}`;
   const teile = [`Ich habe mir die Stelle angeschaut. ${n} ist hier ${de(g.breite)} Meter breit.`];
   if (lage.schiff.klasse) teile.push(`Das ist eine Wasserstraße der Klasse ${lage.schiff.klasse}, hier fahren ${lage.schiff.schiff}.`);
-  else teile.push("Hier fahren keine Schiffe.");
+  else teile.push(g.typ === "lake" ? `Auf dem ${g.art === "Teich" ? "Teich" : "See"} fahren nur ${lage.schiff.schiff}.` : "Hier fahren keine Schiffe.");
+  if (lage.nutzungGrund) teile.push(lage.nutzungGrund);
   if (lage.pegel?.wert != null) teile.push(`Der Pegel ${lage.pegel.name} steht gerade bei ${de(lage.pegel.wert)} Zentimetern.`);
   teile.push(`Ich baue eine ${b.typName} mit ${de(b.spannweite)} Metern Spannweite, ohne Pfeiler im Wasser.`);
-  teile.push(`Unten bleiben ${de(b.durchfahrt, 2)} Meter frei für die Schiffe, auch bei Hochwasser.`);
+  teile.push(`Unten bleiben ${de(b.durchfahrt, 2)} Meter frei für ${lage.schiff.klasse ? "die Schiffe" : "die Boote"}, auch bei Hochwasser.`);
   teile.push(`Sie wiegt etwa ${de(b.gesamt)} Tonnen und trägt ${de(b.verkehr)} Tonnen Verkehr gleichzeitig${b.lkw ? `, so viel wie ${de(b.lkw)} voll beladene Lastwagen` : ""}.`);
   if (Math.max(...b.rampen) > 5) teile.push(`Die Rampen sind ${de(b.rampen[0])} und ${de(b.rampen[1])} Meter lang.`);
   teile.push(`Kosten etwa ${de(b.kosten, 1)} Millionen Euro, Bauzeit rund ${de(b.bauzeit)} Monate.`);
@@ -1183,7 +1255,7 @@ export function starte(wunsch, ort, text = "") {
   return job;
 }
 
-const OHNE_ORT = "Öffne zuerst die 3D-Karte und flieg zu der Stelle, zum Beispiel: „Friday, zeig mir Berlin in 3D“. Dann sag: „Friday, bau mir hier eine Brücke.“";
+const OHNE_ORT = "Wo genau? Markier die Stelle in Google Maps, oder öffne die 3D-Karte und flieg hin. Du kannst auch den Ort sagen, zum Beispiel: „Friday, bau mir eine Brücke über den Retsee in Hönow.“";
 
 /**
  * Schnellbefehl (ohne Claude). opts.karte = aktueller Kartenblick {lat, lon} aus dem Dashboard (3D-Welt offen).
@@ -1197,16 +1269,30 @@ export async function quickCommand(text, opts = {}) {
   if (R_PLANER.test(t)) return { answer: "Hier ist die Bau-Karte. Flieg zu einer Stelle und sag zum Beispiel: Friday, bau mir hier eine Brücke. Oder: reiß das weg und bau hier ein Hochhaus mit 30 Etagen.", actions: ["welt3d", "geobau_planer"] };
   if (R_WEG.test(t) && letzterJob()?.status === "fertig") return { answer: "Weg ist es.", actions: ["geobau_weg"] };
   if (R_WERKSTATT.test(t) && letzterJob()?.ergebnis?.werkstattId) return { answer: "Hier Schritt für Schritt.", actions: ["geobau_werkstatt"] };
-  const w = erkenne(text, { karteOffen: Boolean(opts.karte || karteFrisch) });
+  const ausText = ortAusText(text);
+  const macOrt = opts.macOrt || ortVomMac;
+  let w = erkenne(text, { karteOffen: Boolean(opts.karte || karteFrisch || ausText) });
+  let mac = null;
+  // „bau mir eine Brücke“ ohne Ortsangabe, aber in Google Maps ist eine Stelle markiert → die nehmen
+  if (!w && !opts.karte) {
+    const w2 = erkenne(text, { karteOffen: true });
+    if (w2 && w2.art !== "abriss") { mac = await macOrt({ nurGenau: true }).catch(() => null); if (mac) w = w2; }
+  }
   if (!w) return null;
   let ort = null;
-  if (w.ortText || (w.flussName && !w.hier && !opts.karte)) {
+  if (ausText) ort = { lat: ausText.lat, lon: ausText.lon, name: ausText.name || "" };
+  else if (w.ortText || (w.flussName && !w.hier && !opts.karte)) {
     try { ort = await (opts.finden || ortFinden)(w.ortText || w.flussName); } catch (err) { return { answer: err.message || "Der Kartendienst ist gerade nicht erreichbar.", actions: [] }; }
     if (!ort) return { answer: `„${w.ortText || w.flussName}“ finde ich auf der Karte nicht.`, actions: [] };
   } else if (opts.karte) ort = { lat: +opts.karte.lat, lon: +opts.karte.lon, name: "" };
-  else if (karteFrisch) ort = { lat: karteFrisch.lat, lon: karteFrisch.lon, name: "" };
+  else {
+    if (!mac) mac = await macOrt({ nurGenau: false }).catch(() => null);
+    if (mac) ort = { lat: mac.lat, lon: mac.lon, name: mac.name || "" };
+    else if (karteFrisch) ort = { lat: karteFrisch.lat, lon: karteFrisch.lon, name: "" };
+  }
   if (!ort) return { answer: OHNE_ORT, actions: ["welt3d"] };
   const job = starte(w, ort, text);
-  const satz = w.art === "bruecke" ? "Ich schaue mir die Stelle an: Fluss, Ufer und Schifffahrt." : w.art === "abriss" ? "Ich schaue, was da steht." : "Ich schaue mir das Grundstück an.";
-  return { answer: satz, actions: ["welt3d", `geobau:${job.id}`] };
+  const woher = ausText ? "Ich nehme deine Koordinaten. " : mac ? `Ich nehme die Stelle aus ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")}${mac.name ? `: ${mac.name}` : ""}. ` : "";
+  const satz = w.art === "bruecke" ? "Ich schaue mir die Stelle an: Wasser, Ufer und Schifffahrt." : w.art === "abriss" ? "Ich schaue, was da steht." : "Ich schaue mir das Grundstück an.";
+  return { answer: woher + satz, actions: ["welt3d", `geobau:${job.id}`] };
 }

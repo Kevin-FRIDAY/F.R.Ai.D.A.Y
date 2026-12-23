@@ -1,4 +1,4 @@
-# Auf der Karte bauen: Brücke, Hochhaus, Abriss (v10.3.0)
+# Auf der Karte bauen: Brücke, Hochhaus, Abriss (v10.4.0)
 
 Friday baut jetzt **direkt in der 3D-Karte**, genau an der Stelle, die du dir anschaust.
 Sie schaut sich die Stelle mit **echten Geodaten** an, rechnet alles aus, setzt das 3D-Modell an den Ort
@@ -10,6 +10,21 @@ und erklärt dir laut, was sie gebaut hat.
 2. Zur Stelle fliegen: oben ins Feld **Ort suchen** tippen (z. B. „Oberbaumbrücke“) oder ziehen und zoomen.
 3. Das **orange Fadenkreuz** in der Mitte ist „hier“.
 4. Sagen, was gebaut werden soll.
+
+## Stelle aus Google Maps übernehmen (neu in 10.4.0)
+
+Du musst die 3D-Karte nicht öffnen. Markier die Stelle einfach in Google Maps (Safari oder Chrome am Mac) und sag:
+
+- „Friday, bau mir auf dem Punkt eine Brücke.“
+- „Friday, bau mir da eine Brücke.“
+
+Friday schaut in deine offenen Browser-Tabs, findet den Google-Maps-Tab mit dem Pin und baut genau dort. Das klappt auch, wenn du einen Google-Maps-Link kopiert hast (auch die kurzen maps.app.goo.gl-Links) oder wenn du Koordinaten sagst, zum Beispiel „bau mir eine Brücke bei 52.554284, 13.629089“. Oder sag einfach den Ort: „bau mir eine Brücke über den Retsee in Hönow“.
+
+Beim ersten Mal fragt der Mac, ob Friday Safari bzw. Chrome steuern darf. Tipp dann auf **OK**.
+
+## Brücke über einen See
+
+Bei einem See sucht Friday die schmalste Stelle in der Nähe deines Pins und baut quer drüber. Auf kleinen Seen fahren nur Ruder-, Tret- und Paddelboote, darum reichen 2,5 m Durchfahrt. Führt keine Hauptstraße zum See, plant Friday eine Fußgänger- und Radbrücke. Willst du Autos drüber, sag „Straßenbrücke“.
 
 ## Beispiele
 

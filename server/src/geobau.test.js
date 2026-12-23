@@ -72,6 +72,45 @@ test("verstehen: Brücke hier, mit Ort, Hochhaus, Abriss – und was NICHT abgef
   assert.equal(G.erkenne("bau mir eine Brücke", { karteOffen: true }).art, "bruecke");
 });
 
+// Schmaler See (Retsee): 70 m breit von West nach Ost, 600 m lang Nord–Süd, keine Hauptstraße.
+function seeDaten() {
+  const ring = [ll(-35, -300), ll(35, -300), ll(35, 300), ll(-35, 300), ll(-35, -300)];
+  return { elements: [
+    { type: "way", id: 20, tags: { natural: "water", water: "lake", name: "Retsee" }, geometry: ring },
+    { type: "way", id: 21, tags: { highway: "residential", name: "Am See" }, geometry: [ll(80, -100), ll(80, 100)] },
+  ] };
+}
+
+test("See: schmalste Stelle am Pin, Fußbrücke, Google-Maps-Stelle ohne 3D-Karte", async () => {
+  const lage = G.brueckenLage(seeDaten(), ll(5, 20).lat, ll(5, 20).lon);
+  assert.equal(lage.gewaesser.typ, "lake"); assert.equal(lage.gewaesser.name, "Retsee");
+  assert.ok(Math.abs(lage.gewaesser.breite - 70) < 3, `Breite ${lage.gewaesser.breite}`);
+  assert.ok(Math.abs(lage.achse - 90) < 6 || Math.abs(lage.achse - 270) < 6, `Achse ${lage.achse}`);
+  assert.equal(G.schifffahrt({}, "lake").klasse, null);
+  // „bau mir auf dem Punkt eine Brücke“, keine 3D-Karte, in Safari ist Google Maps mit Pin offen
+  G.merkeKarte(null);
+  daten = seeDaten();
+  const p = ll(5, 20);
+  const r = await G.quickCommand("Friday, bau mir auf dem Punkt eine Brücke", { macOrt: async () => ({ lat: p.lat, lon: p.lon, genau: true, name: "Retsee", quelle: "Google Maps (Safari)" }) });
+  assert.match(r.answer, /Google Maps: Retsee/);
+  const j = await warte(Number(r.actions[1].slice(7)));
+  assert.equal(j.status, "fertig", j.fehler);
+  assert.equal(j.ergebnis.werte.nutzung, "fuss");
+  assert.match(j.ergebnis.sprechen, /Retsee ist hier 70 Meter breit/);
+  assert.match(j.ergebnis.sprechen, /Ruder-, Tret- und Paddelboote/);
+  // Straßenbrücke ausdrücklich gewünscht
+  const r2 = await G.quickCommand("bau hier eine Straßenbrücke", { karte: p });
+  const j2 = await warte(Number(r2.actions[1].slice(7)));
+  assert.equal(j2.ergebnis.werte.nutzung, "strasse");
+  // Koordinaten im Satz
+  const r3 = await G.quickCommand(`bau mir eine Brücke bei ${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`, { macOrt: async () => null });
+  assert.match(r3.answer, /Koordinaten/);
+  await warte(Number(r3.actions[1].slice(7)));
+  // ohne Pin, ohne Ort und ohne frische Karte bleibt „bau mir eine Brücke“ bei der Werkstatt
+  G.merkeKarte(null);
+  assert.equal(await G.quickCommand("bau mir eine Brücke", { macOrt: async () => null }), null);
+});
+
 test("Schifffahrt: Klassen aus OpenStreetMap", () => {
   assert.equal(G.schifffahrt({ CEMT: "Vb" }, "river").h, 5.25);
   assert.equal(G.schifffahrt({ CEMT: "VIb" }, "river").klasse, "VIb");
