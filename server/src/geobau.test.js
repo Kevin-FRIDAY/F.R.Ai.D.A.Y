@@ -239,3 +239,43 @@ test("Talbrücke: kein Wasser, aber ein Tal – Profil, Brücke, Pfeiler auf dem
   const flach = profile.map((p) => ({ ...p, z: p.d.map(() => 50) }));
   assert.equal(G.talAuswerten(flach), null);
 });
+
+// v10.6.0: Bach in den Highlands, 4 m breit, keine Straße weit und breit (Kevins Foto „Allt na Gualainn“)
+test("Bach ohne Straße: Vergleich der Brückenarten, kleiner Steg auf Uferhöhe, keine Autos, Flügelwände unter der Kappe", async () => {
+  daten = { elements: [{ type: "way", id: 40, tags: { waterway: "stream", name: "Allt na Gualainn", width: "4" }, geometry: [-300, 0, 300].map((y) => ll(0, y)) }] };
+  G.merkeKarte(null);
+  const r = await G.quickCommand("bau mir hier eine Brücke", { karte: ll(1, 0) });
+  const j = await warte(Number(r.actions[1].slice(7)));
+  assert.equal(j.status, "fertig", j.fehler);
+  const b = j.ergebnis.werte;
+  assert.equal(b.nutzung, "fuss");
+  assert.equal(b.typ, "balkenbruecke");
+  assert.ok(b.breite <= 4, `Breite ${b.breite}`);
+  assert.ok(Math.max(...b.rampen) <= 20, `Rampen ${b.rampen}`);
+  // Vergleich im Fenster und in der Ansage
+  const v = j.ergebnis.statik.find((g) => g.titel === "Vergleich der Brückenarten");
+  assert.ok(v && v.zeilen.length === 6 && v.zeilen[0].label.startsWith("✓"));
+  assert.match(j.ergebnis.ansage.start, /6 Brückenarten .* verglichen/);
+  assert.match(j.ergebnis.ansage.start, /am sichersten und passendsten/i);
+  const teile = j.ergebnis.plan.schritte.flatMap((s) => s.teile);
+  assert.ok(!teile.some((p) => /^(Pkw|Lkw|Auto |Lichtmast|Pollerleuchte)/.test(p.name)), "keine Autos/Masten in der Wildnis");
+  for (const f of teile.filter((p) => /^Flügelwand/.test(p.name))) assert.ok(f.pos[1] + f.groesse[1] / 2 <= b.deck, `Flügelwand ragt raus: ${f.pos[1] + f.groesse[1] / 2} > ${b.deck}`);
+  assert.ok(j.ergebnis.karte.radius <= 120, `Kamera ${j.ergebnis.karte.radius}`);
+});
+
+test("Vergleich: große Spannweite – Balken fällt raus, Bogen/Schrägseil gewinnt", () => {
+  const v = G.vergleicheBruecken({ L: 180, nutzung: "strasse", schiff: { klasse: "Vb" } });
+  assert.ok(!v.arten.find((a) => a.typ === "balkenbruecke").machbar);
+  assert.ok(["bogenbruecke", "schraegseilbruecke"].includes(v.beste));
+  assert.ok(v.warum.some((w) => /Schiffsanprall/.test(w)));
+});
+
+test("Holzbrücke: auf Wunsch, nur für Fußgänger, Holzträger im Plan", () => {
+  const w = G.erkenne("bau mir hier eine Holzbrücke");
+  assert.equal(w.typ, "holzbruecke"); assert.equal(w.nutzung, "fuss");
+  const b = G.bemesseBruecke({ breiteWasser: 6, uferHoehe: [2, 2], schiff: { h: 1 }, nutzung: "fuss", typWunsch: "holzbruecke" });
+  assert.equal(b.typ, "holzbruecke");
+  assert.ok(b.ueberbau < 60 && b.gesamt < 400, `Gewicht ${b.ueberbau} / ${b.gesamt}`);
+  // Straßenbrücke aus Holz gibt es hier nicht
+  assert.notEqual(G.bemesseBruecke({ breiteWasser: 6, schiff: { h: 1 }, nutzung: "strasse", typWunsch: "holzbruecke" }).typ, "holzbruecke");
+});

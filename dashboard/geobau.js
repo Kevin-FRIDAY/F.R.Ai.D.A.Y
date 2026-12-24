@@ -342,7 +342,7 @@
 
   function hinfliegen(e) {
     const k = e.karte;
-    W3()?.fliege({ lat: k.lat, lon: k.lon, radius: k.radius || 300, name: e.titel || "" });
+    W3()?.fliege({ lat: k.lat, lon: k.lon, radius: k.radius || 300, name: e.titel || "", nah: true });
   }
 
   // Sprechen und dabei weiterbauen: wartet, bis der Satz gesagt ist (höchstens so lange, wie er ungefähr dauert)
@@ -448,6 +448,14 @@
     const titelHoehe = e.art === "hochhaus" ? (e.werte?.hoehe || 60) + 12 : e.art === "bruecke" ? (e.werte?.deck || 8) + 30 : 25;
     ents.push(v.entities.add({ position: C.Cartesian3.fromDegrees(k.lon, k.lat, h + titelHoehe), label: { text: e.art === "bruecke" ? `${e.werte.typName} · ${e.werte.spannweite} m` : e.art === "hochhaus" ? `${e.werte.etagen} Etagen · ${String(e.werte.hoehe).replace(".", ",")} m` : "Abriss", font: "600 15px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true, backgroundColor: C.Color.fromCssColorString("rgba(20,10,2,0.7)"), pixelOffset: new C.Cartesian2(0, -10), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
     v.scene.requestRender();
+    // v10.6.0: vor dem Scan nah an den Bauplatz (Kevin: „nicht aus 20 Kilometer Entfernung“)
+    try {
+      const lang = e.art === "bruecke" ? (e.werte?.spannweite || 40) + Math.max(0, ...(e.werte?.rampen || [0])) : Math.max(40, (e.werte?.hoehe || 60));
+      const nahMitte = C.Cartesian3.fromDegrees(k.lon, k.lat, h + (e.art === "bruecke" ? (e.werte?.deck || 4) / 2 : (e.werte?.hoehe || 40) / 3));
+      W3()?.rundflugStopp?.();
+      await flug(v, new C.BoundingSphere(nahMitte, lang / 2), (k.achse || 0) + 40, -24, Math.min(900, Math.max(55, lang * 1.4 + 30)), 2.6);
+    } catch { /* egal */ }
+    if (nr !== lauf) return;
     // v10.5.0: Raster drüberlegen, scannen, in 3D anheben – und dabei erzählen
     let ras = null;
     if (e.ansage) {
