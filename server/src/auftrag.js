@@ -38,7 +38,7 @@ const NAMEN = {
   remember: "merkt sich etwas", set_reminder: "stellt eine Erinnerung", add_task: "schreibt eine Aufgabe auf", mac: "arbeitet am Mac",
   open_app: "öffnet eine App", dokument_erstellen: "schreibt das Dokument", fragebogen_erstellen: "erstellt den Fragebogen", tabelle_erstellen: "baut die Excel-Tabelle", anrufe: "schickt die Nachricht",
   werkstatt: "baut in der Werkstatt", webseite_bauen: "baut die Webseite", spiel_bauen: "programmiert das Spiel", crypto: "holt Kurse", route_planen: "plant die Route", currency: "rechnet Währungen um", werkzeugkasten: "nimmt ein Werkzeug aus dem Werkzeugkasten",
-  webseiten_vergleichen: "liest und vergleicht die Webseiten", webseite_lesen: "liest die Webseite",
+  webseiten_vergleichen: "liest und vergleicht die Webseiten", webseite_lesen: "liest die Webseite", foto_machen: "macht das Foto",
 };
 export const werkzeugName = (n) => NAMEN[n] || `benutzt ${String(n).replace(/_/g, " ")}`;
 

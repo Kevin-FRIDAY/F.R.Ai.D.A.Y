@@ -29,6 +29,7 @@ export const NUR_LESEN = new Set([
   "werkzeugkasten", // v1.162.0: rechnet und erzeugt nur, wirkt nicht nach außen
   "oeffentliche_daten", // v1.167.0: liest nur öffentliche Quellen
   "webseiten_vergleichen", "webseite_lesen", // v8.2.0: liest nur öffentliche Webseiten
+  "foto_machen", // v11.2.0: Foto mit der eigenen Kamera ins eigene Archiv
 ]);
 // Werkzeuge, die nach außen wirken, Geräte schalten oder Friday selbst verändern.
 export const KRITISCH = new Set([

@@ -63,6 +63,7 @@ import { quickCommand as steckbriefQuick } from "./steckbrief.js";
 import { quickCommand as globusPlusQuick } from "./globus-plus.js";
 import { quickCommand as amtsdokQuick } from "./amtsdokumente.js";
 import { quickCommand as zentralenQuick } from "./zentralen.js";
+import { quickCommand as fotoQuick } from "./fotograf.js";
 import { quickCommand as helferQuick } from "./helfer.js";
 import { quickCommand as wunschQuick } from "./wunschliste.js";
 import { fruehBefehl as sternFrueh, gaeste, vorrang as sternVorrang } from "./sternideen.js";
@@ -169,6 +170,7 @@ Aufträge:
 - Listen, Pläne, Texte, Rezepte und Ideen, die man aufheben will, speicherst du mit dokument_erstellen (gesuchte Infos und Erklärungen erzählst du dagegen direkt). Fragebögen erstellst du mit fragebogen_erstellen, mit genau so vielen Fragen wie gewünscht. Danach erzählst du in zwei, drei Sätzen, was drinsteht, und dass es im Dashboard liegt.
 - Spiele baust du nie als Dokument und schreibst ihren Code nie in die Antwort: benutze spiel_bauen. Das Dashboard zeigt dann live, wie du programmierst, und startet das Spiel.
 - Soll ein neues Video entstehen ("mach mir ein 20-Sekunden-Video über …"), benutze video_erstellen. Vorhandene Clips mit Untertiteln schneiden ist video_schnitt.
+- Du hast eine Kamera (Mac-Webcam bzw. iPhone über Friday Vision) und kannst echte Fotos machen: für „mach ein Foto von uns“, „mach ein Selfie“ nimm foto_machen. Sag nie, dass du keine Kamera hast oder nicht fotografieren kannst.
 - Webseiten öffnen, lesen und vergleichen kannst du selbst: webseite_lesen für eine Seite ("lies mir sushiforyou.de vor", "was kostet X auf …"), webseiten_vergleichen für zwei oder mehr ("vergleiche die Preise von sushiforyou.de mit Lieferando", "gibt es Unstimmigkeiten?"). Seiten gehen als Adresse oder als "Plattform Name" ("Lieferando Sushiforyou"), die Adresse sucht das Werkzeug selbst. Hat Boss "öffne" gesagt, setz im_browser_oeffnen. Sag nie, dass du keine Webseiten öffnen oder lesen kannst.
 - Wenn etwas wirklich nicht geht, sag ehrlich und kurz, warum.
 - Mehrere Aufträge in einem Satz ("mach X und dann Y"): erledige alle in dieser Reihenfolge und bestätige jeden kurz. Keinen weglassen.
@@ -445,6 +447,11 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   if (mode !== "translate" && !image && text) {
     const pm = privatmodus.quickCommand(text);
     if (pm) { actions.push(...pm.actions); return finish(pm.answer); }
+  }
+  // v11.2.0 Foto per Sprache: „mach ein Foto von mir und meiner Frau“ → Dashboard zählt runter, knipst, speichert im Archiv.
+  if (mode !== "translate" && !image && text) {
+    const ft = fotoQuick(text, channel);
+    if (ft) { actions.push(...ft.actions); return finish(ft.answer); }
   }
   // v10.0.0 „Was weißt du über mich?“ → Fenster mit allem, was Friday gespeichert hat (nie im Gäste-Modus).
   if (mode !== "translate" && !image && text && !gastModus) {
@@ -1206,6 +1213,8 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
           // v10.9.0: auch Nachrichten, eigene Unterlagen und Bilder werden Funde mit eigenem Fenster.
           const fundId = fundAusWerkzeug(tool.name, tool.input, result);
           if (fundId) actions.push(`wikifund:${fundId}`);
+          // v11.2.0: Claude löst ein Foto aus → Dashboard zählt runter und knipst.
+          if (tool.name === "foto_machen" && result?.aktion) actions.push(result.aktion);
           if (result && Array.isArray(result.content)) return { type: "tool_result", tool_use_id: tool.id, content: result.content };
           const isError = Boolean(result && result.error);
           return { type: "tool_result", tool_use_id: tool.id, content: JSON.stringify(result ?? {}), is_error: isError };
