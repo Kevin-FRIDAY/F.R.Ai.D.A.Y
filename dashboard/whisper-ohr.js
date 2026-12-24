@@ -70,7 +70,11 @@
       grund = grund * 0.97 + Math.min(rms, 0.05) * 0.03; // Rauschen langsam mitlernen
       vorlauf.push(block);
       while (vorlauf.length > 7) vorlauf.shift(); // ~0,5 s
-      if (rms > schwelle) satz = { teile: vorlauf.slice(), start: jetzt, letzteStimme: jetzt, stimmBloecke: 1 };
+      if (rms > schwelle) {
+        satz = { teile: vorlauf.slice(), start: jetzt, letzteStimme: jetzt, stimmBloecke: 1 };
+        // v11.4.0: Hört Friday nach ihrer Antwort weiter zu, bleibt das Fenster offen, bis Whisper fertig ist.
+        try { F().folgeVerlaengern?.(); } catch { /* egal */ }
+      }
       return;
     }
     satz.teile.push(block);
@@ -118,6 +122,11 @@
   function verstanden(text) {
     const f = F();
     const m = f.weckwort?.(text);
+    // v11.4.0: Hört Friday nach ihrer Antwort weiter zu (Gesprächsmodus), zählt der Satz auch ohne „Friday“.
+    if (!m && Date.now() > befehlBis && f.ohrZustand?.().modus === "befehl" && f.folgeSatz?.(text)) {
+      live("👂 " + text.slice(0, 60), "wort");
+      return;
+    }
     if (!m && Date.now() > befehlBis) {
       const w = text.split(/\s+/);
       diag(`Whisper hörte ohne „Friday“: „${w.slice(0, 3).join(" ")}${w.length > 3 ? " …" : ""}“`);

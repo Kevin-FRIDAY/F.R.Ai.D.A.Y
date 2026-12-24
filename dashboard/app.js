@@ -1012,7 +1012,16 @@
       // Gesprächsmodus: Kam der Befehl per Stimme, hört Friday danach weiter zu, ohne "Friday" davor.
       const weiter = !vonUhr && ohr.modus !== "befehl" && !ohr.wartend && !unterbrochenEben() && !lernA && !window.FridayLernen?.offen() && (hat("zuhoeren") || (opts.stimme && (gespraechAn() || gespraechDauer() > 0) && data.answer));
       if (weiter && (Recognition || window.FridayHoeren?.soll()) && !callActive && !window.FridayDokumente?.offen()) {
-        setTimeout(() => { if (!busy && !speaking) listenOnce({ folge: true, frage: hat("zuhoeren") }); }, 150);
+        // v11.4.0: Nicht nur einmal nach 150 ms prüfen – spricht/denkt Friday da noch, ging das Nachhören
+        // bisher einfach verloren. Jetzt bis zu 6 s lang warten, bis sie wirklich fertig ist.
+        const frageJetzt = hat("zuhoeren"), seit = Date.now();
+        const nachhoeren = () => {
+          if (ohr.modus === "befehl" || ohr.wartend) return;
+          if (busy || speaking) { if (Date.now() - seit < 6000) setTimeout(nachhoeren, 200); return; }
+          diag.schritt(frageJetzt ? "Warte auf deine Antwort (ohne „Friday“)" : `Höre ${Math.round(befehlMsFolge() / 1000)} s weiter zu (ohne „Friday“)`);
+          listenOnce({ folge: true, frage: frageJetzt });
+        };
+        setTimeout(nachhoeren, 150);
       }
     } catch (err) {
       window.FridayAuftrag?.ende(false);
@@ -1138,8 +1147,8 @@
     const el = $("set-gespraech-dauer");
     if (!el) return;
     const v = storage.get("friday_gespraech_dauer");
-    el.value = v === null || v === undefined || v === "" ? "30" : String(v);
-    if (!el.value) el.value = "30";
+    el.value = v === null || v === undefined || v === "" ? "10" : String(v);
+    if (!el.value) el.value = "10";
     el.addEventListener("change", () => { storage.set("friday_gespraech_dauer", el.value); window.dispatchEvent(new Event("friday-settings")); });
   })();
   bindFlag("set-hintergrund-ohr", "friday_hintergrund_ohr", true); // v8.9.0 (whisper-ohr.js)
@@ -1989,12 +1998,15 @@
   // Aus, weil Friday sonst das Gespräch mit anderen an sich selbst schickt. Einschalten: Einstellungen → Assistent.
   const gespraechAn = () => storage.get("friday_gespraech") === "1";
   // v1.147.0 (Eve-Test „gespraech-laenger“): Hat Boss Friday mit „Friday …“ angesprochen, bleibt sie nach jeder
-  // Antwort eine Weile dran (Einstellung friday_gespraech_dauer: 0 = aus, 15/30/60 s, Standard 30).
+  // Antwort eine Weile dran (Einstellung friday_gespraech_dauer: 0 = aus, 10/15/30/60 s).
+  // v11.4.0 (Kevin: „damit ich nicht für alles Friday sagen muss“): Standard 10 s nach jeder Antwort.
+  // Die Zeit verlängert sich, sobald du zu sprechen anfängst.
   const langFrei = () => { try { return !window.FridayEve?.frei || window.FridayEve.frei("gespraech-laenger"); } catch { return false; } };
+  const GESPRAECH_STANDARD = 10;
   const gespraechDauer = () => {
     if (!langFrei()) return 0;
     const v = storage.get("friday_gespraech_dauer");
-    if (v === null || v === undefined || v === "") return 30;
+    if (v === null || v === undefined || v === "") return GESPRAECH_STANDARD;
     const n = Number(v);
     return Number.isFinite(n) && n > 0 ? Math.min(120, n) : 0;
   };
@@ -2222,6 +2234,8 @@
     const plus = [0, 0, 0, 1000, 2000, 4000][mikroStufe()];
     return d > 0 ? d * 1000 : (ohr.befehl.frage ? 12000 : 8000) + plus;
   }
+  // Wie lange Friday nach einer Antwort weiter zuhört (für die Diagnose-Zeile).
+  function befehlMsFolge() { return (gespraechDauer() || 8) * 1000; }
   function befehlZeit(ms) {
     clearTimeout(ohr.befehlTimer);
     ohr.befehlBis = Date.now() + ms;
@@ -2322,6 +2336,8 @@
       if (!fertig) { befehlZeit(Math.max(8000, befehlMs())); return; }
       // Fridays eigene letzte Worte ("Ja, Boss?") aus dem Lautsprecher
       if (!m && (istEcho(said) || /^(ja|ja boss|ich hore|boss)$/.test(norm(said)))) { erledigt(); return; }
+      // v11.4.0: Beim Nachhören nach einer Antwort springt Friday nicht auf Geräusche an.
+      if (!m && nurGeraeusch(said)) { erledigt(); diag.schritt(`Nachhören: Geräusch ignoriert („${said.slice(0, 30)}“)`); return; }
       if (speaking) stilleJetzt(); // Boss redet schon, während sie noch "Ja?" sagt
       erledigt();
       ohr.jaOffen = false;
@@ -2359,6 +2375,49 @@
     diag.schritt(`Gehört: „${said.slice(0, 80)}“`);
     ausfuehren(nachWeckwort(said, m));
   }
+
+  // v11.4.0: Beim Nachhören (nach einer Antwort, ohne „Friday“) zählt nur, was wie ein echter Satz an Friday
+  // klingt. Einzelne Laute („hm“, „ja“, „oh“), Fernseh-Fetzen und typische Whisper-Erfindungen bei Rauschen
+  // („Untertitel im Auftrag des ZDF“, „Vielen Dank fürs Zuschauen“, „Musik“) werden ignoriert.
+  // Bei einer Frage von Friday („Welches Land?“) reicht dagegen ein Wort.
+  const WHISPER_ERFINDUNG = /untertitel|im auftrag des|vielen dank f(ü|ue)rs? zuschauen|danke f(ü|ue)rs? zuschauen|abonniert|copyright|amara|swr|zdf|ard|^\(?musik\)?$|^\*|♪|^\[/i;
+  function nurGeraeusch(said) {
+    const { folge, frage } = ohr.befehl || {};
+    if (!folge || frage) return false;
+    const t = norm(said);
+    if (!t) return true;
+    if (GESPRAECH_ENDE.test(said) || NUR_STOPP.test(said)) return false; // „Danke“, „Stopp“ beenden das Gespräch
+    if (WHISPER_ERFINDUNG.test(said)) return true;
+    const woerter = t.split(" ").filter(Boolean);
+    if (woerter.length < 2) return true;
+    if (woerter.every((w) => /^(ja|ne|nein|hm+|mhm|aha|oh|ah|äh|aeh|ähm|aehm|ok|okay|so|na|tja|und|also|gut)$/.test(w))) return true;
+    return false;
+  }
+  // v11.4.0 Für das Whisper-Ohr (iPhone, Mac im anderen Tab): Ein Satz OHNE „Friday“, während Friday
+  // nach ihrer Antwort weiter zuhört. Bisher hat das Whisper-Ohr solche Sätze immer verworfen – darum
+  // reagierte Friday auf Nachfragen wie „Wie viele Leute sind an Bord?“ nicht. Gibt true zurück, wenn genommen.
+  window.Friday.folgeSatz = (said) => {
+    said = String(said || "").trim();
+    if (ohr.modus !== "befehl" || busy || !said) return false;
+    if (istEcho(said) || /^(ja|ja boss|ich hore|boss)$/.test(norm(said))) return true; // eigenes Echo: schlucken
+    if (nurGeraeusch(said)) { diag.schritt(`Nachhören: Geräusch ignoriert („${said.slice(0, 30)}“)`); return true; }
+    const { folge, frage } = ohr.befehl || {};
+    diag.schritt(`Gehört (Nachfrage): „${said.slice(0, 80)}“`);
+    befehlEnde();
+    const cmd = said.replace(/^[,.!\s]+/, "").replace(/[.!?]+$/, "").trim();
+    if (folge && !frage && GESPRAECH_ENDE.test(cmd)) {
+      addMessage("user", said);
+      say(["Gern, Boss.", "Jederzeit, Boss.", "Alles klar, Boss."][Math.floor(Math.random() * 3)]);
+      return true;
+    }
+    ausfuehren(cmd);
+    return true;
+  };
+  // Whisper-Ohr: Du fängst gerade an zu sprechen → Fenster offen halten, bis Whisper den Satz aufgeschrieben hat.
+  window.Friday.folgeVerlaengern = () => {
+    if (ohr.modus !== "befehl" || ohr.befehl?.whisper) return;
+    befehlZeit(Math.max(ohr.befehlBis - Date.now(), 15000));
+  };
 
   // Was nach "Friday" kam, ausführen.
   function ausfuehren(cmd) {
@@ -2405,7 +2464,9 @@
     ohrStart();
   }
   window.Friday.zuhoeren = listenOnce;
-  window.Friday.sprachBefehl = (cmd) => ausfuehren(cmd); // v3.4.0 für das Whisper-Ohr (whisper-ohr.js)
+  // v3.4.0 für das Whisper-Ohr (whisper-ohr.js). v11.4.0: ein offenes Nachhör-Fenster vorher schließen,
+  // sonst hört Friday nach der nächsten Antwort nicht wieder weiter zu.
+  window.Friday.sprachBefehl = (cmd) => { if (ohr.modus === "befehl" && !ohr.befehl?.whisper) befehlEnde(); ausfuehren(cmd); };
 
   $("reactor").addEventListener("click", () => {
     if (window.FridayHoeren?.nimmtAuf()) { window.FridayHoeren.fertig(); return; } // Tipp = fertig gesprochen
