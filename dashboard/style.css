@@ -5382,3 +5382,46 @@ html.set-ohne-haken #sync-toast.ok, html.set-ohne-haken .fh-haken.fh-ok { displa
 #lage-map.relief-an .land.selected { stroke: #fff !important; stroke-width: 1.8 !important; fill: rgba(255, 255, 255, .05); filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 7px rgba(255, 255, 255, .85)); }
 #lage-map.relief-an .lage-stadtpunkt { fill: #fff; }
 #lage-map.relief-an .lage-label.stadt { fill: #fff; font-weight: 500; }
+
+/* ===================== Anlagen-Planer: Solarpark, Ladepark, Batteriespeicher (Muster Windpark) ===================== */
+.ap-karte { position: absolute; top: 14px; z-index: 30; width: min(310px, 42vw); max-height: calc(100% - 28px); overflow-y: auto; padding: 12px 14px; border-radius: 14px;
+  background: rgba(250, 252, 255, .95); color: #10161f; box-shadow: 0 10px 34px rgba(0, 0, 0, .45); font: 500 12px/1.35 system-ui, -apple-system, sans-serif;
+  animation: ap-ein .45s cubic-bezier(.2, .8, .2, 1) both; transition: opacity .35s ease, transform .35s ease; scrollbar-width: thin; }
+.ap-karte.links { left: 14px; } .ap-karte.rechts { right: 14px; }
+.ap-karte.weg { opacity: 0; transform: translateY(-6px); }
+.ap-titel { font-size: 11px; color: #5b6573; text-transform: uppercase; letter-spacing: .8px; font-weight: 700; }
+.ap-zahl { font-size: 28px; font-weight: 800; letter-spacing: -.5px; margin: 2px 0 6px; color: #0b0f15; font-variant-numeric: tabular-nums; }
+.ap-zeile { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-top: 1px solid rgba(0, 0, 0, .07); }
+.ap-zeile span { color: #5b6573; } .ap-zeile b { font-variant-numeric: tabular-nums; text-align: right; }
+.ap-quelle { margin-top: 6px; font-size: 10px; color: #8a93a0; }
+.ap-bar { display: grid; grid-template-columns: 1fr 70px auto; gap: 6px; align-items: center; padding: 2px 0; }
+.ap-bar span { color: #5b6573; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-bar i { display: block; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #ff8a1f var(--w), rgba(0, 0, 0, .08) var(--w)); }
+.ap-bar b { font-variant-numeric: tabular-nums; }
+.ap-rechnung { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(255, 138, 31, .08); font-size: 10.5px; color: #3b4450; }
+.ap-rechnung summary { cursor: pointer; font-weight: 700; color: #d0560a; margin-bottom: 2px; }
+.ap-rechnung div { padding: 1px 0; }
+.ap-test { margin: 6px 0; animation: ap-ein .4s ease both; animation-delay: var(--d); }
+.ap-test-name { font-weight: 600; font-size: 11px; }
+.ap-test-bahn { position: relative; height: 9px; border-radius: 5px; background: rgba(0, 0, 0, .08); overflow: hidden; margin: 3px 0 2px; }
+.ap-test-bahn i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 5px; background: #2fbf6b; animation: ap-last 1.4s cubic-bezier(.3, .7, .2, 1) forwards; animation-delay: var(--d); }
+.ap-test.bruch .ap-test-bahn i { background: linear-gradient(90deg, #2fbf6b 0 45%, #f2b01e 60%, #e0322e 75%); }
+.ap-test-bahn em { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #111; }
+.ap-test-wert { font-size: 10.5px; font-variant-numeric: tabular-nums; color: #2a8d50; font-weight: 700; }
+.ap-test.bruch .ap-test-wert { color: #d0221e; }
+@keyframes ap-last { from { width: 0; } to { width: var(--w); } }
+.ap-profil-titel { font-size: 10px; color: #5b6573; margin-top: 2px; }
+.ap-profil-titel .laden { color: #1f8f4f; font-weight: 700; } .ap-profil-titel .entladen { color: #d0560a; font-weight: 700; }
+.ap-profil { width: 100%; height: auto; margin: 2px 0 4px; }
+.ap-profil rect { fill: #b9c2cc; } .ap-profil rect.laden { fill: #2fbf6b; } .ap-profil rect.entladen { fill: #ff8a1f; }
+.ap-profil line { stroke: #666; stroke-width: .6; } .ap-profil text { font: 600 8px system-ui, sans-serif; fill: #777; }
+@keyframes ap-ein { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+.ap-nah { position: absolute; inset: 0; z-index: 20; opacity: 0; transition: opacity .6s ease; border-radius: inherit; overflow: hidden; background: #040a14; }
+.ap-nah.an { opacity: 1; }
+.ap-nah canvas { width: 100%; height: 100%; display: block; }
+.ap-x { position: absolute; right: 14px; bottom: 14px; z-index: 2; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .35); background: rgba(0, 0, 0, .55); color: #fff; font-size: 16px; cursor: pointer; }
+.ap-name { position: absolute; left: 16px; bottom: 16px; color: rgba(225, 240, 255, .85); font: 600 12px system-ui, sans-serif; letter-spacing: 2.5px; text-transform: uppercase; }
+@media (max-width: 760px) {
+  .ap-karte { width: calc(100% - 28px); left: 14px !important; right: auto !important; top: auto; bottom: 14px; max-height: 46%; }
+  .ap-x { top: 14px; bottom: auto; } .ap-name { top: 22px; bottom: auto; }
+}
