@@ -448,7 +448,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     const pm = privatmodus.quickCommand(text);
     if (pm) { actions.push(...pm.actions); return finish(pm.answer); }
   }
-  // v11.2.0 Foto per Sprache: „mach ein Foto von mir und meiner Frau“ → Dashboard zählt runter, knipst, speichert im Archiv.
+  // v11.3.0 Foto per Sprache: „mach ein Foto von mir und meiner Frau“ → Dashboard zählt runter, knipst, speichert im Archiv.
   if (mode !== "translate" && !image && text) {
     const ft = fotoQuick(text, channel);
     if (ft) { actions.push(...ft.actions); return finish(ft.answer); }
@@ -1213,7 +1213,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
           // v10.9.0: auch Nachrichten, eigene Unterlagen und Bilder werden Funde mit eigenem Fenster.
           const fundId = fundAusWerkzeug(tool.name, tool.input, result);
           if (fundId) actions.push(`wikifund:${fundId}`);
-          // v11.2.0: Claude löst ein Foto aus → Dashboard zählt runter und knipst.
+          // v11.3.0: Claude löst ein Foto aus → Dashboard zählt runter und knipst.
           if (tool.name === "foto_machen" && result?.aktion) actions.push(result.aktion);
           if (result && Array.isArray(result.content)) return { type: "tool_result", tool_use_id: tool.id, content: result.content };
           const isError = Boolean(result && result.error);

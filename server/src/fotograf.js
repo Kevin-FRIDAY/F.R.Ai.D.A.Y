@@ -1,4 +1,4 @@
-// Foto per Sprache (v11.2.0): „Friday, mach ein Foto von mir und meiner Frau“ → Kamera auf, Countdown, Klick, Archiv.
+// Foto per Sprache (v11.3.0): „Friday, mach ein Foto von mir und meiner Frau“ → Kamera auf, Countdown, Klick, Archiv.
 // Das Foto selbst macht das Dashboard (dashboard/fotograf.js) mit der Kamera des Geräts (Mac-Webcam oder iPhone).
 // Hier nur: Satz erkennen (ohne Claude) und die Aktion „foto:<sekunden>:<kamera>:<anlass>“ ans Dashboard geben.
 // Dieselbe Erkennung steckt auch im Dashboard, damit es ohne Umweg über den Server sofort losgeht.

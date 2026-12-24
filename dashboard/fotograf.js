@@ -1,4 +1,4 @@
-// Foto per Sprache (v11.2.0): „Friday, mach ein Foto von mir und meiner Frau“.
+// Foto per Sprache (v11.3.0): „Friday, mach ein Foto von mir und meiner Frau“.
 // Kamera geht auf (Mac-Webcam oder iPhone vorne/hinten), Friday sagt „Lächeln!“, großer Countdown mit Piepen,
 // Blitz + Auslöser-Klick, das saubere Foto (ohne Erkennungs-Rahmen) geht ins Archiv (~/Friday-Archiv/Fotos/Jahr/Monat).
 // Danach: Vorschau mit „Nochmal“, „Teilen“ und „Fertig“. Zum Anlass (z. B. Weihnachten) kommt ein Schriftzug aufs Foto.

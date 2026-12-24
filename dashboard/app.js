@@ -692,7 +692,7 @@
       const t = $("text"); if (t) t.value = "";
       return;
     }
-    // v11.2.0: "Friday, mach ein Foto von uns" → Kamera, Countdown, Klick, Archiv (dashboard/fotograf.js).
+    // v11.3.0: "Friday, mach ein Foto von uns" → Kamera, Countdown, Klick, Archiv (dashboard/fotograf.js).
     if (!vonUhr && !pendingImage && window.FridayFotograf?.sprachBefehl) {
       if (window.FridayFotograf.sprachBefehl(text)) {
         diag.schritt(`Foto: „${text}“`);

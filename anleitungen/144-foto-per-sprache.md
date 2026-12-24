@@ -1,4 +1,4 @@
-# Foto per Sprache (v11.2.0)
+# Foto per Sprache (v11.3.0)
 
 Friday macht jetzt auf Zuruf ein echtes Foto mit der Kamera vom Mac oder iPhone.
 
