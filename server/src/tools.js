@@ -41,6 +41,7 @@ import { gesundheitUebersicht } from "./apple.js";
 import { toolDefinition as werkzeugkastenTool, runClaudeTool as runWerkzeugkasten } from "./werkzeugkasten.js";
 import { toolDefinition as datenTool, runClaudeTool as runDaten } from "./oeffentlich.js";
 // v8.2.0: Webseiten selbst öffnen, lesen und vergleichen (Preise, Unstimmigkeiten).
+import { WERKZEUG as FOTO_WERKZEUG, fuerClaude as fotoFuerClaude } from "./fotograf.js";
 import { WERKZEUGE as WEB_WERKZEUGE, webVergleich, fuerClaude as webFuerClaude } from "./webvergleich.js";
 
 import { EINSATZ_IDS } from "./agenten-einsatz.js";
@@ -57,6 +58,7 @@ const MAC_ACTIONS = [
 
 export const toolDefinitions = [
   ...WEB_WERKZEUGE,
+  FOTO_WERKZEUG,
   {
     name: "spiel_bauen",
     description: "Programmiert ein spielbares Browser-Spiel für Boss (Spiele-Werkstatt). Das Dashboard zeigt live, wie der Code entsteht, und startet das Spiel danach automatisch; es wird gespeichert und ist später wieder spielbar. Benutze es immer, wenn Boss ein Spiel will – schreib den Code nie selbst in die Antwort oder in ein Dokument. Mit basis_id änderst du ein vorhandenes Spiel.",
@@ -867,6 +869,8 @@ async function runToolIntern(name, input = {}, wer = {}) {
       const fundId = wikiMerke(r, { frage: input.term || "", quelle: "claude" });
       return fundId ? { ...r, fund_id: fundId, hinweis: "Das Dashboard zeigt Boss den Wikipedia-Fund als Fenster mit Bild und Link." } : r;
     }
+    case "foto_machen":
+      return fotoFuerClaude(input);
     case "bilder_suchen":
       return bilderSuchen(input.suche || "");
     case "route_planen":
