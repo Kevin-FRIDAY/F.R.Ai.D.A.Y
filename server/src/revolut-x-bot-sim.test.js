@@ -140,6 +140,7 @@ test("Abgleich: Münze auf dem Konto ohne Position wird übernommen, Reste und M
   ];
   const plan = bot.planeAbgleich({ bestand, kurse, positionen: [{ symbol: "AAA-EUR" }], einsatz: 49.45, now: 1 });
   assert.deepEqual(plan.neu.map((p) => p.symbol), ["HYPE-EUR"], "nur HYPE (≥ 5 €, EUR-Paar, nicht schon geführt)");
+  assert.deepEqual(plan.reste.map((p) => p.symbol), ["DOGE-EUR"], "DOGE-Rest (2,46 €) wird verkauft, VET ohne EUR-Paar nicht");
   const h = plan.neu[0];
   assert.equal(h.menge, 0.3368);
   assert.equal(h.einstieg, 64.85);

@@ -439,10 +439,13 @@ async function hydrateHistory(qs) {
 // die Friday nicht führt, übernimmt sie jetzt als Position (Stopp/Ziel ab heutigem Kurs, Kevins Wahl 24.12.).
 // Stimmt Fridays freies Geld nicht mit dem Konto, wird es korrigiert und die Verlustgrenze zählt ab dem echten Stand.
 export const BESTAND_MIN_EUR = 5;
+// Kleine Reste (0,50 € bis 5 €) mit EUR-Paar verkauft Friday sofort (Kevin 24.12.: „die soll sie auch nehmen und verkaufen“).
+// Darunter (oder ohne EUR-Paar, z. B. ZKJ/VET/MEW nur gegen USD) lässt Revolut X keinen sinnvollen Verkauf zu.
+export const REST_MIN_EUR = 0.5;
 const ABGLEICH_MS = 30 * 60000;
 export function planeAbgleich({ bestand, kurse, positionen, analysen = [], einsatz, now = Date.now() }) {
   const gefuehrt = new Set((positionen || []).map((p) => p.symbol));
-  const neu = [];
+  const neu = [], reste = [];
   for (const row of Array.isArray(bestand) ? bestand : []) {
     const c = String(row.currency || "").toUpperCase();
     if (!c || c === "EUR") continue;
@@ -450,13 +453,13 @@ export function planeAbgleich({ bestand, kurse, positionen, analysen = [], einsa
     const menge = Number(row.available), bid = Number(q?.bid);
     if (!q || !(menge > 0) || !(bid > 0) || gefuehrt.has(symbol)) continue;
     const wert = menge * bid;
-    if (wert < BESTAND_MIN_EUR) continue;
+    if (wert < BESTAND_MIN_EUR) { if (wert >= REST_MIN_EUR) reste.push({ symbol, menge, wert, einstieg: bid }); continue; }
     const profil = analysen.find((a) => a.symbol === symbol);
     neu.push({ ...neuePosition({ symbol, menge, einstieg: bid, einsatz: wert, now, profil }), uebernommen: true });
   }
   const euro = euroAusBestand(bestand);
   const euroFalsch = euro != null && Math.abs(Number(einsatz || 0) - euro) > 0.5;
-  return { neu, euro, euroFalsch };
+  return { neu, reste, euro, euroFalsch };
 }
 async function bestandAbgleichen(qs, now) {
   if (now - Number(state.letzterAbgleich || 0) < ABGLEICH_MS) return;
@@ -464,15 +467,33 @@ async function bestandAbgleichen(qs, now) {
   try { bestand = await signed("GET", "/api/1.0/balances"); } catch { return; }
   state.letzterAbgleich = now;
   const plan = planeAbgleich({ bestand, kurse: qs, positionen: state.positions, analysen: state.analysen, einsatz: state.einsatz, now });
-  if (!plan.neu.length && !plan.euroFalsch) return;
+  if (!plan.neu.length && !plan.reste.length && !plan.euroFalsch) return;
   const vorher = Number(state.einsatz || 0);
+  let erloes = 0;
+  const verkauft = [];
+  for (const rest of plan.reste) {
+    const q = qs.find((k) => k.symbol === rest.symbol);
+    try {
+      const result = await order("sell", q, q.bid, rest);
+      const qty = Number(result.filled_quantity || result.quantity || rest.menge);
+      const exit = Number(result.average_fill_price || result.price || q.bid);
+      erloes += qty * exit * (1 - GEBUEHR);
+      logTrade(verkaufEintrag(rest.symbol, qty, exit, { ...rest, seit: now }, "Rest vom Konto verkauft", result));
+      verkauft.push(rest.symbol.replace("-EUR", ""));
+      logbuchEintrag({ bereich: "markt", titel: `Trading-Bot verkauft Rest ${rest.symbol.replace("-EUR", "")}`, details: `${qty} Stück für etwa ${(qty * exit).toFixed(2)} €.`, quelle: "revolut-x-bot" });
+    } catch (e) {
+      if (state.pending) throw e; // Ausgang unklar: Sicherheits-Sperre wie bei jedem Auftrag
+      console.log("Revolut X Bot Abgleich: Rest nicht verkauft", rest.symbol, String(e.message || e).slice(0, 160));
+    }
+  }
   for (const pos of plan.neu) {
     state.positions.push(pos);
     logbuchEintrag({ bereich: "markt", titel: `Trading-Bot übernimmt ${pos.symbol.replace("-EUR", "")} vom Konto`, details: `${pos.menge} Stück, etwa ${pos.einsatz.toFixed(2)} € – Stopp und Ziel ab heutigem Kurs.`, quelle: "revolut-x-bot" });
   }
-  if (plan.euro != null) state.einsatz = plan.euro;
+  if (plan.euro != null) state.einsatz = plan.euro + erloes;
   state.startKapital = portfolioValue(qs);
   const teile = [];
+  if (verkauft.length) teile.push(`Reste ${verkauft.join(", ")} verkauft`);
   if (plan.neu.length) teile.push(`${plan.neu.map((p) => p.symbol.replace("-EUR", "")).join(", ")} vom Konto übernommen`);
   if (plan.euroFalsch) teile.push(`freies Geld von ${vorher.toFixed(2)} € auf echte ${plan.euro.toFixed(2)} € korrigiert`);
   state.meldung = `Abgleich mit Revolut X: ${teile.join(", ")}. Die Verlustgrenze zählt jetzt ab ${state.startKapital.toFixed(2)} €.`;
