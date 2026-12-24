@@ -969,7 +969,7 @@
         // v7.8.0: Das alte Markt-Radar-Plus-Feld hat im neuen Traden keinen Platz mehr → alles ins Kurs-Fenster.
         const kursA = aktion("kurs:");
         const mpA = aktion("marktplus:");
-        // v10.11.0 Markt-Ansage: Redet Friday über den Markt, geht immer das Fenster auf, über das sie gerade spricht
+        // v11.1.0 Markt-Ansage: Redet Friday über den Markt, geht immer das Fenster auf, über das sie gerade spricht
         // (Gold → Gold, Dollar → Dollar, Euro gegen Dollar → beide). Dann nicht zusätzlich das große Kurs-Fenster davor.
         const ansage = hat("marktansage") && window.FridayKursAnsage?.start(data.marktansage, { stimme: $("voice-toggle")?.checked !== false && !vonUhr && !data.actions?.includes("werkstatt") });
         if (!ansage) window.FridayKursAnsage?.close();

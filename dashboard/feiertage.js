@@ -21,20 +21,23 @@
   }
   function feiertagAm(d) {
     const m = d.getMonth() + 1, t = d.getDate();
-    if (m === 12 && t <= 26) return "weihnachten";
+    if (m === 12 && t >= 24 && t <= 26) return "weihnachten"; // v10.9.1: nur an den Feiertagen, danach automatisch normal
     if ((m === 12 && t === 31) || (m === 1 && t === 1)) return "silvester";
     if (m === 2 && t === 14) return "valentin";
     if (m === 10 && t === 31) return "halloween";
     const os = ostersonntag(d.getFullYear());
     const tage = Math.round((new Date(d.getFullYear(), d.getMonth(), t) - os) / 86400000);
-    if (tage >= -3 && tage <= 1) return "ostern";
+    if (tage >= -2 && tage <= 1) return "ostern"; // Karfreitag bis Ostermontag
     return null;
   }
   const NAMEN = { weihnachten: "Weihnachten", silvester: "Silvester", ostern: "Ostern", valentin: "Valentinstag", halloween: "Halloween" };
   function gewuenscht() {
     const url = new URLSearchParams(location.search).get("feiertag");
     if (url && (url === "aus" || NAMEN[url])) return url;
-    return LS("friday_feiertag") || "auto";
+    const w = LS("friday_feiertag") || "auto";
+    // Eine Vorschau gilt nur für den Tag, an dem sie gewählt wurde – danach ist Friday wieder normal.
+    if (NAMEN[w] && LS("friday_feiertag_vorschau_tag") !== new Date().toDateString()) return "auto";
+    return w;
   }
   function aktuell() {
     const w = gewuenscht();
@@ -44,7 +47,7 @@
   }
   function gruss(f, d) {
     const m = d.getMonth() + 1, t = d.getDate();
-    if (f === "weihnachten") return t >= 24 ? "🎄 Frohe Weihnachten!" : "🎄 Schöne Adventszeit!";
+    if (f === "weihnachten") return m === 12 && t === 24 ? "🎄 Frohe Weihnachten – schönen Heiligabend!" : "🎄 Frohe Weihnachten!";
     if (f === "silvester") return m === 1 ? "🎆 Frohes neues Jahr " + d.getFullYear() + "!" : "🎆 Guten Rutsch ins " + (d.getFullYear() + 1) + "!";
     if (f === "ostern") return "🐣 Frohe Ostern!";
     if (f === "valentin") return "💖 Schönen Valentinstag!";
@@ -95,6 +98,53 @@
       '<ellipse cx="45" cy="66" rx="4" ry="3" fill="#ff8fa8"/><path d="M45 69 Q41 74 37 72 M45 69 Q49 74 53 72" stroke="#8a6f66" stroke-width="1.4" fill="none"/>' +
       '<ellipse cx="27" cy="68" rx="5" ry="3" fill="#ffc6d2" opacity=".7"/><ellipse cx="63" cy="68" rx="5" ry="3" fill="#ffc6d2" opacity=".7"/></svg>';
   }
+  function schlitten() { // Weihnachtsmann-Schlitten mit zwei Rentieren als leuchtende Silhouette
+    const rentier = (x) => '<g transform="translate(' + x + ' 0)"><path d="M0 22 Q6 14 18 15 L28 13 Q32 6 36 8 L38 2 M36 8 L41 3 M33 9 L30 3 M28 13 L34 15 Q30 18 26 18 L24 28 M18 17 L14 28 M10 19 L4 28 M22 18 L20 28" ' +
+      'stroke="#ffe7b0" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="14" cy="18" rx="12" ry="5" fill="#ffe7b0"/></g>';
+    return '<svg viewBox="0 0 190 40" aria-hidden="true"><defs><linearGradient id="fx-spur" x1="1" x2="0"><stop offset="0" stop-color="#ffe7b0" stop-opacity=".8"/><stop offset="1" stop-color="#ffe7b0" stop-opacity="0"/></linearGradient></defs>' +
+      '<path d="M-260 30 Q-120 18 4 30" stroke="url(#fx-spur)" stroke-width="2" fill="none" stroke-dasharray="1 7" stroke-linecap="round"/>' +
+      '<path d="M4 24 L18 32 H62 Q70 32 70 24 L66 12 H50 L46 20 H20 Z" fill="#ffe7b0"/><path d="M0 34 H64 Q72 34 72 28" stroke="#ffe7b0" stroke-width="2" fill="none"/>' +
+      '<circle cx="56" cy="9" r="5" fill="#ffe7b0"/><path d="M52 6 L60 1 L62 7 Z" fill="#ff4d5e"/>' +
+      '<path d="M70 22 L96 20 M70 24 L130 20" stroke="#ffe7b0" stroke-width="1" opacity=".7"/>' + rentier(98) + rentier(140) +
+      '<circle cx="180" cy="5" r="2.4" fill="#ff3b3b" class="fx-licht"/></svg>';
+  }
+  function ketteSvg(w, gold) { // Lichterkette in Bögen über die ganze Breite
+    const bogen = w < 700 ? 70 : 110, n = Math.max(2, Math.round(w / bogen)), b = w / n;
+    const farben = gold ? ["#ffd45c", "#fff1b8", "#ffb84d"] : ["#ff3b4e", "#ffd45c", "#3ddc84", "#4db8ff", "#ff9c3a"];
+    let pfad = "M0 2", lichter = "";
+    for (let i = 0; i < n; i++) {
+      const x0 = i * b, x1 = x0 + b;
+      pfad += " Q" + (x0 + b / 2).toFixed(1) + " 26 " + x1.toFixed(1) + " 2";
+      for (let k = 1; k <= 3; k++) {
+        const t = k / 4, x = x0 + b * t, y = 2 + 2 * (1 - t) * t * 24 * 1; // quadratische Kurve
+        const c = farben[(i * 3 + k) % farben.length];
+        lichter += '<g transform="translate(' + x.toFixed(1) + " " + (y + 1).toFixed(1) + ')"><rect x="-1.6" y="-1" width="3.2" height="3" fill="#3a3a3a"/>' +
+          '<ellipse class="fx-licht" style="animation-delay:' + ((i * 3 + k) * 0.29 % 2.4).toFixed(2) + 's;color:' + c + '" cx="0" cy="5.5" rx="3" ry="4.4" fill="' + c + '"/></g>';
+      }
+    }
+    return '<svg width="' + w + '" height="40" viewBox="0 0 ' + w + ' 40" aria-hidden="true"><path d="' + pfad + '" stroke="#1d3b22" stroke-width="1.6" fill="none"/>' + lichter + "</svg>";
+  }
+  function kranzSvg(d) { // Tannenkranz um Fridays Kreis mit Lichtern, Beeren und Schleife
+    const R = d / 2, cx = R + 20, cy = R + 20, n = Math.max(28, Math.round(d / 14));
+    let nadeln = "", lichter = "", beeren = "";
+    nadeln += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="none" stroke="#0f4424" stroke-width="15"/>';
+    for (let i = 0; i < n * 5; i++) {
+      const w = (i / (n * 5)) * 6.283, a = R + [-6, 0, 6, -3, 3][i % 5];
+      const x = cx + Math.cos(w) * a, y = cy + Math.sin(w) * a, dreh = (w * 180 / Math.PI + (i % 2 ? 55 : 125)).toFixed(0);
+      nadeln += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="8.5" ry="2.6" transform="rotate(' + dreh + " " + x.toFixed(1) + " " + y.toFixed(1) + ')" fill="' + ["#1f7a3e", "#2b9a52", "#17632f", "#3aae62"][i % 4] + '"/>';
+    }
+    const farben = ["#ffd45c", "#ff3b4e", "#4db8ff", "#fff3c4", "#3ddc84"];
+    for (let i = 0; i < n; i++) {
+      const w = (i / n) * 6.283 + 0.1, x = cx + Math.cos(w) * R, y = cy + Math.sin(w) * R;
+      lichter += '<circle class="fx-licht" style="animation-delay:' + (i * 0.23 % 2.4).toFixed(2) + 's" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="2.6" fill="' + farben[i % farben.length] + '"/>';
+      if (i % 4 === 2) beeren += '<circle cx="' + (x + 4).toFixed(1) + '" cy="' + (y - 3).toFixed(1) + '" r="3" fill="#c8102e"/><circle cx="' + (x + 8).toFixed(1) + '" cy="' + (y + 1).toFixed(1) + '" r="2.6" fill="#e0213f"/>';
+    }
+    const by = cy + R + 2;
+    const schleife = '<g transform="translate(' + cx + " " + by + ')"><path d="M0 0 C-18 -14 -30 -4 -26 6 C-22 14 -8 6 0 0 C8 6 22 14 26 6 C30 -4 18 -14 0 0 Z" fill="#c8102e" stroke="#ff6b7d" stroke-width="1"/>' +
+      '<path d="M-2 2 L-12 26 L-6 22 L-2 28 Z M2 2 L12 26 L6 22 L2 28 Z" fill="#a50d26"/><circle r="5" fill="#e0213f"/></g>';
+    const g = d + 40;
+    return '<svg width="' + g + '" height="' + (g + 20) + '" viewBox="0 0 ' + g + " " + (g + 20) + '" aria-hidden="true"><g opacity=".92">' + nadeln + "</g>" + beeren + lichter + schleife + "</svg>";
+  }
   function kuerbis() {
     return '<svg viewBox="0 0 60 52" aria-hidden="true"><path d="M30 8 Q29 2 34 1" stroke="#4a7a2a" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
       '<ellipse cx="18" cy="30" rx="14" ry="19" fill="#e5701c"/><ellipse cx="42" cy="30" rx="14" ry="19" fill="#e5701c"/><ellipse cx="30" cy="30" rx="15" ry="20" fill="#f58a2a"/>' +
@@ -120,11 +170,16 @@
         '<div class="fx-kugel" data-i="' + i + '" style="animation-delay:-' + (i * 0.9).toFixed(1) + 's">' +
         '<i class="fx-faden"></i>' + kugel(k[2], k[3]) + "</div>").join("") + "</div>";
       html += '<div class="fx-baum">' + baum() + '<div class="fx-geschenke"><i></i><i></i></div></div>';
+      html += '<div class="fx-kette"></div><div class="fx-kranz"></div>';
+      html += '<div class="fx-schlitten">' + schlitten() + "</div>";
     } else if (f === "ostern") {
       const eier = [["#ff7aa8", "#fff07a", 0], ["#7ad0ff", "#ffffff", 1], ["#ffd45c", "#ff6b3d", 2], ["#9be38a", "#ff7aa8", 1], ["#c69bff", "#ffe27a", 0]];
       html += '<div class="fx-wiese"></div><div class="fx-eier">' + eier.map((e, i) =>
         '<div class="fx-ei' + (i >= 1 && i <= 3 ? " fx-weg-handy" : "") + '" style="--dreh:' + [-14, 8, -4, 12, -9][i] + 'deg">' + ei(e[0], e[1], e[2]) + "</div>").join("") + "</div>";
       html += '<div class="fx-hase">' + hase() + "</div>";
+      html += '<div class="fx-hopser"><div class="fx-hopser-hops">' + hase() + "</div></div>";
+    } else if (f === "silvester") {
+      html += '<div class="fx-kette fx-kette-gold"></div><div id="fx-countdown" class="fx-schild"></div><div class="fx-gross"></div>';
     } else if (f === "halloween") {
       html += '<div class="fx-kuerbisse"><div>' + kuerbis() + '</div><div class="fx-weg-handy">' + kuerbis() + "</div></div>";
     }
@@ -171,6 +226,20 @@
     const eier = deko.querySelector(".fx-eier");
     if (eier) { eier.style.left = Math.round(r.left + r.width / 2) + "px"; eier.style.top = Math.round(unten - (handy ? 26 : 36)) + "px"; eier.style.bottom = "auto";
       eier.style.width = Math.round(Math.min(innerWidth - 8, r.width * (handy ? 1.1 : 1.25))) + "px"; }
+    deko.querySelectorAll(".fx-kette").forEach((k) => {
+      const w = Math.round(innerWidth);
+      if (k.dataset.w !== String(w)) { k.dataset.w = w; k.innerHTML = ketteSvg(w, k.classList.contains("fx-kette-gold")); }
+      k.style.top = Math.round(oben - 1) + "px";
+    });
+    const kranz = deko.querySelector(".fx-kranz");
+    if (kranz) {
+      const d = Math.round(Math.min(r.width, r.height) * (handy ? 1.0 : 0.98));
+      if (kranz.dataset.d !== String(d)) { kranz.dataset.d = d; kranz.innerHTML = kranzSvg(d); }
+      kranz.style.left = Math.round(r.left + r.width / 2 - d / 2 - 20) + "px";
+      kranz.style.top = Math.round(r.top + r.height / 2 - d / 2 - 20) + "px";
+    }
+    const gross = deko.querySelector(".fx-gross");
+    if (gross) { gross.style.left = Math.round(r.left + r.width / 2) + "px"; gross.style.top = Math.round(r.top + r.height / 2) + "px"; }
     const kb = deko.querySelector(".fx-kuerbisse");
     if (kb) { const kl = Math.max(0, r.left - 50); kb.style.left = Math.round(kl) + "px"; kb.style.width = Math.round(Math.min(innerWidth - kl, r.width + 100)) + "px"; kb.style.right = "auto"; kb.style.top = Math.round(unten - (handy ? 40 : 56)) + "px"; kb.style.bottom = "auto"; }
   }
@@ -226,7 +295,7 @@
     return t;
   }
   function zielAnzahl() {
-    const basis = { weihnachten: 90, ostern: 26, valentin: 22, halloween: 5, silvester: 0 }[art] || 0;
+    const basis = { weihnachten: 130, ostern: 26, valentin: 22, halloween: 5, silvester: 0 }[art] || 0;
     return Math.round(basis * menge());
   }
   function herz(x, y, r) {
@@ -248,23 +317,37 @@
   }
   // Feuerwerk
   const FW_FARBEN = [[255, 210, 90], [255, 80, 100], [120, 220, 255], [190, 130, 255], [130, 255, 160], [255, 255, 255]];
+  let grossesFeuerwerk = 0;
   function raketeStarten() {
-    const zx = W * (0.12 + Math.random() * 0.76);
-    raketen.push({ x: zx + (Math.random() - 0.5) * 80, y: H + 6, zx, zy: H * (0.12 + Math.random() * 0.33), v: 0, spur: [] });
+    const zx = W * (0.08 + Math.random() * 0.84);
+    raketen.push({ x: zx + (Math.random() - 0.5) * 80, y: H + 6, zx, zy: H * (0.1 + Math.random() * 0.38), v: 0, spur: [], gross: grossesFeuerwerk > Date.now() && Math.random() < 0.5 });
   }
   function platzen(r) {
+    // Arten: Kugel (bunt/einfarbig), Ring, Goldregen (lang, hängt nach unten), Doppel (Kern in anderer Farbe)
+    const art = ["kugel", "kugel", "ring", "gold", "doppel"][Math.floor(Math.random() * 5)];
     const c = Math.random() < 0.25 ? null : FW_FARBEN[Math.floor(Math.random() * FW_FARBEN.length)];
-    const n = Math.round((W < 700 ? 50 : 90) * (root.classList.contains("perf-fluessig") ? 0.6 : 1));
-    const kraft = (W < 700 ? 80 : 120) + Math.random() * 110;
+    const fl = root.classList.contains("perf-fluessig") ? 0.6 : 1, gross = r.gross ? 1.5 : 1;
+    const n = Math.round((W < 700 ? 55 : 100) * fl * gross);
+    const kraft = ((W < 700 ? 80 : 130) + Math.random() * 120) * gross;
     for (let i = 0; i < n; i++) {
-      const w = (i / n) * 6.283 + Math.random() * 0.2, k = kraft * (0.55 + Math.random() * 0.45);
-      funken.push({ x: r.x, y: r.y, vx: Math.cos(w) * k, vy: Math.sin(w) * k, t: 0, dauer: 1.3 + Math.random() * 1.0,
-        c: c || FW_FARBEN[Math.floor(Math.random() * FW_FARBEN.length)] });
+      const w = (i / n) * 6.283 + Math.random() * 0.2;
+      const k = art === "ring" ? kraft * (0.92 + Math.random() * 0.08) : kraft * (0.55 + Math.random() * 0.45);
+      const gold = art === "gold";
+      funken.push({ x: r.x, y: r.y, vx: Math.cos(w) * k * (gold ? 0.75 : 1), vy: Math.sin(w) * k * (gold ? 0.75 : 1), t: 0,
+        dauer: gold ? 2.6 + Math.random() * 1.2 : 1.3 + Math.random() * 1.0, schwer: gold ? 2.2 : 1,
+        c: gold ? [255, 196, 90] : c || FW_FARBEN[Math.floor(Math.random() * FW_FARBEN.length)] });
     }
+    if (art === "doppel") {
+      const c2 = FW_FARBEN[Math.floor(Math.random() * FW_FARBEN.length)];
+      for (let i = 0; i < n / 2; i++) { const w = Math.random() * 6.283, k = kraft * 0.35 * Math.random();
+        funken.push({ x: r.x, y: r.y, vx: Math.cos(w) * k, vy: Math.sin(w) * k, t: 0, dauer: 1.1 + Math.random() * 0.6, schwer: 1, c: c2 }); }
+    }
+    if (funken.length > 2600) funken.splice(0, funken.length - 2600);
   }
   function raketenTakt() { // Abstand bis zur nächsten Rakete in Sekunden
     const d = new Date(), h = d.getHours(), min = d.getMinutes();
     const mitternacht = (d.getMonth() === 11 && h === 23 && min >= 55) || (d.getMonth() === 0 && h === 0 && min < 20);
+    if (grossesFeuerwerk > Date.now()) return 0.08 + Math.random() * 0.15; // um Mitternacht: alles, was geht
     if (mitternacht) return 0.25 + Math.random() * 0.5;
     const m = { wenig: 1.7, normal: 1, viel: 0.5 }[LS("friday_feiertag_menge") || "normal"] || 1;
     return (2.2 + Math.random() * 3.5) * m;
@@ -272,9 +355,9 @@
   function schritt(jetzt) {
     if (!laeuft) return;
     requestAnimationFrame(schritt);
-    const pause = document.hidden || root.classList.contains("friday-verdeckt") || root.classList.contains("friday-ruhe");
+    const pause = document.hidden || root.classList.contains("fx-weg") || root.classList.contains("friday-verdeckt") || root.classList.contains("friday-ruhe");
     const fps = root.classList.contains("perf-fluessig") ? 20 : 30;
-    if (pause || jetzt - letzt < 1000 / fps - 2) { if (pause) letzt = jetzt; return; }
+    if (pause || jetzt - letzt < 1000 / fps - 2) { if (pause) { letzt = jetzt; if (root.classList.contains("fx-weg")) ctx.clearRect(0, 0, W, H); } return; }
     const dt = Math.min(0.1, (jetzt - letzt) / 1000 || 0.033); letzt = jetzt;
     ctx.clearRect(0, 0, W, H);
     const soll = zielAnzahl();
@@ -290,6 +373,10 @@
         continue;
       }
       t.y += t.v * dt; t.x += Math.sin(zeit * (0.6 + t.z * 0.6) + t.ph) * (8 + t.z * 14) * dt; t.dreh += dt * (0.5 + t.z);
+      if (art === "weihnachten" && decke) {
+        const sp = Math.max(0, Math.min(decke.length - 1, Math.floor(t.x / 8)));
+        if (t.y >= H - decke[sp]) { if (decke[sp] < deckeMax) { decke[sp] += 0.35 + t.r * 0.12; if (sp > 0) decke[sp - 1] += 0.12; if (sp < decke.length - 1) decke[sp + 1] += 0.12; } Object.assign(t, neuesTeil(true)); continue; }
+      }
       if (t.y > H + 12) { Object.assign(t, neuesTeil(true)); }
       if (art === "weihnachten") {
         const d = t.r * 2.6; ctx.globalAlpha = t.a;
@@ -302,9 +389,16 @@
         herz(0, 0, t.r); ctx.restore();
       }
     }
+    if (art === "weihnachten" && decke) { // Schneedecke am unteren Rand, wächst langsam
+      ctx.fillStyle = "rgba(240,248,255,.9)"; ctx.shadowColor = "rgba(200,230,255,.6)"; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.moveTo(0, H);
+      for (let i = 0; i < decke.length; i++) ctx.lineTo(i * 8 + 4, H - decke[i]);
+      ctx.lineTo(W, H); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+      if (Math.random() < dt * 0.6) for (let i = 1; i < decke.length - 1; i++) decke[i] = (decke[i - 1] + decke[i] * 2 + decke[i + 1]) / 4; // glätten
+    }
     if (art === "silvester") {
       naechsteRakete -= dt;
-      if (naechsteRakete <= 0 && raketen.length < 6) { raketeStarten(); naechsteRakete = raketenTakt(); }
+      if (naechsteRakete <= 0 && raketen.length < (grossesFeuerwerk > Date.now() ? 14 : 6)) { raketeStarten(); naechsteRakete = raketenTakt(); }
       ctx.globalCompositeOperation = "lighter";
       for (let i = raketen.length - 1; i >= 0; i--) {
         const r = raketen[i];
@@ -321,7 +415,7 @@
       for (let i = funken.length - 1; i >= 0; i--) {
         const f = funken[i];
         f.t += dt; if (f.t > f.dauer) { funken.splice(i, 1); continue; }
-        f.vx *= 1 - 1.6 * dt; f.vy = f.vy * (1 - 1.6 * dt) + 60 * dt;
+        f.vx *= 1 - 1.6 * dt; f.vy = f.vy * (1 - 1.6 * dt) + 60 * (f.schwer || 1) * dt;
         f.x += f.vx * dt; f.y += f.vy * dt;
         const a = 1 - f.t / f.dauer, glimmer = 0.75 + Math.random() * 0.25;
         ctx.fillStyle = "rgba(" + f.c[0] + "," + f.c[1] + "," + f.c[2] + "," + (a * glimmer) + ")";
@@ -331,8 +425,11 @@
       ctx.globalCompositeOperation = "source-over";
     }
   }
+  let decke = null, deckeMax = 20;
   function canvasStarten(f) {
     art = f; teile = []; funken = []; raketen = []; naechsteRakete = 0.6;
+    decke = f === "weihnachten" ? new Array(Math.ceil(innerWidth / 8) + 1).fill(0) : null;
+    deckeMax = innerWidth <= 900 ? 7 : 22; // iPhone: dünn, damit die Navi-Leiste lesbar bleibt
     if (!f || reduziert) { cv?.remove(); cv = null; laeuft = false; return; }
     if (!cv) {
       cv = document.createElement("canvas");
@@ -343,7 +440,62 @@
     }
     if (!laeuft) { laeuft = true; letzt = performance.now(); requestAnimationFrame(schritt); }
   }
-  window.addEventListener("resize", groesse);
+  window.addEventListener("resize", () => { groesse(); if (decke) decke = new Array(Math.ceil(innerWidth / 8) + 1).fill(0); });
+
+  // ---------- Nur auf der Startseite (v10.8.1, Kevin: „mach das es nur auf dem Dashboard ist“) ----------
+  // Sobald irgendein Fenster offen ist (Weltgeschehen/Globus, Werkstatt, Markt, Einstellungen …), verschwindet der Schmuck.
+  // Ausnahme: die eingeklappte Live-Vorschau der Einstellungen (.set-mini), damit man den Schmuck dort ausprobieren kann.
+  const FENSTER = ".sheet:not(.hidden):not(.set-mini), #lage:not(.hidden), #call:not(.hidden), .arc-gross, .lz-lightbox, .dok-huelle, #cc-lage:not(.hidden)";
+  function fensterOffen() {
+    if (root.classList.contains("li-runde")) return true;
+    for (const n of document.querySelectorAll(FENSTER)) {
+      if (n.id === "menu-pop") continue;
+      const st = getComputedStyle(n);
+      if (st.display === "none" || st.visibility === "hidden" || +st.opacity === 0) continue;
+      const r = n.getBoundingClientRect();
+      if (r.width > 40 && r.height > 40) return true;
+    }
+    return false;
+  }
+  function pruefeStartseite() {
+    const weg = !!jetzt && fensterOffen();
+    if (root.classList.contains("fx-weg") !== weg) root.classList.toggle("fx-weg", weg);
+  }
+  setInterval(pruefeStartseite, 400);
+
+  // ---------- Ereignisse im Sekundentakt: Schlitten, hoppelnder Hase, Silvester-Countdown ----------
+  let naechsterFlug = Date.now() + 6000;
+  function ereignis(klasse, dauerMs) {
+    const el = deko?.querySelector(klasse); if (!el || el.classList.contains("los")) return;
+    el.classList.add("los"); setTimeout(() => el.classList.remove("los"), dauerMs);
+  }
+  function zweistellig(n) { return String(n).padStart(2, "0"); }
+  function sekundentakt() {
+    if (!deko || document.hidden || root.classList.contains("fx-weg")) return;
+    const jetztMs = Date.now();
+    if (jetzt === "weihnachten" && jetztMs > naechsterFlug) { ereignis(".fx-schlitten", 15000); naechsterFlug = jetztMs + 35000 + Math.random() * 30000; }
+    if (jetzt === "ostern" && jetztMs > naechsterFlug) { ereignis(".fx-hopser", 11000); naechsterFlug = jetztMs + 30000 + Math.random() * 30000; }
+    if (jetzt === "silvester") {
+      const d = new Date(), cd = deko.querySelector("#fx-countdown"), gross = deko.querySelector(".fx-gross");
+      const neu = new Date(d.getFullYear() + 1, 0, 1), rest = Math.ceil((neu - d) / 1000);
+      if (d.getMonth() === 11 && cd) {
+        const h = Math.floor(rest / 3600), m = Math.floor((rest % 3600) / 60), sek = rest % 60;
+        cd.textContent = "🎆 Noch " + (h ? h + ":" : "") + zweistellig(m) + ":" + zweistellig(sek) + " bis " + neu.getFullYear();
+        cd.classList.toggle("an", !document.getElementById("fx-gruss"));
+        if (rest <= 10 && gross) { gross.textContent = String(rest); gross.className = "fx-gross an zahl"; }
+      } else if (cd) cd.classList.remove("an");
+      // Neujahr: in den ersten 3 Minuten groß „2027“ + Feuerwerk mit allem
+      if (d.getMonth() === 0 && d.getDate() === 1 && d.getHours() === 0 && d.getMinutes() < 3 && gross) {
+        if (!gross.classList.contains("jahr")) { gross.innerHTML = '<b></b><small>Frohes neues Jahr!</small>'; gross.querySelector("b").textContent = String(d.getFullYear()); gross.className = "fx-gross an jahr"; }
+        grossesFeuerwerk = jetztMs + 5000;
+      } else if (gross && gross.classList.contains("jahr")) gross.className = "fx-gross";
+    }
+  }
+  setInterval(sekundentakt, 1000);
+  window.FridayFeiertagTest = { schlitten: () => ereignis(".fx-schlitten", 15000), hase: () => ereignis(".fx-hopser", 11000),
+    neujahr: () => { const g = deko?.querySelector(".fx-gross"); if (g) { g.innerHTML = "<b>" + (new Date().getFullYear() + 1) + "</b><small>Frohes neues Jahr!</small>"; g.className = "fx-gross an jahr"; } grossesFeuerwerk = Date.now() + 8000; naechsteRakete = 0; } };
+  document.addEventListener("click", () => setTimeout(pruefeStartseite, 40), true);
+  document.addEventListener("keyup", () => setTimeout(pruefeStartseite, 40), true);
 
   // ---------- Start / Wechsel ----------
   let jetzt = undefined;
@@ -368,7 +520,7 @@
     };
     if (sel) {
       sel.value = gewuenscht();
-      sel.addEventListener("change", () => { merke("friday_feiertag", sel.value); jetzt = undefined; anwenden(true); infoText(); });
+      sel.addEventListener("change", () => { merke("friday_feiertag", sel.value); if (NAMEN[sel.value]) merke("friday_feiertag_vorschau_tag", new Date().toDateString()); jetzt = undefined; anwenden(true); infoText(); });
     }
     if (mg) {
       mg.value = LS("friday_feiertag_menge") || "normal";
