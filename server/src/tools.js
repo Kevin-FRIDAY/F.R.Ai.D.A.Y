@@ -34,6 +34,7 @@ import { command as haCommand } from "./homeassistant.js";
 import { routeFuerClaude } from "./routen.js";
 import { getAirQuality, getExchange, getCrypto, getHolidays, getISS, getWiki } from "./extras.js";
 import { merke as wikiMerke, BILDER_WERKZEUG, bilderSuchen } from "./wikifunde.js";
+import { ORTE_WERKZEUG, orteFuerClaude } from "./orteliste.js";
 import { toolDefinitions as jarvisTools, istJarvisTool, runJarvisTool } from "./jarvis-paket.js";
 import { toolDefinitions as kontenTools, istKontenTool, runKontenTool } from "./konten.js";
 import { gesundheitUebersicht } from "./apple.js";
@@ -154,6 +155,7 @@ export const toolDefinitions = [
     input_schema: { type: "object", properties: { term: { type: "string" } }, required: ["term"] },
   },
   BILDER_WERKZEUG, // v10.9.0 freie Bilder (Wikimedia Commons) → Bilder-Fenster
+  ORTE_WERKZEUG, // v11.9.0 mehrere Orte auf dem Globus markieren + Info-Fenster je Ort
   {
     name: "route_planen",
     description: "Routen & Verbindungen: rechnet aus, wie lange man mit Auto, Fahrrad und zu Fuß wohin braucht, und sucht Bahn- und Busverbindungen mit Abfahrtszeiten, Gleis und Umstiegen. Ohne 'von' startet die Route zu Hause (im Routen-Fenster hinterlegt). Kostenlos, nimm es für jede Frage nach Weg, Fahrzeit, Entfernung oder Zug/Bus. Das Dashboard zeigt danach die Karte.",
@@ -873,6 +875,8 @@ async function runToolIntern(name, input = {}, wer = {}) {
       return fotoFuerClaude(input);
     case "bilder_suchen":
       return bilderSuchen(input.suche || "");
+    case "orte_zeigen":
+      return orteFuerClaude(input);
     case "route_planen":
       return routeFuerClaude(input);
     case "country_info": {

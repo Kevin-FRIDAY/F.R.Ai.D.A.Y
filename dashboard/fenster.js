@@ -39,8 +39,10 @@
     const vonBefehl = Date.now() < befehlBis;
     const frisch = Date.now() - klickZeit < 2000;
     const ausFenster = !vonBefehl && frisch && letzterKlick && stapel.some((f) => offen(f) && f.contains(letzterKlick));
-    if (!ausFenster) {
-      const zu = [...stapel].filter((f) => f !== el && offen(f));
+    // v11.9.0: Begleit-Fenster (data-begleiter, z. B. Info-Fenster neben den Orten auf dem Globus) bleiben offen
+    // und schließen auch selbst nichts.
+    if (!ausFenster && !el.dataset.begleiter) {
+      const zu = [...stapel].filter((f) => f !== el && offen(f) && !f.dataset.begleiter);
       for (const f of zu) schliessen(f);
       if (zu.length) window.FridayDiag?.schritt?.(`Neues Fenster „${el.id}“${vonBefehl ? " (Befehl)" : ""} – geschlossen: ${zu.map((f) => f.id).join(", ")}`);
     }

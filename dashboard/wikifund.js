@@ -121,6 +121,16 @@
     #wikifund .wf-alle { top: -40px; right: 10px; z-index: 100; }
     #wikifund .wf-kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #wikifund .wf-buehne { height: 190px; }
+  }
+  /* v11.9.0 Begleiter: Orte auf dem Globus (orte-globus.js) – Info-Fenster schmal rechts, der Globus bleibt sichtbar und bedienbar */
+  #wikifund[data-begleiter] { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; pointer-events: none;
+    justify-content: flex-end !important; align-items: center !important; padding: 70px clamp(12px, 2vw, 28px) 24px !important; }
+  #wikifund[data-begleiter] .wf-stapel { pointer-events: auto; width: min(430px, 40vw); height: min(70vh, 600px); }
+  #wikifund[data-begleiter] .wf-box { padding: 18px 18px 16px; }
+  #wikifund[data-begleiter] .wf-name { font-size: clamp(18px, 1.8vw, 24px); }
+  @media (max-width: 760px) {
+    #wikifund[data-begleiter] { align-items: flex-end !important; justify-content: center !important; padding: 0 8px calc(78px + env(safe-area-inset-bottom)) !important; }
+    #wikifund[data-begleiter] .wf-stapel { width: 100%; height: 44vh; }
   }`;
   document.head.appendChild(css);
 
@@ -132,7 +142,8 @@
   document.body.appendChild(sheet);
   const $ = (id) => document.getElementById(id);
   const stapel = $("wf-stapel");
-  const SCHRITT = () => (window.matchMedia("(max-width: 760px)").matches ? 14 : 30); // Versatz pro Fenster
+  // Versatz pro Fenster (als Begleiter neben dem Globus enger, v11.9.0)
+  const SCHRITT = () => (sheet.dataset.begleiter ? 10 : window.matchMedia("(max-width: 760px)").matches ? 14 : 30);
   let liste = [];          // alle gemerkten Funde (vom Server)
   let karten = [];         // offene Fenster: [{ id, el }]
   let plan = null;         // laufende Ansage: { ids, stellen, offen:Set, nr, notfall }
@@ -388,5 +399,14 @@
     legeAuf(f, { mitVerlauf: true });
   }
 
-  window.FridayWikifund = { open, close, zeigeBeimSprechen, zustand: () => ({ offen: !sheet.classList.contains("hidden"), karten: karten.map((k) => k.id), vorne: karten.at(-1)?.id || null, wartet: plan ? plan.ids.filter((id) => !plan.offen.has(id)) : [] }) };
+  /** v11.9.0 (orte-globus.js): Fenster dieses Funds nach vorne holen, ohne die anderen zu schließen. */
+  async function vorne(id) {
+    if (!id) return;
+    const k = karten.find((x) => x.id === id);
+    if (k) { if (karten.at(-1) !== k) nachVorne(k); return; }
+    const f = await fund(id);
+    if (f) legeAuf(f);
+  }
+
+  window.FridayWikifund = { open, close, vorne, zeigeBeimSprechen, zustand: () => ({ offen: !sheet.classList.contains("hidden"), karten: karten.map((k) => k.id), vorne: karten.at(-1)?.id || null, wartet: plan ? plan.ids.filter((id) => !plan.offen.has(id)) : [] }) };
 })();
