@@ -677,6 +677,39 @@
     }
   }
 
+  // v12.0.0 Tempo: der erste Satz kommt schon, während Claude noch schreibt (erweiterung.js → Live-Text).
+  let vorab = null; // { text, promise, zeit }
+  const ohneRegie = (t) => String(t || "").replace(/\[[a-zäöüß]{3,12}\]/gi, " ");
+  const vorabNorm = (t) => ohneRegie(t).toLowerCase().replace(/[^a-zäöüß0-9]/g, "");
+  window.Friday.vorabSagen = (satz) => {
+    if (vorab || !$("voice-toggle")?.checked || !satz) return;
+    vorab = { text: satz, zeit: Date.now(), promise: say(satz) };
+  };
+  /** Rest der Antwort nach dem schon gesagten ersten Satz – oder null, wenn die Antwort anders anfängt. */
+  function restNachVorab(antwort, satz) {
+    const ziel = vorabNorm(satz);
+    if (!ziel) return null;
+    let n = 0;
+    for (let i = 0; i < antwort.length; i++) {
+      if (antwort[i] === "[") { const zu = antwort.indexOf("]", i); if (zu > i && zu - i <= 13) { i = zu; continue; } }
+      const c = antwort[i].toLowerCase();
+      if (!/[a-zäöüß0-9]/.test(c)) continue;
+      if (c !== ziel[n]) return null;
+      n++;
+      if (n === ziel.length) return antwort.slice(i + 1).replace(/^[\s.!?"“”»)]+/, "");
+    }
+    return null;
+  }
+  async function sagMitVorab(text, opts) {
+    const v = vorab && Date.now() - vorab.zeit < 120000 ? vorab : null;
+    vorab = null;
+    if (!v) return say(text, opts);
+    const rest = restNachVorab(String(text || ""), v.text);
+    if (rest === null) return say(text, opts);
+    await v.promise; // erster Satz zu Ende, dann nahtlos weiter
+    if (rest.trim()) return say(rest, opts);
+  }
+
   // ---------- Senden ----------
   async function send(text, opts = {}) {
     text = (text || "").trim();
@@ -684,6 +717,7 @@
     // v7.0.0 Apple Watch: Der Auftrag ist schon erledigt (opts.vonUhr = Antwort vom Mac), hier nur noch zeigen.
     const vonUhr = opts.vonUhr && typeof opts.vonUhr === "object" ? opts.vonUhr : null;
     if (vonUhr) pendingImage = null;
+    vorab = null; // v12.0.0: ein neuer Befehl beginnt ohne vorab gesagten Satz
     // v11.6.0: Neuer Befehl → was er öffnet, ersetzt das offene Fenster (Markt zu, Deutschland auf).
     window.fridayFenster?.befehl?.();
     // "System Check" / "System Status": lokal prüfen (ohne Guthaben)
@@ -720,7 +754,7 @@
     window.FridayAuftrag?.start();
     befehlEnde(); // getippt statt gesprochen
     const meinAuftrag = ++auftragNr;
-    addMessage("user", vonUhr ? `⌚ ${text}` : pendingImage ? `📷 ${text}` : text);
+    addMessage("user", vonUhr ? `⌚ ${text}` : pendingImage ? `${pendingImage.mediaType === "application/pdf" ? "📄" : "📷"} ${text}` : text);
     setState("Denkt nach", "thinking");
     const body = { text, image: pendingImage || undefined };
     // Routen: Standort mitschicken, wenn im Routen-Fenster erlaubt ("wie lange brauche ich nach …" ab hier).
@@ -1006,7 +1040,8 @@
         window.FridayRing?.melde("auftrag", null);
       } catch (e) { diag.schritt(`Fehler beim Anzeigen: ${e?.message || e}`, "bad"); busy = false; }
       // Die Werkstatt erzählt selbst, was sie baut (Einleitung, jedes Bauteil, Fazit): nicht doppelt reden.
-      if (!data.actions?.includes("werkstatt") && !vonUhr) await say(answer === data.answer && data.sprechen ? data.sprechen : answer, { stimmung: data.stimmung });
+      if (!data.actions?.includes("werkstatt") && !vonUhr) await sagMitVorab(answer === data.answer && data.sprechen ? data.sprechen : answer, { stimmung: data.stimmung });
+      else vorab = null;
       clearSpeaking();
       // Carlas Lernecke (v1.108.0): erst begrüßen bzw. ansagen, dann öffnet sich die Lernecke und hört selbst zu.
       const lernA = aktion("lernen");
@@ -1190,7 +1225,7 @@
   bindFlag("set-globus-nacht", "friday_globus_nacht", true); // v8.10.0
   bindFlag("set-globus-wolken", "friday_globus_wolken", true);
   bindFlag("set-globus-sterne", "friday_globus_sterne", true);
-  bindFlag("set-globus-relief", "friday_globus_relief", true); // v12.6.0
+  bindFlag("set-globus-relief", "friday_globus_relief", true); // v12.9.0
   bindFlag("set-reduce", "friday_reduce", false);
   const applyReduce = () => document.body.classList.toggle("reduce-anim", storage.get("friday_reduce") === "1");
   applyReduce();
@@ -1865,6 +1900,21 @@
   $("photo")?.addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    // v12.1.0: Auch PDFs (Rechnung, Vertrag, Brief). Friday liest sie und legt sie ins Dokumenten-Wissen.
+    if (file.type === "application/pdf" || /\.pdf$/i.test(file.name || "")) {
+      if (file.size > 8 * 1024 * 1024) { addMessage("sys", "Das PDF ist größer als 8 MB. Lege es bitte in den Ordner Friday-Wissen auf dem Mac, dann finde ich es dort."); e.target.value = ""; return; }
+      const data = await new Promise((ok, nein) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => nein(r.error); r.readAsDataURL(file); }).catch(() => "");
+      if (!data) { addMessage("sys", "Das PDF ließ sich nicht lesen."); return; }
+      pendingImage = { data, mediaType: "application/pdf", name: file.name || "Dokument.pdf" };
+      const karte = document.createElement("div");
+      karte.className = "pdf-vorschau";
+      karte.textContent = `📄 ${file.name || "Dokument.pdf"} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+      $("photo-preview").replaceChildren(karte);
+      $("photo-preview").classList.remove("hidden");
+      $("text").placeholder = "Was soll Friday mit dem PDF machen? (leer = Zusammenfassung)";
+      $("text").focus();
+      return;
+    }
     pendingImage = await shrinkImage(file);
     const img = document.createElement("img");
     img.src = `data:${pendingImage.mediaType};base64,${pendingImage.data}`;
