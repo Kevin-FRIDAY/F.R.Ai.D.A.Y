@@ -76,6 +76,12 @@ async function ausAdresse(url) {
 }
 
 /** Stelle aus einem offenen Karten-Tab am Mac oder aus der Zwischenablage. */
+/** v11.8.0: Nach dem Lesen des Google-Maps-Tabs zurück zum Friday-Tab (Kevin musste selbst wechseln). */
+export async function fridayNachVorne() {
+  if (!hub.isAgentOnline()) return false;
+  try { const r = await hub.sendToAgent("friday_vorne", { value: "{}" }, 6000); return Boolean(r?.ok); } catch { return false; }
+}
+
 export async function ortVomMac({ nurGenau = false } = {}) {
   if (!hub.isAgentOnline() || gaesteAktiv()) return null; // Gäste-Modus: keine Tabs/Zwischenablage lesen
   try {

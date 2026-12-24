@@ -39,7 +39,7 @@
     const vonBefehl = Date.now() < befehlBis;
     const frisch = Date.now() - klickZeit < 2000;
     const ausFenster = !vonBefehl && frisch && letzterKlick && stapel.some((f) => offen(f) && f.contains(letzterKlick));
-    // v11.7.0: Begleit-Fenster (data-begleiter, z. B. Info-Fenster neben den Orten auf dem Globus) bleiben offen
+    // v11.9.0: Begleit-Fenster (data-begleiter, z. B. Info-Fenster neben den Orten auf dem Globus) bleiben offen
     // und schließen auch selbst nichts.
     if (!ausFenster && !el.dataset.begleiter) {
       const zu = [...stapel].filter((f) => f !== el && offen(f) && !f.dataset.begleiter);

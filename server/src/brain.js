@@ -639,7 +639,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   }
 
   // Welt-Steckbrief (v6.8.0): „Was ist das für ein See?“, „Wie tief ist der Bodensee?“, „Was macht die Firma Siemens?“,
-  // v11.7.0 „Zeig mir die größten US-Militärbasen“ → Orte auf dem Globus markieren, hinfliegen, Info-Fenster je Ort.
+  // v11.9.0 „Zeig mir die größten US-Militärbasen“ → Orte auf dem Globus markieren, hinfliegen, Info-Fenster je Ort.
   if (mode !== "translate" && !image && text) {
     try {
       const ol = await orteQuick(text);
@@ -1228,7 +1228,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
           // v10.9.0: auch Nachrichten, eigene Unterlagen und Bilder werden Funde mit eigenem Fenster.
           const fundId = fundAusWerkzeug(tool.name, tool.input, result);
           if (fundId) actions.push(`wikifund:${fundId}`);
-          // v11.7.0: Orte auf dem Globus + je Ort ein Info-Fenster. Die Aktionen braucht Claude nicht zu lesen.
+          // v11.9.0: Orte auf dem Globus + je Ort ein Info-Fenster. Die Aktionen braucht Claude nicht zu lesen.
           if (tool.name === "orte_zeigen" && Array.isArray(result?.aktionen)) { actions.push(...result.aktionen); delete result.aktionen; }
           // v11.3.0: Claude löst ein Foto aus → Dashboard zählt runter und knipst.
           if (tool.name === "foto_machen" && result?.aktion) actions.push(result.aktion);

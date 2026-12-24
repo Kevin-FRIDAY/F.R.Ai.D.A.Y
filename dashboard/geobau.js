@@ -394,16 +394,65 @@
     const C = window.Cesium;
     return new Promise((ok) => v.camera.flyToBoundingSphere(kugel, { offset: new C.HeadingPitchRange(C.Math.toRadians(heading), C.Math.toRadians(pitch), range), duration: dauer, complete: ok, cancel: ok }));
   }
+  // Ausdehnung eines Bauteils in lokalen Metern (Profile und Rohre haben ihre Punkte, keine Größe)
+  function teilBox(p) {
+    if (p.form === "profil" && p.punkte2d?.length) {
+      const xs = p.punkte2d.map((q) => q[0]), ys = p.punkte2d.map((q) => q[1]), z = p.pos?.[2] || 0, b = (p.breite || 1) / 2;
+      return { lo: [Math.min(...xs), Math.min(...ys), z - b], hi: [Math.max(...xs), Math.max(...ys), z + b] };
+    }
+    if (p.form === "rohr" && p.punkte?.length) {
+      const d = (p.dicke || 0.1) / 2;
+      return { lo: [0, 1, 2].map((i) => Math.min(...p.punkte.map((q) => q[i])) - d), hi: [0, 1, 2].map((i) => Math.max(...p.punkte.map((q) => q[i])) + d) };
+    }
+    if (!Array.isArray(p.pos)) return null;
+    const g = Array.isArray(p.groesse) ? p.groesse : [Number(p.laenge) || Number(p.radius) * 2 || 1, Number(p.laenge) || Number(p.radius) * 2 || 1, Number(p.radius) * 2 || 1];
+    return { lo: p.pos.map((v, i) => v - g[i] / 2), hi: p.pos.map((v, i) => v + g[i] / 2) };
+  }
+  const teilX = (p) => { const b = teilBox(p); return b ? (b.lo[0] + b.hi[0]) / 2 : 0; };
+
+  // v11.8.0: echte Geländehöhe entlang der Brückenachse (Foto-3D, sonst Gelände) – damit nichts im Fels steckt
+  async function hoehenEntlang(v, k, xs) {
+    const C = window.Cesium, b = (k.achse || 0) * Math.PI / 180;
+    const pkt = xs.map((x) => C.Cartographic.fromDegrees(k.lon + (x * Math.sin(b)) / (111320 * Math.cos(k.lat * Math.PI / 180)), k.lat + (x * Math.cos(b)) / 110540));
+    try {
+      if (v.scene.sampleHeightSupported && W3()?._gebaeudeArt?.() !== "osm") {
+        const r = await v.scene.sampleHeightMostDetailed(pkt.map((c) => c.clone()), [], 1);
+        if (r.some((c) => Number.isFinite(c?.height))) return r.map((c) => (Number.isFinite(c?.height) ? c.height : null));
+      }
+    } catch { /* Gelände versuchen */ }
+    try {
+      if (v.terrainProvider instanceof C.EllipsoidTerrainProvider) return xs.map(() => null);
+      const r = await C.sampleTerrainMostDetailed(v.terrainProvider, pkt);
+      return r.map((c) => (Number.isFinite(c?.height) ? c.height : null));
+    } catch { return xs.map(() => null); }
+  }
+  async function anGelaendeAnpassen(v, k, h, w) {
+    const L = w.spannweite || 30, D = w.deck || 4, bh = w.bauhoehe || 1.5, r = w.rampen || [0, 0];
+    const innen = [-0.35, -0.2, 0.2, 0.35].map((f) => f * L), auflager = [-(L / 2 + 3), L / 2 + 3];
+    const rampeW = [0.3, 0.6, 0.95].map((f) => -(L / 2 + 4 + f * r[0])), rampeO = [0.3, 0.6, 0.95].map((f) => L / 2 + 4 + f * r[1]);
+    const xs = [...innen, ...auflager, ...rampeW, ...rampeO];
+    const z = await hoehenEntlang(v, k, xs);
+    const rel = (i) => (Number.isFinite(z[i]) ? z[i] - h : null);
+    let hub = 0;
+    innen.forEach((_, i) => { const u = rel(i); if (u != null) hub = Math.max(hub, u + 0.4 - (D - bh)); });
+    auflager.forEach((_, j) => { const u = rel(innen.length + j); if (u != null) hub = Math.max(hub, u + 0.3 - D); });
+    hub = Math.min(hub, 40);
+    // Rampe weglassen, wenn das echte Ufer schon so hoch ist wie die Fahrbahn (sonst steckt sie im Hang)
+    const ohne = new Set();
+    for (const [seite, reihe, off] of [[-1, rampeW, innen.length + 2], [1, rampeO, innen.length + 2 + rampeW.length]]) {
+      const lang = seite < 0 ? r[0] : r[1];
+      reihe.forEach((x, j) => { const u = rel(off + j); const oben = D + hub - (D - (w.uferHoehe?.[seite < 0 ? 0 : 1] ?? 0)) * ((Math.abs(x) - L / 2 - 4) / Math.max(1, lang)); if (u != null && u > oben - 0.3) ohne.add(seite); });
+    }
+    return { hub: Math.round(hub * 100) / 100, ohne };
+  }
+
   // Kamera nah an die Teile eines Bauschritts (lokale Koordinaten: x = Brückenachse, y = oben, z = quer)
   function zumBauteil(v, mm, teile, achse) {
     const C = window.Cesium;
-    const mit = teile.filter((p) => Array.isArray(p.pos));
-    if (!mit.length) return Promise.resolve();
+    const boxen = teile.map(teilBox).filter(Boolean);
+    if (!boxen.length) return Promise.resolve();
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-    for (const p of mit) {
-      const g = Array.isArray(p.groesse) ? p.groesse : [Number(p.laenge) || 1, Number(p.laenge) || 1, Number(p.radius) * 2 || 1];
-      for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p.pos[i] - g[i] / 2); hi[i] = Math.max(hi[i], p.pos[i] + g[i] / 2); }
-    }
+    for (const q of boxen) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], q.lo[i]); hi[i] = Math.max(hi[i], q.hi[i]); }
     const c = lo.map((a, i) => (a + hi[i]) / 2), groesse = Math.max(4, hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
     const b = achse * Math.PI / 180, sb = Math.sin(b), cb = Math.cos(b);
     const welt = C.Matrix4.multiplyByPoint(mm, new C.Cartesian3(c[0] * sb + c[2] * cb, c[0] * cb - c[2] * sb, c[1]), new C.Cartesian3());
@@ -454,6 +503,10 @@
     const hFoto = await W3()?.fotoHoehe?.(k.lat, k.lon).catch(() => null);
     if (Number.isFinite(hFoto)) h = hFoto; // auf der echten Wasser-/Bodenfläche des Foto-3D aufsetzen
     if (nr !== lauf) return;
+    let anpassung = { hub: 0, ohne: new Set() };
+    if (e.art === "bruecke" && e.werte) { try { anpassung = await anGelaendeAnpassen(v, k, h, e.werte); } catch (err) { console.warn("Geo-Bau Gelände:", err); } }
+    if (anpassung.hub > 0.05) h += anpassung.hub; // ganze Brücke höher setzen, damit sie auf dem echten Ufer aufliegt
+    if (nr !== lauf) return;
     const mm = C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(k.lon, k.lat, h));
     licht(v, mm);
     // Überblick: Flussbreite / Abriss-Umrisse
@@ -486,13 +539,13 @@
       if (nr !== lauf) return;
     }
     // Schritt für Schritt aufbauen (ohne Gelände: das echte Gelände ist ja da)
-    const schritte = (e.schritte || []).map((s) => ({ ...s, teile: (s.teile || []).filter((t) => !t.umgebung && !t.unterirdisch) })).filter((s) => s.teile.length);
+    const schritte = (e.schritte || []).map((s) => ({ ...s, teile: (s.teile || []).filter((t) => !t.umgebung && !t.unterirdisch && !(/Rampe/.test(s.status || "") && anpassung.ohne.has(teilX(t) < 0 ? -1 : 1))) })).filter((s) => s.teile.length);
     const pause = handy() ? 500 : 900;
     // v10.7.1: beide Ufer nacheinander bauen, die Kamera fährt bei jedem Schritt nah an das Bauteil
     const folge = [];
     for (const s of schritte) {
       const L = e.werte?.spannweite || 40;
-      const seite = (p) => (/West\b/.test(p.name) ? -1 : /Ost\b/.test(p.name) ? 1 : p.pos ? (p.pos[0] < -L / 2 + 1 ? -1 : p.pos[0] > L / 2 - 1 ? 1 : 0) : 0);
+      const seite = (p) => { if (/West\b/.test(p.name)) return -1; if (/Ost\b/.test(p.name)) return 1; const x = teilX(p); return x < -L / 2 + 1 ? -1 : x > L / 2 - 1 ? 1 : 0; };
       const w = s.teile.filter((p) => seite(p) < 0), o = s.teile.filter((p) => seite(p) > 0), m = s.teile.filter((p) => seite(p) === 0);
       if (w.length && o.length && m.length <= s.teile.length * 0.2) {
         folge.push({ ...s, teile: [...w, ...m] }, { ...s, teile: o, sagen: "Jetzt das andere Ufer." });
@@ -618,5 +671,5 @@
     if (a.includes("geobau_werkstatt")) werkstatt();
   }
 
-  window.FridayGeobau = { aktionen, start, weg, werkstatt, glb };
+  window.FridayGeobau = { aktionen, start, weg, werkstatt, glb, _anpassen: anGelaendeAnpassen };
 })();
