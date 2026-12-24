@@ -37,6 +37,16 @@ Friday nimmt genau die Stelle, die du angetippt hast (5 Minuten lang), öffnet d
 
 Näher ranzoomen: Der Globus geht nur bis zu einer bestimmten Nähe. Dreh dann einfach weiter am Mausrad (dreimal) oder sag „zoom rein“. Friday wechselt in die 3D-Welt mit echtem Satellitenbild, bis auf die Straße. Je näher du bist, desto mehr blendet der Globus die Wolken aus.
 
+## Welche Brücke passt am besten? (neu in 10.6.0)
+
+Friday baut nicht einfach irgendeine Brücke. Sie vergleicht 6 Brückenarten (Balken aus Stahlverbund, Holz-Fußgängerbrücke, Fachwerk, Stabbogen, Schrägseil, Hänge) mit den echten Daten der Stelle: Spannweite, Schifffahrt, Hochwasser vom Pegel und ob eine Straße in der Nähe ist. Jede Art bekommt Punkte. Am meisten zählt die Sicherheit, danach Wartung, Kosten, wie gut sie in die Umgebung passt und die Bauzeit. Die beste wird gebaut, und Friday sagt dir, warum. Den ganzen Vergleich siehst du rechts im Fenster ganz oben unter „Vergleich der Brückenarten“.
+
+- Führt keine Straße hin (zum Beispiel ein Bach in den Bergen), wird es eine schmale Fuß- und Radbrücke, ohne Autos und ohne Laternen.
+- Bei einem kleinen Bach ohne Boote liegt die Brücke auf Uferhöhe, so werden die Rampen kurz.
+- Willst du eine bestimmte Art, sag sie einfach: „bau hier eine Holzbrücke“ oder „bau hier eine Bogenbrücke“.
+
+Vor dem Bau fliegt die Kamera jetzt nah an die Stelle, damit du das Raster und jeden Bauschritt gut siehst.
+
 ## Brücke über ein Tal
 
 Steht dein Punkt nicht am Wasser, sondern in einem Tal, misst Friday das Gelände in 8 Richtungen aus (Copernicus-Höhenmodell) und sucht die kürzeste Querung. Dann baut sie eine Talbrücke aus Spannbeton mit Doppelpfeilern, die auf dem echten Hang stehen, und sagt dir, wie tief das Tal ist, wie hoch der höchste Pfeiler wird und wie viel die Brücke trägt.

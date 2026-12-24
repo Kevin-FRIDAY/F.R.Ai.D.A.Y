@@ -298,7 +298,7 @@
     const C = window.Cesium;
     if (!viewer || !C) { warteFlug = ziel; return; }
     rundflugStopp();
-    const lat = +ziel.lat, lon = +ziel.lon, radius = Math.max(150, Math.min(2500000, +ziel.radius || 1500));
+    const lat = +ziel.lat, lon = +ziel.lon, radius = Math.max(ziel.nah ? 30 : 150, Math.min(2500000, +ziel.radius || 1500));
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
     ortName(ziel.name || "");
     let hoehe = 0;
@@ -310,7 +310,7 @@
     }
     if (!viewer) return;
     const mitte = C.Cartesian3.fromDegrees(lon, lat, hoehe);
-    const range = Math.min(8000000, Math.max(450, radius * 2.3));
+    const range = ziel.nah ? Math.max(60, radius * 1.6) : Math.min(8000000, Math.max(450, radius * 2.3)); // v10.6.0: Bauplatz nah zeigen
     const pitch = C.Math.toRadians(radius > 300000 ? -80 : radius > 40000 ? -55 : radius > 3000 ? -38 : -28);
     viewer.camera.flyToBoundingSphere(new C.BoundingSphere(mitte, 1), {
       offset: new C.HeadingPitchRange(C.Math.toRadians(20), pitch, range),
