@@ -249,6 +249,16 @@ async function paarRegeln(symbol) {
     return paarCache.daten?.[`${base}/${quote}`] || paarCache.daten?.[symbol] || {};
   } catch { return {}; }
 }
+// v10.8.0: freies EUR bei Revolut X (null = nicht lesbar, dann gilt die eigene Rechnung wie bisher).
+export function euroAusBestand(bal) {
+  const row = (Array.isArray(bal) ? bal : []).find((b) => String(b.currency).toUpperCase() === "EUR");
+  const v = Number(row?.available);
+  return row && Number.isFinite(v) ? v : (Array.isArray(bal) ? 0 : null);
+}
+async function freiesEuroGuthaben() {
+  try { return euroAusBestand(await signed("GET", "/api/1.0/balances")); } catch { return null; }
+}
+const euroText = (frei) => `Revolut X hat nur ${frei.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € frei – zu wenig für einen Kauf. Friday kauft erst wieder, wenn mehr Euro im Revolut-X-Konto sind.`;
 async function verkaufsMenge(symbol, menge) {
   const [base, quote] = symbol.split("-");
   let verfuegbar = Number(menge), schritt = 0;
@@ -484,6 +494,9 @@ async function tick() {
     const candidates = analysiere(qs, now).filter((q) => q.eligible && !held.has(q.symbol) && !sperren[q.symbol]);
     let abbruch = "";
     let bought = 0;
+    // v10.8.0: Echtes freies Euro-Guthaben bei Revolut X lesen. Friday rechnete mit 49 € „frei“, Revolut X hatte
+    // aber nur 18,34 € – jeder Kauf über 25 € kam als 422 „Insufficient balance“ zurück. Jetzt nie mehr als wirklich da ist.
+    let euroFrei = candidates.length ? await freiesEuroGuthaben() : null;
     while (candidates.length && state.positions.length < MAX_OPEN_POSITIONS && state.einsatz > FEE_RESERVE_EUR && tradesHeute() < 10) {
       const q = candidates.shift();
       const risk = pruefeRisikogrenzen({
@@ -495,7 +508,12 @@ async function tick() {
       const spendRoh = Math.min(berechneMaximalenEinsatz(state.einsatz, state.budget, anteil()), positionsGroesse({ budget: state.budget, frei: state.einsatz, stopAbstand: q.stopAbstand, kosten: q.kosten, reserve: FEE_RESERVE_EUR, risiko: risiko(), maxAnteil: anteil(), gewicht: q.gewicht }));
       // v6.5.0: Bei kleinen Münzen nie mehr als 0,5 % des Tagesumsatzes auf einmal kaufen (sonst schiebt Friday den Kurs selbst).
       const umsatzGrenze = Math.floor(Number(q.quoteVolume24h || 0) * ANTEIL_AM_UMSATZ * 100) / 100;
-      const spend = umsatzGrenze >= 2 ? Math.min(spendRoh, umsatzGrenze) : 0;
+      let spend = umsatzGrenze >= 2 ? Math.min(spendRoh, umsatzGrenze) : 0;
+      if (euroFrei != null) {
+        const echt = Math.floor((euroFrei - FEE_RESERVE_EUR) * 100) / 100;
+        if (echt < 2) { state.meldung = euroText(euroFrei); break; }
+        spend = Math.min(spend, echt);
+      }
       if (!(spend > 0)) { if (spendRoh > 0) continue; break; }
       state.meldung = `Kauf ${q.symbol} wird verarbeitet …`; save();
       let result;
@@ -505,6 +523,7 @@ async function tick() {
       const fill = Number(result.average_fill_price || result.price || q.ask);
       if (!(qty > 0)) { const e = Error("Füllung nicht bestätigt; Bot pausiert, bitte Revolut X prüfen."); e.pausieren = true; throw e; }
       const cost = qty * fill;
+      if (euroFrei != null) euroFrei = Math.max(0, euroFrei - cost * (1 + GEBUEHR));
       state.einsatz = Math.max(0, state.einsatz - cost);
       state.positions.push(neuePosition({ symbol: q.symbol, menge: qty, einstieg: fill, einsatz: cost, now, profil: q }));
       held.add(q.symbol); state.letzteAktion = now; bought++;

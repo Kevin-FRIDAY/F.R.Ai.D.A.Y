@@ -25,13 +25,14 @@ fs.writeFileSync(path.join(dir, "revolut-x", "autohandel.json"), JSON.stringify(
 }));
 
 const auftraege = [];
+let euroBestand = 12; // v10.8.0: weniger echtes EUR als Friday rechnet
 globalThis.fetch = async (url, opt = {}) => {
   const u = new URL(String(url));
   const json = (data, status = 200) => ({ ok: status < 400, status, text: async () => JSON.stringify(data), json: async () => data });
   if (u.host !== "revx.revolut.com") throw Error("Test: unerwartete Adresse " + u.host);
   if (u.pathname === "/api/1.0/public/tickers") return json({ data: Object.entries(preise).map(([s, p]) => ({ symbol: s.replace("-", "/"), bid: p * 0.9995, ask: p * 1.0005, mid: p, last_price: p, price_change_24h: p * 0.03, quote_volume_24h: 5e6, region: "EEA" })) });
   if (u.pathname.startsWith("/api/1.0/public/candles/")) return json({ data: [] });
-  if (u.pathname === "/api/1.0/balances") return json([{ currency: "AAA", available: "10" }]);
+  if (u.pathname === "/api/1.0/balances") return json([{ currency: "AAA", available: "10" }, { currency: "EUR", available: String(euroBestand) }]);
   if (u.pathname === "/api/1.0/configuration/pairs") return json({ "AAA/EUR": { base_step: "0.00000001", quote_step: "0.01" } });
   if (u.pathname === "/api/1.0/orders" && opt.method === "POST") {
     const b = JSON.parse(opt.body); auftraege.push(b);
@@ -54,6 +55,7 @@ test("Bot kauft nur den sauberen Anstieg, mit Einsatz nach Risiko und Stopp/Ziel
   assert.equal(s.positions[0].symbol, "AAA-EUR");
   const einsatz = s.positions[0].einsatz;
   assert.ok(einsatz > 2 && einsatz <= 25.01, `Einsatz ${einsatz} € liegt zwischen Mindestauftrag und 25 % des Budgets`);
+  assert.ok(einsatz <= 11.01, `Einsatz ${einsatz} € bleibt unter dem echten Revolut-X-Guthaben (12 € minus 1 € Reserve)`);
   assert.ok(s.positions[0].stopKurs < s.positions[0].einstieg && s.positions[0].zielKurs > s.positions[0].einstieg);
   assert.equal(auftraege.length, 1);
   assert.equal(auftraege[0].side, "buy");
@@ -120,4 +122,10 @@ test("Kauf-Limit: Preis aufgerundet auf Schrittweite, Menge abgerundet, nie teur
   const b = bot.kaufAuftrag(20, 0.0484, { base_step: "0.0001", quote_step: "0.0001" });
   assert.equal(b.price, "0.0485");
   assert.ok(Number(b.base_size) * Number(b.price) <= 20);
+});
+
+test("Freies Euro-Guthaben wird aus dem Revolut-X-Bestand gelesen", () => {
+  assert.equal(bot.euroAusBestand([{ currency: "EUR", available: "18.34" }, { currency: "BTC", available: "1" }]), 18.34);
+  assert.equal(bot.euroAusBestand([{ currency: "BTC", available: "1" }]), 0, "kein EUR-Eintrag = 0 € frei");
+  assert.equal(bot.euroAusBestand(null), null, "unlesbar = eigene Rechnung");
 });
