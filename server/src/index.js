@@ -1,5 +1,7 @@
 // F.R.Ai.D.A.Y Server - startet alles.
-import { holeJob as holeGeobau } from "./geobau.js";
+import { hochladen as dokwissenHochladen } from "./dokwissen.js";
+import { gaeste } from "./sternideen.js";
+import { holeJob as holeGeobau, videoSpeichern as geobauVideoSpeichern } from "./geobau.js";
 import { ortFinden as geobauOrt } from "./welt3d.js";
 import { fotosFuer as autoFotos, bild as autoBild } from "./autofotos.js";
 import { textur as texturFoto } from "./texturen.js";
@@ -353,8 +355,11 @@ app.use("/api", (req, res, next) => {
 
 app.get("/api/shortcut-token", (req, res) => res.json({ token: config.shortcutToken }));
 
+// v12.1.0: auch PDFs (bis ~8 MB, Grenze ist das 12-MB-JSON-Limit) – über denselben Weg wie Fotos.
 const validImage = (img) =>
-  img && typeof img.data === "string" && /^image\/(jpeg|png|webp|gif)$/.test(img.mediaType) ? img : undefined;
+  img && typeof img.data === "string" && /^(image\/(jpeg|png|webp|gif)|application\/pdf)$/.test(img.mediaType)
+    ? { data: img.data, mediaType: img.mediaType, ...(typeof img.name === "string" ? { name: img.name.slice(0, 140) } : {}) }
+    : undefined;
 
 app.post("/api/chat", asyncRoute(async (req, res) => {
   const { text = "", image, mode, targetLang, standort, karte } = req.body || {};
@@ -363,9 +368,15 @@ app.post("/api/chat", asyncRoute(async (req, res) => {
   const kartenBlick = karte && Number.isFinite(+karte.lat) && Number.isFinite(+karte.lon) && Math.abs(+karte.lat) <= 85 && Math.abs(+karte.lon) <= 180 ? { lat: +karte.lat, lon: +karte.lon, hoehe: Number(karte.hoehe) || null } : null;
   const st = gueltigerStandort(standort);
   if (st) standortMerken({ ...st, quelle: "app" });
+  // v12.1.0: Ein geschicktes PDF kommt zusätzlich ins Dokumenten-Wissen (~/Friday-Wissen), damit spätere Fragen es finden.
+  const bild = validImage(image);
+  if (bild?.mediaType === "application/pdf" && !gaeste.aktiv()) {
+    dokwissenHochladen({ name: /\.pdf$/i.test(bild.name || "") ? bild.name : `${bild.name || `Dokument ${new Date().toISOString().slice(0, 10)}`}.pdf`, data: bild.data })
+      .catch((e) => console.error("PDF ins Dokumenten-Wissen:", e.message));
+  }
   const result = await ask({
     text: String(text).slice(0, 4000),
-    image: validImage(image),
+    image: bild,
     mode: mode === "translate" ? "translate" : "normal",
     targetLang: typeof targetLang === "string" ? targetLang.slice(0, 40) : undefined,
     channel: "web",
@@ -889,6 +900,12 @@ app.get("/api/geobau/:id", (req, res) => {
   const { ergebnis, ...rest } = j;
   res.json(ergebnis ? { ...rest, ergebnis: { ...ergebnis, plan: undefined, skizze: undefined, hatSkizze: Boolean(ergebnis.skizze), schritte: ergebnis.plan?.schritte } } : rest);
 });
+// v12.5.0 „Friday 10x“ Stufe 4: Zeitraffer-Video eines Baus auf der Karte (im Browser aufgenommen) → ~/Friday-Video/Fertig
+app.post("/api/geobau/:id/video", express.raw({ type: () => true, limit: "300mb" }), asyncRoute(async (req, res) => {
+  const r = geobauVideoSpeichern(req.params.id, req.body, String(req.headers["content-type"] || ""));
+  if (r.error) return res.status(400).json(r);
+  res.json(r);
+}));
 app.get("/api/geobau/:id/skizze", (req, res) => {
   const s = holeGeobau(req.params.id)?.ergebnis?.skizze;
   if (!s) return res.status(404).json({ error: "Keine Skizze." });

@@ -176,6 +176,7 @@ button:hover { background: rgba(var(--akzent-rgb), 0.3); }
 button.ghost { background: transparent; }
 button.small { padding: 6px 10px; }
 .photo-preview img { max-height: 90px; border: 1px solid var(--line); }
+.photo-preview .pdf-vorschau { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* v12.1.0 PDF */
 
 .toggles { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: center; font-size: 12px; }
 .switch { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--muted); }

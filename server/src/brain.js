@@ -121,6 +121,7 @@ import { erkenne as auftragErkennen, neuesProtokoll, nachhakText, sollNachhaken,
 import { tabelleErstellen, vorlageFuer } from "./tabellen.js";
 // Sprachverständnis (v1.166.0): mehrere Befehle in einem Satz, Folgefragen, Rückfragen, Korrekturen, Rückgängig.
 import * as verstehen from "./verstehen.js";
+import * as sprachherz from "./sprachherz.js";
 import * as kennenlernen from "./kennenlernen.js";
 
 // Denk-Tempo (Einstellungen → Assistent): schnell ist der Standard.
@@ -274,7 +275,7 @@ export async function ask(opts) {
   store.archiviere({
     typ: "gespraech",
     kanal: opts?.channel || "web",
-    frage: `${opts?.image ? "📷 " : ""}${String(opts?.text || "")}`.trim().slice(0, 2000),
+    frage: `${opts?.image ? (opts.image.mediaType === "application/pdf" ? "📄 " : "📷 ") : ""}${String(opts?.text || "")}`.trim().slice(0, 2000),
     antwort: String(res?.answer || "").slice(0, 4000),
     weg: (() => { try { return antwortWeg(res || {}); } catch { return undefined; } })(), // v2.4.0: für den Spar-Berater
     ...(() => { try { const a = familie.aktivesProfil(); return a.haupt ? {} : { profil: a.name }; } catch { return {}; } })(), // v10.0.0
@@ -309,9 +310,41 @@ function logbuchBefehl(opts, res, dauer) {
   });
 }
 
+// v11.10.0 Sprach-Herz („Friday 10x“ Stufe 1): glättet Erkennungsfehler und Füllwörter, löst „das / dort / da“ über den
+// Zusammenhang auf, ergänzt abgeschnittene Sätze und fragt nur nach, wenn wirklich etwas fehlt. Erst danach laufen
+// alle Schnellbefehle und Claude – mit dem geglätteten Satz. Im Archiv bleibt der Originalsatz stehen.
+async function askVerstanden(opts) {
+  const kanal = opts.channel || "web";
+  const roh = String(opts.text || "");
+  const mitHerz = opts.mode !== "translate" && !opts.image && roh && opts.keepHistory !== false && !sternVorrang() && !kennenlernen.laeuft();
+  if (!mitHerz) return askVerstandenKern(opts);
+  let text = roh;
+  const herz = [];
+  try {
+    const rep = sprachherz.reparieren(roh);
+    if (rep.geaendert) { text = rep.text; herz.push("sprachherz:repariert"); }
+    const auf = gaeste.aktiv() ? null : sprachherz.aufloesen(text, kanal);
+    if (auf?.antwort) {
+      const res = { answer: auf.antwort, actions: [`sprachherz:${auf.art}`] };
+      sprachherz.merke(kanal, text, res);
+      return res;
+    }
+    if (auf?.text) { text = auf.text; herz.push(`sprachherz:${auf.art}`); }
+  } catch (err) {
+    console.error("Sprach-Herz:", err.message);
+    text = roh;
+  }
+  const res = await askVerstandenKern(text === roh ? opts : { ...opts, text });
+  try {
+    if (res && herz.length) res.actions = [...(res.actions || []), ...herz];
+    if (!gaeste.aktiv()) sprachherz.merke(kanal, text, res);
+  } catch { /* Zusammenhang ist nur Hilfe */ }
+  return res;
+}
+
 // Sprachverständnis vor dem eigentlichen Gehirn: Gesprächsbefehle, Folgefragen/Rückfragen/Korrekturen
 // und mehrere Befehle in einem Satz. Alles andere geht unverändert an askIntern.
-async function askVerstanden(opts) {
+async function askVerstandenKern(opts) {
   const kanal = opts.channel || "web";
   const text = String(opts.text || "");
   // v1.177.0 Großauftrag ("Drehbuch schreiben, Film drehen, Webseite und Auto bauen") – vor dem Zerlegen in
@@ -435,8 +468,12 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   const history = keepHistory || verlaufLesen ? store.getHistory(channel) : [];
 
   const userContent = [];
-  if (image) userContent.push({ type: "image", source: { type: "base64", media_type: image.mediaType, data: image.data } });
-  userContent.push({ type: "text", text: text || "Was siehst du auf diesem Bild?" });
+  // v12.1.0: Neben Fotos auch PDFs (Rechnung, Vertrag, Brief) – Claude liest Text, Tabellen und Bilder darin selbst.
+  const istPdf = image?.mediaType === "application/pdf";
+  if (image) userContent.push(istPdf
+    ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: image.data }, ...(image.name ? { title: String(image.name).slice(0, 120) } : {}) }
+    : { type: "image", source: { type: "base64", media_type: image.mediaType, data: image.data } });
+  userContent.push({ type: "text", text: text || (istPdf ? "Fass mir dieses Dokument kurz zusammen: Worum geht es, was ist wichtig, muss ich etwas tun (Frist, Betrag)?" : "Was siehst du auf diesem Bild?") });
 
   // Im Verlauf stehen nur reine Text-Paare. Innerhalb einer Anfrage bleibt alles vollständig.
   const messages = [...history, { role: "user", content: userContent }];
@@ -1295,7 +1332,8 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     auftragFertig(channel, !nichtGeklappt && st !== "fehler" && st !== "nicht_erledigt");
     try { liveEnde(channel); } catch { /* egal */ }
     if (keepHistory) {
-      const userText = image ? `[Foto] ${text || ""}`.trim() : text;
+      // Fürs Gespräch danach („und bis wann muss ich zahlen?“): Das PDF liegt im Dokumenten-Wissen (dokumente_suchen).
+      const userText = istPdf ? `[PDF „${String(image.name || "Dokument").slice(0, 80)}“ – liegt in meinem Dokumenten-Wissen] ${text || ""}`.trim() : image ? `[Foto] ${text || ""}`.trim() : text;
       store.saveHistory(channel, [...history, { role: "user", content: userText }, { role: "assistant", content: answer }]);
     }
     // Hat "ehrlich" den Text umgeschrieben, passt der Sprechtext nicht mehr: dann nur die Grundstimmung behalten.
