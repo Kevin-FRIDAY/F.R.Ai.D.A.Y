@@ -27,6 +27,8 @@ function speichere(liste) {
 }
 
 const sicher = (u) => (/^https:\/\//i.test(String(u || "")) ? String(u).slice(0, 600) : "");
+// Wikimedia-Vorschaubilder sind nur 320 px breit – fürs große Bild im Fenster dieselbe Datei in 800 px.
+const gross = (u) => (/upload\.wikimedia\.org\/.+\/\d+px-/.test(u) ? u.replace(/\/\d+px-([^/]+)$/, "/800px-$1") : u);
 
 /** Merkt einen Fund aus getWiki() ({titel, zusammenfassung, link, bild}). Gibt die id zurück (oder null). */
 export function merke(fund, { frage = "", quelle = "claude" } = {}) {
@@ -37,7 +39,7 @@ export function merke(fund, { frage = "", quelle = "claude" } = {}) {
   const alt = liste.findIndex((f) => f.titel === fund.titel);
   if (alt >= 0) {
     const [f] = liste.splice(alt, 1);
-    Object.assign(f, { zeit: jetzt, frage: String(frage || f.frage || "").slice(0, 200), zusammenfassung: String(fund.zusammenfassung).slice(0, 4000), bild: sicher(fund.bild) || f.bild, link: sicher(fund.link) || f.link });
+    Object.assign(f, { zeit: jetzt, frage: String(frage || f.frage || "").slice(0, 200), zusammenfassung: String(fund.zusammenfassung).slice(0, 4000), bild: sicher(fund.bild) || f.bild, bildGross: gross(sicher(fund.bild)) || f.bildGross, link: sicher(fund.link) || f.link });
     liste.unshift(f);
     speichere(liste);
     return f.id;
@@ -49,6 +51,7 @@ export function merke(fund, { frage = "", quelle = "claude" } = {}) {
     titel: String(fund.titel).slice(0, 200),
     zusammenfassung: String(fund.zusammenfassung).slice(0, 4000),
     bild: sicher(fund.bild),
+    bildGross: gross(sicher(fund.bild)),
     link: sicher(fund.link),
   });
   speichere(liste);
