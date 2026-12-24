@@ -40,6 +40,7 @@ import { quickCommand as schiffQuick } from "./ships.js";
 import { quickCommand as flugQuick } from "./flugzeuge.js";
 import { quickCommand as klimaQuick } from "./klima.js";
 import { quickCommand as tourQuick } from "./welttour.js";
+import { quickCommand as anlagenQuick } from "./anlagenplaner.js";
 import { quickCommand as livecamQuick } from "./livecams.js";
 import { brainModel, SPAR_MODELL, recordUsage, isCreditError, markEmpty } from "./energie.js";
 import { getSettings } from "./einstellungen.js";
@@ -564,6 +565,17 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (gb) { actions.push(...gb.actions); return finish(gb.answer); }
     } catch (err) {
       console.error("Geo-Bau:", err.message);
+    }
+  }
+
+  // Anlagen-Planer (Muster Windpark): Solarpark, Ladepark für E-Autos, Batteriespeicher – echte offene Daten, Flächensuche,
+  // Varianten-Rechnung, Belastungstest, Kosten. Ohne Claude. Vor der 3D-Welt und der Werkstatt („bau mir …“).
+  if (mode !== "translate" && !image && text) {
+    try {
+      const ap = await anlagenQuick(text, { karte });
+      if (ap) { actions.push(...ap.actions); return finish(ap.answer); }
+    } catch (err) {
+      console.error("Anlagen-Planer:", err.message);
     }
   }
 
