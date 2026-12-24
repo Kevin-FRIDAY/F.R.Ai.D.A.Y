@@ -25,6 +25,7 @@ fs.writeFileSync(path.join(dir, "revolut-x", "autohandel.json"), JSON.stringify(
 }));
 
 const auftraege = [];
+let aaaBestand = 0; // wächst mit Käufen (Abgleich darf nichts Fremdes finden)
 let euroBestand = 12; // v10.8.0: weniger echtes EUR als Friday rechnet
 globalThis.fetch = async (url, opt = {}) => {
   const u = new URL(String(url));
@@ -32,12 +33,13 @@ globalThis.fetch = async (url, opt = {}) => {
   if (u.host !== "revx.revolut.com") throw Error("Test: unerwartete Adresse " + u.host);
   if (u.pathname === "/api/1.0/public/tickers") return json({ data: Object.entries(preise).map(([s, p]) => ({ symbol: s.replace("-", "/"), bid: p * 0.9995, ask: p * 1.0005, mid: p, last_price: p, price_change_24h: p * 0.03, quote_volume_24h: 5e6, region: "EEA" })) });
   if (u.pathname.startsWith("/api/1.0/public/candles/")) return json({ data: [] });
-  if (u.pathname === "/api/1.0/balances") return json([{ currency: "AAA", available: "10" }, { currency: "EUR", available: String(euroBestand) }]);
+  if (u.pathname === "/api/1.0/balances") return json([{ currency: "AAA", available: String(aaaBestand) }, { currency: "EUR", available: String(euroBestand) }]);
   if (u.pathname === "/api/1.0/configuration/pairs") return json({ "AAA/EUR": { base_step: "0.00000001", quote_step: "0.01" } });
   if (u.pathname === "/api/1.0/orders" && opt.method === "POST") {
     const b = JSON.parse(opt.body); auftraege.push(b);
     const p = preise[b.symbol], m = b.order_configuration.market || b.order_configuration.limit;
     const menge = Number(m.base_size);
+    if (b.symbol === "AAA-EUR") aaaBestand += b.side === "buy" ? menge : -menge;
     return json({ data: { venue_order_id: "v" + auftraege.length, client_order_id: b.client_order_id, status: "filled", filled_quantity: String(menge), average_fill_price: String(b.side === "buy" ? p * 1.0005 : p * 0.9995) } });
   }
   throw Error("Test: unerwarteter Pfad " + u.pathname);
@@ -128,4 +130,23 @@ test("Freies Euro-Guthaben wird aus dem Revolut-X-Bestand gelesen", () => {
   assert.equal(bot.euroAusBestand([{ currency: "EUR", available: "18.34" }, { currency: "BTC", available: "1" }]), 18.34);
   assert.equal(bot.euroAusBestand([{ currency: "BTC", available: "1" }]), 0, "kein EUR-Eintrag = 0 € frei");
   assert.equal(bot.euroAusBestand(null), null, "unlesbar = eigene Rechnung");
+});
+
+test("Abgleich: Münze auf dem Konto ohne Position wird übernommen, Reste und Münzen ohne EUR-Paar nicht", () => {
+  const kurse = [{ symbol: "HYPE-EUR", bid: 64.85 }, { symbol: "DOGE-EUR", bid: 0.0468 }, { symbol: "AAA-EUR", bid: 100 }];
+  const bestand = [
+    { currency: "HYPE", available: "0.3368" }, { currency: "DOGE", available: "52.5" }, { currency: "VET", available: "71" },
+    { currency: "AAA", available: "1" }, { currency: "EUR", available: "18.34" },
+  ];
+  const plan = bot.planeAbgleich({ bestand, kurse, positionen: [{ symbol: "AAA-EUR" }], einsatz: 49.45, now: 1 });
+  assert.deepEqual(plan.neu.map((p) => p.symbol), ["HYPE-EUR"], "nur HYPE (≥ 5 €, EUR-Paar, nicht schon geführt)");
+  const h = plan.neu[0];
+  assert.equal(h.menge, 0.3368);
+  assert.equal(h.einstieg, 64.85);
+  assert.ok(h.uebernommen && h.stopAbstand > 0 && h.zielAbstand > 0);
+  assert.equal(plan.euro, 18.34);
+  assert.equal(plan.euroFalsch, true);
+  const ok = bot.planeAbgleich({ bestand: [{ currency: "EUR", available: "49.40" }], kurse, positionen: [], einsatz: 49.45 });
+  assert.equal(ok.neu.length, 0);
+  assert.equal(ok.euroFalsch, false);
 });

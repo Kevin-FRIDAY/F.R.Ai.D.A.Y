@@ -434,6 +434,51 @@ async function hydrateHistory(qs) {
     }
   } finally { historyHydrationRunning = false; }
 }
+// v10.8.0: Abgleich mit dem echten Revolut-X-Konto (alle 30 Min.). Kevin hatte HYPE für ~22 € auf dem Konto,
+// das Friday nicht mehr als Position kannte – ohne Stopp und Ziel. Münzen ab BESTAND_MIN_EUR Wert mit EUR-Paar,
+// die Friday nicht führt, übernimmt sie jetzt als Position (Stopp/Ziel ab heutigem Kurs, Kevins Wahl 24.12.).
+// Stimmt Fridays freies Geld nicht mit dem Konto, wird es korrigiert und die Verlustgrenze zählt ab dem echten Stand.
+export const BESTAND_MIN_EUR = 5;
+const ABGLEICH_MS = 30 * 60000;
+export function planeAbgleich({ bestand, kurse, positionen, analysen = [], einsatz, now = Date.now() }) {
+  const gefuehrt = new Set((positionen || []).map((p) => p.symbol));
+  const neu = [];
+  for (const row of Array.isArray(bestand) ? bestand : []) {
+    const c = String(row.currency || "").toUpperCase();
+    if (!c || c === "EUR") continue;
+    const symbol = `${c}-EUR`, q = (kurse || []).find((k) => k.symbol === symbol);
+    const menge = Number(row.available), bid = Number(q?.bid);
+    if (!q || !(menge > 0) || !(bid > 0) || gefuehrt.has(symbol)) continue;
+    const wert = menge * bid;
+    if (wert < BESTAND_MIN_EUR) continue;
+    const profil = analysen.find((a) => a.symbol === symbol);
+    neu.push({ ...neuePosition({ symbol, menge, einstieg: bid, einsatz: wert, now, profil }), uebernommen: true });
+  }
+  const euro = euroAusBestand(bestand);
+  const euroFalsch = euro != null && Math.abs(Number(einsatz || 0) - euro) > 0.5;
+  return { neu, euro, euroFalsch };
+}
+async function bestandAbgleichen(qs, now) {
+  if (now - Number(state.letzterAbgleich || 0) < ABGLEICH_MS) return;
+  let bestand;
+  try { bestand = await signed("GET", "/api/1.0/balances"); } catch { return; }
+  state.letzterAbgleich = now;
+  const plan = planeAbgleich({ bestand, kurse: qs, positionen: state.positions, analysen: state.analysen, einsatz: state.einsatz, now });
+  if (!plan.neu.length && !plan.euroFalsch) return;
+  const vorher = Number(state.einsatz || 0);
+  for (const pos of plan.neu) {
+    state.positions.push(pos);
+    logbuchEintrag({ bereich: "markt", titel: `Trading-Bot übernimmt ${pos.symbol.replace("-EUR", "")} vom Konto`, details: `${pos.menge} Stück, etwa ${pos.einsatz.toFixed(2)} € – Stopp und Ziel ab heutigem Kurs.`, quelle: "revolut-x-bot" });
+  }
+  if (plan.euro != null) state.einsatz = plan.euro;
+  state.startKapital = portfolioValue(qs);
+  const teile = [];
+  if (plan.neu.length) teile.push(`${plan.neu.map((p) => p.symbol.replace("-EUR", "")).join(", ")} vom Konto übernommen`);
+  if (plan.euroFalsch) teile.push(`freies Geld von ${vorher.toFixed(2)} € auf echte ${plan.euro.toFixed(2)} € korrigiert`);
+  state.meldung = `Abgleich mit Revolut X: ${teile.join(", ")}. Die Verlustgrenze zählt jetzt ab ${state.startKapital.toFixed(2)} €.`;
+  console.log("Revolut X Bot Abgleich:", state.meldung);
+  save();
+}
 async function tick() {
   if (!state.an || tickLaeuft) return;
   if (Number(state.naechsterVersuch || 0) > Date.now()) return; // v3.3.7: Wartezeit nach kurzer Störung
@@ -446,6 +491,7 @@ async function tick() {
     recordObservations(qs, now);
     state.analysen = analysiere(qs, now);
     state.scanZeit = now; nachScan(qs.length, now);
+    await bestandAbgleichen(qs, now);
     const stopAt = Math.max(0, state.startKapital - state.verlustLimit);
     if (state.positions.length && portfolioValue(qs) <= stopAt) {
       state.meldung = "Verlustgrenze erreicht; offene Positionen werden geschlossen …"; save();
