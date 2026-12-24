@@ -44,7 +44,7 @@ test("ohne Schlüssel: Hinweis aufs Fenster Verbindungen", async () => {
 
 test("alter Schlüssel mit zwei Teilen geht weiterhin", async () => {
   antwort = (url, opt) => (opt.headers.Authorization === "Key key-123456:geheim-abcdefgh" ? { status: 404, body: {} } : { status: 401, body: {} });
-  const ok = await H.einrichten({ key: "key-123456", secret: "geheim-abcdefgh" });
+  const ok = await H.einrichten({ key: "key-123456:geheim-abcdefgh" });
   assert.equal(ok.ok, true);
   assert.equal(V.get("higgsfield").key, "key-123456:geheim-abcdefgh");
   H.vergessen();
@@ -58,12 +58,18 @@ test("neuer Einzel-Schlüssel (open.higgsfield.ai): falscher abgelehnt, richtige
   assert.match(falsch.error, /kennt diesen Schlüssel nicht/);
   const kurz = await H.einrichten({ key: "abc" });
   assert.match(kurz.error, /Copy API key/);
-  const ok = await H.einrichten({ key: KEY, secret: "" }); // Secret-Feld leer
+  assert.match((await H.einrichten({ key: "6d3a••••••••••••c4b8" })).error, /nur Punkte/);
+  // Safari füllt ein altes zweites Feld mit dem Friday-Passwort → stört nicht mehr; Leerzeichen/Umbruch/Anführungszeichen weg
+  const ok = await H.einrichten({ key: `  "${KEY.slice(0, 10)} ${KEY.slice(10)}"\n`, secret: "pw" });
   assert.equal(ok.ok, true);
   assert.equal(V.get("higgsfield").key, KEY);
   const st = await H.status();
   assert.equal(st.eingerichtet, true);
   assert.equal(st.felder.length, 0);
+  H.vergessen();
+  assert.equal((await H.status()).felder.length, 1, "nur noch ein Feld");
+  await H.einrichten({ key: `Key ${KEY}` });
+  assert.equal(V.get("higgsfield").key, KEY);
   assert.ok(!JSON.stringify(st).includes(KEY), "Schlüssel darf nie ans Dashboard");
   assert.match(st.text, /Seedance 2\.5/);
   assert.match(st.text, /1,32 Dollar/);
