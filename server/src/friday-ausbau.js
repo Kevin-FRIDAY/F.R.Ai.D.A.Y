@@ -18,6 +18,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as store from "./store.js";
 import { denke } from "./denker.js";
+import { bibliothekIds } from "./modelle.js";
+import { listeWerkstattQuellen } from "./werkstatt-quellen.js";
 import { WERKZEUGE } from "./werkzeugkasten.js";
 import * as logbuch from "./logbuch.js";
 
@@ -134,18 +136,38 @@ const alleGebauten = () => [...EINGEBAUT, ...KATALOG.filter(vorhanden)];
 const norm = (t) => String(t || "").toLowerCase().replace(/[^a-zäöüß0-9]+/g, " ").trim();
 const version = () => { try { return fs.readFileSync(VERSION_DATEI, "utf8").trim(); } catch { return ""; } };
 
+/**
+ * v12.3.0: Funde des Werkstatt-Scouts im Tresor („Quelle: https://…“) gelten als eingebaut, wenn das Modell in der
+ * Werkstatt-Bibliothek steht (Sketchfab-/Poly-Haven-Kennung) oder die Adresse im Werkstatt-Quellen-Katalog ist.
+ */
+function scoutFundeGebaut() {
+  let ids = new Set(), urls = new Set();
+  try { ids = new Set(bibliothekIds()); } catch { /* leer */ }
+  try { urls = new Set(listeWerkstattQuellen().map((q) => String(q.url).replace(/\/+$/, "").toLowerCase())); } catch { /* leer */ }
+  return (text) => {
+    const q = /Quelle:\s*(https:\/\/\S+)/.exec(String(text || ""))?.[1];
+    if (!q) return null;
+    const sf = /sketchfab\.com\/3d-models\/(?:[^/\s]*-)?([0-9a-f]{32})/i.exec(q)?.[1];
+    const ph = /polyhaven\.com\/a\/([\w-]+)/i.exec(q)?.[1];
+    const id = sf ? `sf-${sf.toLowerCase()}` : ph ? `ph-${ph.replace(/_/g, "-").toLowerCase()}` : "";
+    if (id && ids.has(id)) return { id: `werkstatt:${id}` };
+    if (urls.has(q.replace(/\/+$/, "").toLowerCase())) return { id: "werkstatt-quellen" };
+    return null;
+  };
+}
+
 /** Wünsche im Ideen-Tresor (Bereich „Für Friday“), die inzwischen eingebaut sind, automatisch abhaken. */
 export function tresorAbgleich() {
   try {
     const gebaut = alleGebauten();
-    if (!gebaut.length) return 0;
+    const scoutGebaut = scoutFundeGebaut();
     const nachId = new Map(gebaut.map((v) => [v.id, v]));
     const nachTitel = new Map(gebaut.map((v) => [norm(v.titel), v]));
     const ideen = store.load("ideen", []);
     let n = 0;
     for (const i of ideen) {
       if (i.bereich !== "friday" || i.status === "erledigt" || i.status === "verworfen") continue;
-      const v = (i.ausbau && nachId.get(i.ausbau)) || nachTitel.get(norm(i.titel));
+      const v = (i.ausbau && nachId.get(i.ausbau)) || nachTitel.get(norm(i.titel)) || scoutGebaut(i.text);
       if (!v) continue;
       i.status = "erledigt"; i.erledigtAm = new Date().toISOString(); i.ausbau = v.id;
       const ver = version(); if (ver) i.version = ver;

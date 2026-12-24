@@ -511,7 +511,7 @@
       t.textContent = name;
       return t;
     });
-    // v12.4.0: Meere und Ozeane beschriftet (gesperrte Schrift wie in Kevins Video)
+    // v12.5.0: Meere und Ozeane beschriftet (gesperrte Schrift wie in Kevins Video)
     const meere = MEERE.map(([name, lat, lon, stufe]) => {
       const t = el("text", { class: `lage-label meer stufe${stufe}` });
       t.dataset.lon = lon; t.dataset.lat = lat; t.dataset.meer = String(stufe);
@@ -567,7 +567,7 @@
       const stadt = Boolean(t.dataset.stadt);
       const meer = Boolean(t.dataset.meer);
       const gross = (stadt ? 7.5 : meer ? (t.dataset.meer === "1" ? 8.5 : 7.5) : t.dataset.big ? 10 : 8) * wachsen;
-      // v12.4.0: gesperrte Schrift (Meere immer, Länder im Relief-Look) ist breiter
+      // v12.5.0: gesperrte Schrift (Meere immer, Länder im Relief-Look) ist breiter
       const sperr = meer ? 3.2 : (!stadt && reliefAn() && satAn()) ? 2.2 : 0;
       const breite = (t.textContent.length * (gross * (meer || sperr ? 0.66 : 0.58) + sperr)) / 2 + 1.5;
       const r = stadt ? 2.2 : punkte.get(t.dataset.id);
@@ -693,7 +693,7 @@
     sat: { url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}` },
     licht: { url: (z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/${z}/${y}/${x}.png` },
     wolken: { url: (z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA21_CorrectedReflectance_TrueColor/default/${gestern()}/GoogleMapsCompatible_Level9/${z}/${y}/${x}.jpg`, cors: true, machen: (img) => wolkenAusschneiden(img) },
-    // v12.4.0 (Kevins Video): echte Höhen- und Tiefendaten (AWS Terrain Tiles, frei, aus SRTM/GEBCO/ETOPO) –
+    // v12.5.0 (Kevins Video): echte Höhen- und Tiefendaten (AWS Terrain Tiles, frei, aus SRTM/GEBCO/ETOPO) –
     // daraus malt Friday selbst das Meer in Tiefenstufen und das Relief der Berge.
     tiefe: { url: hoeheUrl, cors: true, machen: (img, z, x, y) => hoeheFaerben(img, z, y, "meer") },
     relief: { url: hoeheUrl, cors: true, machen: (img, z, x, y) => hoeheFaerben(img, z, y, "relief") },
@@ -725,7 +725,7 @@
     } catch { return null; } // ohne Freigabe des Servers (CORS) keine Wolken
   }
 
-  // ---------- v12.4.0 Relief + Meerestiefen ----------
+  // ---------- v12.5.0 Relief + Meerestiefen ----------
   function hoeheUrl(z, x, y) { return `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`; }
   const reliefAn = () => ansichtAn("friday_globus_relief");
   // Farbverlauf nach Wassertiefe in Metern: flach türkis, Schelf hellblau, Tiefsee dunkles Marineblau.
@@ -870,7 +870,7 @@
 
     kachelSchicht(ctx, "sat", zZiel, SAT_BASIS, schicht);
 
-    // v12.4.0 (Kevins Video): Relief der Berge + Meer in Tiefenstufen aus echten Höhendaten.
+    // v12.5.0 (Kevins Video): Relief der Berge + Meer in Tiefenstufen aus echten Höhendaten.
     // Ganz nah (Straßen-Ebene) blendet es aus – dort ist das Satellitenfoto schärfer.
     const reliefStaerke = reliefAn() ? Math.max(0, Math.min(1, (13.5 - zZiel) / 2.5)) : 0;
     if (reliefStaerke > 0.01) {

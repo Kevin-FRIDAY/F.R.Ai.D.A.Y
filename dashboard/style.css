@@ -3316,8 +3316,8 @@ html.perf-fluessig .lage-legend .legend-body { background: rgba(10,6,3,.96); }
 .werkstatt-vorlagen .ws-bib-kopf { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font: 13px var(--font-ui, sans-serif); color: #cfe3ee; }
 .werkstatt-vorlagen .ws-bib-kopf b { color: #fff; font-size: 14px; }
 .werkstatt-vorlagen .ws-bib-kopf span { opacity: .75; font-size: 12px; }
-.werkstatt-vorlagen .ws-bib-reihe { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
-.werkstatt-vorlagen .ws-bib-reihe button { display: flex; gap: 10px; align-items: center; white-space: normal; }
+.werkstatt-vorlagen .ws-bib-reihe { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; grid-auto-rows: minmax(56px, auto); max-height: 360px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+.werkstatt-vorlagen .ws-bib-reihe button { display: flex; gap: 10px; align-items: center; white-space: normal; height: auto; min-height: 56px; flex: 0 0 auto; text-align: left; }
 .werkstatt-vorlagen .ws-bib-reihe button:disabled { opacity: .45; cursor: default; }
 .werkstatt-vorlagen .ws-bib-ico { font-size: 22px; line-height: 1; flex: 0 0 auto; }
 .werkstatt-vorlagen .ws-bib-txt { display: grid; min-width: 0; }
@@ -5301,7 +5301,7 @@ html.set-ohne-haken #sync-toast.ok, html.set-ohne-haken .fh-haken.fh-ok { displa
 .as-foto-gross img { max-width: 94%; max-height: 86%; border-radius: 8px; box-shadow: 0 0 40px rgba(0,0,0,.6); }
 .as-foto-gross div { color: #fff; font-size: 14px; opacity: .85; }
 
-/* ===================== v12.4.0 Globus im Relief-Look (Kevins Video) ===================== */
+/* ===================== v12.5.0 Globus im Relief-Look (Kevins Video) ===================== */
 /* Meere in gesperrter, heller Schrift; Länder-Namen groß gesperrt; nur das gewählte Land leuchtet weiß. */
 #lage-map .lage-label.meer { font-style: italic; font-weight: 500; letter-spacing: 3.2px; text-transform: uppercase; fill: rgba(225, 240, 255, .82); stroke: rgba(4, 22, 52, .55); stroke-width: 2px; paint-order: stroke; }
 #lage-map .lage-label.meer.stufe1 { letter-spacing: 4.5px; fill: rgba(225, 240, 255, .6); }
