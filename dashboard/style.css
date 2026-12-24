@@ -5300,3 +5300,15 @@ html.set-ohne-haken #sync-toast.ok, html.set-ohne-haken .fh-haken.fh-ok { displa
 .as-foto-gross { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(0,0,0,.88); cursor: zoom-out; }
 .as-foto-gross img { max-width: 94%; max-height: 86%; border-radius: 8px; box-shadow: 0 0 40px rgba(0,0,0,.6); }
 .as-foto-gross div { color: #fff; font-size: 14px; opacity: .85; }
+
+/* ===================== v12.2.0 Globus im Relief-Look (Kevins Video) ===================== */
+/* Meere in gesperrter, heller Schrift; Länder-Namen groß gesperrt; nur das gewählte Land leuchtet weiß. */
+#lage-map .lage-label.meer { font-style: italic; font-weight: 500; letter-spacing: 3.2px; text-transform: uppercase; fill: rgba(225, 240, 255, .82); stroke: rgba(4, 22, 52, .55); stroke-width: 2px; paint-order: stroke; }
+#lage-map .lage-label.meer.stufe1 { letter-spacing: 4.5px; fill: rgba(225, 240, 255, .6); }
+#lage-map.relief-an .lage-label:not(.stadt):not(.meer) { text-transform: uppercase; letter-spacing: 2.2px; font-weight: 600; fill: #fff; stroke: rgba(0, 0, 0, .55); stroke-width: 2.2px; paint-order: stroke; }
+#lage-map.relief-an .lage-coast { stroke: rgba(255, 255, 255, .35); stroke-width: .6; filter: none; }
+#lage-map.relief-an .lage-borders { stroke: rgba(255, 255, 255, .38); stroke-width: .5; }
+#lage-map.relief-an .land { fill: transparent; }
+#lage-map.relief-an .land.selected { stroke: #fff !important; stroke-width: 1.8 !important; fill: rgba(255, 255, 255, .05); filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 7px rgba(255, 255, 255, .85)); }
+#lage-map.relief-an .lage-stadtpunkt { fill: #fff; }
+#lage-map.relief-an .lage-label.stadt { fill: #fff; font-weight: 500; }
