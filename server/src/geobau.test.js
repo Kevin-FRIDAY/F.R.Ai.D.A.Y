@@ -255,8 +255,9 @@ test("Bach ohne Straße: Vergleich der Brückenarten, kleiner Steg auf Uferhöhe
   // Vergleich im Fenster und in der Ansage
   const v = j.ergebnis.statik.find((g) => g.titel === "Vergleich der Brückenarten");
   assert.ok(v && v.zeilen.length === 6 && v.zeilen[0].label.startsWith("✓"));
-  assert.match(j.ergebnis.ansage.start, /6 Brückenarten .* verglichen/);
-  assert.match(j.ergebnis.ansage.start, /am sichersten und passendsten/i);
+  assert.match(j.ergebnis.ansage.start, /6 Brückenarten verglichen/);
+  assert.match(j.ergebnis.ansage.start, /am sichersten/i);
+  assert.match(j.ergebnis.ansage.ende, /Warum diese Brücke/);
   const teile = j.ergebnis.plan.schritte.flatMap((s) => s.teile);
   assert.ok(!teile.some((p) => /^(Pkw|Lkw|Auto |Lichtmast|Pollerleuchte)/.test(p.name)), "keine Autos/Masten in der Wildnis");
   for (const f of teile.filter((p) => /^Flügelwand/.test(p.name))) assert.ok(f.pos[1] + f.groesse[1] / 2 <= b.deck, `Flügelwand ragt raus: ${f.pos[1] + f.groesse[1] / 2} > ${b.deck}`);
@@ -278,4 +279,14 @@ test("Holzbrücke: auf Wunsch, nur für Fußgänger, Holzträger im Plan", () =>
   assert.ok(b.ueberbau < 60 && b.gesamt < 400, `Gewicht ${b.ueberbau} / ${b.gesamt}`);
   // Straßenbrücke aus Holz gibt es hier nicht
   assert.notEqual(G.bemesseBruecke({ breiteWasser: 6, schiff: { h: 1 }, nutzung: "strasse", typWunsch: "holzbruecke" }).typ, "holzbruecke");
+});
+
+test("„Ich habe Google offen und einen Marker gesetzt“: Google-Pin schlägt die Mitte der 3D-Karte", async () => {
+  daten = flussDaten();
+  const pin = ll(10, 0), mitte3d = ll(400, 400);
+  const r = await G.quickCommand("ich habe google offen und ein marker gesetzt baue mir hier eine brücke", { karte: mitte3d, macOrt: async () => ({ lat: pin.lat, lon: pin.lon, genau: true, name: "Spree", quelle: "Google Maps (Safari)" }) });
+  assert.match(r.answer, /Google Maps: Spree/);
+  const j = await warte(Number(r.actions[1].slice(7)));
+  assert.ok(Math.abs(j.ort.lat - pin.lat) < 1e-6 && Math.abs(j.ort.lon - pin.lon) < 1e-6);
+  assert.equal(G.erkenne("bau mir eine brücke am marker").art, "bruecke");
 });
