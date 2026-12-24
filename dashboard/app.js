@@ -684,6 +684,8 @@
     // v7.0.0 Apple Watch: Der Auftrag ist schon erledigt (opts.vonUhr = Antwort vom Mac), hier nur noch zeigen.
     const vonUhr = opts.vonUhr && typeof opts.vonUhr === "object" ? opts.vonUhr : null;
     if (vonUhr) pendingImage = null;
+    // v11.6.0: Neuer Befehl → was er öffnet, ersetzt das offene Fenster (Markt zu, Deutschland auf).
+    window.fridayFenster?.befehl?.();
     // "System Check" / "System Status": lokal prüfen (ohne Guthaben)
     if (!vonUhr && /^system\s*[- ]?\s*(check|status|pr[üu]fung|test)$/i.test(text)) {
       addMessage("user", text);
@@ -757,6 +759,7 @@
       const nurAktion = !data.answer && !data.error && data.actions?.length > 0;
       let answer = data.answer || data.error || (stillLernen || nurAktion ? "" : "Keine Antwort.");
       const hat = (a) => data.actions?.includes(a);
+      window.fridayFenster?.befehl?.(); // Antwort da: Fenster, die sie öffnet, verdrängen die alten
       window.FridayAuftrag?.ende(res.ok && !data.error);
       const aktion = (p) => data.actions?.find((a) => typeof a === "string" && a.startsWith(p));
       try {
