@@ -13,7 +13,7 @@
 
 // Werkzeuge, die nur lesen oder suchen – zählen nicht als "Auftrag ausgeführt".
 const NUR_LESEN = new Set([
-  "world_news", "list_tasks", "system_check", "check_mail", "air_quality", "currency", "crypto", "holidays", "iss", "lookup",
+  "world_news", "list_tasks", "system_check", "check_mail", "air_quality", "currency", "crypto", "holidays", "iss", "lookup", "bilder_suchen",
   "country_info", "get_weather", "list_reminders", "list_protocols", "get_health", "welt_alarm", "markt_radar", "web_search",
   "dokumente_suchen", "apple_kontakte",
 ]);
