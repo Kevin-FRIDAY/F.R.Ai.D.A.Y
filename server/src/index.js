@@ -92,6 +92,7 @@ import { amtsdokumenteRouten } from "./amtsdokumente.js";
 import { globusFokusRouten } from "./globus-fokus.js";
 import { steckbriefRouten } from "./steckbrief.js";
 import { globusPlusRouten, landPuls } from "./globus-plus.js";
+import { holePlan as windparkPlan } from "./windpark.js";
 import { beamerRouten, beamerAnmeldeRoute } from "./beamer.js";
 import { appsRouten } from "./appzentrale.js";
 import { zerlegeRouten } from "./teilebank.js";
@@ -632,6 +633,8 @@ amtsdokumenteRouten(app, asyncRoute);
 globusFokusRouten(app, asyncRoute);
 steckbriefRouten(app, asyncRoute);
 globusPlusRouten(app, asyncRoute);
+// v12.10.0 Windpark-Planer: fertiger Plan zum Zeichnen im Dashboard
+app.get("/api/windpark/:id", (req, res) => { const p = windparkPlan(req.params.id); if (!p) return res.status(404).json({ error: "Plan nicht gefunden." }); res.json(p); });
 beamerRouten(app, asyncRoute); // v6.9.0 Beamer-Modus (/beamer.html)
 starteDossierWache();
 app.get("/api/lage-alarm", asyncRoute(async (req, res) => res.json(await getAlarm())));

@@ -15,6 +15,7 @@ import { notifyAll } from "./notify.js";
 import { quickCommand as tvQuick } from "./fernseher.js";
 import { quickCommand as beamerQuick, merkeKontext as beamerMerke, letzterOrt as beamerLetzterOrt } from "./beamer.js";
 import { quickCommand as welt3dQuick } from "./welt3d.js";
+import { quickCommand as windparkQuick } from "./windpark.js";
 import { quickCommand as geobauQuick, setzeWerkstatt as geobauWerkstatt } from "./geobau.js";
 import { quickCommand as dienstQuick, dienstKurzinfo } from "./dienste.js";
 import { offlineAnswer, notfallText } from "./offline.js";
@@ -539,6 +540,17 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (kf) { actions.push(...kf.actions); return finish(kf.answer); }
     } catch (err) {
       console.error("Kennenlernen:", err.message);
+    }
+  }
+
+  // Windpark-Planer (v12.10.0, Kevins Video): „bau mir in Deutschland einen Windpark“ → freie Nordsee-Fläche, Vermessung,
+  // Bohrungen, Aufstellung, Kosten – ohne Claude. Vor dem Geo-Bau und der Werkstatt (die „bau mir …“ sonst nehmen).
+  if (mode !== "translate" && !image && text) {
+    try {
+      const wp = await windparkQuick(text);
+      if (wp) { actions.push(...wp.actions); return finish(wp.answer); }
+    } catch (err) {
+      console.error("Windpark:", err.message);
     }
   }
 
