@@ -54,6 +54,7 @@ import { quickCommand as erfinderQuick } from "./erfinder-befehle.js";
 import { quickCommand as marktplusQuick } from "./marktplus.js";
 import { quickCommand as kursQuick, spaetQuick as kursSpaetQuick } from "./kursfenster.js";
 import { quickCommand as webvergleichQuick } from "./webvergleich.js";
+import { quickCommand as wikifundQuick, ausWerkzeug as fundAusWerkzeug, ausWebsuche as fundAusWebsuche } from "./wikifunde.js";
 import { quickCommand as tradenQuick, berichtCommand as tradenBericht } from "./traden.js";
 import { revxMarktBericht } from "./revolut-x-bot.js";
 import { quickCommand as routenQuick } from "./routen.js";
@@ -145,7 +146,7 @@ Antwortstil:
 Werkzeuge:
 - Benutze deine Werkzeuge selbstständig, statt zu sagen, dass du etwas nicht kannst.
 - Für "Was ist in <Land> los?" oder die Weltlage nutze zuerst world_news (Lagezentrum), sonst für aktuelle Infos und Fakten die Websuche.
-- Zum Öffnen von Apps/Websites auf dem Mac ("öffne YouTube", "mach Netflix auf") nutze open_app. Für Luftqualität air_quality, für Währungsumrechnung currency, für Krypto-Preise crypto, für Feiertage holidays, für die ISS-Position iss, für kurze Faktenfragen zuerst lookup (Wikipedia), für Länder-Steckbriefe country_info. Diese Dienste sind kostenlos; nimm sie vor der Websuche.
+- Zum Öffnen von Apps/Websites auf dem Mac ("öffne YouTube", "mach Netflix auf") nutze open_app. Für Luftqualität air_quality, für Währungsumrechnung currency, für Krypto-Preise crypto, für Feiertage holidays, für die ISS-Position iss, für kurze Faktenfragen zuerst lookup (Wikipedia), für Länder-Steckbriefe country_info, für Fotos/Bilder bilder_suchen (Wikimedia Commons, das Dashboard zeigt sie). Diese Dienste sind kostenlos; nimm sie vor der Websuche.
 - Wenn ${config.userName} etwas Persönliches erzählt, das später nützlich ist, speichere es mit "remember", ohne lange nachzufragen.
 - Erinnerungen: Rechne relative Angaben ("in 20 Minuten", "morgen um 8") anhand der aktuellen Zeit in eine genaue Zeit um.
 - Für den Fernseher (Samsung-TV im WLAN) nutze fernseher. "Öffne YouTube" heißt Mac (open_app); "mach Netflix an", "auf dem Fernseher" oder "TV" heißt Fernseher.
@@ -330,6 +331,15 @@ async function askVerstanden(opts) {
       }
     } catch (err) {
       console.error("Webvergleich:", err.message);
+    }
+  }
+  // v10.9.0 „Zeig mir, was du aus Wikipedia geholt hast“ – öffnet den letzten Wikipedia-Fund, ohne Claude.
+  if (opts.mode !== "translate" && !opts.image && text && !sternVorrang() && !kennenlernen.laeuft()) {
+    try {
+      const wf = wikifundQuick(text);
+      if (wf) return wf;
+    } catch (err) {
+      console.error("Wikipedia-Fund:", err.message);
     }
   }
   if (opts.mode === "translate" || opts.image || !text || opts.keepHistory === false) return askIntern(opts);
@@ -1148,6 +1158,8 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
 
     messages.push({ role: "assistant", content: response.content });
+    // v10.9.0: Was Claude im Netz gefunden hat, als Artikel-Fund zeigen.
+    try { for (const id of fundAusWebsuche(response.content)) actions.push(`wikifund:${id}`); } catch { /* egal */ }
 
     if (response.stop_reason === "pause_turn") { setzeAuftrag(channel, "arbeiten", 40, "Friday sucht im Netz …"); continue; }
 
@@ -1190,6 +1202,10 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
           }
           // v8.2.0: Webseiten gelesen/verglichen → Fenster mit der ganzen Liste.
           if ((tool.name === "webseiten_vergleichen" || tool.name === "webseite_lesen") && result?.id) actions.push(`webvergleich:${result.id}`);
+          // v10.9.0: Bei Wikipedia nachgeschlagen → Fenster mit dem Fund (Titel, Bild, Text, Link).
+          // v10.9.0: auch Nachrichten, eigene Unterlagen und Bilder werden Funde mit eigenem Fenster.
+          const fundId = fundAusWerkzeug(tool.name, tool.input, result);
+          if (fundId) actions.push(`wikifund:${fundId}`);
           if (result && Array.isArray(result.content)) return { type: "tool_result", tool_use_id: tool.id, content: result.content };
           const isError = Boolean(result && result.error);
           return { type: "tool_result", tool_use_id: tool.id, content: JSON.stringify(result ?? {}), is_error: isError };

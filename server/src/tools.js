@@ -33,6 +33,7 @@ import { istDienstTool, runDienstTool } from "./dienste.js";
 import { command as haCommand } from "./homeassistant.js";
 import { routeFuerClaude } from "./routen.js";
 import { getAirQuality, getExchange, getCrypto, getHolidays, getISS, getWiki } from "./extras.js";
+import { merke as wikiMerke, BILDER_WERKZEUG, bilderSuchen } from "./wikifunde.js";
 import { toolDefinitions as jarvisTools, istJarvisTool, runJarvisTool } from "./jarvis-paket.js";
 import { toolDefinitions as kontenTools, istKontenTool, runKontenTool } from "./konten.js";
 import { gesundheitUebersicht } from "./apple.js";
@@ -150,6 +151,7 @@ export const toolDefinitions = [
     description: "Schlägt einen Begriff, eine Person oder einen Ort kurz bei Wikipedia nach (deutsche Zusammenfassung). Für Faktenfragen günstiger als die Websuche.",
     input_schema: { type: "object", properties: { term: { type: "string" } }, required: ["term"] },
   },
+  BILDER_WERKZEUG, // v10.9.0 freie Bilder (Wikimedia Commons) → Bilder-Fenster
   {
     name: "route_planen",
     description: "Routen & Verbindungen: rechnet aus, wie lange man mit Auto, Fahrrad und zu Fuß wohin braucht, und sucht Bahn- und Busverbindungen mit Abfahrtszeiten, Gleis und Umstiegen. Ohne 'von' startet die Route zu Hause (im Routen-Fenster hinterlegt). Kostenlos, nimm es für jede Frage nach Weg, Fahrzeit, Entfernung oder Zug/Bus. Das Dashboard zeigt danach die Karte.",
@@ -523,6 +525,7 @@ const ACTLOG = {
   webseite_bauen: ["mac", (i) => `Webseite: ${i.auftrag || ""}`],
   world_news: ["suche", (i) => `Nachrichten geprüft: ${i.country || i.topic || "Welt"}`],
   lookup: ["suche", (i) => `Nachgeschlagen: ${i.query || ""}`],
+  bilder_suchen: ["suche", (i) => `Bilder gesucht: ${i.suche || ""}`],
   country_info: ["suche", (i) => `Länder-Info: ${i.country || ""}`],
   air_quality: ["suche", (i) => `Luftqualität: ${i.city || ""}`],
   alexa: ["mac", (i) => `Alexa: ${i.action === "ansage" ? "Ansage" : i.action || ""}${i.action === "routine" && i.value ? " " + i.value : ""}`],
@@ -858,8 +861,14 @@ async function runToolIntern(name, input = {}, wer = {}) {
       return getHolidays(input.country || "DE", input.year);
     case "iss":
       return getISS();
-    case "lookup":
-      return getWiki(input.term || "");
+    case "lookup": {
+      // v10.9.0: Fund merken, damit das Dashboard ihn zeigen kann („zeig mir, was du aus Wikipedia geholt hast“).
+      const r = await getWiki(input.term || "");
+      const fundId = wikiMerke(r, { frage: input.term || "", quelle: "claude" });
+      return fundId ? { ...r, fund_id: fundId, hinweis: "Das Dashboard zeigt Boss den Wikipedia-Fund als Fenster mit Bild und Link." } : r;
+    }
+    case "bilder_suchen":
+      return bilderSuchen(input.suche || "");
     case "route_planen":
       return routeFuerClaude(input);
     case "country_info": {
