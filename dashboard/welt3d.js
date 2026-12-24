@@ -151,6 +151,23 @@
   }
   const tipp = (t) => { const e = $(".w3-tipp"); if (e) e.textContent = t || ""; };
 
+  let bodenTimer = null;
+  function fotoBodenSteuern(ts) {
+    viewer.scene.globe.show = true;
+    const setze = (an) => {
+      if (!viewer || gebaeude !== ts || viewer.scene.globe.show === an) return;
+      viewer.scene.globe.show = an;
+      viewer.scene.requestRender();
+    };
+    ts.tileLoadProgressEvent?.addEventListener((wartend, inArbeit) => {
+      const offen = (wartend || 0) + (inArbeit || 0);
+      if (offen > 8) { clearTimeout(bodenTimer); bodenTimer = null; setze(true); }
+      else if (offen === 0 && !bodenTimer) bodenTimer = setTimeout(() => { bodenTimer = null; setze(false); }, 1000);
+    });
+    // Sicherheitsnetz: Fehlt das letzte Ereignis, nach 20 s auf Foto-Boden umschalten, sofern die Kacheln fertig sind
+    setTimeout(() => { if (ts.tilesLoaded !== false) setze(false); }, 20000);
+  }
+
   async function gebaeudeSetzen(art) {
     const C = window.Cesium;
     if (!viewer || !C) return;
@@ -163,7 +180,10 @@
       const ts = art === "google" ? await C.createGooglePhotorealistic3DTileset(undefined, opt) : await C.createOsmBuildingsAsync(opt);
       if (!viewer) return;
       gebaeude = viewer.scene.primitives.add(ts); gebaeudeArt = art;
-      if (art === "google") viewer.scene.globe.show = false; // fotorealistische Städte bringen ihren eigenen Boden mit
+      // Fotorealistische Städte bringen ihren eigenen Boden mit – aber erst, wenn ihre Kacheln da sind.
+      // v11.9.5: Vorher blieb das Bild schwarz (nur Linien zu sehen). Jetzt bleibt die normale Erde sichtbar,
+      // solange viele Foto-Kacheln laden, und geht erst nach einer ruhigen Sekunde aus.
+      if (art === "google") fotoBodenSteuern(ts);
       stilAnwenden();
     } catch (err) {
       console.warn("3D-Welt Gebäude:", err);

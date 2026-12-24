@@ -157,3 +157,8 @@ Mit „Gebäude fotorealistisch“ siehst du die Stadt in Google-3D – abgeriss
 - „Reiß das IKEA da weg“ findet das Gebäude jetzt auch mit „reißt es“ und „da“ im Satz.
 - „Bau mir da ein Mehrfamilienhaus mit zehn Etagen“: Friday baut in der offenen 3D-Welt direkt an der Stelle und öffnet nicht mehr die Werkstatt. Zahlen als Wort („zehn“) gehen auch. Ohne Zahl baut sie 5 Etagen. Bis 7 Etagen heißt es Mehrfamilienhaus, ab 8 Etagen Hochhaus.
 - Ohne offene 3D-Welt und ohne „hier“ oder „da“ öffnet „bau mir ein Mehrfamilienhaus“ weiter die Haus-Werkstatt mit Grundrissen.
+
+## Neu in 11.9.5: kein schwarzes Bild mehr beim Start
+
+- Wenn Friday mit dem Bau anfängt, schaltet sie die echte Foto-3D-Ansicht ein. Deren Bilder brauchen ein paar Sekunden. Bisher war es so lange schwarz und man sah nur die orangen Linien.
+- Jetzt bleibt so lange die normale Erde mit Satellitenbild sichtbar. Sobald die Foto-Kacheln da sind, wechselt Friday auf die Foto-Ansicht. Beim Weiterfliegen zu einer neuen Stelle passiert das genauso.
