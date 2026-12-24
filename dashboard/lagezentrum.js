@@ -2277,6 +2277,21 @@
   }
 
   // Steckbrief zum Land (Flagge, Hauptstadt, Einwohner, Währung, Luft) – alles kostenlos.
+  // v10.10.0 „lebendig“: Puls-Leiste mit tickender Ortszeit + Wetter der Hauptstadt, Kacheln mit Symbolen,
+  // die nacheinander einfliegen, Einwohner zählen hoch, Luft als Farbskala statt abgeschnittenem Text.
+  const REGION_DE = { Africa: "Afrika", Americas: "Amerika", Asia: "Asien", Europe: "Europa", Oceania: "Ozeanien", Antarctic: "Antarktis" };
+  const wetterSymbol = (code, tag) => {
+    if (code == null) return "🌡";
+    if (code === 0) return tag === false ? "🌙" : "☀️";
+    if (code <= 2) return tag === false ? "☁️" : "⛅";
+    if (code === 3) return "☁️";
+    if (code === 45 || code === 48) return "🌫";
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "❄️";
+    if (code >= 95) return "⛈";
+    if (code >= 51) return "🌧";
+    return "🌡";
+  };
+  let infoUhr = null;
   async function loadInfo(id) {
     const wrap = $("lage-info");
     if (!wrap) return;
@@ -2286,19 +2301,83 @@
       // Flagge neben den Ländernamen in die Überschrift.
       const h = $("lage-land");
       if (h && i.flagge && !h.querySelector(".lage-flag")) h.insertAdjacentHTML("afterbegin", `<span class="lage-flag">${escapeHtml(i.flagge)}</span> `);
-      // Steckbrief als kleine Kacheln.
+      const zahl = (n, d = 0) => Number(n).toLocaleString("de-DE", { maximumFractionDigits: d });
+      // Kacheln mit Symbol; --i staffelt das Einfliegen.
       const tiles = [];
-      const tile = (label, value, cls = "") => tiles.push(`<div class="lz-stat ${cls}"><small>${label}</small><b>${escapeHtml(value)}</b></div>`);
-      if (i.hauptstadt) tile("Hauptstadt", i.hauptstadt);
-      if (i.einwohner) tile("Einwohner", i.einwohner >= 1e6 ? `${(i.einwohner / 1e6).toFixed(1).replace(".", ",")} Mio.` : Math.round(i.einwohner).toLocaleString("de-DE"));
-      if (i.waehrung) tile("Währung", i.waehrung);
-      if (i.region) tile("Region", i.region);
+      const tile = (icon, label, value, { cls = "", extra = "", attr = "" } = {}) => tiles.push(
+        `<div class="lz-stat lzp-kachel ${cls}" style="--i:${tiles.length}"${attr}><span class="lzp-ic" aria-hidden="true">${icon}</span><span class="lzp-nr" aria-hidden="true">${String(tiles.length + 1).padStart(2, "0")}</span><small>${label}</small><b>${escapeHtml(value)}</b>${extra}</div>`);
+      const j = i.jetzt || null;
+      const stadt = j?.ort || i.hauptstadt;
+      if (stadt) tile("🏛", "Hauptstadt", stadt);
+      if (i.einwohner) {
+        const mio = i.einwohner >= 1e6;
+        const ziel = mio ? i.einwohner / 1e6 : Math.round(i.einwohner);
+        tile("👥", "Einwohner", mio ? `${zahl(ziel, 1)} Mio.` : zahl(ziel), { attr: ` data-zaehl="${ziel}" data-mio="${mio ? 1 : 0}"` });
+      }
+      if (i.waehrung) tile("💱", "Währung", i.waehrung);
+      if (i.region) tile("🌍", "Region", REGION_DE[i.region] || i.region);
+      if (i.flaeche?.wert) tile("📐", "Fläche", `${zahl(i.flaeche.wert)} km²`);
+      if (i.lebenserwartung?.wert) tile("❤️", "Ø Lebensdauer", `${zahl(i.lebenserwartung.wert, 0)} Jahre`);
       if (i.luft && i.luft.luftqualitaet_index != null) {
         const b = String(i.luft.bewertung || "");
-        tile("Luft", b, /schlecht|ungesund|sehr/i.test(b) ? "bad" : /gut/i.test(b) ? "good" : "");
+        const aqi = Math.round(Number(i.luft.luftqualitaet_index) || 0);
+        const stufe = /schlecht|ungesund|sehr/i.test(b) ? "bad" : /gut/i.test(b) ? "good" : "mid";
+        const pos = Math.max(2, Math.min(98, aqi)); // Europäischer Index: 0 sehr gut … 100+ extrem schlecht
+        tile("🌬", "Luft", `${b || "unbekannt"} · Index ${aqi}`, {
+          cls: `lzp-luft ${stufe}`,
+          // Segment-Anzeige: 20 Balken, leuchten bis zum Wert (5 Indexpunkte je Balken), Farbe nach Stufe.
+          extra: `<span class="lzp-skala" title="Europäischer Luftqualitäts-Index ${aqi}">${Array.from({ length: 20 }, (_, k) =>
+            `<i class="${k < Math.ceil(pos / 5) ? "an " : ""}${k < 8 ? "g" : k < 13 ? "y" : "r"}" style="--k:${k}"></i>`).join("")}</span>`,
+        });
       }
-      wrap.innerHTML = tiles.join("");
-      if (!tiles.length) wrap.remove();
+      // Puls-Leiste: Ortszeit (tickt) + Wetter der Hauptstadt.
+      let leiste = "";
+      const offset = Number.isFinite(j?.utcOffsetMin) ? j.utcOffsetMin : null;
+      if (offset != null || j?.grad != null) {
+        const diffH = offset != null ? (offset + new Date().getTimezoneOffset()) / 60 : null;
+        const diff = diffH == null || diffH === 0 ? "gleiche Zeit wie hier" : `${diffH > 0 ? "+" : "−"}${zahl(Math.abs(diffH), 1)} Std. zu hier`;
+        leiste = `<div class="lzp-leiste">
+          <span class="lzp-live"><i></i>LIVE</span>
+          ${offset != null ? `<span class="lzp-zeit"><span class="lzp-radar" aria-hidden="true"></span><b class="lzp-uhr">--:--:--</b><small>Ortszeit ${escapeHtml(stadt || "")} · ${diff}</small></span>` : ""}
+          ${j?.grad != null ? `<span class="lzp-wetter"><em aria-hidden="true">${wetterSymbol(j.code, j.tag)}</em><b>${zahl(j.grad, 0)}°</b><small>${escapeHtml(j.wetter || "")}${j.wind != null ? ` · Wind ${zahl(j.wind, 0)} km/h` : ""}</small></span>` : ""}
+        </div>`;
+      }
+      if (!tiles.length && !leiste) { wrap.remove(); return; }
+      wrap.classList.add("lzp");
+      if (j?.tag === false) wrap.classList.add("lzp-nacht");
+      // HUD-Kopfzeile mit Ländercode + Koordinaten, Eckwinkel, wandernder Scan-Strahl.
+      const land = countries.find((x) => x.id === id);
+      const grad = (v, p, n) => `${Math.abs(v).toFixed(1).replace(".", ",")}°${v >= 0 ? p : n}`;
+      const kopf = `<div class="lzp-kopf"><span class="lzp-kt">◢ Landesdaten</span>
+        <span class="lzp-code">${escapeHtml(i.cca2 || land?.cca2 || id)}${land ? ` · ${grad(land.lat, "N", "S")} ${grad(land.lon, "O", "W")}` : ""}</span>
+        <span class="lzp-scan">Scan<i></i></span></div>`;
+      const ecken = ["lo", "ro", "lu", "ru"].map((e) => `<span class="lzp-e ${e}" aria-hidden="true"></span>`).join("");
+      wrap.innerHTML = `${kopf}${leiste}<div class="lzp-kacheln">${tiles.join("")}</div>${ecken}<span class="lzp-strahl" aria-hidden="true"></span>`;
+      requestAnimationFrame(() => { if (wrap.isConnected) wrap.style.setProperty("--lzp-h", `${wrap.offsetHeight + 10}px`); });
+      // Ortszeit jede Sekunde weiterzählen, endet von selbst, wenn das Feld weg ist.
+      clearInterval(infoUhr); infoUhr = null;
+      const uhr = wrap.querySelector(".lzp-uhr");
+      if (uhr && offset != null) {
+        const stelle = () => {
+          if (!uhr.isConnected) { clearInterval(infoUhr); infoUhr = null; return; }
+          const d = new Date(Date.now() + offset * 60000);
+          uhr.textContent = [d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()].map((x) => String(x).padStart(2, "0")).join(":");
+        };
+        stelle(); infoUhr = setInterval(stelle, 1000);
+      }
+      // Einwohner hochzählen (einmal, ~0,9 s).
+      const zk = wrap.querySelector("[data-zaehl] b");
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("perf-fluessig");
+      if (zk && !still) {
+        const box = zk.parentElement, ziel = Number(box.dataset.zaehl), mio = box.dataset.mio === "1", t0 = performance.now();
+        const schritt = (t) => {
+          if (!zk.isConnected) return;
+          const p = Math.min(1, (t - t0) / 900), w = ziel * (1 - Math.pow(1 - p, 3));
+          zk.textContent = mio ? `${zahl(w, 1)} Mio.` : zahl(Math.round(w));
+          if (p < 1) requestAnimationFrame(schritt);
+        };
+        requestAnimationFrame(schritt);
+      }
     } catch { wrap.remove(); }
   }
 
