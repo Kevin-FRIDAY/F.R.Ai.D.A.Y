@@ -1,0 +1,283 @@
+/* =====================================================================
+   v11.5.0 – Einheits-Stil: alles sieht aus wie aus einem Guss.
+   Kevin (24.12.): „alles ein bisschen einheitlicher, Design, Einstellungen
+   und Menüpunkte, dass alles gleich aussieht und nicht wie aus 10 Designs“.
+
+   Diese Datei wird als LETZTE geladen und legt nur die gemeinsamen Regeln
+   fest, die vorher jedes Fenster anders gemacht hat:
+   • Bereichsfarben wie im Werkzeug-Menü: jedes Fenster trägt die Farbe
+     seines Menü-Bereichs (Planung blau, Handel grün, Welt türkis …),
+     gesetzt von einheit.js. Rot = Fehler/Gefahr, Grün = OK bleiben.
+   • Gleicher Fenster-Rahmen, gleicher Kopf, gleicher runder ✕-Knopf.
+   • Gleiche Knöpfe (normal / Haupt-Knopf / leise), gleiche Reiter,
+     gleiche Eingabefelder, gleiche Zwischen-Überschriften, gleiche Schrift.
+   • Gleiche Ecken: --e-r-* (Crimson bleibt kantig, das ist sein Stil).
+   Neue Fenster brauchen nichts zu tun: .sheet-box + .sheet-top + hf-btn /
+   hf-tab / chip benutzen, dann sehen sie automatisch gleich aus.
+   Abschalten zum Vergleichen: html.ohne-einheit (Einstellung friday_einheit = "aus").
+   ===================================================================== */
+
+:root {
+  --e-akz: var(--cyan, #ff8a1e);
+  --e-r-fenster: 18px;   /* Fenster */
+  --e-r-karte: 14px;     /* Karten in Fenstern */
+  --e-r-knopf: 10px;     /* Knöpfe, Reiter, Felder */
+  --e-h-knopf: 36px;
+  --e-h-mini: 30px;
+  --e-rand: color-mix(in srgb, var(--e-akz) 42%, transparent);
+  --e-rand-leise: color-mix(in srgb, var(--e-akz) 22%, transparent);
+  --e-text: color-mix(in srgb, var(--e-akz) 18%, #fff 82%);
+  --e-leise: color-mix(in srgb, var(--e-akz) 12%, var(--muted, #b9a58f) 88%);
+  --e-glas-knopf: linear-gradient(180deg, color-mix(in srgb, var(--e-akz) 14%, transparent), color-mix(in srgb, var(--e-akz) 5%, transparent));
+  --e-glas-an: linear-gradient(180deg, color-mix(in srgb, var(--e-akz) 30%, transparent), color-mix(in srgb, var(--e-akz) 12%, transparent));
+  --e-haupt: linear-gradient(180deg, color-mix(in srgb, var(--e-akz) 62%, #fff 38%), var(--e-akz));
+  --e-haupt-text: #120800;
+  --e-glow: 0 0 calc(14px * var(--glow, 1)) color-mix(in srgb, var(--e-akz) 38%, transparent);
+  --e-schrift: var(--font-ui, var(--font));
+  --e-titel: var(--font-head, var(--e-schrift));
+}
+/* Crimson ist bewusst kantig – dann aber überall gleich kantig */
+html[data-design="crimson"] { --e-r-fenster: 4px; --e-r-karte: 3px; --e-r-knopf: 3px; }
+/* Dunkle Schrift auf hellen Haupt-Knöpfen auch bei hellen Akzenten (Platinum) */
+html[data-design="platinum"] { --e-haupt-text: #06101c; }
+
+/* ---------------------------------------------------------------------
+   1) Bereichsfarben wie im Werkzeug-Menü (Kevins Wahl 24.12.)
+   Jedes Fenster bekommt die Farbe seines Menü-Bereichs (einheit.js setzt
+   --gs-c aus modi-daten.js). Knöpfe, Reiter, Felder und ✕ im Fenster
+   leuchten dann in dieser Farbe – genau wie die Kacheln im Menü.
+   Die abgeleiteten Farben müssen hier neu berechnet werden, sonst
+   bleiben sie auf dem Wert von :root stehen.
+   --------------------------------------------------------------------- */
+html:not(.ohne-einheit) :is(.gs-fenster, .e-bereich, .gs-studio-kopf) {
+  --e-akz: var(--gs-c, var(--cyan, #ff8a1e));
+  /* Einheitsstil-Farben von v1.83 neu für diesen Bereich berechnen */
+  --u-rand: color-mix(in srgb, var(--e-akz) 45%, transparent);
+  --u-rand-soft: color-mix(in srgb, var(--e-akz) 24%, transparent);
+  --u-karte: linear-gradient(150deg, color-mix(in srgb, var(--e-akz) 13%, transparent), color-mix(in srgb, var(--e-akz) 3%, transparent));
+  --u-titel: color-mix(in srgb, var(--e-akz) 30%, #fff 70%);
+  --u-glow: 0 0 calc(28px * var(--glow, 1)) color-mix(in srgb, var(--e-akz) calc(28% * var(--glow, 1)), transparent);
+  --e-rand: color-mix(in srgb, var(--e-akz) 42%, transparent);
+  --e-rand-leise: color-mix(in srgb, var(--e-akz) 24%, transparent);
+  --e-text: color-mix(in srgb, var(--e-akz) 18%, #fff 82%);
+  --e-leise: color-mix(in srgb, var(--e-akz) 25%, var(--muted, #b9a58f) 75%);
+  --e-glas-knopf: linear-gradient(180deg, color-mix(in srgb, var(--e-akz) 16%, transparent), color-mix(in srgb, var(--e-akz) 5%, transparent));
+  --e-glas-an: linear-gradient(165deg, color-mix(in srgb, var(--e-akz) 32%, rgba(20,16,30,.6)), color-mix(in srgb, var(--e-akz) 9%, rgba(8,8,12,.85)));
+  --e-haupt: linear-gradient(180deg, color-mix(in srgb, var(--e-akz) 62%, #fff 38%), var(--e-akz));
+  --e-glow: 0 0 calc(14px * var(--glow, 1)) color-mix(in srgb, var(--e-akz) 40%, transparent);
+}
+/* Fenster-Rahmen und Kopf-Linie in der Bereichsfarbe */
+html:not(.ohne-einheit) .sheet .sheet-box.e-bereich {
+  border-color: color-mix(in srgb, var(--e-akz) 50%, transparent) !important;
+  box-shadow: 0 0 34px color-mix(in srgb, var(--e-akz) 18%, transparent), inset 0 1px 0 rgba(255,255,255,.12), 0 14px 40px rgba(0,0,0,.5) !important;
+}
+html:not(.ohne-einheit) .sheet .sheet-box.e-bereich > .sheet-top h2 {
+  text-shadow: 0 0 calc(10px * var(--glow, 1)) color-mix(in srgb, var(--e-akz) 55%, transparent) !important;
+}
+
+/* ---------------------------------------------------------------------
+   2) Fenster-Rahmen
+   --------------------------------------------------------------------- */
+html:not(.ohne-einheit) .sheet .sheet-box,
+html:not(.ohne-einheit) #webvergleich .wv-box,
+html:not(.ohne-einheit) #handelsbudget .hb-box {
+  border-radius: var(--e-r-fenster) !important;
+}
+/* Kopfzeile: Titel immer gleich groß, gleiche Linie darunter */
+html:not(.ohne-einheit) .sheet .sheet-top h2 {
+  font-family: var(--e-titel);
+}
+html:not(.ohne-einheit) .sheet .sheet-top:not(.gs-kopf) {
+  border-bottom: 1px solid var(--e-rand-leise);
+}
+
+/* ---------------------------------------------------------------------
+   3) Schließen-Knopf ✕ – überall rund, gleich groß, gleiche Farbe
+   --------------------------------------------------------------------- */
+html:not(.ohne-einheit) :is(.sheet-top > button.ghost.small, .sheet-top button[id$="-x"], .sheet-top button[id$="-close"], .gs-zu, .sheet-close,
+  .wf-x, .wv-x, .hb-zu, .zl-zu, .ub-x, .ship-x, .kf-zu, #kurs [id$="-x"], #markt [id$="-x"], #spiele [id$="-x"], #werkstatt [id$="-x"], #webseiten [id$="-x"], #vision [id$="-x"]) {
+  width: 34px !important; height: 34px !important; min-width: 34px; min-height: 34px; padding: 0 !important;
+  border-radius: 50% !important;
+  display: inline-grid !important; place-items: center;
+  border: 1px solid var(--e-rand) !important;
+  background: rgba(var(--tief-rgb, 8, 5, 2), .55) !important;
+  color: var(--e-text) !important;
+  font: 600 14px/1 var(--e-schrift) !important;
+  box-shadow: none !important;
+}
+html:not(.ohne-einheit) :is(.sheet-top > button.ghost.small, .sheet-top button[id$="-x"], .sheet-top button[id$="-close"], .gs-zu, .sheet-close,
+  .wf-x, .wv-x, .hb-zu, .zl-zu, .ub-x, .ship-x, .kf-zu, #kurs [id$="-x"], #markt [id$="-x"], #spiele [id$="-x"], #werkstatt [id$="-x"], #webseiten [id$="-x"], #vision [id$="-x"]):hover {
+  border-color: var(--e-akz) !important; color: #fff !important; box-shadow: var(--e-glow) !important;
+}
+
+/* ---------------------------------------------------------------------
+   4) Knöpfe – drei Sorten, überall gleich
+      normal  = Glas mit Akzent-Kante
+      Haupt   = leuchtender Verlauf (haupt / primary)
+      leise   = nur Kante
+   --------------------------------------------------------------------- */
+html:not(.ohne-einheit) :is(.hf-btn, .hf-mini, .chip, .mx-knopf, .kf-knopf, .wf-knopf, .as-knopf, .zg-k, .bm-k, .wv-go, .ws-go, .schnitt-go, .werkstatt-go,
+  .sheet button.ghost:not(.small), .sheet .small:not(.sheet-top > *), button.primary):not(.swatch):not([class*="rot"]):not([class*="gefahr"]):not([class*="warn"]):not([class*="stopp"]):not(.set-gefahr):not(.hidden) {
+  border-radius: var(--e-r-knopf) !important;
+  font-family: var(--e-schrift) !important;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+html:not(.ohne-einheit) :is(.hf-btn, .chip, .mx-knopf, .kf-knopf, .wf-knopf, .as-knopf, .zg-k, .wv-go, .ws-go, .schnitt-go, .werkstatt-go):not(.swatch):not(.hf-mini):not(.klein) {
+  min-height: var(--e-h-knopf);
+}
+html:not(.ohne-einheit) :is(.hf-mini, .hf-btn.klein, .chip.klein) { min-height: var(--e-h-mini); }
+
+/* normal */
+html:not(.ohne-einheit) :is(.hf-btn, .chip, .mx-knopf, .kf-knopf, .wf-knopf, .zg-k, .as-knopf):not(.haupt):not(.primary):not(.as-haupt):not(.leise):not(.an):not(.on):not(.active):not(.swatch):not([class*="rot"]):not([class*="gefahr"]):not([class*="warn"]):not([class*="stopp"]):not(.set-gefahr) {
+  background: var(--e-glas-knopf) !important;
+  border: 1px solid var(--e-rand-leise) !important;
+  color: var(--e-text) !important;
+}
+html:not(.ohne-einheit) :is(.hf-btn, .chip, .mx-knopf, .kf-knopf, .wf-knopf, .zg-k, .as-knopf):not(.haupt):not(.primary):not(.as-haupt):not(.swatch):not([class*="rot"]):not([class*="gefahr"]):not([class*="warn"]):not([class*="stopp"]):not(.set-gefahr):hover:not(:disabled) {
+  background: var(--e-glas-an) !important;
+  border-color: var(--e-akz) !important;
+  color: #fff !important;
+  box-shadow: var(--e-glow);
+}
+/* leise */
+html:not(.ohne-einheit) :is(.hf-btn.leise, .zg-k.leise, .wf-knopf.leise, .chip.leise) {
+  background: transparent !important;
+  border: 1px solid var(--e-rand-leise) !important;
+  color: var(--e-leise) !important;
+}
+/* Haupt-Knopf */
+html:not(.ohne-einheit) :is(.hf-btn.haupt, .chip.haupt, .chip.primary, button.primary, .as-haupt, .zl-k.haupt, .ws-go, .schnitt-go, .werkstatt-go, .wv-go):not([class*="rot"]):not([class*="gefahr"]) {
+  background: var(--e-haupt) !important;
+  color: var(--e-haupt-text) !important;
+  border: 1px solid transparent !important;
+  font-weight: 700 !important;
+  box-shadow: 0 0 calc(16px * var(--glow, 1)) color-mix(in srgb, var(--e-akz) 55%, transparent) !important;
+  text-shadow: none !important;
+}
+html:not(.ohne-einheit) :is(.hf-btn.haupt, .chip.haupt, .chip.primary, button.primary, .as-haupt, .zl-k.haupt, .ws-go, .schnitt-go, .werkstatt-go, .wv-go):hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 0 calc(26px * var(--glow, 1)) color-mix(in srgb, var(--e-akz) 80%, transparent) !important;
+}
+
+/* ---------------------------------------------------------------------
+   5) Reiter (Tabs) – überall dieselbe Leiste
+   Aktiv = .an / .on / .active / aria-selected
+   --------------------------------------------------------------------- */
+html:not(.ohne-einheit) :is(.hf-tabs > .hf-tab, .hf-tabs > button, .sz-tabs > button, .mx-tabs > button, .zl-reiter > button, .sp-tabs > button, .zt-tabs > button, .ck-tabs > button, .ck-tab, .e3d-tab, .wk-tab) {
+  min-height: 34px;
+  padding: 0 14px !important;
+  border-radius: var(--e-r-knopf) !important;
+  border: 1px solid var(--e-rand-leise) !important;
+  background: transparent !important;
+  color: var(--e-leise) !important;
+  font-family: var(--e-schrift) !important; font-weight: 600 !important; font-size: 13.5px !important; line-height: 1.1 !important;
+  letter-spacing: .01em !important;
+  text-transform: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+html:not(.ohne-einheit) :is(.hf-tabs > .hf-tab, .hf-tabs > button, .sz-tabs > button, .mx-tabs > button, .zl-reiter > button, .sp-tabs > button, .zt-tabs > button, .ck-tabs > button, .ck-tab, .e3d-tab, .wk-tab):hover {
+  color: #fff !important;
+  border-color: var(--e-rand) !important;
+  background: var(--e-glas-knopf) !important;
+}
+html:not(.ohne-einheit) :is(.hf-tabs > .hf-tab, .hf-tabs > button, .sz-tabs > button, .mx-tabs > button, .zl-reiter > button, .sp-tabs > button, .zt-tabs > button, .ck-tabs > button, .ck-tab, .e3d-tab, .wk-tab):is(.an, .on, .active, .aktiv, [aria-selected="true"]) {
+  color: #fff !important;
+  border-color: var(--e-akz) !important;
+  background: var(--e-glas-an) !important;
+  box-shadow: var(--e-glow), inset 0 1px 0 rgba(255, 255, 255, .12) !important;
+}
+/* Symbole in Reitern einfarbig, nicht bunt */
+html:not(.ohne-einheit) :is(.zl-reiter > button i, .mx-tabs > button em) { color: inherit !important; }
+
+/* Einstellungen: linke Bereichs-Liste im gleichen Reiter-Stil */
+html:not(.ohne-einheit) #settings .set-tab { border-radius: var(--e-r-knopf) !important; font-family: var(--e-schrift); }
+html:not(.ohne-einheit) #settings .set-tab:is(.on, .active, .an, [aria-selected="true"]) {
+  border-color: var(--e-akz) !important;
+  background: var(--e-glas-an) !important;
+  box-shadow: var(--e-glow) !important;
+}
+
+/* ---------------------------------------------------------------------
+   6) Eingabefelder
+   --------------------------------------------------------------------- */
+html:not(.ohne-einheit) :is(.sheet, #markt, #kurs, #webvergleich, #werkstatt, #webseiten, #spiele, #handelsbudget)
+  :is(input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="url"], input[type="password"], input[type="time"], input[type="date"], input:not([type]), select, textarea) {
+  border-radius: var(--e-r-knopf) !important;
+  border: 1px solid var(--e-rand-leise) !important;
+  background: rgba(var(--tief-rgb, 8, 5, 2), .62) !important;
+  color: var(--text, #fff) !important;
+  font-family: var(--e-schrift) !important;
+}
+html:not(.ohne-einheit) :is(.sheet, #markt, #kurs, #webvergleich, #werkstatt, #webseiten, #spiele, #handelsbudget)
+  :is(input, select, textarea):focus {
+  outline: none !important;
+  border-color: var(--e-akz) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--e-akz) 18%, transparent) !important;
+}
+html:not(.ohne-einheit) :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--e-akz); }
+
+/* ---------------------------------------------------------------------
+   7) Karten und Zwischen-Überschriften in Fenstern
+   --------------------------------------------------------------------- */
+html:not(.ohne-einheit) .sheet :is(.hf-karte, .hf-box, .set-group, .brain-card, .agent-card, .land-tile, .dv-karte, .ln-kachel, .quick-card) {
+  border-radius: var(--e-r-karte) !important;
+}
+html:not(.ohne-einheit) .sheet .sheet-box :is(h3, h4):not(.gs-titel *) {
+  font-family: var(--e-titel);
+  color: var(--e-text);
+}
+/* kleine farbige Bereichs-Punkte / Rauten folgen dem Akzent */
+html:not(.ohne-einheit) #menu-pop .menu-sep::before { background: var(--e-akz) !important; box-shadow: 0 0 6px var(--e-akz) !important; }
+
+/* ---------------------------------------------------------------------
+   8) Symbole im Kachel-Look des Werkzeug-Menüs:
+   Glas-Kästchen in der Bereichsfarbe, Leuchtkante, Symbol einfarbig hell.
+   --------------------------------------------------------------------- */
+html:not(.ohne-einheit) :is(#settings .set-tab-ico, #settings .set-g-ico, .sheet .sz-ico, .sheet .sz-k-ico, .sheet .gh-ico, .sheet .st-ico, .sheet .ln-kachel > b) {
+  display: inline-grid !important; place-items: center;
+  border-radius: 10px !important;
+  color: color-mix(in srgb, var(--e-akz) 75%, #fff) !important;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--e-akz) 30%, rgba(20,16,30,.6)), color-mix(in srgb, var(--e-akz) 7%, rgba(8,8,12,.85))) !important;
+  border: 1px solid color-mix(in srgb, var(--e-akz) 50%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 0 10px color-mix(in srgb, var(--e-akz) 25%, transparent) !important;
+}
+/* Symbol im Fenster-Kopf einfarbig hell mit Leuchten in der Bereichsfarbe (wie die Menü-Symbole) */
+html:not(.ohne-einheit) .gs-kern .gs-sym {
+  filter: grayscale(1) brightness(1.8) drop-shadow(0 0 4px color-mix(in srgb, var(--e-akz) 85%, transparent)) !important;
+}
+html:not(.ohne-einheit) .sheet .ln-kachel > b { width: 38px; height: 38px; font-size: 18px; }
+html:not(.ohne-einheit) #settings .set-tab:is(.on, .active, .an, [aria-selected="true"]) .set-tab-ico {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--e-akz) 85%, #fff), color-mix(in srgb, var(--e-akz) 70%, #000)) !important;
+  border-color: transparent !important;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--e-akz) 70%, transparent) !important;
+}
+/* Kacheln in Fenstern: Hover wie im Menü (Verlauf + Leiste links) */
+html:not(.ohne-einheit) .sheet :is(.ln-kachel, .set-kachel, .hf-kachel):hover {
+  border-color: color-mix(in srgb, var(--e-akz) 55%, transparent) !important;
+  box-shadow: inset 2px 0 0 var(--e-akz), 0 0 16px color-mix(in srgb, var(--e-akz) 22%, transparent) !important;
+}
+
+/* ---------------------------------------------------------------------
+   9) Schriften in Sonder-Fenstern (Kurs, Funde, Vergleich hatten Schreibmaschine)
+   --------------------------------------------------------------------- */
+html:not(.ohne-einheit) :is(#kurs, #wikifund, #webvergleich, #kursansage, #handelsbudget) :is(button, .kf-knopf, .wf-knopf) {
+  font-family: var(--e-schrift) !important;
+}
+
+/* ---------------------------------------------------------------------
+   10) iPhone: größer zum Tippen, Eingaben 16 px (sonst zoomt Safari)
+   --------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  html:not(.ohne-einheit) :is(.hf-btn, .chip, .mx-knopf, .kf-knopf, .wf-knopf, .zg-k, .as-knopf, .wv-go, .ws-go, .schnitt-go, .werkstatt-go):not(.swatch):not(.hf-mini):not(.klein) {
+    min-height: 40px; font-size: 15px !important;
+  }
+  html:not(.ohne-einheit) :is(.hf-tabs > .hf-tab, .hf-tabs > button, .sz-tabs > button, .mx-tabs > button, .zl-reiter > button, .sp-tabs > button, .zt-tabs > button, .ck-tabs > button, .ck-tab, .e3d-tab, .wk-tab) {
+    min-height: 40px; font-size: 15px !important;
+  }
+  html:not(.ohne-einheit) :is(.sheet, #markt, #kurs, #webvergleich, #werkstatt, #webseiten, #spiele, #handelsbudget)
+    :is(input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="url"], input[type="password"], input:not([type]), select, textarea) {
+    font-size: 16px !important;
+  }
+}

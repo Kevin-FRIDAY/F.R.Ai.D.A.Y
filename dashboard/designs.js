@@ -431,4 +431,6 @@ html[data-design="atelier"] body::before { background: radial-gradient(ellipse a
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
+  // v11.5.0 Einheits-Stil (einheit.css): nur zum Vergleichen abschaltbar mit friday_einheit = "aus"
+  try { document.documentElement.classList.toggle("ohne-einheit", localStorage.getItem("friday_einheit") === "aus"); } catch { /* privat */ }
 })();
