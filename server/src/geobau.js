@@ -13,7 +13,7 @@
 import { normalize } from "./offline.js";
 import { overpass, hole } from "./dossier/netz.js";
 import { ortFinden } from "./welt3d.js";
-import { ortAusText, ortVomMac } from "./kartenlink.js";
+import { ortAusText, ortVomMac, fridayNachVorne } from "./kartenlink.js";
 import { letzterTipp } from "./steckbrief.js";
 import { BRUECKEN, box, zyl, rohr, profil, fahrbahn, pfeiler, auto, baeume, fmt, r3, ergebnis } from "./bauwerke.js";
 
@@ -22,7 +22,7 @@ const RAD = Math.PI / 180;
 
 // ---------- Verstehen ----------
 const BAU_VERB = /(?:^|\s)(bau|baue|bauen|errichte|errichten|stell|stelle|setz|setze|plan|plane|planen|entwirf|entwerfe|mach|mache|konstruier|konstruiere|zeichne)(?:\s|$)/;
-const R_BRUECKE = /(?<![a-zäöüß])(?:(fu(?:ß|ss)g(?:ä|ae)nger|fu(?:ß|ss)|rad|radweg|eisenbahn|bahn|s-bahn|u-bahn|zug|stra(?:ß|ss)en|auto|autobahn|h(?:ä|ae)nge|schr(?:ä|ae)gseil|bogen|stabbogen|fachwerk|balken|holz)-?)?br(?:ü|ue)cke(?![a-zäöüß])/;
+const R_BRUECKE = /(?<![a-zäöüß])(?:(fu(?:ß|ss)g(?:ä|ae)nger|fu(?:ß|ss)|rad|radweg|eisenbahn|bahn|s-bahn|u-bahn|zug|stra(?:ß|ss)en|auto|autobahn|h(?:ä|ae)nge|schr(?:ä|ae)gseil|bogen|stabbogen|fachwerk|balken|holz|rahmen)-?)?br(?:ü|ue)cke(?![a-zäöüß])/;
 const R_HOCH = /hochhaus|wolkenkratzer|skyscraper|tower|turm(?:haus)?(?![a-zäöüß])|b(?:ü|ue)rohochhaus|wohnturm|(\d{1,3})\s*-?\s*(?:etagen|etagig|stockwerke?|st(?:ö|oe)ckig|geschosse?|geschossig)/;
 const R_ABRISS = /(?:^|\s)(rei(?:ß|ss)|reiss|rei(?:ß|ss)t|abrei(?:ß|ss)en|abreissen|abriss|weg ?rei(?:ß|ss)en|entfern|entferne|platt ?machen|plattmachen|sprengen|spreng|abtragen)(?:\s|$)|(?:^|\s)(weg|abrei(?:ß|ss)en)(?:\s|$)/;
 const R_HIER = /(?:^|\s)(hier|hierhin|hierher|da|dahin|dort|dorthin|an diese stelle|an dieser stelle|an der stelle|auf die karte|in der karte|auf der karte|mitte der karte|(?:auf|an|bei) (?:dem|den|diesem|diesen|meinem|meinen) (?:punkt|pin|marker|ort)|am punkt|am pin|am marker|beim marker|an der markierung|an die markierung|wo (?:der|mein) (?:punkt|pin|marker)|markierte(?:n|m)? (?:stelle|ort|punkt)|in google maps|auf google maps|bei google maps|in maps|in google)(?:\s|$)/;
@@ -32,7 +32,7 @@ const R_WEG = /^(?:friday )?(?:entfern|entferne|l(?:ö|oe)sch|l(?:ö|oe)sche|nim
 const R_PLANER = /^(?:friday )?(?:(?:öffne|oeffne|starte|zeig|zeige|mach)(?: mir)? (?:den |die |das )?)(?:bau-?planer|geo-?bau|bau-?karte|karte zum bauen|karten-?bau|stadtplaner|stadt-?planer)(?: auf| an)?$/;
 const R_WERKSTATT = /^(?:friday )?(?:zeig|zeige|öffne|oeffne)(?: mir)? (?:die |das |den )?(?:br(?:ü|ue)cke|hochhaus|bau|modell)(?: von der karte)? (?:in der werkstatt|als bauplan|schritt f(?:ü|ue)r schritt)$/;
 
-const TYP_AUS_WORT = { "hänge": "haengebruecke", haenge: "haengebruecke", "schrägseil": "schraegseilbruecke", schraegseil: "schraegseilbruecke", bogen: "bogenbruecke", stabbogen: "bogenbruecke", fachwerk: "fachwerkbruecke", balken: "balkenbruecke", holz: "holzbruecke" };
+const TYP_AUS_WORT = { "hänge": "haengebruecke", haenge: "haengebruecke", "schrägseil": "schraegseilbruecke", schraegseil: "schraegseilbruecke", bogen: "bogenbruecke", stabbogen: "bogenbruecke", fachwerk: "fachwerkbruecke", balken: "balkenbruecke", holz: "holzbruecke", rahmen: "rahmenbruecke" };
 
 function zahl(s) { return Number(String(s).replace(/\./g, "").replace(",", ".")); }
 
@@ -368,13 +368,13 @@ const NUTZUNG = {
   fuss: { name: "Fuß- und Radwegbrücke", steigung: 0.06, gehweg: 0 },
   bahn: { name: "Eisenbahnbrücke", steigung: 0.0125, gehweg: 0.8 },
 };
-const TYPNAME = { balkenbruecke: "Balkenbrücke aus Stahlverbund", bogenbruecke: "Stabbogenbrücke", schraegseilbruecke: "Schrägseilbrücke", haengebruecke: "Hängebrücke", fachwerkbruecke: "Fachwerkbrücke", holzbruecke: "Fußgängerbrücke aus Brettschichtholz" };
-const BAUHOEHE = { balkenbruecke: (L) => Math.max(1.2, L / 22) + 0.3, bogenbruecke: () => 1.5, schraegseilbruecke: () => 2.9, haengebruecke: () => 3.3, fachwerkbruecke: () => 1.7, holzbruecke: (L) => Math.max(0.9, L / 14) + 0.3 };
-const STAHL = { balkenbruecke: (L) => 0.16 + 0.0045 * L, bogenbruecke: (L) => 0.28 + 0.003 * L, schraegseilbruecke: (L) => 0.34 + 0.0012 * L, haengebruecke: (L) => 0.4 + 0.0008 * L, fachwerkbruecke: (L) => 0.45 + 0.004 * L, holzbruecke: () => 0.03 };
-const EURO = { balkenbruecke: 3800, bogenbruecke: 5600, schraegseilbruecke: 7400, haengebruecke: 9500, fachwerkbruecke: 6200, holzbruecke: 3100 };
+const TYPNAME = { balkenbruecke: "Balkenbrücke aus Stahlverbund", bogenbruecke: "Stabbogenbrücke", schraegseilbruecke: "Schrägseilbrücke", haengebruecke: "Hängebrücke", fachwerkbruecke: "Fachwerkbrücke", holzbruecke: "Fußgängerbrücke aus Brettschichtholz", rahmenbruecke: "Rahmenbrücke aus Stahlbeton" };
+const BAUHOEHE = { balkenbruecke: (L) => Math.max(1.2, L / 22) + 0.3, bogenbruecke: () => 1.5, schraegseilbruecke: () => 2.9, haengebruecke: () => 3.3, fachwerkbruecke: () => 1.7, holzbruecke: (L) => Math.max(0.9, L / 14) + 0.3, rahmenbruecke: (L) => Math.max(0.5, L / 17) + 0.3 };
+const STAHL = { balkenbruecke: (L) => 0.16 + 0.0045 * L, bogenbruecke: (L) => 0.28 + 0.003 * L, schraegseilbruecke: (L) => 0.34 + 0.0012 * L, haengebruecke: (L) => 0.4 + 0.0008 * L, fachwerkbruecke: (L) => 0.45 + 0.004 * L, holzbruecke: () => 0.03, rahmenbruecke: (L) => 0.09 + 0.004 * L };
+const EURO = { balkenbruecke: 3800, bogenbruecke: 5600, schraegseilbruecke: 7400, haengebruecke: 9500, fachwerkbruecke: 6200, holzbruecke: 3100, rahmenbruecke: 3300 };
 
 export function waehleTyp(L, nutzung, wunsch) {
-  if (wunsch && TYPNAME[wunsch] && !(wunsch === "holzbruecke" && (nutzung !== "fuss" || L > 40))) return wunsch;
+  if (wunsch && TYPNAME[wunsch] && !(wunsch === "holzbruecke" && (nutzung !== "fuss" || L > 40)) && !(wunsch === "rahmenbruecke" && L > 35)) return wunsch;
   if (nutzung === "bahn") return L <= 70 ? "fachwerkbruecke" : "bogenbruecke";
   if (nutzung === "fuss") return L <= 45 ? "balkenbruecke" : L <= 140 ? "bogenbruecke" : L <= 320 ? "schraegseilbruecke" : "haengebruecke";
   return L <= 42 ? "balkenbruecke" : L <= 170 ? "bogenbruecke" : L <= 460 ? "schraegseilbruecke" : "haengebruecke";
@@ -413,7 +413,7 @@ export function bemesseBruecke({ breiteWasser, uferHoehe = [2.5, 2.5], schiff, p
   // Gewicht
   const A = L * B;
   const stahl = A * STAHL[typ](L);
-  const betonDeck = A * (nutzung === "bahn" ? 0.72 : nutzung === "fuss" ? 0.2 : 0.3); // m³
+  const betonDeck = typ === "rahmenbruecke" ? A * (BAUHOEHE.rahmenbruecke(L) - 0.3) + 2 * (B + 0.5) * (Math.max(1, L / 30 + 0.3)) * 1.2 : A * (nutzung === "bahn" ? 0.72 : nutzung === "fuss" ? 0.2 : 0.3); // m³ (Rahmen: Riegel + Wandköpfe)
   const ausbau = A * (nutzung === "bahn" ? 1.1 : nutzung === "fuss" ? 0.08 : 0.24); // t (Asphalt, Schotter, Kappen)
   const klein = L <= 25; // v10.6.0: kleiner Steg = kleine Widerlager (vorher 500 m³ Beton für 16 m)
   const widerlager = klein ? 2 * (B + 1) * (deck + 1.2) * 3 : 2 * (B + 4) * (deck + 3) * 6; // m³
@@ -475,6 +475,24 @@ function balkenbruecke(o) {
     ? { status: "Holzträger", sagen: `${n} Träger aus Brettschichtholz, ${de(h, 1)} Meter hoch, überspannen ${de(L)} Meter ohne Pfeiler im Wasser. Oben schützt ein Blech das Holz vor Regen.`, teile: t }
     : { status: "Stahlträger", sagen: `${n} Stahlträger, ${de(h, 1)} Meter hoch, überspannen ${de(L)} Meter ohne Pfeiler im Wasser.`, teile: t });
   steps.push({ status: "Fahrbahn", sagen: "Darauf die Betonplatte und die Fahrbahn.", teile: o.nutzung === "fuss" ? fussweg(-L / 2 - 4, L / 2 + 4, D, B) : fahrbahn({ x0: -L / 2 - 4, x1: L / 2 + 4, y: D, B, platte: 0.3, laternen: 30, autos: Math.min(4, Math.round(L / 14)) }) });
+  return { steps, ende: L / 2 + 4 };
+}
+/** v11.5.1 Rahmenbrücke aus Stahlbeton: zwei Wände und die Platte als ein Stück, ohne Lager und Fugen. */
+export function rahmenbruecke(o) {
+  const L = o.spannweite, B = o.breite, D = o.deck, hs = o.bauhoehe - 0.3, tw = Math.max(0.6, L / 30 + 0.3), unten = -1.5;
+  const steps = [];
+  const wand = (sx) => [
+    box(`Rahmenwand ${sx < 0 ? "West" : "Ost"}`, [sx * (L / 2 + tw / 2), (D - 0.3 - hs + unten) / 2, 0], [tw, D - 0.3 - hs - unten, B + 0.4], "grau", "beton"),
+    box(`Fundament ${sx < 0 ? "West" : "Ost"}`, [sx * (L / 2 + tw / 2), unten - 0.6, 0], [tw + 2.4, 1.2, B + 1.4], "grau", "beton", { unterirdisch: true }),
+  ];
+  steps.push({ status: "Rahmenwände", sagen: `Auf beiden Ufern eine Wand aus Stahlbeton, ${de(tw, 1)} Meter dick, auf einem Fundament mit Bohrpfählen.`, teile: [...wand(-1), ...wand(1)] });
+  const t = [box("Rahmenriegel", [0, D - 0.3 - hs / 2, 0], [L + 2 * tw, hs, B], "grau", "beton")];
+  for (const sx of [-1, 1]) {
+    t.push(box("Voute", [sx * (L / 2 - 0.6), D - 0.3 - hs - 0.2, 0], [1.2, 0.4, B], "grau", "beton"));
+    t.push(box("Schleppplatte", [sx * (L / 2 + tw + (4 - tw) / 2), D - 0.3 - 0.25, 0], [4 - tw, 0.3, B], "grau", "beton"));
+  }
+  steps.push({ status: "Rahmenriegel", sagen: `Darüber die Platte, ${de(hs, 2)} Meter dick, in einem Guss mit den Wänden betoniert. So braucht die Brücke keine Lager und keine Fugen.`, teile: t });
+  steps.push({ status: "Fahrbahn", sagen: "Darauf Abdichtung und Belag.", teile: o.nutzung === "fuss" ? fussweg(-L / 2 - 4, L / 2 + 4, D, B) : fahrbahn({ x0: -L / 2 - 4, x1: L / 2 + 4, y: D, B, platte: 0.3, laternen: 30, autos: 0 }) });
   return { steps, ende: L / 2 + 4 };
 }
 function fussweg(x0, x1, y, B) {
@@ -604,13 +622,14 @@ function ausbauFuss(x0, x1, y, Bp, q) {
 function widerlagerAusbau(b, Bp) {
   const t = [], L = b.spannweite, D = b.deck;
   for (const [s, i] of [[-1, 0], [1, 1]]) {
-    const kl = L <= 25, xw = s * (L / 2 + 3), xa = s * (L / 2 + (kl ? 3.5 : 7.5)), u = b.uferHoehe[i];
+    const kl = L <= 25, xw = s * (L / 2 + 3), u = b.uferHoehe[i];
+    const xa = s * (L / 2 + (b.typ === "rahmenbruecke" ? 1 + Math.max(0.6, L / 30 + 0.3) : kl ? 3.5 : 7.5));
     for (const z of [-1, 1]) {
       // v10.6.0: Flügelwand unter der Kappe (vorher standen die Wände über die Fahrbahn hinaus)
       const oben = D - 0.35, unten = Math.min(u, D - b.bauhoehe) - 1.5, lang = Math.min(8, Math.max(3, (D - u) * 1.5 + 3));
       if (oben - unten > 0.5) t.push(box(`Flügelwand ${s < 0 ? "West" : "Ost"}`, [xa + s * (lang / 2 - 1), (oben + unten) / 2, z * (Bp / 2 + 0.1)], [lang, oben - unten, 0.6], "grau", "beton"));
     }
-    const nl = Math.max(2, Math.round(Bp / 5));
+    const nl = b.typ === "rahmenbruecke" ? 0 : Math.max(2, Math.round(Bp / 5)); // Rahmen: keine Lager
     for (let k = 0; k < nl; k++) {
       const z = -Bp / 2 + 2 + (k * (Bp - 4)) / Math.max(1, nl - 1);
       t.push(box("Lagersockel", [xw - s * 3.2, D - b.bauhoehe - 0.35, z], [1.2, 0.3, 1.2], "grau", "beton_hell"));
@@ -642,9 +661,9 @@ function ausstatten(steps, b, { widerlager = true } = {}) {
   if (!widerlager) return out;
   const platte = out.flatMap((s) => s.teile || []).find((p) => p.name === "Fahrbahnplatte");
   const Bp = platte ? platte.groesse[2] : b.breite;
-  const iw = out.findIndex((s) => /Widerlager/.test(s.status));
+  const iw = out.findIndex((s) => /Widerlager|Rahmenwände/.test(s.status));
   const wl = widerlagerAusbau(b, Bp);
-  if (iw >= 0) out[iw] = { ...out[iw], sagen: `${out[iw].sagen} Mit Flügelwänden, Kalottenlagern und ${wl.filter((p) => /Bohrpfahl/.test(p.name)).length} Bohrpfählen, je ${b.spannweite <= 25 ? 10 : 16} Meter tief.`, teile: [...out[iw].teile, ...wl] };
+  if (iw >= 0) out[iw] = { ...out[iw], sagen: `${out[iw].sagen} Mit Flügelwänden, ${b.typ === "rahmenbruecke" ? "" : "Kalottenlagern und "}${wl.filter((p) => /Bohrpfahl/.test(p.name)).length} Bohrpfählen, je ${b.spannweite <= 25 ? 10 : 16} Meter tief.`, teile: [...out[iw].teile, ...wl] };
   return out;
 }
 
@@ -684,6 +703,7 @@ export function statikBruecke(b, lage) {
   if (b.typ === "schraegseilbruecke") masse.push(["Pylonhöhe über Fahrbahn", `${de(L * 0.24 + 8, 1)} m`], ["Schrägseile", `${4 * Math.max(6, Math.round(L / 24))} Stück, Litzenbündel`]);
   if (b.typ === "haengebruecke") masse.push(["Pylonhöhe über Fahrbahn", `${de(L * 0.22, 1)} m`], ["Tragkabel", `2 Stück, Durchhang ${de(L / 10, 1)} m`]);
   if (b.typ === "balkenbruecke") masse.push(["Hauptträger", `${Math.max(3, Math.round(b.breite / 3.2))} geschweißte I-Träger, ${de(b.bauhoehe - 0.3, 2)} m hoch`]);
+  if (b.typ === "rahmenbruecke") masse.push(["Tragwerk", `Stahlbeton-Rahmen: Platte ${de(b.bauhoehe - 0.3, 2)} m, Wände ${de(Math.max(0.6, b.spannweite / 30 + 0.3), 2)} m, ohne Lager und Fugen`]);
   if (b.typ === "holzbruecke") masse.push(["Hauptträger", `${Math.max(3, Math.round(b.breite / 3.2))} Brettschichtholz-Träger GL28h, ${de(b.bauhoehe - 0.3, 2)} m hoch, mit Blechabdeckung`]);
   // Gewichte
   const ausbauT = Math.round(L * Bp * (b.nutzung === "fuss" ? 0.12 : 0.36));
@@ -716,6 +736,30 @@ export function statikBruecke(b, lage) {
   const kl = lage?.schiff?.klasse, an = kl && ANPRALL[kl];
   if (an) last.push(["Schiffsanprall (EN 1991-1-7)", `Klasse ${kl}: ${de(an[0])} MN frontal, ${de(an[1], 1)} MN seitlich auf die Widerlager`]);
   last.push(["Bemessungslebensdauer", "100 Jahre, Stahl S355, Beton C35/45"]);
+  if (b.typ === "rahmenbruecke") {
+    // v11.5.1: Rahmen – eingespannt in die Wände: Eckmoment ~ qL²/12, Feldmoment ~ qL²/24; keine Lager
+    const qd = 1.35 * gProM + 1.5 * qProM, hs = b.bauhoehe - 0.3, tw = Math.max(0.6, L / 30 + 0.3);
+    const Mecke = (qd * L * L) / 12 / 1000, Mfeld = (qd * L * L) / 24 / 1000; // MNm
+    const as = (M) => ((M / Bp) / (0.9 * (hs - 0.06) * 435)) * 1e4; // cm² je m Breite, B500, f_yd 435 N/mm²
+    const i = last.findIndex(([l]) => /Größtes Biegemoment/.test(l));
+    if (i >= 0) last[i] = ["Biegemoment (1,35 G + 1,5 Q)", `${de(Mecke, 1)} MNm in den Rahmenecken, ${de(Mfeld, 1)} MNm in Feldmitte`];
+    const j = last.findIndex(([l]) => /Auflagerkraft/.test(l));
+    if (j >= 0) last[j] = ["Last je Rahmenwand", `${de(auflager, 1)} MN (${de((auflager * 1000) / 9.81)} t) – geht ohne Lager direkt in die Wand`];
+    const k = last.findIndex(([l]) => /Temperatur/.test(l));
+    if (k >= 0) last[k] = ["Temperatur ±35 K", `±${de(dL)} mm – die Wände biegen sich ein wenig mit, keine Fugen nötig`];
+    const zeilen = [
+      ["Lager", "keine – Platte und Wände sind ein Stück Beton"],
+      ["Platte in den Ecken", `${de(hs, 2)} m dick, Voute 1,2 × 0,4 m`], ["Wanddicke", `${de(tw, 2)} m`],
+      ["Bewehrung oben in den Ecken", `ca. ${de(as(Mecke), 0)} cm² je Meter Breite (B500)`], ["Bewehrung unten in Feldmitte", `ca. ${de(as(Mfeld), 0)} cm² je Meter Breite`],
+      ["Gründung", `Bohrpfähle unter jeder Wand, Beton C35/45`],
+    ];
+    return [
+      { titel: "Maße", zeilen: masse.map(([label, wert]) => ({ label, wert })) },
+      { titel: "Gewicht", zeilen: gewicht.map(([label, wert]) => ({ label, wert })) },
+      { titel: "Belastung (Eurocode)", zeilen: last.map(([label, wert]) => ({ label, wert })) },
+      { titel: "Rahmenecke und Gründung", zeilen: zeilen.map(([label, wert]) => ({ label, wert })) },
+    ];
+  }
   const la = lagerAnker({ L, Bp, gProM, qProM, nl, wind, fuss: b.nutzung === "fuss", fA, gesamtL: b.spannweite });
   return [
     { titel: "Maße", zeilen: masse.map(([label, wert]) => ({ label, wert })) },
@@ -760,6 +804,7 @@ export function planBruecke(lage, b) {
   const o = { spannweite: b.spannweite, breite: b.breite, deck: b.deck, bauhoehe: b.bauhoehe, nutzung: b.nutzung, uferHoehe: b.uferHoehe, rampen: b.rampen, anlauf: 0 };
   let steps, ende;
   if (b.typ === "balkenbruecke" || b.typ === "holzbruecke") ({ steps, ende } = balkenbruecke({ ...o, holz: b.typ === "holzbruecke" }));
+  else if (b.typ === "rahmenbruecke") ({ steps, ende } = rahmenbruecke(o));
   else {
     const roh = BRUECKEN[b.typ]({ ...o, ...(b.typ === "fachwerkbruecke" || b.typ === "bogenbruecke" ? { anlauf: 4 } : {}) });
     steps = roh.schritte.filter((s) => !/Fluss und Ufer/.test(s.status));
@@ -1231,7 +1276,10 @@ async function analyseBruecke(job, wunsch, ort) {
 // Grundlagen: übliche Stützweiten je Bauart (Leonhardt „Brücken“, BASt-Bauwerksstatistik), Prüfaufwand nach DIN 1076
 // (Seile, Hänger und viele Knoten = mehr Prüfung), Kosten je m² aus BASt-Kostenkennwerten (gerundet, siehe EURO).
 const ARTEN = {
-  balkenbruecke: { von: 0, bis: 80, sicher: (L) => (L <= 45 ? 9.5 : 9.5 - (L - 45) / 12), wartung: 9, natur: 9, stadt: 6, bau: 9,
+  // v11.5.1: kurze Brücken als Rahmen (keine Lager, keine Fugen); Balken ab ~35 m, Bogen ab ~50 m
+  rahmenbruecke: { von: 0, bis: 35, sicher: (L) => (L <= 25 ? 9.7 : 9.4), wartung: 9.5, natur: 7, stadt: 8, bau: 7,
+    gut: "Platte und Wände sind ein Stück Beton, ohne Lager und Fugen – sehr robust und kaum Wartung", schlecht: "nur für kurze Strecken bis etwa 35 Meter" },
+  balkenbruecke: { von: 0, bis: 80, sicher: (L) => (L <= 35 ? 9.3 : 9.3 - (L - 35) / 6), wartung: 9, natur: 9, stadt: 6, bau: 9,
     gut: "einfach, robust, wenige Teile und leicht zu prüfen", schlecht: "wird bei großer Spannweite sehr hoch und schwer" },
   fachwerkbruecke: { von: 20, bis: 160, sicher: (L, n) => (n === "bahn" ? 9 : 7.5), wartung: 6, natur: 6, stadt: 6, bau: 8,
     gut: "sehr steif, ideal für schwere Lasten", schlecht: "viele Knoten, die rosten können und oft geprüft werden müssen" },
@@ -1437,6 +1485,7 @@ function ansageBruecke(lage, b, statik) {
   ende.push(`Fertig. Die Brücke ist ${breit} Meter breit${b.fahrstreifen ? ` und hat ${b.fahrstreifen} Fahrspuren` : ", für Fußgänger und Radfahrer"}.`,
     `Die Fahrbahn liegt ${de(b.deck, 1)} Meter über dem Wasser, unten bleiben ${de(b.durchfahrt, 1)} Meter frei.`,
     `Sie braucht ${de(b.stahl)} Tonnen Stahl, wiegt insgesamt ${de(b.gesamt)} Tonnen und trägt ${de(b.verkehr)} Tonnen Verkehr gleichzeitig.`);
+  if (b.typ === "rahmenbruecke") ende.push("Sie hat keine Lager und keine Fugen: Platte und Wände sind ein Stück Stahlbeton. Darum ist sie besonders robust und braucht kaum Wartung.");
   if (la) ende.push(`Jedes Lager drückt mit ${de(la.lastT)} Tonnen auf den Beton, das sind ${de(la.druck, 1)} Newton pro Quadratmillimeter. Der Beton ist damit zu ${la.druckProzent} Prozent ausgelastet.`,
     `Je Lager halten ${la.bolzen} Ankerbolzen M30 die Brücke fest. Sie drücken mit ${de(la.bolzenDruck, 1)} Newton pro Quadratmillimeter seitlich in den Beton und sind zu ${la.bolzenProzent} Prozent ausgelastet.`);
   return { start: start.join(" "), ende: ende.join(" ") };
@@ -1561,6 +1610,8 @@ export async function quickCommand(text, opts = {}) {
   }
   if (!ort) return { answer: OHNE_ORT, actions: ["welt3d"] };
   const job = starte(w, ort, text);
+  // v11.5.1: Stelle kam aus einem Google-Maps-Tab → Friday holt sich selbst wieder nach vorne
+  if (mac && /\(/.test(String(mac.quelle || "")) && !/Zwischenablage/.test(mac.quelle)) (opts.nachVorne || fridayNachVorne)().catch(() => {});
   const woher = ausText ? "Ich nehme deine Koordinaten. " : !mac && !opts.karte && tipp && ort.lat === tipp.lat ? "Ich nehme die Stelle, die du im Weltgeschehen angetippt hast. " : mac ? `Ich nehme die Stelle aus ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")}${mac.name ? `: ${mac.name}` : ""}. ` : "";
   const satz = w.art === "bruecke" ? "Ich schaue mir die Stelle an: Wasser, Ufer und Schifffahrt." : w.art === "abriss" ? "Ich schaue, was da steht." : "Ich schaue mir das Grundstück an.";
   return { answer: woher + satz, actions: ["welt3d", `geobau:${job.id}`] };

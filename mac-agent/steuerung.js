@@ -327,6 +327,22 @@ export function macheSteuerung({ run, osa }) {
       return { tabs: tabs.slice(0, 20) };
     },
 
+    // v11.5.1: Zurück zu Friday – den Browser-Tab mit dem Friday-Dashboard nach vorne holen (z. B. nach Google Maps)
+    async friday_vorne() {
+      let laufend = [];
+      try { laufend = String(await sys("name of every application process whose background only is false")).split(/,\s*/).map((x) => x.trim()); } catch { return { ok: false }; }
+      if (laufend.includes("Friday")) { try { await osa('tell application "Friday" to activate'); return { ok: true, app: "Friday" }; } catch { /* weiter */ } }
+      for (const app of [...new Set([...(await appReihe()), ...laufend])].filter((a) => BROWSER_APPS.has(a) && laufend.includes(a))) {
+        try {
+          let r = "";
+          if (app === "Safari") r = await osa('tell application "Safari"\nrepeat with w in windows\nrepeat with t in tabs of w\nset u to URL of t\nif u starts with "http://127.0.0.1" or u starts with "http://localhost" or u contains ".ts.net" then\nset current tab of w to t\nset index of w to 1\nactivate\nreturn "ja"\nend if\nend repeat\nend repeat\nend tell\nreturn ""');
+          else if (CHROME_ARTIG.has(app)) r = await osa('tell application (item 1 of argv)\nrepeat with w in windows\nset i to 0\nrepeat with t in tabs of w\nset i to i + 1\nset u to URL of t\nif u starts with "http://127.0.0.1" or u starts with "http://localhost" or u contains ".ts.net" then\nset active tab index of w to i\nset index of w to 1\nactivate\nreturn "ja"\nend if\nend repeat\nend repeat\nend tell\nreturn ""', app);
+          if (String(r).trim() === "ja") return { ok: true, app };
+        } catch { /* nächster Browser */ }
+      }
+      return { ok: false };
+    },
+
     // Welche Seite ist im Browser offen? (vorderster Browser, der nicht Friday zeigt)
     async browser_seite({ value }) {
       const { browser } = jsonVal(value);

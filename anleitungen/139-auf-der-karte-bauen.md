@@ -51,6 +51,13 @@ Seit 10.7.1 baut Friday Schritt für Schritt wie auf einer echten Baustelle: ers
 
 Hast du in Google Maps einen Marker gesetzt, sag einfach: „Ich habe Google offen und einen Marker gesetzt, bau mir hier eine Brücke.“ Sobald du Google, Maps, Marker oder Pin sagst, nimmt Friday den Marker aus Google Maps, auch wenn die 3D-Karte gerade woanders hinschaut.
 
+## Neu in 11.5.1
+
+- **Kein Fels mehr in der Brücke:** Vor dem Bau misst Friday im echten Foto-3D, wie hoch das Ufer wirklich ist. Ist es höher als gedacht, setzt sie die Brücke höher und lässt eine Rampe weg, die sonst im Hang stecken würde.
+- **Mehr verschiedene Brücken:** Kurze Strecken bis etwa 35 m werden jetzt meist eine Rahmenbrücke aus Stahlbeton. Bei der sind Platte und Wände ein Stück, ohne Lager und Fugen. Mittlere Strecken werden eine Balkenbrücke, ab etwa 50 m eine Bogenbrücke, sehr weite eine Schrägseil- oder Hängebrücke. Du kannst auch sagen: „bau hier eine Rahmenbrücke / Holzbrücke / Bogenbrücke“.
+- **Kein Fadenkreuz mehr** in der 3D-Karte.
+- **Google Maps:** Sagst du „bau da eine Brücke“, während Google Maps vorne ist, nimmt Friday den Marker und holt sich danach selbst wieder nach vorne. Du musst den Tab nicht mehr wechseln.
+
 ## Brücke über ein Tal
 
 Steht dein Punkt nicht am Wasser, sondern in einem Tal, misst Friday das Gelände in 8 Richtungen aus (Copernicus-Höhenmodell) und sucht die kürzeste Querung. Dann baut sie eine Talbrücke aus Spannbeton mit Doppelpfeilern, die auf dem echten Hang stehen, und sagt dir, wie tief das Tal ist, wie hoch der höchste Pfeiler wird und wie viel die Brücke trägt.

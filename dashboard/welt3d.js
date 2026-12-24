@@ -28,12 +28,7 @@
   #welt3d .w3-quelle { position: absolute; left: 10px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 20px); font: 10px/1.3 system-ui, sans-serif; opacity: .65; }
   #welt3d .w3-quelle img { max-height: 14px; vertical-align: middle; }
   #welt3d .w3-quelle a { color: inherit; }
-  /* v10.3.0 Geo-Bau: Fadenkreuz = „hier“, Suchfeld */
-  #welt3d .w3-kreuz { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; transform: translate(-50%, -50%); pointer-events: none; opacity: .85; }
-  #welt3d .w3-kreuz::before, #welt3d .w3-kreuz::after { content: ""; position: absolute; background: var(--cyan, #ff8a1e); box-shadow: 0 0 6px var(--cyan, #ff8a1e); }
-  #welt3d .w3-kreuz::before { left: 16px; top: 0; width: 2px; height: 34px; }
-  #welt3d .w3-kreuz::after { top: 16px; left: 0; height: 2px; width: 34px; }
-  #welt3d .w3-kreuz i { position: absolute; inset: 9px; border: 1.5px solid var(--cyan, #ff8a1e); border-radius: 50%; }
+  /* v10.3.0 Geo-Bau: Suchfeld (Fadenkreuz seit v11.5.1 weg) */
   #welt3d .w3-suche { pointer-events: auto; width: min(240px, 38vw); height: 34px; border-radius: 17px; border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 50%, transparent); background: rgba(10, 6, 3, .6); color: #f3ece4; padding: 0 14px; font: 15px system-ui, sans-serif; outline: none; }
   #welt3d .w3-suche:focus { box-shadow: 0 0 12px var(--cyan, #ff8a1e); }
   #welt3d .w3-tipp { position: absolute; left: 50%; bottom: calc(34px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); text-align: center; font: 14px/1.4 system-ui, sans-serif; padding: 10px 16px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 45%, transparent); background: rgba(10, 6, 3, .7); pointer-events: none; }
@@ -47,7 +42,6 @@
     box.id = "welt3d"; box.className = "hidden"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "3D-Welt");
     box.innerHTML = `<div id="welt3d-karte"></div>
       <div class="w3-kopf"><span class="w3-titel">◆ 3D-WELT</span><span class="w3-ort"></span><input class="w3-suche" type="search" enterkeyhint="go" placeholder="Ort suchen …" aria-label="Ort suchen"><button class="w3-zu" type="button" aria-label="3D-Welt schließen">✕</button></div>
-      <div class="w3-kreuz" aria-hidden="true"><i></i></div>
       <div class="w3-tipp"></div>
       <div class="w3-hinweis"></div>
       <div class="w3-quelle"></div>`;
@@ -356,7 +350,7 @@
       const [lat, lon, radius, ...name] = ort.slice(11).split("|");
       open({ lat: Number(lat), lon: Number(lon), radius: Number(radius), name: name.join("|") });
     } else if (a.includes("welt3d")) open();
-    if (a.includes("geobau_planer")) { tipp("Flieg zu einer Stelle und sag: „Friday, bau mir hier eine Brücke“ – oder „reiß das weg und bau hier ein Hochhaus mit 30 Etagen“. Das Fadenkreuz ist „hier“."); setTimeout(() => tipp(""), 20000); }
+    if (a.includes("geobau_planer")) { tipp("Flieg zu einer Stelle und sag: „Friday, bau mir hier eine Brücke“ – oder „reiß das weg und bau hier ein Hochhaus mit 30 Etagen“. „Hier“ ist die Mitte des Bildes."); setTimeout(() => tipp(""), 20000); }
     const g = a.find((x) => x.startsWith("welt3d_gebaeude:"));
     if (g && offen) gebaeudeBefehl(g.slice(16));
   }
@@ -366,5 +360,5 @@
     if (e.key === "Escape" && offen) { e.stopImmediatePropagation(); e.preventDefault(); close(); }
   }, true);
 
-  window.FridayWelt3d = { open: (z) => open(z && typeof z === "object" ? z : undefined), close, offen: () => offen, fliege: (z) => open(z), aktionen, gebaeude: gebaeudeBefehl, _viewer: () => viewer, blick, verstecke, tipp, rundflugStopp, fotoWelt, fotoHoehe };
+  window.FridayWelt3d = { open: (z) => open(z && typeof z === "object" ? z : undefined), close, offen: () => offen, fliege: (z) => open(z), aktionen, gebaeude: gebaeudeBefehl, _viewer: () => viewer, blick, verstecke, tipp, rundflugStopp, fotoWelt, fotoHoehe, _gebaeudeArt: () => gebaeudeArt };
 })();
