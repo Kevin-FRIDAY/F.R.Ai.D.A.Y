@@ -47,6 +47,10 @@ Friday baut nicht einfach irgendeine Brücke. Sie vergleicht 6 Brückenarten (Ba
 
 Vor dem Bau fliegt die Kamera jetzt nah an die Stelle, damit du das Raster und jeden Bauschritt gut siehst.
 
+Seit 10.7.1 baut Friday Schritt für Schritt wie auf einer echten Baustelle: erst das Widerlager am einen Ufer, dann am anderen, dann die Träger und die Fahrbahn. Die Kamera fährt bei jedem Schritt nah an das Teil, das gerade entsteht. Schon während Friday rechnet, fliegt sie zu deiner Stelle.
+
+Hast du in Google Maps einen Marker gesetzt, sag einfach: „Ich habe Google offen und einen Marker gesetzt, bau mir hier eine Brücke.“ Sobald du Google, Maps, Marker oder Pin sagst, nimmt Friday den Marker aus Google Maps, auch wenn die 3D-Karte gerade woanders hinschaut.
+
 ## Brücke über ein Tal
 
 Steht dein Punkt nicht am Wasser, sondern in einem Tal, misst Friday das Gelände in 8 Richtungen aus (Copernicus-Höhenmodell) und sucht die kürzeste Querung. Dann baut sie eine Talbrücke aus Spannbeton mit Doppelpfeilern, die auf dem echten Hang stehen, und sagt dir, wie tief das Tal ist, wie hoch der höchste Pfeiler wird und wie viel die Brücke trägt.

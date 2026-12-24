@@ -139,7 +139,9 @@
   const texCache = new Map(), fotoCache = new Map();
   // v10.5.0: echte Oberflächen-Fotos (Poly Haven, CC0) über den eigenen Server. Helligkeit wird angeglichen,
   // damit die Materialfarbe (z. B. roter Radweg) stimmt – das Foto bringt Körnung, Flecken, Fugen.
-  async function fotoTexturen() {
+  let texturenLaden = null;
+  function fotoTexturen() { return (texturenLaden ??= fotoTexturenHolen().catch(() => { texturenLaden = null; })); }
+  async function fotoTexturenHolen() {
     await Promise.all(["beton", "asphalt", "korn", "stahl"].map(async (art) => {
       if (fotoCache.has(art)) return;
       fotoCache.set(art, null);
@@ -392,6 +394,23 @@
     const C = window.Cesium;
     return new Promise((ok) => v.camera.flyToBoundingSphere(kugel, { offset: new C.HeadingPitchRange(C.Math.toRadians(heading), C.Math.toRadians(pitch), range), duration: dauer, complete: ok, cancel: ok }));
   }
+  // Kamera nah an die Teile eines Bauschritts (lokale Koordinaten: x = Brückenachse, y = oben, z = quer)
+  function zumBauteil(v, mm, teile, achse) {
+    const C = window.Cesium;
+    const mit = teile.filter((p) => Array.isArray(p.pos));
+    if (!mit.length) return Promise.resolve();
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const p of mit) {
+      const g = Array.isArray(p.groesse) ? p.groesse : [Number(p.laenge) || 1, Number(p.laenge) || 1, Number(p.radius) * 2 || 1];
+      for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p.pos[i] - g[i] / 2); hi[i] = Math.max(hi[i], p.pos[i] + g[i] / 2); }
+    }
+    const c = lo.map((a, i) => (a + hi[i]) / 2), groesse = Math.max(4, hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+    const b = achse * Math.PI / 180, sb = Math.sin(b), cb = Math.cos(b);
+    const welt = C.Matrix4.multiplyByPoint(mm, new C.Cartesian3(c[0] * sb + c[2] * cb, c[0] * cb - c[2] * sb, c[1]), new C.Cartesian3());
+    // von der Seite schräg drauf schauen, auf der Seite des Bauteils
+    const heading = achse + (c[0] < -2 ? -55 : c[0] > 2 ? 55 : 35) + 90;
+    return flug(v, new C.BoundingSphere(welt, groesse / 2), heading, -22, Math.min(400, Math.max(18, groesse * 1.5 + 10)), handy() ? 1.4 : 1.8);
+  }
   async function vorfuehren(v, nr, kugel, achse, gr) {
     const C = window.Cesium;
     let stopp = false;
@@ -427,7 +446,8 @@
     if (!v || nr !== lauf) return;
     const k = e.karte;
     // v10.5.0: echte Fotos – Foto-3D (Google) als Umgebung, Foto-Oberflächen fürs Bauwerk
-    await Promise.all([W3()?.fotoWelt?.().catch(() => null), fotoTexturen()]);
+    await aktuell.vorladen;
+    await Promise.all([W3()?.fotoWelt?.().catch(() => null), fotoTexturen()]); // schon geladen = sofort fertig
     if (nr !== lauf) return;
     if (k.abriss?.length) W3()?.verstecke(k.abriss);
     let h = await bodenHoehe(v, k.lat, k.lon, e.art === "bruecke" ? k.wasserHoehe : null);
@@ -468,8 +488,20 @@
     // Schritt für Schritt aufbauen (ohne Gelände: das echte Gelände ist ja da)
     const schritte = (e.schritte || []).map((s) => ({ ...s, teile: (s.teile || []).filter((t) => !t.umgebung && !t.unterirdisch) })).filter((s) => s.teile.length);
     const pause = handy() ? 500 : 900;
+    // v10.7.1: beide Ufer nacheinander bauen, die Kamera fährt bei jedem Schritt nah an das Bauteil
+    const folge = [];
     for (const s of schritte) {
+      const L = e.werte?.spannweite || 40;
+      const seite = (p) => (/West\b/.test(p.name) ? -1 : /Ost\b/.test(p.name) ? 1 : p.pos ? (p.pos[0] < -L / 2 + 1 ? -1 : p.pos[0] > L / 2 - 1 ? 1 : 0) : 0);
+      const w = s.teile.filter((p) => seite(p) < 0), o = s.teile.filter((p) => seite(p) > 0), m = s.teile.filter((p) => seite(p) === 0);
+      if (w.length && o.length && m.length <= s.teile.length * 0.2) {
+        folge.push({ ...s, teile: [...w, ...m] }, { ...s, teile: o, sagen: "Jetzt das andere Ufer." });
+      } else folge.push(s);
+    }
+    for (const s of folge) {
       if (nr !== lauf || !W3()?.offen?.()) return;
+      if (e.art === "bruecke") { try { await zumBauteil(v, mm, s.teile, k.achse || 0); } catch (err) { console.warn("Geo-Bau Kamera:", err); } }
+      if (nr !== lauf) return;
       const daten = glb(s.teile, k.achse);
       if (!daten) continue;
       const url = URL.createObjectURL(new Blob([daten], { type: "model/gltf-binary" }));
@@ -515,10 +547,14 @@
     aktuell = { id, ergebnis: null, modelle: [], entities: [] };
     zeigeLaden({ schritte: [] });
     const t0 = Date.now();
-    let job = null;
+    let job = null, frueh = false;
+    // v10.7.1: Fotos und Oberflächen schon laden, während der Server rechnet – dann geht der Bau sofort los
+    aktuell.vorladen = Promise.all([W3()?.fotoWelt?.().catch(() => null), fotoTexturen()]).catch(() => null);
     while (nr === lauf && Date.now() - t0 < 90000) {
       try { const r = await F().api(`/api/geobau/${id}`); job = r.ok ? await r.json() : null; } catch { job = null; }
       if (!job) { await warte(1000); continue; }
+      // gleich zur Stelle fliegen, nicht erst nach der Analyse
+      if (!frueh && job.ort?.lat != null) { frueh = true; W3()?.fliege({ lat: job.ort.lat, lon: job.ort.lon, radius: 90, name: job.ort.name || "", nah: true }); }
       if (job.status !== "laeuft") break;
       zeigeLaden(job);
       await warte(700);
@@ -531,7 +567,7 @@
     const skizze = e.hatSkizze ? await skizzeUrl(id) : null;
     aktuell.skizze = skizze;
     zeigeErgebnis(job, skizze);
-    hinfliegen(e);
+    if (e.art !== "bruecke") hinfliegen(e); // Brücke: aufbauen fliegt selbst nah ran
     aufbauen(e, nr).catch((err) => console.warn("Geo-Bau:", err));
     if (e.sprechen && !e.ansage) F().say?.(e.sprechen); // Brücke: Friday erzählt beim Bauen (aufbauen)
   }
