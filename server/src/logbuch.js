@@ -89,7 +89,7 @@ const ZU_BEREICH = {
   video_schnitt: "video", video_erstellen: "video",
   dokument_erstellen: "dokument", fragebogen_erstellen: "dokument",
   archiv: "archiv",
-  check_mail: "mail", sort_mail: "mail",
+  check_mail: "mail", sort_mail: "mail", mail_lesen: "mail", mail_entwurf: "mail",
   send_push: "mitteilung",
   briefing: "briefing",
   update: "update", system_check: "system", stimme: "system",

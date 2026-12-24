@@ -112,6 +112,8 @@
       msg(k, r.text || "Erledigt.");
       // v7.2.0: Cesium „3D-Welt öffnen“ – Verbindungen zu, 3D-Welt auf.
       if (r.oeffnen === "welt3d" && window.FridayWelt3d) { close(); window.FridayWelt3d.open(); return; }
+      // v12.8.0: Higgsfield „Meine Videos“ – Verbindungen zu, Schnitt-Studio → Alle Videos auf.
+      if (r.oeffnen === "studio:videos" && window.FridayStudio) { close(); window.FridayStudio.open({ tab: "videos" }); return; }
       if (r.sprechen || action === "probe" || action === "jetzt" || action === "heute") F.say?.(r.text);
       if (["aktualisieren", "seiten", "raeume", "testen"].includes(action)) { offen = id; setTimeout(refresh, 300); }
     }

@@ -176,6 +176,7 @@ button:hover { background: rgba(var(--akzent-rgb), 0.3); }
 button.ghost { background: transparent; }
 button.small { padding: 6px 10px; }
 .photo-preview img { max-height: 90px; border: 1px solid var(--line); }
+.photo-preview .pdf-vorschau { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* v12.1.0 PDF */
 
 .toggles { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: center; font-size: 12px; }
 .switch { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--muted); }
@@ -5301,7 +5302,7 @@ html.set-ohne-haken #sync-toast.ok, html.set-ohne-haken .fh-haken.fh-ok { displa
 .as-foto-gross img { max-width: 94%; max-height: 86%; border-radius: 8px; box-shadow: 0 0 40px rgba(0,0,0,.6); }
 .as-foto-gross div { color: #fff; font-size: 14px; opacity: .85; }
 
-/* ===================== v12.7.0 Windpark-Planer (Kevins Video) ===================== */
+/* ===================== v12.10.0 Windpark-Planer (Kevins Video) ===================== */
 .wp-karte { position: absolute; top: calc(14px + var(--wp-y, 0px)); z-index: 30; width: min(300px, 42vw); padding: 12px 14px; border-radius: 14px;
   background: rgba(250, 252, 255, .94); color: #10161f; box-shadow: 0 10px 34px rgba(0, 0, 0, .45); font: 500 12px/1.35 system-ui, -apple-system, sans-serif;
   animation: wp-ein .45s cubic-bezier(.2, .8, .2, 1) both; transition: top .35s ease, opacity .35s ease; }

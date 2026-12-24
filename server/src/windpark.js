@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Windpark-Planer (v12.7.0) – aus Kevins Video: „Friday, bau mir in Deutschland einen Windpark.“
+// F.R.Ai.D.A.Y Windpark-Planer (v12.10.0) – aus Kevins Video: „Friday, bau mir in Deutschland einen Windpark.“
 // Ablauf (jeder Schritt wird angesagt und im Dashboard gezeigt, dashboard/windpark.js):
 //   1. Wie viele Windräder gibt es schon? (OpenStreetMap über Overpass, live; sonst letzter bekannter Stand)
 //   2. Freie Fläche in der Nordsee aus dem Flächenentwicklungsplan (BSH) suchen → N-10.1 (2.000 MW, noch ohne Zuschlag)

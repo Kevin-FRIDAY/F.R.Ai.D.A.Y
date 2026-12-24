@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Windpark-Planer (v12.7.0) – Kevins Video: „Friday, bau mir in Deutschland einen Windpark.“
+// F.R.Ai.D.A.Y Windpark-Planer (v12.10.0) – Kevins Video: „Friday, bau mir in Deutschland einen Windpark.“
 // Der Server (server/src/windpark.js) rechnet den Plan und schickt die Aktion windpark:<id>. Dieses Modul zeigt ihn
 // Schritt für Schritt, passend zu Fridays Ansage (Ereignis „friday-spricht“):
 //   bestand    → Globus über Deutschland, Karte „Windräder in Deutschland“

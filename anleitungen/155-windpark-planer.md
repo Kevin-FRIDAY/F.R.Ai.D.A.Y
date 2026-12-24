@@ -1,4 +1,4 @@
-# Windpark-Planer (v12.7.0)
+# Windpark-Planer (v12.10.0)
 
 Sag: **„Friday, bau mir in Deutschland einen Windpark.“** (auch „plane einen Offshore-Windpark in der Nordsee“, „bau mir einen Windpark auf N-9.4“)
 
