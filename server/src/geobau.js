@@ -13,7 +13,7 @@
 import { normalize } from "./offline.js";
 import { overpass, hole } from "./dossier/netz.js";
 import { ortFinden } from "./welt3d.js";
-import { ortAusText, ortVomMac, fridayNachVorne } from "./kartenlink.js";
+import { ortAusText, ortVomMac, fridayNachVorne, macOnline } from "./kartenlink.js";
 import { letzterTipp } from "./steckbrief.js";
 import { BRUECKEN, box, zyl, rohr, profil, fahrbahn, pfeiler, auto, baeume, fmt, r3, ergebnis } from "./bauwerke.js";
 
@@ -27,7 +27,9 @@ const R_HOCH = /hochhaus|wolkenkratzer|skyscraper|tower|turm(?:haus)?(?![a-zäö
 const R_ABRISS = /(?:^|\s)(rei(?:ß|ss)|reiss|rei(?:ß|ss)t|abrei(?:ß|ss)en|abreissen|abriss|weg ?rei(?:ß|ss)en|entfern|entferne|platt ?machen|plattmachen|sprengen|spreng|abtragen)(?:\s|$)|(?:^|\s)(weg|abrei(?:ß|ss)en)(?:\s|$)/;
 const R_HIER = /(?:^|\s)(hier|hierhin|hierher|da|dahin|dort|dorthin|an diese stelle|an dieser stelle|an der stelle|auf die karte|in der karte|auf der karte|mitte der karte|(?:auf|an|bei) (?:dem|den|diesem|diesen|meinem|meinen) (?:punkt|pin|marker|ort)|am punkt|am pin|am marker|beim marker|an der markierung|an die markierung|wo (?:der|mein) (?:punkt|pin|marker)|markierte(?:n|m)? (?:stelle|ort|punkt)|in google maps|auf google maps|bei google maps|in maps|in google)(?:\s|$)/;
 // v10.7.1: „ich habe Google offen und einen Marker gesetzt“ → zuerst den Pin aus Google Maps nehmen, nicht die Mitte der 3D-Karte
-const R_GOOGLE = /google|maps|marker|markierung|(?:^|\s)pin(?:\s|$)|stecknadel/;
+const R_GOOGLE = /google|maps|marker|markierung|markiert|(?:^|\s)pin(?:\s|$)|stecknadel|punkt gesetzt|punkt markiert|(?:^|\s)(?:einen|ein|den) punkt(?:\s|$)/;
+// v11.9.1: „bau mir dort/da eine Brücke“ zeigt meist auf Google Maps (nicht auf die 3D-Karte, das wäre „hier“)
+const R_DORT = /(?:^|\s)(?:dort|dorthin|da|dahin)(?:\s|$)/;
 const R_WEG = /^(?:friday )?(?:entfern|entferne|l(?:ö|oe)sch|l(?:ö|oe)sche|nimm|mach)(?: mal)? (?:die |das |den )?(?:neue |gebaute |geplante )?(?:br(?:ü|ue)cke|hochhaus|bau|modell|geb(?:ä|ae)ude|turm)(?: wieder)?(?: weg| raus| aus)?$/;
 const R_PLANER = /^(?:friday )?(?:(?:öffne|oeffne|starte|zeig|zeige|mach)(?: mir)? (?:den |die |das )?)(?:bau-?planer|geo-?bau|bau-?karte|karte zum bauen|karten-?bau|stadtplaner|stadt-?planer)(?: auf| an)?$/;
 const R_WERKSTATT = /^(?:friday )?(?:zeig|zeige|öffne|oeffne)(?: mir)? (?:die |das |den )?(?:br(?:ü|ue)cke|hochhaus|bau|modell)(?: von der karte)? (?:in der werkstatt|als bauplan|schritt f(?:ü|ue)r schritt)$/;
@@ -1569,6 +1571,7 @@ export function starte(wunsch, ort, text = "") {
   return job;
 }
 
+const MAPS_NICHT_GEFUNDEN = "Ich finde in deinem Browser keinen Google-Maps-Tab mit einem Marker. Setz den Marker mit einem Klick auf die Stelle, so dass links die Stelle aufgeht, und sag es nochmal. Fragt dein Mac, ob Friday Safari oder Chrome steuern darf, tipp auf Erlauben. Sonst: Systemeinstellungen, Datenschutz und Sicherheit, Automation.";
 const OHNE_ORT = "Wo genau? Markier die Stelle in Google Maps, oder öffne die 3D-Karte und flieg hin. Du kannst auch den Ort sagen, zum Beispiel: „Friday, bau mir eine Brücke über den Retsee in Hönow.“";
 
 /**
@@ -1589,6 +1592,7 @@ export async function quickCommand(text, opts = {}) {
   let w = erkenne(text, { karteOffen: Boolean(opts.karte || karteFrisch || ausText || tipp) });
   let mac = null;
   if (w && !ausText && !w.ortText && R_GOOGLE.test(t)) mac = await macOrt({ nurGenau: false }).catch(() => null);
+  else if (w && !ausText && !w.ortText && R_DORT.test(t)) mac = await macOrt({ nurGenau: true }).catch(() => null);
   // „bau mir eine Brücke“ ohne Ortsangabe, aber in Google Maps ist eine Stelle markiert → die nehmen
   if (!w && !opts.karte) {
     const w2 = erkenne(text, { karteOffen: true });
@@ -1608,7 +1612,11 @@ export async function quickCommand(text, opts = {}) {
     if (mac) ort = { lat: mac.lat, lon: mac.lon, name: mac.name || "" };
     else if (karteFrisch) ort = { lat: karteFrisch.lat, lon: karteFrisch.lon, name: "" };
   }
-  if (!ort) return { answer: OHNE_ORT, actions: ["welt3d"] };
+  if (!ort) {
+    // v11.9.1: Kevin spricht von Google Maps, aber Friday findet keinen Marker → sagen, woran es liegt
+    if (R_GOOGLE.test(t)) return { answer: (opts.agentOnline ?? macOnline)() ? MAPS_NICHT_GEFUNDEN : "Ich komme gerade nicht an deinen Mac, darum sehe ich Google Maps nicht. Läuft der Mac-Agent? Bis dahin: sag mir den Ort, oder öffne die 3D-Karte.", actions: [] };
+    return { answer: OHNE_ORT, actions: ["welt3d"] };
+  }
   const job = starte(w, ort, text);
   // v11.8.0: Stelle kam aus einem Google-Maps-Tab → Friday holt sich selbst wieder nach vorne
   if (mac && /\(/.test(String(mac.quelle || "")) && !/Zwischenablage/.test(mac.quelle)) (opts.nachVorne || fridayNachVorne)().catch(() => {});
