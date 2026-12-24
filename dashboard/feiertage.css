@@ -45,6 +45,32 @@
 #fx-gruss.weg { opacity: 0; transform: translate(-50%, -10px); }
 @keyframes fx-rein { from { opacity: 0; transform: translate(-50%, -14px); } }
 
+/* v10.9.1 mehr Schmuck: Lichterkette, Kranz, Schlitten, hoppelnder Hase, Silvester-Countdown */
+.fx-kette { position: absolute; left: 0; width: 100%; height: 40px; }
+.fx-kette svg { width: 100%; height: 40px; }
+.fx-kette .fx-licht { filter: drop-shadow(0 0 4px currentColor); }
+.fx-kranz { position: absolute; filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)); }
+.fx-kranz svg { width: auto; }
+.fx-schlitten { position: absolute; top: 16%; left: 0; width: 200px; opacity: 0; filter: drop-shadow(0 0 8px rgba(255,220,150,.75)); transform: translateX(-280px); }
+.fx-schlitten.los { animation: fx-flug 15s linear forwards; }
+@keyframes fx-flug { 0% { opacity: 0; transform: translate(-280px, 40px) rotate(4deg); } 6% { opacity: 1; } 50% { transform: translate(50vw, -10px) rotate(-2deg); } 94% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(100vw + 60px), 30px) rotate(3deg); } }
+.fx-hopser { position: absolute; bottom: 8px; left: 0; width: 64px; opacity: 0; transform: translateX(-90px); }
+.fx-hopser.los { animation: fx-hoppeln-x 11s linear forwards; }
+.fx-hopser.los .fx-hopser-hops { animation: fx-hops .55s ease-in-out infinite; }
+@keyframes fx-hoppeln-x { 0% { opacity: 1; transform: translateX(-90px); } 100% { opacity: 1; transform: translateX(calc(100vw + 20px)); } }
+@keyframes fx-hops { 0%, 100% { transform: translateY(0) scaleY(.94); } 50% { transform: translateY(-26px) scaleY(1.03); } }
+.fx-schild, #fx-gruss { font-variant-numeric: tabular-nums; }
+#fx-countdown { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 74px); transform: translateX(-50%); padding: 9px 18px; border-radius: 999px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; color: #fff3c4;
+  background: rgba(var(--glas-rgb, 20,12,6), .72); border: 1px solid rgba(255,212,92,.7); box-shadow: 0 0 26px rgba(255,200,80,.4), 0 10px 30px rgba(0,0,0,.45); opacity: 0; transition: opacity .6s; }
+#fx-countdown.an { opacity: 1; }
+.fx-gross { position: absolute; transform: translate(-50%, -50%); text-align: center; opacity: 0; pointer-events: none; font-family: Orbitron, Rajdhani, system-ui, sans-serif; color: #fff6d8;
+  text-shadow: 0 0 18px #ffd45c, 0 0 46px #ff9c3a, 0 0 90px rgba(255,120,40,.7); transition: opacity .5s; }
+.fx-gross.an { opacity: 1; }
+.fx-gross.zahl { font-size: min(34vw, 260px); font-weight: 700; animation: fx-puls 1s ease-out infinite; }
+.fx-gross.jahr b { display: block; font-size: min(22vw, 190px); line-height: 1; animation: fx-puls 1.6s ease-in-out infinite; }
+.fx-gross.jahr small { display: block; margin-top: 8px; font-size: min(6vw, 40px); letter-spacing: .08em; }
+@keyframes fx-puls { 0% { transform: scale(1.18); } 60%, 100% { transform: scale(1); } }
+
 /* Nur auf der Startseite: offenes Fenster (Globus, Werkstatt …) → Schmuck weg */
 html.fx-weg #fx-deko, html.fx-weg #fx-himmel, html.fx-weg #fx-gruss { visibility: hidden !important; opacity: 0 !important; }
 
@@ -60,6 +86,9 @@ html.friday-verdeckt #fx-deko *, html.friday-ruhe #fx-deko * { animation-play-st
   .fx-wiese { bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); }
   .fx-ei { width: 22px; }
   .fx-kuerbisse > div { width: 44px; }
+  #fx-countdown { font-size: 14px; top: calc(env(safe-area-inset-top, 0px) + 118px); }
+  .fx-schlitten { width: 140px; top: 22%; }
+  .fx-hopser { width: 46px; bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); }
   #fx-gruss { font-size: 14px; top: calc(env(safe-area-inset-top, 0px) + 118px); }
 }
 @media (prefers-reduced-motion: reduce) { #fx-deko * { animation: none !important; } }
