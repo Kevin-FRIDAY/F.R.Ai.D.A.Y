@@ -60,6 +60,7 @@ import { quickCommand as tradenQuick, berichtCommand as tradenBericht } from "./
 import { revxMarktBericht } from "./revolut-x-bot.js";
 import { quickCommand as routenQuick } from "./routen.js";
 import { quickCommand as fokusQuick } from "./globus-fokus.js";
+import { quickCommand as orteQuick } from "./orteliste.js";
 import { quickCommand as steckbriefQuick } from "./steckbrief.js";
 import { quickCommand as globusPlusQuick } from "./globus-plus.js";
 import { quickCommand as amtsdokQuick } from "./amtsdokumente.js";
@@ -156,6 +157,7 @@ Werkzeuge:
 - Für Wege, Fahrzeiten, Entfernungen und Bahn-/Busverbindungen nutze route_planen (kostenlos, zeigt die Karte im Dashboard).
 - Termine und Apple-Erinnerungen: kalender (Fridays eigene Erinnerungen mit Wecker: set_reminder). Musik: spotify, wenn verbunden, sonst mac. Lampen: hue für Philips Hue, smart_home für Home Assistant (Heizung, Steckdosen, Rollos, Sensoren). Aufgaben: todoist, wenn verbunden. Notizen und Wissen: notion.
 - Nachrichten und Anrufe an die Frau des Nutzers, ihn selbst oder hinterlegte Kontakte: anrufe. Wer "ruf meine Frau an und sag ihr …" sagt, hat damit bestätigt: direkt ausführen. Den Text in der Ich-Form des Nutzers formulieren.
+- Mehrere Orte ("die größten Häfen", "wo liegen die bekanntesten …"): ruf orte_zeigen auf, dann sieht Boss sie auf dem Globus mit Info-Fenster. Sonst redest du nur darüber, und das will er nicht.
 - Weckruf: Ist etwas wirklich wichtig und eilig (Gefahr, Frist, Boss hat "ruf mich an, wenn …" gesagt), lass sein iPhone mit weckruf (action wecken) klingeln. Nie für normale Antworten.
 - Bankkonten (Sparkasse, Revolut): konten – nur ansehen (Kontostand, Umsätze, Auswertung, Abos). Du kannst kein Geld bewegen, nichts überweisen und nichts bezahlen; bitte dann, es selbst in der Banking-App zu tun.
 - Mac-Aktionen gehen nur, wenn der Mac verbunden ist. Wenn nicht, sag es kurz.
@@ -637,6 +639,16 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   }
 
   // Welt-Steckbrief (v6.8.0): „Was ist das für ein See?“, „Wie tief ist der Bodensee?“, „Was macht die Firma Siemens?“,
+  // v11.6.0 „Zeig mir die größten US-Militärbasen“ → Orte auf dem Globus markieren, hinfliegen, Info-Fenster je Ort.
+  if (mode !== "translate" && !image && text) {
+    try {
+      const ol = await orteQuick(text);
+      if (ol) { actions.push(...ol.actions); return finish(ol.answer); }
+    } catch (err) {
+      console.error("Orte-Liste:", err.message);
+    }
+  }
+
   // „Steckbrief Zugspitze“ – Wikidata/Wikipedia/OpenStreetMap ohne Claude. Vor der Überwachung, die sonst jede Antwort als Ort liest.
   if (mode !== "translate" && !image && text) {
     try {
@@ -1216,6 +1228,8 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
           // v10.9.0: auch Nachrichten, eigene Unterlagen und Bilder werden Funde mit eigenem Fenster.
           const fundId = fundAusWerkzeug(tool.name, tool.input, result);
           if (fundId) actions.push(`wikifund:${fundId}`);
+          // v11.6.0: Orte auf dem Globus + je Ort ein Info-Fenster. Die Aktionen braucht Claude nicht zu lesen.
+          if (tool.name === "orte_zeigen" && Array.isArray(result?.aktionen)) { actions.push(...result.aktionen); delete result.aktionen; }
           // v11.3.0: Claude löst ein Foto aus → Dashboard zählt runter und knipst.
           if (tool.name === "foto_machen" && result?.aktion) actions.push(result.aktion);
           if (result && Array.isArray(result.content)) return { type: "tool_result", tool_use_id: tool.id, content: result.content };

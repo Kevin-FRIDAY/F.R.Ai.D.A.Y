@@ -34,7 +34,9 @@
     // Aus einem offenen Fenster heraus geöffnet? Dann darf das alte darunter liegen bleiben.
     const frisch = Date.now() - klickZeit < 2000;
     const ausFenster = frisch && letzterKlick && stapel.some((f) => offen(f) && f.contains(letzterKlick));
-    if (!ausFenster) for (const f of [...stapel]) if (f !== el && offen(f)) schliessen(f);
+    // v11.6.0: Begleit-Fenster (data-begleiter, z. B. Info-Fenster neben den Orten auf dem Globus) bleiben offen
+    // und schließen auch selbst nichts.
+    if (!ausFenster && !el.dataset.begleiter) for (const f of [...stapel]) if (f !== el && offen(f) && !f.dataset.begleiter) schliessen(f);
     stapel.push(el);
   }
 
