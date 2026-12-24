@@ -348,3 +348,63 @@ test("v11.9.4: „bau mir da ein Mehrfamilienhaus mit zehn Etagen“ in der offe
   const jk = await warte(Number(k.actions[1].slice(7)));
   assert.match(jk.ergebnis.sprechen, /Mehrfamilienhaus mit 5 Etagen/);
 });
+
+// v12.9.0 Kevins Video „Jarvis hat Bauingenieure ersetzt“: tiefes Tal mit Fluss unten (Lennetal) → Bogen-Talbrücke mit Planmappe
+test("Bogen-Talbrücke über ein tiefes Tal: Bogen, Pfeiler einzeln, Gründung, Planmappe, Bauherrenmodus, Mappe speichern", async () => {
+  const T = await import("./talbogen.js");
+  const archiv = fs.mkdtempSync(path.join(os.tmpdir(), "friday-archiv-test-"));
+  process.env.FRIDAY_ARCHIV_DIR = archiv;
+  const z = (lat, lon) => { const x = (lon - LON) * kx; return 245 + 230 * Math.min(1, Math.pow(Math.abs(x + 30) / 520, 1.5)); };
+  netz.setzeFetch((url, opt) => {
+    if (/open-meteo/.test(url)) {
+      const u = new URL(url), la = u.searchParams.get("latitude").split(",").map(Number), lo = u.searchParams.get("longitude").split(",").map(Number);
+      return Promise.resolve({ ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify({ elevation: la.map((a, i) => z(a, lo[i])) }) });
+    }
+    return fakeFetch(url, opt);
+  });
+  daten = { elements: [{ type: "way", id: 90, tags: { waterway: "river", name: "Lenne" }, geometry: [-600, 0, 600].map((y) => ll(-30, y)) },
+    { type: "way", id: 91, tags: { highway: "primary", name: "B236" }, geometry: [-600, 0, 600].map((y) => ll(-20, y)) }] };
+  G.merkeKarte(null);
+  try {
+    const r = await G.quickCommand("Friday, plane hier eine Brücke", { karte: { lat: LAT, lon: LON - 30 / kx } });
+    const id = Number(r.actions.find((a) => /^geobau:/.test(a)).slice(7));
+    const j = await warte(id);
+    assert.equal(j.status, "fertig", j.fehler);
+    const e = j.ergebnis;
+    assert.ok(e.bogenTal, "Bogen-Talbrücke");
+    assert.match(e.titel, /Lenne/);
+    assert.ok(e.werte.bogen.l > 150 && e.werte.bogen.l <= 450, `Bogen ${e.werte.bogen.l}`);
+    assert.ok(e.werte.bogen.ausnutzung > 30 && e.werte.bogen.ausnutzung <= 75, `Ausnutzung ${e.werte.bogen.ausnutzung}`);
+    assert.equal(e.blaetter.length, 5);
+    for (const b of e.blaetter) assert.match(b.svg, /^<svg[\s\S]*<\/svg>$/);
+    assert.ok(e.statik.some((g) => g.titel === "Pfeiler einzeln") && e.statik.some((g) => g.titel === "Gründung"));
+    const pf = e.statik.find((g) => g.titel === "Pfeiler einzeln").zeilen;
+    assert.ok(new Set(pf.map((z2) => z2.wert.split(" ")[0])).size > pf.length / 2, "Pfeiler sind verschieden hoch");
+    assert.match(e.ansage.plan[1].sagen, /Bogen.*Meganewton.*Prozent/);
+    assert.match(e.ansage.plan[2].sagen, /Rammen geht im Fels nicht/);
+    assert.match(e.ansage.ende, /Straßenbauamt/);
+    const teile = e.plan.schritte.flatMap((s) => s.teile);
+    assert.ok(teile.some((p) => p.name === "Bogen West" && p.form === "profil") && teile.some((p) => /^Bohrpfahl/.test(p.name) && p.unterirdisch));
+    assert.ok(e.plan.schritte.some((s) => /Takt/.test(s.status)));
+    // Bauherrenmodus und Planmappe per Sprache
+    assert.deepEqual((await G.quickCommand("Bauherrenmodus")).actions, ["geobau_bauherr"]);
+    assert.deepEqual((await G.quickCommand("zeig mir die Planmappe")).actions, ["geobau_plaene"]);
+    assert.deepEqual((await G.quickCommand("zeig mir die Brücke von unten")).actions, ["geobau_bauherr"]);
+    // „Ja“ auf die Frage nach dem Straßenbauamt → Mappe im Archiv
+    const ja = await G.quickCommand("ja");
+    assert.match(ja.answer, /Planmappe mit 5 Blättern/);
+    const ordner = fs.readdirSync(path.join(archiv, "Bauplaene"));
+    assert.equal(ordner.length, 1);
+    const dateien = fs.readdirSync(path.join(archiv, "Bauplaene", ordner[0]));
+    assert.equal(dateien.filter((d) => d.endsWith(".svg")).length, 5);
+    assert.ok(dateien.includes("Anschreiben Straßenbauamt.txt"));
+    assert.equal(await G.quickCommand("ja"), null, "zweites Ja wird nicht mehr abgefangen");
+    // Reine Rechnung: flaches Tal → kein Bogen
+    assert.equal(T.bogenSuchen({ deckZ: 60, zmin: 40, profil: [{ x: -100, z: 60 }, { x: 0, z: 40 }, { x: 100, z: 60 }] }), null);
+  } finally { netz.setzeFetch(fakeFetch); delete process.env.FRIDAY_ARCHIV_DIR; }
+});
+
+test("v12.9.0: „bau mir hier eine Talbrücke“ wird verstanden", () => {
+  const w = G.erkenne("bau mir hier eine Talbrücke");
+  assert.equal(w.art, "bruecke"); assert.equal(w.typ, "talbruecke");
+});

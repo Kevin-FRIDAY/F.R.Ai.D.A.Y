@@ -46,6 +46,16 @@
   #geobau .gb-fehler { color: #ffb0a0; }
   #geobau-gross { position: fixed; inset: 0; z-index: 75; background: rgba(0,0,0,.86); display: grid; place-items: center; padding: 16px; cursor: zoom-out; }
   #geobau-gross img { max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); width: auto; height: auto; border-radius: 12px; }
+  /* v12.9.0 Planmappe der Bogen-Talbrücke: Blätter wie im Ingenieurbüro, beim Planen erzählt Friday zu jedem Blatt */
+  #geobau-mappe { position: fixed; inset: 0; z-index: 76; background: rgba(4,8,14,.96); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; }
+  #geobau-mappe img { max-width: calc(100vw - 28px); max-height: calc(100vh - 130px); border-radius: 10px; box-shadow: 0 0 40px rgba(255,138,30,.25); background: #f8f8f4; animation: gbBlatt .5s ease; }
+  @keyframes gbBlatt { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+  #geobau-mappe .gm-leiste { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  #geobau-mappe button { background: rgba(255,138,30,.14); border: 1px solid rgba(255,138,30,.5); color: #ffd9b0; border-radius: 10px; padding: 7px 12px; font: 600 13px system-ui; cursor: pointer; }
+  #geobau-mappe button.an { background: rgba(255,138,30,.5); color: #fff; }
+  #geobau-mappe .gm-text { color: #ffe7cc; font: 500 15px system-ui; max-width: 900px; text-align: center; min-height: 20px; }
+  #geobau .gb-mappe { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; }
+  #geobau .gb-mappe img { width: 100%; aspect-ratio: 14 / 9; object-fit: cover; border-radius: 6px; background: #f8f8f4; cursor: zoom-in; border: 1px solid rgba(255,138,30,.35); }
   @media (max-width: 900px) {
     #geobau { top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); right: 10px; left: 10px; width: auto; max-height: 46vh; }
   }`;
@@ -84,6 +94,83 @@
     try { const r = await F().api(`/api/geobau/${id}/skizze`); if (!r.ok) return null; return URL.createObjectURL(await r.blob()); } catch { return null; }
   }
 
+  async function blattUrls(id, n) {
+    const urls = [];
+    for (let i = 0; i < n; i++) {
+      try { const r = await F().api(`/api/geobau/${id}/skizze?blatt=${i}`); urls.push(r.ok ? URL.createObjectURL(await r.blob()) : null); } catch { urls.push(null); }
+    }
+    return urls;
+  }
+
+  // Planmappe groß: Blätter durchblättern (Pfeile, Wischen, Klick auf Leiste). vortrag = [{ blatt, sagen }] → Friday erzählt dazu.
+  function mappe(start = 0, vortrag = null) {
+    const urls = aktuell?.blaetter || [], titel = aktuell?.ergebnis?.blaetter || [];
+    if (!urls.length) return Promise.resolve();
+    document.getElementById("geobau-mappe")?.remove();
+    const d = document.createElement("div"); d.id = "geobau-mappe";
+    d.innerHTML = `<img alt="Planblatt"><div class="gm-text"></div><div class="gm-leiste">${titel.map((t, i) => `<button type="button" data-i="${i}">${i + 1} · ${esc(t)}</button>`).join("")}<button type="button" data-zu="1">✕ Schließen</button></div>`;
+    document.body.append(d);
+    let nr = start, aus = false;
+    const zeige = (i, text = "") => {
+      nr = Math.max(0, Math.min(urls.length - 1, i));
+      const img = d.querySelector("img"); img.src = urls[nr] || ""; img.style.animation = "none"; void img.offsetWidth; img.style.animation = "";
+      d.querySelectorAll("[data-i]").forEach((b) => b.classList.toggle("an", Number(b.dataset.i) === nr));
+      d.querySelector(".gm-text").textContent = text;
+    };
+    const zu = () => { aus = true; d.remove(); document.removeEventListener("keydown", taste); };
+    const taste = (ev) => { if (ev.key === "Escape") zu(); if (ev.key === "ArrowRight") zeige(nr + 1); if (ev.key === "ArrowLeft") zeige(nr - 1); };
+    document.addEventListener("keydown", taste);
+    d.addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (b?.dataset.zu) zu(); else if (b) zeige(Number(b.dataset.i)); else if (ev.target.tagName === "IMG") zeige(nr + 1 < urls.length ? nr + 1 : 0); });
+    let x0 = null;
+    d.addEventListener("touchstart", (ev) => { x0 = ev.touches[0].clientX; }, { passive: true });
+    d.addEventListener("touchend", (ev) => { if (x0 == null) return; const dx = ev.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) zeige(nr + (dx < 0 ? 1 : -1)); x0 = null; }, { passive: true });
+    zeige(start);
+    if (!vortrag) return Promise.resolve();
+    // Vortrag: jedes Blatt so lange, wie Friday dazu spricht; Schließen bricht ab, dann geht der Bau weiter
+    return (async () => {
+      for (const v of vortrag) {
+        if (aus) return;
+        zeige(v.blatt, v.sagen || "");
+        await Promise.all([v.sagen ? sag(v.sagen) : null, warte(v.sagen ? 1200 : 2600)]);
+      }
+      if (!aus) zu();
+    })();
+  }
+
+  // v12.9.0 Bauherrenmodus: unten im Tal stehen und hochschauen, Abendlicht, langsamer Schwenk
+  async function bauherr() {
+    const C = window.Cesium, v = await viewerBereit(), e = aktuell?.ergebnis, b = aktuell?.blick;
+    if (!v || !e || !b) { F().say?.("Erst bauen, dann zeige ich sie dir von unten."); return; }
+    W3()?.rundflugStopp?.();
+    try {
+      const az = 255 * Math.PI / 180, el = 9 * Math.PI / 180; // tiefe Abendsonne aus Westsüdwest
+      const mm = C.Transforms.eastNorthUpToFixedFrame(b.mitte);
+      const dir = C.Matrix4.multiplyByPointAsVector(mm, new C.Cartesian3(-Math.sin(az) * Math.cos(el), -Math.cos(az) * Math.cos(el), -Math.sin(el)), new C.Cartesian3());
+      C.Cartesian3.normalize(dir, dir);
+      v.scene.light = new C.DirectionalLight({ direction: dir, intensity: 2.0, color: C.Color.fromCssColorString("#ffd6a8") });
+    } catch { /* egal */ }
+    const k = e.karte, gr = b.gr, unten = (k.talGrund ?? -(e.werte?.deck || 30)) + 2;
+    const tiefe = (e.werte?.deck || 30) - unten;
+    // Standpunkt: im Tal, seitlich neben der Achse, Blick schräg nach oben
+    const kugel = new C.BoundingSphere(b.mitte, gr / 2), range = Math.max(120, gr * 0.6);
+    const pitch = Math.min(28, Math.atan2(tiefe * 0.6, range) * 180 / Math.PI);
+    await flug(v, kugel, (k.achse || 0) + 90, pitch, range, 3.5);
+    const C0 = C.Math.toRadians((k.achse || 0) + 90), t0 = performance.now(), dauer = 26000;
+    let stopp = false; const halt = () => { stopp = true; };
+    for (const t of ["pointerdown", "wheel", "touchstart"]) v.canvas.addEventListener(t, halt, { once: true, passive: true });
+    await new Promise((ok) => {
+      const bild = (t) => {
+        if (stopp || v.isDestroyed() || !aktuell) return ok();
+        const x = Math.min(1, (t - t0) / dauer);
+        v.camera.lookAt(kugel.center, new C.HeadingPitchRange(C0 + Math.sin(x * Math.PI) * 0.7, C.Math.toRadians(pitch), range));
+        v.scene.requestRender();
+        if (x < 1) requestAnimationFrame(bild); else ok();
+      };
+      requestAnimationFrame(bild);
+    });
+    try { v.camera.lookAtTransform(C.Matrix4.IDENTITY); } catch { /* egal */ }
+  }
+
   function zeigeErgebnis(job, skizze) {
     const e = job.ergebnis;
     bauen().classList.remove("hidden");
@@ -100,10 +187,11 @@
       <div class="gb-ort">${esc(e.ort?.name || "")}</div>
       <div class="gb-werte">${kz.map((k) => `<div class="gb-wert ${String(k.wert).length > 26 ? "gross" : ""}"><span>${esc(k.label)}</span><b>${esc(k.wert)}</b></div>`).join("")}</div>
       ${(e.statik || []).map((g) => `<details class="gb-statik" open><summary>${esc(g.titel)}</summary><dl>${(g.zeilen || []).map((z) => `<div><dt>${esc(z.label)}</dt><dd>${esc(z.wert)}</dd></div>`).join("")}</dl></details>`).join("")}
-      ${skizze ? `<img class="gb-skizze" alt="Skizze" src="${skizze}">` : ""}
+      ${aktuell?.blaetter?.length ? `<div class="gb-mappe">${aktuell.blaetter.map((u, i) => `<img alt="Blatt ${i + 1}" data-blatt="${i}" src="${u || ""}">`).join("")}</div>` : skizze ? `<img class="gb-skizze" alt="Skizze" src="${skizze}">` : ""}
       <div class="gb-knoepfe">
+        ${aktuell?.blaetter?.length ? `<button type="button" data-k="mappe">📐 Planmappe (${aktuell.blaetter.length} Blätter)</button><button type="button" data-k="bauherr">🏞 Bauherrenmodus</button>` : ""}
         ${e.werkstattId ? `<button type="button" data-k="werkstatt">🛠 Bauschritte</button>` : ""}
-        ${skizze ? `<button type="button" data-k="skizze">✏️ Skizze groß</button>` : ""}
+        ${skizze && !aktuell?.blaetter?.length ? `<button type="button" data-k="skizze">✏️ Skizze groß</button>` : ""}
         <button type="button" data-k="nochmal">🔄 Nochmal ansehen</button>
         ${e.art !== "abriss" ? `<button type="button" data-k="video">🎬 Zeitraffer-Video</button>` : ""}
         <button type="button" data-k="weg">✕ Entfernen</button>
@@ -117,7 +205,10 @@
       if (k === "nochmal") hinfliegen(e);
       if (k === "video") zeitraffer();
       if (k === "skizze") gross(skizze);
+      if (k === "mappe") mappe(0);
+      if (k === "bauherr") bauherr();
     }));
+    box.querySelectorAll("[data-blatt]").forEach((im) => im.addEventListener("click", () => mappe(Number(im.dataset.blatt))));
     box.querySelector(".gb-skizze")?.addEventListener("click", () => gross(skizze));
   }
 
@@ -539,6 +630,11 @@
       if (ras) { await ras.scannen(); await ras.heben(); }
       await satz;
       if (nr !== lauf) return;
+      // v12.9.0: erst planen wie im Ingenieurbüro (Blätter mit Erzählung), dann bauen
+      if (e.ansage.plan?.length && aktuell?.blaetter?.length) {
+        await mappe(0, [{ blatt: 0, sagen: "" }, ...e.ansage.plan.slice(1)]);
+        if (nr !== lauf) return;
+      }
     }
     // Schritt für Schritt aufbauen (ohne Gelände: das echte Gelände ist ja da)
     const schritte = (e.schritte || []).map((s) => ({ ...s, teile: (s.teile || []).filter((t) => !t.umgebung && !t.unterirdisch && !(/Rampe/.test(s.status || "") && anpassung.ohne.has(teilX(t) < 0 ? -1 : 1))) })).filter((s) => s.teile.length);
@@ -622,6 +718,7 @@
     aktuell.ergebnis = e;
     const skizze = e.hatSkizze ? await skizzeUrl(id) : null;
     aktuell.skizze = skizze;
+    if (e.blaetter?.length) aktuell.blaetter = await blattUrls(id, e.blaetter.length);
     zeigeErgebnis(job, skizze);
     if (e.art !== "bruecke") hinfliegen(e); // Brücke: aufbauen fliegt selbst nah ran
     aufbauen(e, nr).catch((err) => console.warn("Geo-Bau:", err));
@@ -635,6 +732,8 @@
       for (const { m, url } of aktuell.modelle) { try { if (v && !v.isDestroyed()) v.scene.primitives.remove(m); } catch { /* egal */ } URL.revokeObjectURL(url); }
       for (const en of aktuell.entities) { try { v?.entities.remove(en); } catch { /* egal */ } }
       if (aktuell.skizze) URL.revokeObjectURL(aktuell.skizze);
+      for (const u of aktuell.blaetter || []) if (u) URL.revokeObjectURL(u);
+      document.getElementById("geobau-mappe")?.remove();
       if (aktuell.altLicht && v && !v.isDestroyed()) { try { v.scene.light = aktuell.altLicht.light; v.shadows = aktuell.altLicht.shadows; } catch { /* egal */ } }
       aktuell = null;
       try { W3()?.verstecke([]); } catch { /* egal */ }
@@ -755,7 +854,9 @@
     if (a.includes("geobau_weg")) weg();
     if (a.includes("geobau_werkstatt")) werkstatt();
     if (a.includes("geobau_video")) zeitraffer();
+    if (a.includes("geobau_plaene")) mappe(0);
+    if (a.includes("geobau_bauherr")) bauherr();
   }
 
-  window.FridayGeobau = { aktionen, start, weg, werkstatt, zeitraffer, glb, _anpassen: anGelaendeAnpassen };
+  window.FridayGeobau = { aktionen, start, weg, werkstatt, zeitraffer, glb, mappe, bauherr, _anpassen: anGelaendeAnpassen };
 })();
