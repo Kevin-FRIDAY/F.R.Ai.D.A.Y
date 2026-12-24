@@ -692,6 +692,15 @@
       const t = $("text"); if (t) t.value = "";
       return;
     }
+    // v11.3.0: "Friday, mach ein Foto von uns" → Kamera, Countdown, Klick, Archiv (dashboard/fotograf.js).
+    if (!vonUhr && !pendingImage && window.FridayFotograf?.sprachBefehl) {
+      if (window.FridayFotograf.sprachBefehl(text)) {
+        diag.schritt(`Foto: „${text}“`);
+        befehlEnde();
+        const t = $("text"); if (t) t.value = "";
+        return;
+      }
+    }
     // v1.154.0: "Friday, was siehst du?" / "scann das" aus jedem Menü → Friday Vision (Kamera geht von selbst auf).
     if (!vonUhr && !pendingImage && window.FridayVision?.artDerFrage) {
       const art = window.FridayVision.artDerFrage(text);
