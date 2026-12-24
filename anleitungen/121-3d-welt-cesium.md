@@ -47,3 +47,10 @@ Verbindungen → Cesium 3D-Welt → **Gebäude in der 3D-Welt**:
 - **„Cesium kennt diesen Schlüssel nicht“** → Schlüssel nochmal kopieren, ganz (er ist sehr lang und hat zwei Punkte).
 - **„darf das Gelände nicht laden“** → den „Default“-Token nehmen.
 - **3D-Welt bleibt schwarz** → Friday neu laden. Hilft das nicht: Verbindungen → Cesium → **🧪 Schlüssel prüfen**.
+
+## Neu in 11.9.2: „Zeig mir das in 3D“ nach einer Frage
+
+- Sag zuerst zum Beispiel „Zeig mir das IKEA in Berlin-Lichtenberg“ und dann „Zeig mir das in 3D“. Friday nimmt den Ort aus deiner letzten Frage und fliegt in der 3D-Welt hin.
+- „Das IKEA …“ mit Artikel findet Friday jetzt auch. Klappt die Suche nicht gleich, versucht sie es ohne „das“ und ohne „in“.
+- Ist die 3D-Welt schon offen, reicht „Zeig mir das IKEA in Berlin-Lichtenberg“, „Wo ist der Alexanderplatz?“ oder „Flieg zum Brandenburger Tor“. Dafür brauchst du kein „in 3D“ mehr.
+- „Zeig mir das Wetter“, „meine Termine“ und Ähnliches gehen weiter an die richtigen Fenster.

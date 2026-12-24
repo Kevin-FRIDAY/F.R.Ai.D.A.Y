@@ -511,7 +511,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   // Werkstatt-Wünsche („einen Ferrari in 3D“) und „das in 3D“ ohne gezeigten Ort bleiben bei Werkstatt/Beamer.
   if (mode !== "translate" && !image && text) {
     try {
-      const w3 = await welt3dQuick(text, { letzterOrt: beamerLetzterOrt });
+      const w3 = await welt3dQuick(text, { letzterOrt: beamerLetzterOrt, karteOffen: Boolean(karte), verlauf: () => store.getHistory(channel) });
       if (w3) { actions.push(...w3.actions); return finish(w3.answer); }
     } catch (err) {
       console.error("3D-Welt:", err.message);
