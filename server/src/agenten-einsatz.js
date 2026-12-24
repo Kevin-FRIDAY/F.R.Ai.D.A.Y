@@ -7,6 +7,7 @@ import fs from "node:fs";
 import { config, DATA_DIR } from "./config.js";
 import { eintragen as logbuchEintrag } from "./logbuch.js";
 import { setzeAuftrag, auftragFertig } from "./auftrag.js";
+import { mitZeitlimit, teamBerichtGut } from "./agenten-hilfen.js";
 
 const BERICHTE = path.join(DATA_DIR, "agenten-berichte.json");
 const UA = { "User-Agent": "Friday-Assistent/1.0 (privater Sprachassistent)" };
@@ -404,10 +405,7 @@ export async function einsetzen(id, eingabe = "", { name = id, kanal = "dashboar
   try { setzeAuftrag(kanalId, "arbeiten", 40, `${name}: ${e.knopf} …`, [`agent_${id}`]); } catch { /* egal */ }
   let bericht;
   try {
-    const r = await Promise.race([
-      e.lauf(String(eingabe || "").slice(0, 500)),
-      new Promise((_, nein) => setTimeout(() => nein(new Error("Die Quelle antwortet gerade nicht (Zeitlimit).")), e.ms || MAX_MS)),
-    ]);
+    const r = await mitZeitlimit(() => e.lauf(String(eingabe || "").slice(0, 500)), e.ms || MAX_MS, "Die Quelle antwortet gerade nicht (Zeitlimit).");
     bericht = { agent: id, ok: true, titel: r.titel || name, text: String(r.text || "").replace(/\.\.(?=\s|$)/g, "."), punkte: (r.punkte || []).filter(Boolean).slice(0, 10), quelle: r.quelle || "", link: r.link || "", at: new Date().toISOString(), dauer_ms: Date.now() - start };
   } catch (err) {
     const m = String(err?.message || err);
@@ -428,8 +426,12 @@ export async function einsetzen(id, eingabe = "", { name = id, kanal = "dashboar
 export async function teamEinsatz({ namen = {}, kanal = "dashboard" } = {}) {
   const start = Date.now();
   const berichte = await Promise.all(TEAM.map((id) => einsetzen(id, "", { name: namen[id] || id, kanal })));
-  const gut = berichte.filter((b) => b.ok);
-  const text = gut.length ? gut.map((b) => b.text).join(" ") : "Mein Team kam gerade nicht durch – das Internet oder die Quellen streiken.";
+  // Nur Berichte, die der Kontroll-Agent nicht durchfallen ließ, kommen in die Ansage.
+  const gut = berichte.filter(teamBerichtGut);
+  const durchgefallen = berichte.some((b) => b.ok && !teamBerichtGut(b));
+  const text = gut.length ? gut.map((b) => b.text).join(" ")
+    : durchgefallen ? "Mein Team hat Ergebnisse, aber keins hat die Prüfung bestanden. Darauf verlasse ich mich lieber nicht."
+    : "Mein Team kam gerade nicht durch – das Internet oder die Quellen streiken.";
   return { agent: "team", ok: gut.length > 0, titel: "Team-Lagebericht", text, berichte, at: new Date().toISOString(), dauer_ms: Date.now() - start };
 }
 

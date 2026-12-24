@@ -129,14 +129,25 @@ async function zeigeOrt(anfrage, kanal, { warteMs = 9000, ausdruecklich = true }
   };
 }
 
+/** Ort noch in Arbeit? Kurz auf das Dossier warten (Bildvergleich und Akten-Folgefrage). Räumt den Timer immer auf. */
+async function ortAusZustand(st, { timeoutMs = 15000, jobLaden = holeJob } = {}) {
+  if (!st) return null;
+  if (st.ort) return st.ort;
+  if (!st.jobId) return null;
+  const job = jobLaden(st.jobId);
+  if (!job?.promise) return null;
+  let timer;
+  const d = await Promise.race([
+    Promise.resolve(job.promise).catch(() => null),
+    new Promise((r) => { timer = setTimeout(() => r(null), timeoutMs); }),
+  ]).finally(() => clearTimeout(timer));
+  if (d?.ort) st.ort = { lat: d.ort.lat, lon: d.ort.lon, name: d.name, dossierId: d.id };
+  return st.ort || null;
+}
+
 async function vergleich(t, kanal) {
   const st = zustand.get(kanal);
-  // Ort noch in Arbeit? Kurz auf das Dossier warten, dann haben wir die Koordinaten.
-  if (st && !st.ort && st.jobId) {
-    const job = holeJob(st.jobId);
-    const d = job ? await Promise.race([job.promise, new Promise((r) => setTimeout(() => r(null), 15000))]) : null;
-    if (d?.ort) st.ort = { lat: d.ort.lat, lon: d.ort.lon, name: d.name, dossierId: d.id };
-  }
+  await ortAusZustand(st);
   const o = st?.ort;
   if (!o) return { answer: "Sag mir zuerst einen Ort, Boss. Dann suche ich ein älteres Bild zum Vergleich.", actions: ["zuhoeren"] };
   const tage = tageAus(t);
@@ -250,7 +261,9 @@ export async function quickCommand(text, channel = "web") {
     if (ENDE.test(t) || NEIN.test(t)) { zustand.delete(channel); return { answer: pick(["Überwachung beendet, Boss.", "Okay, ich schaue weg. Fürs Erste."]), actions: ["fokus:aus"] }; }
     if (VERGLEICH.test(t) || (ZEIT.test(t) && /\b(aus|bild|aussah|sah)\b/.test(t))) return vergleich(t, channel);
     if (AKTEN_FOLGE.test(t)) {
-      const akten = st.akten || (st.ort?.name ? aktenZumOrt(st.ort.name) : []);
+      // Lädt das Dossier noch? Dann kurz warten, damit „Zeig mir die Akten“ direkt nach dem Ort klappt.
+      const ortName = st.ort?.name || (await ortAusZustand(st))?.name;
+      const akten = st.akten || (ortName ? aktenZumOrt(ortName) : []);
       if (!akten.length) return { answer: `Zu ${st.ort?.name || "diesem Ort"} habe ich keine amtlichen Dokumente. Ich erfinde keine.`, actions: [] };
       return { answer: aktenSatz(akten), actions: ["weltgeschehen", aktenAktion(akten, channel)] };
     }
@@ -272,7 +285,7 @@ export async function quickCommand(text, channel = "web") {
 
 /** Nur für Tests. */
 export function vergiss(kanal) { if (kanal) zustand.delete(kanal); else zustand.clear(); }
-export const _intern = { ortAus, tageAus };
+export const _intern = { ortAus, tageAus, ortAusZustand };
 
 /** Dashboard: Ort zum fertigen Auftrag + Bilder (für die Überwachungs-Ansicht im Globus). */
 export function globusFokusRouten(app, asyncRoute) {

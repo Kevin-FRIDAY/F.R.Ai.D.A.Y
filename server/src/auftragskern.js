@@ -49,14 +49,15 @@ export function erkenne(text = "") {
 /** Hat ein Werkzeug wirklich geklappt? → "ok" | "fehler" | "wartet" */
 export function ergebnisStatus(result) {
   if (result === null || result === undefined) return "ok";
-  if (Array.isArray(result?.content)) return "ok";
   if (typeof result !== "object") return "ok";
+  // Fehler zuerst: Ein MCP-Ergebnis mit isError oder ein Fehlerfeld neben einem content-Array ist KEIN Erfolg (v11.4.1, Beitrag #24).
+  if (result.isError === true || result.error || result.fehler || result.ok === false) return "fehler";
   if (result.wartet_auf_freigabe) return "wartet";
-  if (result.error || result.fehler || result.ok === false) return "fehler";
   return "ok";
 }
 export function fehlerText(result) {
-  return String(result?.error || result?.fehler || result?.info || "").replace(/\s+/g, " ").trim().slice(0, 300);
+  const mcpText = result?.isError === true && Array.isArray(result?.content) ? result.content.find((x) => x?.type === "text")?.text : "";
+  return String(result?.error || result?.fehler || result?.info || mcpText || "").replace(/\s+/g, " ").trim().slice(0, 300);
 }
 
 /** Merkt sich, was in dieser Anfrage wirklich passiert ist. */
