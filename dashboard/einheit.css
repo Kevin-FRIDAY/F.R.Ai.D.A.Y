@@ -5,9 +5,9 @@
 
    Diese Datei wird als LETZTE geladen und legt nur die gemeinsamen Regeln
    fest, die vorher jedes Fenster anders gemacht hat:
-   • EINE Farbe: überall die Akzentfarbe des gewählten Designs (--cyan).
-     Vorher hatte jeder Bereich eine eigene (Welt türkis, Erschaffen violett,
-     Alltag blau, System gelb …). Rot = Fehler/Gefahr, Grün = OK bleiben.
+   • Bereichsfarben wie im Werkzeug-Menü: jedes Fenster trägt die Farbe
+     seines Menü-Bereichs (Planung blau, Handel grün, Welt türkis …),
+     gesetzt von einheit.js. Rot = Fehler/Gefahr, Grün = OK bleiben.
    • Gleicher Fenster-Rahmen, gleicher Kopf, gleicher runder ✕-Knopf.
    • Gleiche Knöpfe (normal / Haupt-Knopf / leise), gleiche Reiter,
      gleiche Eingabefelder, gleiche Zwischen-Überschriften, gleiche Schrift.
@@ -42,25 +42,38 @@ html[data-design="crimson"] { --e-r-fenster: 4px; --e-r-karte: 3px; --e-r-knopf:
 html[data-design="platinum"] { --e-haupt-text: #06101c; }
 
 /* ---------------------------------------------------------------------
-   1) EINE Farbe statt Bereichs-Farben
-   gehirn-stil.js / modi.js / menue-plus.js setzen pro Bereich eine eigene
-   Farbe als Inline-Variable. Hier wird sie überall auf den Akzent gestellt.
+   1) Bereichsfarben wie im Werkzeug-Menü (Kevins Wahl 24.12.)
+   Jedes Fenster bekommt die Farbe seines Menü-Bereichs (einheit.js setzt
+   --gs-c aus modi-daten.js). Knöpfe, Reiter, Felder und ✕ im Fenster
+   leuchten dann in dieser Farbe – genau wie die Kacheln im Menü.
+   Die abgeleiteten Farben müssen hier neu berechnet werden, sonst
+   bleiben sie auf dem Wert von :root stehen.
    --------------------------------------------------------------------- */
-html:not(.ohne-einheit) .gs-fenster,
-html:not(.ohne-einheit) .gs-studio-kopf,
-html:not(.ohne-einheit) .gs-menu,
-html:not(.ohne-einheit) #menu-pop [style*="--c"],
-html:not(.ohne-einheit) #menu-pop .wz-gruppe,
-html:not(.ohne-einheit) #sammel [style*="--c"],
-html:not(.ohne-einheit) #sammel [style*="--mc"],
-html:not(.ohne-einheit) [style*="--mc"] {
-  --gs-c: var(--e-akz) !important;
-  --c: var(--e-akz) !important;
-  --mc: var(--e-akz) !important;
-  --wz-c: var(--e-akz) !important;
+html:not(.ohne-einheit) :is(.gs-fenster, .e-bereich, .gs-studio-kopf) {
+  --e-akz: var(--gs-c, var(--cyan, #ff8a1e));
+  /* Einheitsstil-Farben von v1.83 neu für diesen Bereich berechnen */
+  --u-rand: color-mix(in srgb, var(--e-akz) 45%, transparent);
+  --u-rand-soft: color-mix(in srgb, var(--e-akz) 24%, transparent);
+  --u-karte: linear-gradient(150deg, color-mix(in srgb, var(--e-akz) 13%, transparent), color-mix(in srgb, var(--e-akz) 3%, transparent));
+  --u-titel: color-mix(in srgb, var(--e-akz) 30%, #fff 70%);
+  --u-glow: 0 0 calc(28px * var(--glow, 1)) color-mix(in srgb, var(--e-akz) calc(28% * var(--glow, 1)), transparent);
+  --e-rand: color-mix(in srgb, var(--e-akz) 42%, transparent);
+  --e-rand-leise: color-mix(in srgb, var(--e-akz) 24%, transparent);
+  --e-text: color-mix(in srgb, var(--e-akz) 18%, #fff 82%);
+  --e-leise: color-mix(in srgb, var(--e-akz) 25%, var(--muted, #b9a58f) 75%);
+  --e-glas-knopf: linear-gradient(180deg, color-mix(in srgb, var(--e-akz) 16%, transparent), color-mix(in srgb, var(--e-akz) 5%, transparent));
+  --e-glas-an: linear-gradient(165deg, color-mix(in srgb, var(--e-akz) 32%, rgba(20,16,30,.6)), color-mix(in srgb, var(--e-akz) 9%, rgba(8,8,12,.85)));
+  --e-haupt: linear-gradient(180deg, color-mix(in srgb, var(--e-akz) 62%, #fff 38%), var(--e-akz));
+  --e-glow: 0 0 calc(14px * var(--glow, 1)) color-mix(in srgb, var(--e-akz) 40%, transparent);
 }
-/* Neuronen-Hintergrund der Fenster war fest orange gemalt → leiser, damit er bei jeder Farbe passt */
-html:not(.ohne-einheit) .sheet .sheet-box.gs-fenster::before { opacity: .55; }
+/* Fenster-Rahmen und Kopf-Linie in der Bereichsfarbe */
+html:not(.ohne-einheit) .sheet .sheet-box.e-bereich {
+  border-color: color-mix(in srgb, var(--e-akz) 50%, transparent) !important;
+  box-shadow: 0 0 34px color-mix(in srgb, var(--e-akz) 18%, transparent), inset 0 1px 0 rgba(255,255,255,.12), 0 14px 40px rgba(0,0,0,.5) !important;
+}
+html:not(.ohne-einheit) .sheet .sheet-box.e-bereich > .sheet-top h2 {
+  text-shadow: 0 0 calc(10px * var(--glow, 1)) color-mix(in srgb, var(--e-akz) 55%, transparent) !important;
+}
 
 /* ---------------------------------------------------------------------
    2) Fenster-Rahmen
@@ -69,7 +82,6 @@ html:not(.ohne-einheit) .sheet .sheet-box,
 html:not(.ohne-einheit) #webvergleich .wv-box,
 html:not(.ohne-einheit) #handelsbudget .hb-box {
   border-radius: var(--e-r-fenster) !important;
-  border-color: var(--e-rand) !important;
 }
 /* Kopfzeile: Titel immer gleich groß, gleiche Linie darunter */
 html:not(.ohne-einheit) .sheet .sheet-top h2 {
@@ -220,19 +232,31 @@ html:not(.ohne-einheit) .sheet .sheet-box :is(h3, h4):not(.gs-titel *) {
 html:not(.ohne-einheit) #menu-pop .menu-sep::before { background: var(--e-akz) !important; box-shadow: 0 0 6px var(--e-akz) !important; }
 
 /* ---------------------------------------------------------------------
-   8) Symbole: einfarbig im Akzent-Kästchen statt bunter Emojis
-   (nur dort, wo sie als Symbol in einem Kästchen stehen)
+   8) Symbole im Kachel-Look des Werkzeug-Menüs:
+   Glas-Kästchen in der Bereichsfarbe, Leuchtkante, Symbol einfarbig hell.
    --------------------------------------------------------------------- */
-html:not(.ohne-einheit) :is(.gs-kern .gs-sym, #settings .set-tab-ico) {
-  filter: grayscale(1) brightness(1.7) drop-shadow(0 0 5px color-mix(in srgb, var(--e-akz) 70%, transparent)) !important;
+html:not(.ohne-einheit) :is(#settings .set-tab-ico, #settings .set-g-ico, .sheet .sz-ico, .sheet .sz-k-ico, .sheet .gh-ico, .sheet .st-ico, .sheet .ln-kachel > b) {
+  display: inline-grid !important; place-items: center;
+  border-radius: 10px !important;
+  color: color-mix(in srgb, var(--e-akz) 75%, #fff) !important;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--e-akz) 30%, rgba(20,16,30,.6)), color-mix(in srgb, var(--e-akz) 7%, rgba(8,8,12,.85))) !important;
+  border: 1px solid color-mix(in srgb, var(--e-akz) 50%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 0 10px color-mix(in srgb, var(--e-akz) 25%, transparent) !important;
 }
-html:not(.ohne-einheit) #settings .set-tab-ico {
-  background: color-mix(in srgb, var(--e-akz) 12%, transparent) !important;
-  border: 1px solid var(--e-rand-leise) !important;
+/* Symbol im Fenster-Kopf einfarbig hell mit Leuchten in der Bereichsfarbe (wie die Menü-Symbole) */
+html:not(.ohne-einheit) .gs-kern .gs-sym {
+  filter: grayscale(1) brightness(1.8) drop-shadow(0 0 4px color-mix(in srgb, var(--e-akz) 85%, transparent)) !important;
 }
+html:not(.ohne-einheit) .sheet .ln-kachel > b { width: 38px; height: 38px; font-size: 18px; }
 html:not(.ohne-einheit) #settings .set-tab:is(.on, .active, .an, [aria-selected="true"]) .set-tab-ico {
-  background: color-mix(in srgb, var(--e-akz) 30%, transparent) !important;
-  border-color: var(--e-akz) !important;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--e-akz) 85%, #fff), color-mix(in srgb, var(--e-akz) 70%, #000)) !important;
+  border-color: transparent !important;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--e-akz) 70%, transparent) !important;
+}
+/* Kacheln in Fenstern: Hover wie im Menü (Verlauf + Leiste links) */
+html:not(.ohne-einheit) .sheet :is(.ln-kachel, .set-kachel, .hf-kachel):hover {
+  border-color: color-mix(in srgb, var(--e-akz) 55%, transparent) !important;
+  box-shadow: inset 2px 0 0 var(--e-akz), 0 0 16px color-mix(in srgb, var(--e-akz) 22%, transparent) !important;
 }
 
 /* ---------------------------------------------------------------------
