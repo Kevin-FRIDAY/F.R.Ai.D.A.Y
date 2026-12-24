@@ -626,7 +626,7 @@ function modellPlan(m, info, text, vorlaeufig = false) {
     kennzahlen: Array.isArray(kz) ? kz.filter((k) => k && k.label && k.wert) : [],
     fazit: i.fazit || "So, Chef. Dreh es mit dem Finger, dann siehst du es von allen Seiten.",
     schritte: [],
-    modell: { id: m.id, name: m.name, autor: m.autor || "", lizenz: m.lizenz || "", link: m.link || "", quelle: m.quelle || "", laenge: Number(i.laenge_m) > 0 ? Number(i.laenge_m) : m.laenge || null, masstab: Number(m.masstab) > 0 ? Number(m.masstab) : null },
+    modell: { id: m.id, name: m.name, autor: m.autor || "", lizenz: m.lizenz || "", link: m.link || "", quelle: m.quelle || "", nurMac: Boolean(m.nurMac), laenge: Number(i.laenge_m) > 0 ? Number(i.laenge_m) : m.laenge || null, masstab: Number(m.masstab) > 0 ? Number(m.masstab) : null },
   };
 }
 

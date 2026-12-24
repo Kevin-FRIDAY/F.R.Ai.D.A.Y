@@ -98,11 +98,19 @@ async function scoutKhronos() {
     }));
 }
 
+const MAX_SCOUT_FLAECHEN = 400000;
+/** CC0 oder CC BY (auch BY-SA) – aber nie NonCommercial oder NoDerivs. */
+export function freieModellLizenz(label) {
+  const l = String(label || "").toLowerCase();
+  if (/non-?commercial|no-?deriv|\bnc\b|\bnd\b|-nc|-nd/.test(l)) return false;
+  return /cc0|public domain|cc attribution|cc-by|by 4\.0|cc by/.test(l);
+}
 /** Sketchfab: herunterladbare Modelle mit freier CC-Lizenz zum Thema (Suche ohne Schlüssel). */
 async function scoutSketchfab(thema) {
   const d = await holeJson(`https://api.sketchfab.com/v3/search?type=models&downloadable=true&count=12&sort_by=-likeCount&q=${encodeURIComponent(thema.sf)}`);
   return (d.results || [])
-    .filter((m) => /cc0|cc attribution|cc-by|by 4\.0|cc by/i.test(m.license?.label || m.license || ""))
+    // v12.3.0: Nur wirklich freie Lizenzen (CC0/CC BY, kein NonCommercial/NoDerivs) und nicht zu schwer fürs iPhone.
+    .filter((m) => freieModellLizenz(m.license?.label || m.license || "") && !(Number(m.faceCount) > MAX_SCOUT_FLAECHEN))
     .map((m) => ({
       art: "modell", titel: m.name || "3D-Modell", text: kurz(`${m.faceCount ? `${Number(m.faceCount).toLocaleString("de-DE")} Flächen · ` : ""}von ${m.user?.displayName || m.user?.username || "unbekannt"}`, 220),
       link: m.viewerUrl || `https://sketchfab.com/3d-models/${m.uid}`, lizenz: m.license?.label || "CC", quelle: "Sketchfab", thema: thema.wort,
