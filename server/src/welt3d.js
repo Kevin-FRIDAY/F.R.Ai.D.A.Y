@@ -16,6 +16,17 @@ const R_DAS = /^(?:das|dies|dieses|den ort|die stadt|das land|es|hier|dort|da)( 
 const R_HEIM = /^(?:mein(?:e|en)? )?(?:zuhause|zu hause|daheim|haus|wohnung|straße|strasse|zuhaus)$/;
 // Werkstatt-Wünsche nicht abfangen („zeig mir einen Ferrari in 3D“, „bau mir ein Haus in 3D“).
 const R_WERKSTATT = /^(?:bau|baue|erstell|erstelle|mach|zeichne|konstruier|entwirf|modellier)|^(?:ein|eine|einen|einem|einer) |\b(?:modell|auto|motor|turbine|flugzeug|rakete|roboter|werkstatt|bauplan|grundriss|wohnung|haus|zimmer|raum|räume|raeume|gebäude|gebaeude|teil|teile|bauteil)\b/;
+// v11.9.2: „zeig mir X“ / „wo ist X“ / „flieg zu X“ – nur wenn die 3D-Welt offen ist
+const R_ZEIG = /^(?:zeig(?:e)?(?: mir)?(?: mal)?|wo (?:ist|liegt|steht)|flieg(?:e)?(?: mich)? (?:zu|zum|zur|nach|an)|such(?:e)?(?: mir)?) (.{2,80}?)\??$/;
+const R_NICHT_ORT = /br(?:ü|ue)cke|hochhaus|wetter|termin|kalender|nachricht|news|mail|erinnerung|aufgabe|liste|rezept|video|bild|foto|film|musik|song|kurs|aktie|preis|^(?:mein|meine|meinen|deine|die nachrichten)\b/;
+/** Kleingeschrieben, ohne „Friday,“ und Satzzeichen am Ende – aber mit „zeig mir“ (normalize schneidet das ab). */
+const roh = (x) => String(x || "").toLowerCase().replace(/^(?:hey |hallo )?friday[,!]?\s*/, "").replace(/[.!?„“"]+/g, " ").replace(/\s+/g, " ").trim();
+/** „zeig mir das IKEA in Berlin-Lichtenberg“ → „ikea in berlin-lichtenberg“ */
+function ortAusFrage(f) {
+  const z = f.match(R_ZEIG) || f.match(/^(?:wo finde ich|kennst du|was ist mit) (.{2,80}?)\??$/);
+  if (!z) return null;
+  return z[1].replace(/^(?:mir |mal |bitte )+/, "").replace(/^(?:das|der|die|den|dem) /, "").replace(/ (?:in|als|im) (?:3 ?-?d|drei ?-?d(?:e|ee)?).*$/, "").trim();
+}
 // Nur Sätze, die mit „Gebäude“ anfangen („Gebäude als Hologramm“, „mach die Gebäude aus“) – „zeig mir das Gebäude als Hologramm“ bleibt beim Beamer.
 const R_GEBAEUDE = /^(?:(?:mach|schalt|schalte|zeig|stell|stelle)(?: mir)? (?:die |alle )?)?(?:3 ?d ?)?geb(?:ä|ae)ude\b/;
 
@@ -84,7 +95,14 @@ export async function quickCommand(text, opts = {}) {
     return { answer: "Hier ist die 3D-Welt. Sag mir einen Ort, zum Beispiel „Friday, zeig mir New York in 3D“.", actions: ["welt3d"] };
   }
 
-  const m = t.match(R_ORT);
+  let m = t.match(R_ORT);
+  // v11.9.2: Ist die 3D-Welt schon offen, reicht „zeig mir das IKEA in Berlin-Lichtenberg“ / „wo ist …“ / „flieg zu …“
+  if (!m && opts.karteOffen) {
+    const r = roh(text), z = r.match(R_ZEIG);
+    // Nur echte Ortswünsche: „flieg zu …“, „wo ist …“ oder „zeig mir X in/bei Y“ – nicht „zeig mir das Wetter“.
+    const ortig = z && (/^(?:flieg|wo )/.test(r) || / (?:in|bei|am|an der) [a-zäöüß]/.test(z[1]));
+    if (ortig && !R_WERKSTATT.test(z[1]) && !R_NICHT_ORT.test(z[1])) m = z;
+  }
   if (!m) return null;
   let ortText = m[1].replace(/^(?:mir |mal |bitte )+/, "").trim();
   if (R_WERKSTATT.test(ortText) && !R_HEIM.test(ortText)) return null;
@@ -94,9 +112,26 @@ export async function quickCommand(text, opts = {}) {
   let ort = null;
   if (R_DAS.test(ortText)) {
     // „das“ ohne gezeigten Ort (z. B. ein Werkstatt-Modell): gehört dem Beamer/der Werkstatt.
-    const letzter = opts.letzterOrt?.();
+    // v11.9.2: Zuerst den Ort aus Kevins letzten Fragen nehmen („zeig mir das IKEA in Berlin-Lichtenberg“ → „zeig mir das in 3D“),
+    // sonst den Ort, den Friday zuletzt an der Wand gezeigt hat.
+    let letzter = null, gefunden = null;
+    if (opts.verlauf) {
+      const fragen = (opts.verlauf() || []).filter((x) => x?.role === "user").map((x) => roh(x.content)).filter((x) => x && normalize(x) !== t).reverse().slice(0, 2);
+      for (const f of fragen) {
+        const kern = ortAusFrage(f);
+        if (!kern || R_DAS.test(kern) || R_WERKSTATT.test(kern)) continue;
+        for (const q of [kern, kern.replace(/ (?:in|bei|am|an der) /g, " ")]) {
+          try { gefunden = await finden(q); } catch { gefunden = null; }
+          if (gefunden && Number.isFinite(+gefunden.lat)) break;
+          gefunden = null;
+        }
+        if (gefunden) { letzter = kern; break; }
+      }
+    }
+    if (!letzter) letzter = opts.letzterOrt?.() || null;
     if (!letzter) return null;
     ortText = letzter;
+    if (gefunden) return { answer: `${gefunden.name || schoen(ortText)} in 3D. Zum Drehen ziehen, zum Zoomen zwei Finger oder Mausrad.`, actions: ["welt3d", ortAktion({ ...gefunden, radius: Math.min(gefunden.radius || 700, 2500) })] };
   }
   if (R_HEIM.test(ortText)) {
     const h = await heimOrt().catch(() => null);
@@ -104,8 +139,14 @@ export async function quickCommand(text, opts = {}) {
     ort = { name: "Dein Zuhause", lat: h.lat, lon: h.lon, radius: 350 };
   } else {
     ortText = ortText.replace(/^(?:der|die|das|den|dem) /, (a) => (/^(den|dem) $/.test(a) ? "" : a));
+    // v11.9.2: „das IKEA in Berlin-Lichtenberg“ findet Photon oft nicht – dann ohne Artikel und ohne „in“ nochmal.
+    const ohne = ortText.replace(/^(?:der|die|das) /, "");
+    const versuche = [...new Set([ortText, ohne, ohne.replace(/ (?:in|bei|am|an der) /g, " ")])];
     try {
-      ort = await finden(ortText);
+      for (const q of versuche) {
+        ort = await finden(q);
+        if (ort && Number.isFinite(+ort.lat)) break;
+      }
     } catch (err) {
       return { answer: err.message || "Der Kartendienst ist gerade nicht erreichbar.", actions: ["welt3d"] };
     }

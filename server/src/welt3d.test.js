@@ -112,3 +112,35 @@ test("nicht abfangen: Werkstatt und Alltägliches", async () => {
     assert.equal(await quickCommand(s, { finden }), null, s);
   }
 });
+
+test("v11.9.2: „zeig mir das IKEA in Berlin-Lichtenberg“, dann „zeig mir das in 3D“", async () => {
+  // Schlüssel ist aus dem Test davor gespeichert
+  const nurOhneArtikel = async (q) => (/^ikea/.test(q) ? { name: "IKEA Berlin-Lichtenberg", lat: 52.52, lon: 13.5, radius: 400 } : null);
+  const verlauf = () => [
+    { role: "user", content: "Zeig mir das Ikea in Berlin-Lichtenberg" },
+    { role: "assistant", content: "Hier ist IKEA Berlin-Lichtenberg." },
+  ];
+  // Friday hat vorher an der Wand etwas anderes gezeigt – der letzte Satz zählt.
+  const r = await quickCommand("Zeig mir das in 3D", { finden: nurOhneArtikel, verlauf, letzterOrt: () => "Paris" });
+  assert.match(r.answer, /IKEA Berlin-Lichtenberg in 3D/);
+  assert.match(r.actions[1], /^welt3d_ort:52\.52/);
+  // Ohne Verlauf bleibt es beim zuletzt gezeigten Ort
+  const p = await quickCommand("zeig mir das in 3D", { finden, letzterOrt: () => "Paris" });
+  assert.match(p.answer, /Paris in 3D/);
+  // Direkt mit Artikel
+  const d = await quickCommand("zeig mir das Ikea in Berlin-Lichtenberg in 3D", { finden: nurOhneArtikel });
+  assert.match(d.answer, /IKEA Berlin-Lichtenberg in 3D/);
+  // 3D-Welt schon offen: „zeig mir …“ reicht
+  const o = await quickCommand("zeig mir das Ikea in Berlin-Lichtenberg", { finden: nurOhneArtikel, karteOffen: true });
+  assert.match(o.answer, /IKEA Berlin-Lichtenberg in 3D/);
+  assert.equal(await quickCommand("zeig mir das Ikea in Berlin-Lichtenberg", { finden: nurOhneArtikel }), null);
+  assert.equal(await quickCommand("zeig mir einen Ferrari", { finden, karteOffen: true }), null);
+});
+
+test("v11.9.2: offene 3D-Welt fängt keine anderen Wünsche ab", async () => {
+  for (const s of ["zeig mir das Wetter in Berlin", "zeig mir meine Termine", "zeig mir Bilder von Hunden", "zeig mir den Kurs von Apple"]) {
+    assert.equal(await quickCommand(s, { finden, karteOffen: true }), null, s);
+  }
+  const w = await quickCommand("Friday, wo ist der Alexanderplatz?", { finden, karteOffen: true });
+  assert.match(w.answer, /in 3D/);
+});
