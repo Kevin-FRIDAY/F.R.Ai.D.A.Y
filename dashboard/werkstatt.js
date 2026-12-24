@@ -576,7 +576,14 @@
       if (o._kante) o._kante.visible = !solid;
     }
   }
+  // v12.3.0: schwere Bibliotheks-Modelle (nurMac) nur am Mac – auf dem Handy gar nicht erst laden.
+  const istHandy = () => /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent) || (window.matchMedia?.("(max-width: 700px)").matches && "ontouchstart" in window);
   async function zeigeModell(m, t0) {
+    if (m?.nurMac && istHandy()) {
+      setState("NUR AM MAC", "error");
+      setCaption(`„${m.name}“ gibt es nur am Mac – zu schwer fürs iPhone.`);
+      return false;
+    }
     try {
       setCaption("Lade echtes 3D-Modell …");
       const wrap = await ladeModell(m);
@@ -1121,16 +1128,16 @@
     });
   }
   // v2.5.0: Feste Modell-Bibliothek (Funde des Werkstatt-Scouts): sofort, ohne Claude, mit Namensnennung.
-  const BIB_ICON = { werkzeug: "🛠️", requisite: "🧰", maschine: "✈️", sportwagen: "🏎️" };
+  const BIB_ICON = { werkzeug: "🛠️", requisite: "🧰", maschine: "⚙️", sportwagen: "🏎️", auto: "🚗", fahrzeugpaket: "🚙", kampfjet: "✈️", raumfahrt: "🚀", roboter: "🤖", natur: "🪨", gebaeude: "🏠", suv: "🚙", motorrad: "🏍️", szene: "🌌", drohne: "🛸", waffe: "🎯", figur: "🗿" };
   function bibliothekZeile(st) {
     vorlagenBox.querySelector(".ws-bib")?.remove();
-    const liste = st.bibliothek || [];
+    const liste = (st.bibliothek || []).filter((m) => !(m.nurMac && istHandy()));
     if (!liste.length) return;
     const d = document.createElement("div");
     d.className = "ws-bib";
     d.innerHTML = `<div class="ws-bib-kopf"><b>🧊 Bibliothek</b><span>Echte Modelle · ohne Claude · Herkunft steht in der Infokarte</span></div>`
       + `<div class="ws-bib-reihe">${liste.map((m) => `<button type="button" data-bib="${escapeHtml(m.id)}"${m.da ? "" : " disabled"} title="${escapeHtml(`${m.name} – ${m.autor} · ${m.lizenz} · ${m.quelle}`)}">`
-        + `<span class="ws-bib-ico">${BIB_ICON[m.art] || "🧊"}</span><span class="ws-bib-txt"><b>${escapeHtml(m.name)}</b><small>${escapeHtml(m.lizenz)} · ${escapeHtml(m.quelle)}${m.da ? "" : m.braucht === "sketchfab" ? " · braucht Sketchfab-Schlüssel" : " · lädt …"}</small></span></button>`).join("")}</div>`;
+        + `<span class="ws-bib-ico">${BIB_ICON[m.art] || "🧊"}</span><span class="ws-bib-txt"><b>${escapeHtml(m.name)}</b><small>${m.nurMac ? "💻 nur Mac · " : ""}${escapeHtml(m.lizenz)} · ${escapeHtml(m.quelle)}${m.da ? "" : m.braucht === "sketchfab" ? " · braucht Sketchfab-Schlüssel" : " · lädt …"}</small></span></button>`).join("")}</div>`;
     const echt = vorlagenBox.querySelector(".ws-echt");
     if (echt) echt.after(d); else vorlagenBox.prepend(d);
     d.addEventListener("click", async (e) => {

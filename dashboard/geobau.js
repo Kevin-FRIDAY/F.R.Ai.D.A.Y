@@ -105,6 +105,7 @@
         ${e.werkstattId ? `<button type="button" data-k="werkstatt">🛠 Bauschritte</button>` : ""}
         ${skizze ? `<button type="button" data-k="skizze">✏️ Skizze groß</button>` : ""}
         <button type="button" data-k="nochmal">🔄 Nochmal ansehen</button>
+        ${e.art !== "abriss" ? `<button type="button" data-k="video">🎬 Zeitraffer-Video</button>` : ""}
         <button type="button" data-k="weg">✕ Entfernen</button>
       </div>
       <div class="gb-quelle">Daten: ${esc((e.quellen || []).join(", "))}</div>`;
@@ -114,6 +115,7 @@
       if (k === "weg") weg();
       if (k === "werkstatt") werkstatt();
       if (k === "nochmal") hinfliegen(e);
+      if (k === "video") zeitraffer();
       if (k === "skizze") gross(skizze);
     }));
     box.querySelector(".gb-skizze")?.addEventListener("click", () => gross(skizze));
@@ -575,6 +577,7 @@
       const mitte = C.Cartesian3.fromDegrees(k.lon, k.lat, h + (e.art === "bruecke" ? (e.werte?.deck || 8) : (e.werte?.hoehe || 60) / 2));
       W3()?.rundflugStopp?.();
       if (ras) ras.weg();
+      if (aktuell) aktuell.blick = { mitte, gr, achse: k.achse || 0, schritte: folge.length }; // v12.5.0 für den Zeitraffer
       if (e.ansage?.ende) sag(e.ansage.ende);
       await vorfuehren(v, nr, new C.BoundingSphere(mitte, gr / 2), k.achse || 0, gr);
     } catch { /* egal */ }
@@ -641,6 +644,88 @@
     void still;
   }
 
+  // v12.5.0 „Friday 10x“ Stufe 4: Zeitraffer-Video. Baut das Bauwerk im Schnelldurchlauf neu auf (Teil für Teil),
+  // die Kamera kreist dabei einmal herum, der 3D-Bildschirm wird aufgenommen (MediaRecorder) und am Mac gespeichert.
+  let filmt = false;
+  async function zeitraffer() {
+    const C = window.Cesium, v = await viewerBereit();
+    const a = aktuell;
+    if (filmt) return;
+    if (!v || !a?.ergebnis || !a.modelle.length || !a.blick) { F().say?.("Warte, bis der Bau fertig ist, dann mache ich das Video."); return; }
+    const typ = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((t) => window.MediaRecorder?.isTypeSupported?.(t));
+    if (!typ || !v.canvas.captureStream) { F().say?.("Dieser Browser kann den 3D-Bildschirm leider nicht aufnehmen."); return; }
+    filmt = true;
+    const nr = lauf;
+    const knopf = box?.querySelector('[data-k="video"]');
+    const knopfText = knopf?.textContent;
+    const zeige = (t) => { if (knopf) knopf.textContent = t; };
+    W3()?.rundflugStopp?.();
+    const modelle = a.modelle.map((x) => x.m);
+    const { mitte, gr, achse } = a.blick;
+    const kugel = new C.BoundingSphere(mitte, gr / 2);
+    const startH = C.Math.toRadians(achse + 35), range = gr * 1.25 + 70;
+    const n = modelle.length, proTeil = Math.max(350, Math.min(1200, 9000 / n));
+    const vorlauf = 1500, aufbau = n * proTeil, nachlauf = 5000, dauer = vorlauf + aufbau + nachlauf;
+    const stueck = [];
+    let rec = null;
+    try {
+      for (const m of modelle) m.show = false;
+      v.camera.lookAt(kugel.center, new C.HeadingPitchRange(startH, C.Math.toRadians(-22), range));
+      v.scene.requestRender();
+      await warte(400);
+      rec = new MediaRecorder(v.canvas.captureStream(30), { mimeType: typ, videoBitsPerSecond: handy() ? 4e6 : 10e6 });
+      rec.ondataavailable = (ev) => { if (ev.data?.size) stueck.push(ev.data); };
+      const fertig = new Promise((ok) => { rec.onstop = ok; });
+      rec.start(1000);
+      zeige("⏺ Nehme auf …");
+      await new Promise((ok) => {
+        const t0 = performance.now();
+        const bild = (t) => {
+          if (nr !== lauf || v.isDestroyed() || aktuell !== a) return ok();
+          const z = t - t0, x = Math.min(1, z / dauer);
+          const sichtbar = Math.max(0, Math.min(n, Math.ceil((z - vorlauf) / proTeil)));
+          for (let i = 0; i < n; i++) modelle[i].show = i < sichtbar;
+          // eine ganze Runde, dabei langsam von schräg oben auf Augenhöhe herunter
+          v.camera.lookAt(kugel.center, new C.HeadingPitchRange(startH + x * Math.PI * 2, C.Math.toRadians(-22 + x * 14), range * (1 - x * 0.2)));
+          v.scene.requestRender();
+          zeige(`⏺ ${Math.round(x * 100)} %`);
+          if (x < 1) requestAnimationFrame(bild); else ok();
+        };
+        requestAnimationFrame(bild);
+      });
+      rec.stop();
+      await fertig;
+    } catch (err) {
+      console.warn("Zeitraffer:", err);
+      try { if (rec?.state === "recording") rec.stop(); } catch { /* egal */ }
+    } finally {
+      for (const m of modelle) { try { m.show = true; } catch { /* egal */ } }
+      try { v.camera.lookAtTransform(C.Matrix4.IDENTITY); v.scene.requestRender(); } catch { /* egal */ }
+      filmt = false;
+    }
+    if (!stueck.length || nr !== lauf) { zeige(knopfText); return; }
+    const blob = new Blob(stueck, { type: typ.split(";")[0] });
+    zeige("💾 Speichere …");
+    let name = "";
+    try {
+      const r = await F().api(`/api/geobau/${a.id}/video`, { method: "POST", body: blob, headers: { "Content-Type": blob.type } });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) name = j.name;
+    } catch { /* unten */ }
+    zeige(knopfText);
+    if (name) {
+      F().say?.("Das Zeitraffer-Video ist fertig. Es liegt im Archiv bei den Videos.");
+      window.FridayDiag?.schritt?.(`Zeitraffer gespeichert: ${name}`, "ok");
+    } else {
+      // Mac nicht erreichbar: dann wenigstens im Browser herunterladen
+      const url = URL.createObjectURL(blob);
+      const link = Object.assign(document.createElement("a"), { href: url, download: `Zeitraffer.${blob.type.includes("mp4") ? "mp4" : "webm"}` });
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      F().say?.("Ich konnte das Video nicht am Mac speichern, darum habe ich es heruntergeladen.");
+    }
+  }
+
   async function werkstatt() {
     const id = aktuell?.ergebnis?.werkstattId;
     if (!id || !window.FridayWerkstatt) return;
@@ -669,7 +754,8 @@
     if (g) { start(Number(g.slice(7))); return; }
     if (a.includes("geobau_weg")) weg();
     if (a.includes("geobau_werkstatt")) werkstatt();
+    if (a.includes("geobau_video")) zeitraffer();
   }
 
-  window.FridayGeobau = { aktionen, start, weg, werkstatt, glb, _anpassen: anGelaendeAnpassen };
+  window.FridayGeobau = { aktionen, start, weg, werkstatt, zeitraffer, glb, _anpassen: anGelaendeAnpassen };
 })();

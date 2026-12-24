@@ -1,4 +1,4 @@
-// Higgsfield (v12.7.0): Friday erstellt echte KI-Videos über Kevins eigenen Higgsfield-Zugang.
+// Higgsfield (v12.8.0): Friday erstellt echte KI-Videos über Kevins eigenen Higgsfield-Zugang.
 // "Friday, mach mit Higgsfield ein Video von einem Drachen über Berlin"
 //   1. Friday nennt den ungefähren Preis und fragt nach („Soll ich?“). Ohne Ja wird nichts bezahlt.
 //   2. Ja → Auftrag geht an Higgsfield, Friday fragt alle paar Sekunden nach dem Stand.
@@ -325,7 +325,7 @@ export async function status() {
       : "Nicht eingerichtet. Mit deinem Higgsfield-Schlüssel macht Friday echte KI-Videos.",
     hinweis: ein
       ? "Jedes Video kostet echtes Higgsfield-Guthaben. Friday nennt vorher den ungefähren Preis und wartet auf dein „Ja“. Fertige Videos: Schnitt-Studio → Alle Videos."
-      : "Schlüssel holen: cloud.higgsfield.ai öffnen → anmelden → „API Keys“ → neuen Schlüssel anlegen. Higgsfield zeigt „API Key“ und „Secret“ – beide hier einfügen (das Secret siehst du nur einmal). Nie im Chat posten. Anleitung 154.",
+      : "Schlüssel holen: cloud.higgsfield.ai öffnen → anmelden → „API Keys“ → neuen Schlüssel anlegen. Higgsfield zeigt „API Key“ und „Secret“ – beide hier einfügen (das Secret siehst du nur einmal). Nie im Chat posten. Anleitung 156.",
     felder: ein ? [] : [
       { name: "id", label: "API Key (Key-ID)", typ: "password", platzhalter: "aus cloud.higgsfield.ai → API Keys" },
       { name: "secret", label: "Secret", typ: "password", platzhalter: "das lange Geheimnis zum Schlüssel" },

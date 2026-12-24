@@ -88,7 +88,7 @@ export const CATEGORIES = ["Organisation", "Stimme & Medien", "Lagezentrum", "Re
 // Woran man erkennt, dass ein Agent gerade arbeitet oder zuletzt gearbeitet hat:
 // b = Logbuch-Bereiche, w = Claude-Werkzeuge / Schnellbefehl-Aktionen (Teil vor ":").
 const ARBEIT = {
-  mail: { b: ["mail"], w: ["check_mail", "sort_mail", "mail"] },
+  mail: { b: ["mail"], w: ["check_mail", "sort_mail", "mail_lesen", "mail_entwurf", "mail"] },
   dateien: { b: ["archiv", "dokument"], w: ["dokumente_suchen", "dokwissen", "archiv", "dokument_erstellen", "fragebogen_erstellen"] },
   kalender: { b: ["kalender", "erinnerung"], w: ["kalender", "set_reminder", "list_reminders"] },
   aufgaben: { b: ["aufgabe", "einkauf"], w: ["add_task", "list_tasks", "todoist", "add_shopping"] },

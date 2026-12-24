@@ -14,6 +14,7 @@ import * as openrouter from "./openrouter.js";
 import * as googlemaps from "./googlemaps.js";
 import * as cesium from "./cesium.js";
 import * as higgsfield from "./higgsfield.js";
+import * as mail from "./mail.js";
 import { normalize } from "./offline.js";
 import { U, findeTag } from "./datum.js";
 
@@ -59,6 +60,7 @@ export async function quickCommand(text) {
   const versuche = [
     ["kalender", () => tagesUeberblick(t)],
     ["kalender", () => kalender.quick(t, roh)],
+    ["mail", () => mail.quick(t)], // v12.4.0
     ["hue", () => hue.quick(t)],
     ["smarthome", () => homeassistant.quick(t)],
     ["spotify", () => spotify.quick(t)],

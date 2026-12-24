@@ -1,4 +1,4 @@
-// Higgsfield KI-Videos (v12.7.0): Karte unten rechts.
+// Higgsfield KI-Videos (v12.8.0): Karte unten rechts.
 //  - „higgsfield_frage:<json>“ → Rückfrage mit Beschreibung, Länge und ungefährem Preis, Knöpfe „Erstellen“ / „Abbrechen“
 //    (oder einfach „ja“ / „nein“ sagen – das erledigt der Server).
 //  - „higgsfield_job:<id>“ → Fortschritt, am Ende spielt das Video direkt in der Karte.

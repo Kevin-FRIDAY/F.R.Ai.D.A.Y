@@ -62,8 +62,20 @@
     } catch { /* abgebrochen */ }
     if (leitung === ctl) leitung = null;
   }
+  // v12.0.0 Tempo: Friday spricht schon, während sie noch denkt. Sobald der erste ganze Satz da ist (danach kommt ein
+  // neuer Satz mit Großbuchstaben), sagt sie ihn sofort. app.js lässt ihn bei der fertigen Antwort weg.
+  // Aus: Einstellung friday_vorab = "0".
+  let vorabGesagt = false;
+  function vorabPruefen(text) {
+    if (vorabGesagt || ls.get("friday_vorab") === "0") return;
+    const m = String(text).match(/^\s*(.{20,220}?[.!?])\s+(?=["„“]?[A-ZÄÖÜ])/);
+    if (!m || /\d[.]$/.test(m[1])) return;
+    vorabGesagt = true;
+    try { F.vorabSagen?.(m[1].trim()); } catch { /* egal */ }
+  }
   function liveZeigen(d) {
     if (!d || d.ende || !d.text) { liveAus(800); return; }
+    vorabPruefen(d.text);
     clearTimeout(ausT);
     // nur das Ende zeigen (eine Zeile), wie ein Untertitel
     const t = d.text.length > 150 ? `… ${d.text.slice(-150).replace(/^\S*\s/, "")}` : d.text;
@@ -79,7 +91,7 @@
   const A = window.FridayAuftrag;
   if (A) {
     const s = A.start, e = A.ende;
-    A.start = (...x) => { live.textContent = ""; live.classList.remove("an"); liveVerbinden(); return s(...x); };
+    A.start = (...x) => { live.textContent = ""; live.classList.remove("an"); vorabGesagt = false; liveVerbinden(); return s(...x); };
     A.ende = (...x) => { liveAus(600); setTimeout(liveTrennen, 1500); return e(...x); };
   }
 

@@ -22,7 +22,7 @@ export const STUFEN = [
 
 // Werkzeuge, die nur lesen oder etwas anlegen, das niemandem schadet.
 export const NUR_LESEN = new Set([
-  "world_news", "list_tasks", "system_check", "check_mail", "air_quality", "currency", "crypto", "holidays", "iss", "lookup", "bilder_suchen",
+  "world_news", "list_tasks", "system_check", "check_mail", "mail_lesen", "mail_entwurf", "air_quality", "currency", "crypto", "holidays", "iss", "lookup", "bilder_suchen",
   "country_info", "get_weather", "list_reminders", "list_protocols", "get_health", "welt_alarm", "markt_radar", "markt_plus",
   "dokument_erstellen", "fragebogen_erstellen", "tabelle_erstellen", "web_search",
   "dokumente_suchen", "apple_kontakte", // v1.134.0 (nur lesen)
@@ -37,7 +37,7 @@ export const KRITISCH = new Set([
   "video_schnitt", "webseite_bauen", "werkstatt",
 ]);
 export const WERKZEUG_TEXT = {
-  anrufe: "Anruf oder Nachricht", weckruf: "iPhone klingeln lassen", mac: "Aktion auf dem Mac", send_push: "Mitteilung schicken", sort_mail: "Mails sortieren",
+  anrufe: "Anruf oder Nachricht", weckruf: "iPhone klingeln lassen", mac: "Aktion auf dem Mac", send_push: "Mitteilung schicken", sort_mail: "Mails sortieren", mail_entwurf: "Mail-Entwurf (wird nicht gesendet)",
   forget: "Etwas aus dem Gedächtnis löschen", update: "Friday aktualisieren", run_protocol: "Protokoll starten",
   smart_home: "Smart Home schalten", alexa: "Alexa-Routine", fernseher: "Fernseher steuern", hue: "Licht schalten",
   video_schnitt: "Videoschnitt starten", webseite_bauen: "Webseite bauen", werkstatt: "3D-Werkstatt",

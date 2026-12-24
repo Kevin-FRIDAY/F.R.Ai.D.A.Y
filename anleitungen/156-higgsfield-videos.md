@@ -1,4 +1,4 @@
-# KI-Videos mit Higgsfield (v12.7.0)
+# KI-Videos mit Higgsfield (v12.8.0)
 
 Friday macht echte KI-Videos aus einem Satz, mit deinem eigenen Higgsfield-Zugang.
 

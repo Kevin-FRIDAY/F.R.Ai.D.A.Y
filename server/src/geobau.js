@@ -10,6 +10,9 @@
 // des Bundes: Wasserstand, Mittelwasser, Höchster Schifffahrtswasserstand).
 // Ergebnis: Werkstatt-Bauplan (X = Brückenachse/Gebäudeachse, Y = oben, Z = quer, Meter; Wasser/Boden y = 0),
 // Platzierung auf der Karte (lat, lon, Achsrichtung, abzureißende OSM-Gebäude), Skizze (SVG) und Kennzahlen.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { normalize } from "./offline.js";
 import { overpass, hole } from "./dossier/netz.js";
 import { ortFinden } from "./welt3d.js";
@@ -36,6 +39,7 @@ const R_GOOGLE = /google|maps|marker|markierung|markiert|(?:^|\s)pin(?:\s|$)|ste
 const R_DORT = /(?:^|\s)(?:dort|dorthin|da|dahin)(?:\s|$)/;
 const R_WEG = /^(?:friday )?(?:entfern|entferne|l(?:ö|oe)sch|l(?:ö|oe)sche|nimm|mach)(?: mal)? (?:die |das |den )?(?:neue |gebaute |geplante )?(?:br(?:ü|ue)cke|hochhaus|bau|modell|geb(?:ä|ae)ude|turm)(?: wieder)?(?: weg| raus| aus)?$/;
 const R_PLANER = /^(?:friday )?(?:(?:öffne|oeffne|starte|zeig|zeige|mach)(?: mir)? (?:den |die |das )?)(?:bau-?planer|geo-?bau|bau-?karte|karte zum bauen|karten-?bau|stadtplaner|stadt-?planer)(?: auf| an)?$/;
+const R_VIDEO = /^(?:friday )?(?:mach|mache|erstell|erstelle|nimm|dreh|drehe)(?: mir| mal| bitte)* (?:ein(?:en)? )?(?:zeitraffer|video|film|zeitraffer-?video)(?: davon| vom bau| von der br(?:ü|ue)cke| vom hochhaus| von dem bau)?(?: auf)?$|^(?:friday )?(?:(?:zeig|zeige)(?: mir)? )?(?:den bau|die br(?:ü|ue)cke|das hochhaus|das) (?:im|als) zeitraffer$/;
 const R_WERKSTATT = /^(?:friday )?(?:zeig|zeige|öffne|oeffne)(?: mir)? (?:die |das |den )?(?:br(?:ü|ue)cke|hochhaus|bau|modell)(?: von der karte)? (?:in der werkstatt|als bauplan|schritt f(?:ü|ue)r schritt)$/;
 
 const TYP_AUS_WORT = { "hänge": "haengebruecke", haenge: "haengebruecke", "schrägseil": "schraegseilbruecke", schraegseil: "schraegseilbruecke", bogen: "bogenbruecke", stabbogen: "bogenbruecke", fachwerk: "fachwerkbruecke", balken: "balkenbruecke", holz: "holzbruecke", rahmen: "rahmenbruecke" };
@@ -1221,6 +1225,26 @@ export function merkeKarte(k) {
 }
 export const holeJob = (id) => jobs.get(Number(id)) || null;
 export const letzterJob = () => (seq ? jobs.get(seq) || null : null);
+/** Nur für Tests: einen fertigen Bau eintragen. */
+export function _testJob(job) { seq += 1; jobs.set(seq, { id: seq, status: "fertig", start: Date.now(), ...job }); return seq; }
+
+// v12.5.0 „Friday 10x“ Stufe 4: Zeitraffer-Video. Das Dashboard baut das Bauwerk im Schnelldurchlauf noch einmal auf,
+// fliegt dabei herum und nimmt den 3D-Bildschirm auf. Hier landet die Datei in ~/Friday-Video/Fertig (Archiv zeigt sie).
+export const VIDEO_ORDNER = () => process.env.FRIDAY_VIDEO_FERTIG || path.join(os.homedir(), "Friday-Video", "Fertig");
+export function videoSpeichern(id, daten, typ = "") {
+  const j = holeJob(id);
+  if (!j?.ergebnis) return { error: "Unbekannter Bau." };
+  if (!Buffer.isBuffer(daten) || daten.length < 1000) return { error: "Das Video ist leer." };
+  const endung = /mp4/.test(typ) ? "mp4" : /webm/.test(typ) ? "webm" : null;
+  if (!endung) return { error: "Nur MP4 oder WebM." };
+  const titel = String(j.ergebnis.titel || "Bau").replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "Bau";
+  const ordner = VIDEO_ORDNER();
+  fs.mkdirSync(ordner, { recursive: true });
+  const stempel = new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", "-");
+  const datei = path.join(ordner, `Zeitraffer ${titel} ${stempel}.${endung}`);
+  fs.writeFileSync(datei, daten);
+  return { ok: true, datei, name: path.basename(datei), mb: Math.round((daten.length / 1048576) * 10) / 10 };
+}
 
 function schritt(job, s) { job.schritt = s; job.schritte.push({ text: s, zeit: Date.now() - job.start }); }
 
@@ -1598,6 +1622,9 @@ export async function quickCommand(text, opts = {}) {
   const karteFrisch = letzteKarte && Date.now() - letzteKarte.zeit < 30 * 60e3 ? letzteKarte : null;
   if (R_PLANER.test(t)) return { answer: "Hier ist die Bau-Karte. Flieg zu einer Stelle und sag zum Beispiel: Friday, bau mir hier eine Brücke. Oder: reiß das weg und bau hier ein Hochhaus mit 30 Etagen.", actions: ["welt3d", "geobau_planer"] };
   if (R_WEG.test(t) && letzterJob()?.status === "fertig") return { answer: "Weg ist es.", actions: ["geobau_weg"] };
+  // „mach ein Video“ allein nur kurz nach einem Bau (sonst ist das Video-Studio gemeint); mit „Zeitraffer/Bau/Brücke“ immer
+  const lj = letzterJob();
+  if (R_VIDEO.test(t) && lj?.status === "fertig" && lj.ergebnis?.art !== "abriss" && (/zeitraffer|bau|br(?:ü|ue)cke|hochhaus/.test(t) || Date.now() - lj.start < 30 * 60e3)) return { answer: "Ich baue es im Zeitraffer noch einmal auf und nehme es als Video auf. Bitte die Karte dabei nicht bewegen.", actions: ["geobau_video"] };
   if (R_WERKSTATT.test(t) && letzterJob()?.ergebnis?.werkstattId) return { answer: "Hier Schritt für Schritt.", actions: ["geobau_werkstatt"] };
   const ausText = ortAusText(text);
   const macOrt = opts.macOrt || ortVomMac;

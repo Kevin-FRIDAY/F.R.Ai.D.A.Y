@@ -1,4 +1,4 @@
-// Tests für Higgsfield KI-Videos (v12.7.0): Satz verstehen, Schlüssel im Fenster Verbindungen, Rückfrage mit Preis,
+// Tests für Higgsfield KI-Videos (v12.8.0): Satz verstehen, Schlüssel im Fenster Verbindungen, Rückfrage mit Preis,
 // Auftrag bis zum fertigen Video – alles mit nachgebautem Higgsfield, ohne echtes Internet und ohne Kosten.
 import test from "node:test";
 import assert from "node:assert/strict";
