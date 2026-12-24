@@ -362,7 +362,7 @@ export function saeubere(roh) {
     .replace(/^(?:HF_API_KEY|HF_KEY|HIGGSFIELD_KEY|HIGGSFIELD_API_KEY)=/i, "");
 }
 
-// v12.8.2: Nur noch EIN Feld. Ein zweites Passwort-Feld füllte Safari automatisch mit dem Friday-Passwort aus,
+// v13.0.1: Nur noch EIN Feld. Ein zweites Passwort-Feld füllte Safari automatisch mit dem Friday-Passwort aus,
 // dann lehnte Friday den Schlüssel ab. Alte Zwei-Teile-Schlüssel gehen als „id:secret“ in dasselbe Feld.
 export async function einrichten({ key, id, secret } = {}) {
   const k = saeubere(key || id);
