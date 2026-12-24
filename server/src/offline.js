@@ -5,6 +5,7 @@ import { config } from "./config.js";
 import * as store from "./store.js";
 import { getWeather, runTool, getProtocols } from "./tools.js";
 import { getCrypto, getExchange, getHolidays, getISS, getWiki } from "./extras.js";
+import { merke as wikiMerke } from "./wikifunde.js";
 import { findCountry, getCountryNews, getOverview } from "./lagezentrum.js";
 import { isAgentOnline, sendToAgent } from "./agent-hub.js";
 import { getEnergie } from "./energie.js";
@@ -654,7 +655,8 @@ async function offlineAnswerIntern(text, { notfall = false } = {}) {
       const r = await getWiki(begriff).catch(() => ({ error: true }));
       if (!r.error) {
         const saetze = r.zusammenfassung.match(/[^.!?]+[.!?]+/g) || [r.zusammenfassung];
-        return ok(saetze.slice(0, 2).map((x) => x.trim()).join(" "), "lookup");
+        const fundId = wikiMerke(r, { frage: begriff, quelle: "offline" });
+        return ok(saetze.slice(0, 2).map((x) => x.trim()).join(" "), "lookup", ...(fundId ? [`wikifund:${fundId}`] : []));
       }
     }
   }
