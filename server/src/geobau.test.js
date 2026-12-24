@@ -307,3 +307,20 @@ test("Abwechslung: je nach Spannweite eine andere Brücke, Rahmen ohne Lager", (
   assert.ok(plan.statik.some((g) => g.titel === "Rahmenecke und Gründung"));
   assert.equal(G.erkenne("bau hier eine rahmenbrücke").typ, "rahmenbruecke");
 });
+
+test("„Ich habe einen Punkt gesetzt, bau mir dort eine Brücke“: Google-Pin, Tab zurück; ohne Pin eine klare Antwort", async () => {
+  daten = flussDaten();
+  const pin = ll(10, 0);
+  let vorne = 0;
+  const r = await G.quickCommand("Friday ich habe einen Punkt gesetzt, bau mir dort eine Brücke", { karte: ll(400, 400), nachVorne: async () => { vorne++; return true; }, macOrt: async () => ({ lat: pin.lat, lon: pin.lon, genau: true, name: "", quelle: "Google Maps (Safari)" }) });
+  assert.match(r.answer, /Google Maps/);
+  const j = await warte(Number(r.actions[1].slice(7)));
+  assert.ok(Math.abs(j.ort.lat - pin.lat) < 1e-6);
+  assert.equal(vorne, 1);
+  // Mac erreichbar, aber kein Marker gefunden → sagt, woran es liegt (statt „Wo genau?“)
+  G.merkeKarte(null);
+  const r2 = await G.quickCommand("ich habe einen punkt in google maps gesetzt bau mir dort eine brücke", { tipp: null, macOrt: async () => null, agentOnline: () => true });
+  assert.match(r2.answer, /keinen Google-Maps-Tab mit einem Marker/);
+  const r3 = await G.quickCommand("ich habe einen punkt gesetzt bau mir dort eine brücke", { tipp: null, macOrt: async () => null, agentOnline: () => false });
+  assert.match(r3.answer, /nicht an deinen Mac/);
+});

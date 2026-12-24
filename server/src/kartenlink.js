@@ -27,6 +27,8 @@ export function ortAusLink(url) {
   // Google: !3d<lat>!4d<lon> = der markierte Ort (letzter Treffer gewinnt)
   const pins = [...d.matchAll(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/g)];
   if (pins.length) { const [, a, b] = pins[pins.length - 1]; if (gueltig(+a, +b)) return { lat: +a, lon: +b, genau: true, name: /^[-\d.,°'" NSEOW]+$/.test(name) ? "" : name, quelle: "Google Maps" }; }
+  // v11.9.1: Klick auf eine freie Stelle → /maps/place/52°33'15.4"N 13°37'44.7"E/… (Grad, Minuten, Sekunden)
+  if (/°/.test(name)) { const o = ortAusText(name); if (o) return { lat: o.lat, lon: o.lon, genau: true, name: "", quelle: "Google Maps" }; }
   // Google: /maps/search/52.55,+13.62 oder /maps/place/52.55,13.62 oder ?q=52.55,13.62 / query= / ll=
   const direkt = d.match(/\/maps\/(?:search|place|dir\/[^/]*)\/(-?\d{1,2}\.\d+),\s*\+?(-?\d{1,3}\.\d+)/) || d.match(/[?&](?:q|query|ll|center|daddr)=(-?\d{1,2}\.\d+),\s*\+?(-?\d{1,3}\.\d+)/);
   if (direkt && gueltig(+direkt[1], +direkt[2])) return { lat: +direkt[1], lon: +direkt[2], genau: true, name: "", quelle: /apple/.test(d) ? "Apple Karten" : "Google Maps" };
@@ -36,7 +38,7 @@ export function ortAusLink(url) {
   const osm = d.match(/#map=\d+(?:\.\d+)?\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/);
   if (osm && gueltig(+osm[1], +osm[2])) return { lat: +osm[1], lon: +osm[2], genau: false, name: "", quelle: "OpenStreetMap" };
   // Google: @lat,lon,zoom = Kartenmitte
-  const at = d.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/);
+  const at = d.match(/@(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?),/);
   if (at && gueltig(+at[1], +at[2])) return { lat: +at[1], lon: +at[2], genau: Boolean(name), name, quelle: "Google Maps" };
   return null;
 }
@@ -76,6 +78,8 @@ async function ausAdresse(url) {
 }
 
 /** Stelle aus einem offenen Karten-Tab am Mac oder aus der Zwischenablage. */
+export const macOnline = () => { try { return Boolean(hub.isAgentOnline()); } catch { return false; } };
+
 /** v11.8.0: Nach dem Lesen des Google-Maps-Tabs zurück zum Friday-Tab (Kevin musste selbst wechseln). */
 export async function fridayNachVorne() {
   if (!hub.isAgentOnline()) return false;

@@ -58,6 +58,14 @@ Hast du in Google Maps einen Marker gesetzt, sag einfach: „Ich habe Google off
 - **Kein Fadenkreuz mehr** in der 3D-Karte.
 - **Google Maps:** Sagst du „bau da eine Brücke“, während Google Maps vorne ist, nimmt Friday den Marker und holt sich danach selbst wieder nach vorne. Du musst den Tab nicht mehr wechseln.
 
+## Google Maps: so klappt es (11.9.1)
+
+1. Klick in Google Maps auf die Stelle, damit dort ein roter Marker sitzt.
+2. Sag zum Beispiel: „Friday, ich habe einen Punkt gesetzt, bau mir dort eine Brücke.“ Wörter wie Google, Maps, Marker, Pin, Punkt gesetzt, dort oder da sagen Friday, dass du Google Maps meinst. Mit „hier“ meinst du die Mitte der 3D-Karte.
+3. Friday holt sich danach selbst wieder nach vorne.
+
+Fragt dein Mac, ob Friday Safari oder Chrome steuern darf, tipp auf „Erlauben“. Hast du das früher abgelehnt, schalte es ein unter Systemeinstellungen → Datenschutz & Sicherheit → Automation. Findet Friday keinen Marker, sagt sie dir das jetzt, statt nur „Wo genau?“ zu fragen.
+
 ## Brücke über ein Tal
 
 Steht dein Punkt nicht am Wasser, sondern in einem Tal, misst Friday das Gelände in 8 Richtungen aus (Copernicus-Höhenmodell) und sucht die kürzeste Querung. Dann baut sie eine Talbrücke aus Spannbeton mit Doppelpfeilern, die auf dem echten Hang stehen, und sagt dir, wie tief das Tal ist, wie hoch der höchste Pfeiler wird und wie viel die Brücke trägt.

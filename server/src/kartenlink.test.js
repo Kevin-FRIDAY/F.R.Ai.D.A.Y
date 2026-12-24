@@ -34,3 +34,8 @@ test("Karten-Tab am Mac und Kurzlink aus der Zwischenablage", async () => {
   assert.equal(await ortVomMac(), null);
   _setzeHub(null); _setzeFetch(null);
 });
+
+test("Google Maps: Klick auf freie Stelle (Grad/Minuten/Sekunden im Pfad)", () => {
+  const o = ortAusLink("https://www.google.de/maps/place/57%C2%B000'00.0%22N+4%C2%B030'00.0%22W/@57,-4.5,15z");
+  assert.ok(o && o.genau && Math.abs(o.lat - 57) < 1e-6 && Math.abs(o.lon + 4.5) < 1e-6);
+});
