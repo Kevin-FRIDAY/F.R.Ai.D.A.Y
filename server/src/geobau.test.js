@@ -249,13 +249,13 @@ test("Bach ohne Straße: Vergleich der Brückenarten, kleiner Steg auf Uferhöhe
   assert.equal(j.status, "fertig", j.fehler);
   const b = j.ergebnis.werte;
   assert.equal(b.nutzung, "fuss");
-  assert.equal(b.typ, "balkenbruecke");
+  assert.equal(b.typ, "rahmenbruecke"); // v11.5.1: kurz = Rahmen ohne Lager
   assert.ok(b.breite <= 4, `Breite ${b.breite}`);
   assert.ok(Math.max(...b.rampen) <= 20, `Rampen ${b.rampen}`);
   // Vergleich im Fenster und in der Ansage
   const v = j.ergebnis.statik.find((g) => g.titel === "Vergleich der Brückenarten");
-  assert.ok(v && v.zeilen.length === 6 && v.zeilen[0].label.startsWith("✓"));
-  assert.match(j.ergebnis.ansage.start, /6 Brückenarten verglichen/);
+  assert.ok(v && v.zeilen.length === 7 && v.zeilen[0].label.startsWith("✓"));
+  assert.match(j.ergebnis.ansage.start, /7 Brückenarten verglichen/);
   assert.match(j.ergebnis.ansage.start, /am sichersten/i);
   assert.match(j.ergebnis.ansage.ende, /Warum diese Brücke/);
   const teile = j.ergebnis.plan.schritte.flatMap((s) => s.teile);
@@ -284,9 +284,26 @@ test("Holzbrücke: auf Wunsch, nur für Fußgänger, Holzträger im Plan", () =>
 test("„Ich habe Google offen und einen Marker gesetzt“: Google-Pin schlägt die Mitte der 3D-Karte", async () => {
   daten = flussDaten();
   const pin = ll(10, 0), mitte3d = ll(400, 400);
-  const r = await G.quickCommand("ich habe google offen und ein marker gesetzt baue mir hier eine brücke", { karte: mitte3d, macOrt: async () => ({ lat: pin.lat, lon: pin.lon, genau: true, name: "Spree", quelle: "Google Maps (Safari)" }) });
+  let vorne = 0;
+  const r = await G.quickCommand("ich habe google offen und ein marker gesetzt baue mir hier eine brücke", { karte: mitte3d, nachVorne: async () => { vorne++; return true; }, macOrt: async () => ({ lat: pin.lat, lon: pin.lon, genau: true, name: "Spree", quelle: "Google Maps (Safari)" }) });
   assert.match(r.answer, /Google Maps: Spree/);
+  assert.equal(vorne, 1, "Friday-Tab wieder nach vorne");
   const j = await warte(Number(r.actions[1].slice(7)));
   assert.ok(Math.abs(j.ort.lat - pin.lat) < 1e-6 && Math.abs(j.ort.lon - pin.lon) < 1e-6);
   assert.equal(G.erkenne("bau mir eine brücke am marker").art, "bruecke");
+});
+
+test("Abwechslung: je nach Spannweite eine andere Brücke, Rahmen ohne Lager", () => {
+  const typ = (breite, nutzung = "strasse", schiff = { h: 1 }) => G.bemesseBruecke({ breiteWasser: breite, uferHoehe: [3, 3], schiff, nutzung, typWunsch: G.vergleicheBruecken({ L: G.bemesseBruecke({ breiteWasser: breite, schiff, nutzung }).spannweite, nutzung, schiff }).beste }).typ;
+  assert.equal(typ(8), "rahmenbruecke");
+  assert.equal(typ(30), "balkenbruecke");
+  assert.equal(typ(90, "strasse", { h: 5.25, klasse: "IV" }), "bogenbruecke");
+  assert.equal(typ(400, "strasse", { h: 7, klasse: "Vb" }), "schraegseilbruecke");
+  const b = G.bemesseBruecke({ breiteWasser: 8, uferHoehe: [3, 3], schiff: { h: 1 }, typWunsch: "rahmenbruecke" });
+  const plan = G.planBruecke({ gewaesser: { breite: 8, name: "Bach" }, schiff: {}, strassen: [] }, b);
+  const teile = plan.schritte.flatMap((s) => s.teile);
+  assert.ok(teile.some((p) => p.name === "Rahmenriegel") && teile.some((p) => /^Rahmenwand/.test(p.name)));
+  assert.ok(!teile.some((p) => /Kalottenlager|Lagersockel/.test(p.name)), "Rahmen hat keine Lager");
+  assert.ok(plan.statik.some((g) => g.titel === "Rahmenecke und Gründung"));
+  assert.equal(G.erkenne("bau hier eine rahmenbrücke").typ, "rahmenbruecke");
 });
