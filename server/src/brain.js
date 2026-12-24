@@ -1,5 +1,6 @@
 // Fridays Gehirn: redet mit Claude und benutzt die Werkzeuge.
 import { personaText, zerlegen as zerlegeRegie, einfaerben } from "./persoenlichkeit.js";
+import { marktansageMarkieren } from "./marktansage.js";
 import { kiClient, kostenlosBereit } from "./ki-client.js";
 import { config } from "./config.js";
 import { toolDefinitions, runTool } from "./tools.js";
@@ -246,6 +247,8 @@ export async function ask(opts) {
     res = await askVerstanden(opts);
     // v6.3.0 Persönlichkeit: sauberer Text für alle, Sprechtext + Stimmung fürs Vorlesen (ernste Lage → immer ernst).
     try { res = einfaerben(res, opts); } catch (err) { console.error("Persönlichkeit:", err.message); }
+    // v11.2.0 Markt-Ansage: welcher Satz über welchen Markt spricht → Dashboard öffnet das passende Fenster beim Sprechen.
+    try { res = marktansageMarkieren(res, opts); } catch (err) { console.error("Markt-Ansage:", err.message); }
   } catch (err) {
     logbuchBefehl(opts, { answer: `Fehler: ${err.message}`, actions: [], fehler: true }, Date.now() - start);
     throw err;
