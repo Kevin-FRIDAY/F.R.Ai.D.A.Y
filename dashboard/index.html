@@ -36,6 +36,7 @@
   <link rel="stylesheet" href="kommando.css">
   <link rel="stylesheet" href="command.css">
   <link rel="stylesheet" href="crimson.css">
+  <link rel="stylesheet" href="feiertage.css">
   <link rel="stylesheet" href="menue.css">
   <link rel="stylesheet" href="bearbeitung.css">
   <script src="einstellungen-sync.js"></script>
@@ -591,6 +592,18 @@
                   <label class="row-field"><span>Glow-Stärke</span><input type="range" id="set-glow" min="0" max="2" step="0.1" value="1"></label>
                   <label class="switch"><input type="checkbox" id="set-glowbreathe"><span>Neon atmet<small>Karten pulsieren ganz sanft</small></span></label>
                   <label class="switch"><input type="checkbox" id="set-tagnacht"><span>Tag &amp; Nacht automatisch<small>Abends und nachts leuchtet Friday gedimmt</small></span></label>
+                </div>
+              </div>
+              <div class="set-group">
+                <div class="set-g-head"><span class="set-g-ico">🎄</span><div class="set-g-txt"><h3>Feiertage</h3><small>Schnee, Kugeln, Raketen, Ostereier</small></div></div>
+                <div class="set-g-body">
+                  <label class="row-field"><span>Feiertags-Schmuck<small>Weihnachtszeit 1.–26.12., Silvester/Neujahr, Ostern, Valentinstag, Halloween</small></span>
+                    <select id="set-feiertag"><option value="auto">Automatisch (Standard)</option><option value="aus">Aus</option><option value="weihnachten">Vorschau: Weihnachten</option><option value="silvester">Vorschau: Silvester</option><option value="ostern">Vorschau: Ostern</option><option value="valentin">Vorschau: Valentinstag</option><option value="halloween">Vorschau: Halloween</option></select>
+                  </label>
+                  <label class="row-field"><span>Menge<small>Wie viel Schnee, Blüten oder Raketen</small></span>
+                    <select id="set-feiertag-menge"><option value="wenig">Wenig</option><option value="normal">Normal (Standard)</option><option value="viel">Viel</option></select>
+                  </label>
+                  <small id="set-feiertag-info" class="muted"></small>
                 </div>
               </div>
               <div class="set-group">
@@ -1939,5 +1952,6 @@
   <script src="bearbeitung.js"></script>
   <script src="ueber-mich.js"></script>
   <script src="erweiterung.js"></script>
+  <script src="feiertage.js"></script>
 </body>
 </html>
