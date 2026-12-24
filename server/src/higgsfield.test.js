@@ -1,4 +1,4 @@
-// Tests für Higgsfield KI-Videos (v12.8.0): Satz verstehen, Schlüssel im Fenster Verbindungen, Rückfrage mit Preis,
+// Tests für Higgsfield KI-Videos (v12.8.0, Einzel-Schlüssel v12.8.1): Satz verstehen, Schlüssel im Fenster Verbindungen, Rückfrage mit Preis,
 // Auftrag bis zum fertigen Video – alles mit nachgebautem Higgsfield, ohne echtes Internet und ohne Kosten.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -42,27 +42,37 @@ test("ohne Schlüssel: Hinweis aufs Fenster Verbindungen", async () => {
   assert.deepEqual(r.actions, ["verbindungen"]);
 });
 
-test("Schlüssel eintragen: falscher wird abgelehnt, richtiger geprüft und gespeichert", async () => {
-  antwort = (url, opt) => (opt.headers.Authorization === "Key key-123456:geheim-abcdefgh" ? { status: 404, body: { detail: "not found" } } : { status: 401, body: {} });
-  const falsch = await H.einrichten({ id: "key-123456", secret: "falsch-xxxxxx" });
+test("alter Schlüssel mit zwei Teilen geht weiterhin", async () => {
+  antwort = (url, opt) => (opt.headers.Authorization === "Key key-123456:geheim-abcdefgh" ? { status: 404, body: {} } : { status: 401, body: {} });
+  const ok = await H.einrichten({ key: "key-123456", secret: "geheim-abcdefgh" });
+  assert.equal(ok.ok, true);
+  assert.equal(V.get("higgsfield").key, "key-123456:geheim-abcdefgh");
+  H.vergessen();
+});
+
+test("neuer Einzel-Schlüssel (open.higgsfield.ai): falscher abgelehnt, richtiger geprüft und gespeichert", async () => {
+  const KEY = "6d3a9f0e1b2c4d5e6f708192a3b4c4b8";
+  antwort = (url, opt) => (opt.headers.Authorization === `Key ${KEY}` ? { status: 404, body: { detail: "not found" } } : { status: 401, body: {} });
+  const falsch = await H.einrichten({ key: "falsch-xxxxxxxxxx" });
   assert.equal(falsch.ok, false);
   assert.match(falsch.error, /kennt diesen Schlüssel nicht/);
-  const kurz = await H.einrichten({ id: "abc", secret: "" });
-  assert.match(kurz.error, /zwei Teile/);
-  const ok = await H.einrichten({ id: "key-123456:geheim-abcdefgh" }); // beides in einer Zeile
+  const kurz = await H.einrichten({ key: "abc" });
+  assert.match(kurz.error, /Copy API key/);
+  const ok = await H.einrichten({ key: KEY, secret: "" }); // Secret-Feld leer
   assert.equal(ok.ok, true);
-  assert.deepEqual({ id: V.get("higgsfield").id, secret: V.get("higgsfield").secret }, { id: "key-123456", secret: "geheim-abcdefgh" });
+  assert.equal(V.get("higgsfield").key, KEY);
   const st = await H.status();
   assert.equal(st.eingerichtet, true);
   assert.equal(st.felder.length, 0);
-  assert.ok(!JSON.stringify(st).includes("geheim-abcdefgh"), "Secret darf nie ans Dashboard");
-  assert.match(st.text, /16 Cent/);
+  assert.ok(!JSON.stringify(st).includes(KEY), "Schlüssel darf nie ans Dashboard");
+  assert.match(st.text, /Seedance 2\.5/);
+  assert.match(st.text, /1,32 Dollar/);
 });
 
 test("Rückfrage mit Preis, „nein“ bezahlt nichts", async () => {
   anfragen.length = 0;
   const r = await H.quickCommand("mach mit Higgsfield ein Video von einem Drachen über Berlin");
-  assert.match(r.answer, /ungefähr 16 Cent/);
+  assert.match(r.answer, /höchstens etwa 1,32 Dollar/);
   assert.match(r.answer, /Soll ich das Video erstellen/);
   assert.ok(r.actions[0].startsWith("higgsfield_frage:"));
   const n = await H.quickCommand("nein");
@@ -87,9 +97,9 @@ test("„ja“ startet den Auftrag, fertiges Video landet im Ordner Fertig", asy
   assert.match(r.answer, /Higgsfield macht dein Video/);
   const id = r.actions[0].split(":")[1];
   const post = anfragen.find((a) => a.method === "POST");
-  assert.equal(post.url, "https://hf.test/kling-video/v2.5-turbo/pro/text-to-video");
-  assert.deepEqual(post.body, { prompt: "einem Sportwagen im Regen", duration: 10 });
-  assert.equal(post.headers.Authorization, "Key key-123456:geheim-abcdefgh");
+  assert.equal(post.url, "https://hf.test/bytedance/seedance-2.5/text-to-video");
+  assert.deepEqual(post.body, { prompt: "einem Sportwagen im Regen", duration: 10, resolution: "720p", aspect_ratio: "16:9", generate_audio: true });
+  assert.equal(post.headers.Authorization, "Key 6d3a9f0e1b2c4d5e6f708192a3b4c4b8");
   assert.ok(post.headers["Idempotency-Key"]);
   for (let i = 0; i < 100 && H.auftrag(id).status !== "fertig" && H.auftrag(id).status !== "fehler"; i++) await new Promise((x) => setTimeout(x, 10));
   const a = H.auftrag(id);
@@ -111,19 +121,28 @@ test("Higgsfield lehnt ab (nsfw) und Guthaben leer → ehrliche Meldung", async 
   assert.match(g.error, /Guthaben/);
 });
 
-test("Einstellungen: Seedance mit Format, fremde Status-Adresse wird nicht abgefragt", async () => {
-  assert.equal((await H.einstellen({ name: "modell", wert: "seedance" })).ok, true);
+test("Einstellungen: Kling 3.0 im Hochformat, 480p bei Seedance, fremde Status-Adresse wird nicht abgefragt", async () => {
+  assert.equal((await H.einstellen({ name: "aufloesung", wert: "480p" })).ok, true);
+  assert.match(H.frage({ prompt: "ein Fuchs im Schnee" }).text, /59 Cent/);
+  assert.equal((await H.einstellen({ name: "modell", wert: "kling30" })).ok, true);
   assert.equal((await H.einstellen({ name: "format", wert: "9:16" })).ok, true);
   const f = H.frage({ prompt: "ein Fuchs im Schnee" });
   assert.equal(f.frage.format, "9:16");
-  assert.match(f.text, /genauen Preis/);
+  assert.match(f.text, /42 Cent/);
   anfragen.length = 0;
   antwort = (url, opt) => (opt.method === "POST" ? { status: 200, body: { request_id: "req-3", status_url: "https://boese.example/klau" } } : { status: 200, body: { status: "failed", error: "kaputt" } });
   const r = await H.bestaetigen(true);
-  assert.deepEqual(anfragen[0].body, { prompt: "ein Fuchs im Schnee", duration: 5, resolution: "720", aspect_ratio: "9:16", camera_fixed: false });
+  assert.equal(anfragen[0].url, "https://hf.test/kling-video/v3.0/std/text-to-video");
+  assert.deepEqual(anfragen[0].body, { prompt: "ein Fuchs im Schnee", duration: 5, aspect_ratio: "9:16" });
   for (let i = 0; i < 100 && H.auftrag(r.auftrag.id).status !== "fehler"; i++) await new Promise((x) => setTimeout(x, 10));
   assert.ok(anfragen.every((a) => !a.url.includes("boese.example")));
   assert.match(H.auftrag(r.auftrag.id).text, /kaputt/);
   H.vergessen();
   assert.equal(H.higgsfieldBereit(), false);
+});
+
+test(".env mit Einzel-Schlüssel", () => {
+  process.env.HIGGSFIELD_KEY = "6d3a9f0e1b2c4d5e6f708192a3b4c4b8";
+  assert.equal(H.higgsfieldBereit(), true);
+  delete process.env.HIGGSFIELD_KEY;
 });
