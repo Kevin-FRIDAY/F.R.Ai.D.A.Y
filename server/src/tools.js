@@ -7,7 +7,7 @@ import { tabelleErstellen, WERKZEUG as TABELLE_WERKZEUG } from "./tabellen.js";
 import path from "node:path";
 import { config, ROOT} from "./config.js";
 import * as store from "./store.js";
-import { mailConfigured, getMailOverview, sortMail } from "./mail.js";
+import { mailConfigured, getMailOverview, sortMail, mailLesen, mailEntwurf } from "./mail.js";
 import { runSystemCheck } from "./syscheck.js";
 import { sendToAgent, isAgentOnline } from "./agent-hub.js";
 import { sendPush } from "./notify.js";
@@ -103,6 +103,16 @@ export const toolDefinitions = [
     name: "check_mail",
     description: "Zeigt eine Übersicht der iCloud-Mails (ungelesen, letzte Absender/Betreffe).",
     input_schema: { type: "object", properties: {} },
+  },
+  {
+    name: "mail_lesen",
+    description: "Liest eine iCloud-Mail komplett (Absender, Betreff, Text). Leer = neueste Mail. Nutze es für 'Lies mir die Mail von X vor', 'Was schreibt die Sparkasse?', 'Fass die letzte Mail zusammen'. Markiert nichts als gelesen.",
+    input_schema: { type: "object", properties: { von: { type: "string", description: "Absender-Name oder Adresse (Teil reicht)" }, betreff: { type: "string", description: "Wort aus dem Betreff" }, nummer: { type: "integer", description: "1 = neueste, 2 = zweitneueste …" } } },
+  },
+  {
+    name: "mail_entwurf",
+    description: "Legt eine Mail als ENTWURF im iCloud-Ordner Entwürfe ab. Friday sendet NIE selbst – Kevin prüft und sendet in der Mail-App. Für 'Antworte der Sparkasse, dass …' (antwort_auf_von) oder 'Schreib eine Mail an x@y.de …' (an). Schreib den Text fertig formuliert, in Kevins Namen, mit Anrede und Gruß.",
+    input_schema: { type: "object", properties: { antwort_auf_von: { type: "string", description: "Absender der Mail, auf die geantwortet wird" }, an: { type: "string", description: "Empfänger-Adresse (bei neuer Mail)" }, betreff: { type: "string" }, text: { type: "string" } }, required: ["text"] },
   },
   {
     name: "sort_mail",
@@ -557,6 +567,8 @@ const LOGTITEL = {
   get_health: () => "Gesundheitsdaten angesehen",
   check_mail: () => "Mails geprüft",
   sort_mail: () => "Mails sortiert",
+  mail_lesen: () => "Mail gelesen",
+  mail_entwurf: () => "Mail-Entwurf abgelegt",
   currency: (i) => `Währung umgerechnet${i.from ? `: ${i.amount || ""} ${i.from} → ${i.to || ""}` : ""}`,
   crypto: (i) => `Krypto-Kurs: ${i.coin || i.coins || ""}`,
   holidays: () => "Feiertage nachgesehen",
@@ -814,6 +826,16 @@ async function runToolIntern(name, input = {}, wer = {}) {
       if (!o.ok) return { error: o.fehler || "Mail nicht erreichbar." };
       const liste = o.nachrichten.slice(0, 8).map((n) => `${n.gelesen ? "" : "• "}${n.von}: ${n.betreff}`).join("\n");
       return { result: `${o.ungelesen} ungelesen von ${o.gesamt}.\n${liste}` };
+    }
+    case "mail_lesen": {
+      const r = await mailLesen({ von: input.von || "", betreff: input.betreff || "", nummer: Number(input.nummer) || 0 });
+      if (!r.ok) return { error: r.fehler };
+      return { result: `Von: ${r.von} <${r.vonMail}>\nBetreff: ${r.betreff}\nDatum: ${r.datum}\n\n${r.text}${r.gekuerzt ? "\n[… gekürzt]" : ""}` };
+    }
+    case "mail_entwurf": {
+      const r = await mailEntwurf({ an: input.an || "", betreff: input.betreff || "", text: input.text || "", antwortAufVon: input.antwort_auf_von || "" });
+      if (!r.ok) return { error: r.fehler };
+      return { result: `Entwurf an ${r.an} („${r.betreff}“) liegt im Ordner ${r.ordner}. NICHT gesendet – sag Kevin, dass er ihn in der Mail-App prüfen und senden kann.` };
     }
     case "sort_mail": {
       if (!mailConfigured()) return { error: "iCloud-Mail ist noch nicht verbunden." };
