@@ -1,4 +1,4 @@
-# Echte Ingenieur-Rechnung beim Bauen + Bogen-Talbrücke (v13.1.0)
+# Echte Ingenieur-Rechnung beim Bauen + Bogen-Talbrücke (v13.2.0)
 
 Friday rechnet jetzt alles, was sie auf der Karte baut, wie ein Statiker durch: Lasten, Maße und Stabilität.
 Jedes Bauteil bekommt einen **Nachweis** (wie viel Prozent es von dem trägt, was es tragen kann).

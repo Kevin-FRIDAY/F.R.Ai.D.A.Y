@@ -32,6 +32,7 @@ import { getEnergie, aufladen, einnahme } from "./energie.js";
 import { getSettings, setSettings, markActive, getUiSettings, setUiSettings } from "./einstellungen.js";
 import { listSites, buildSite, getSiteHtml, markSold, openSiteDir, startLive, getLiveJob, getLiveAktuell, liveFrei, baueVorlage, vorlagenOptionen, getSiteQualitaet } from "./webseiten.js";
 import * as autoErfinder from "./autoerfinder.js";
+import { anlagenRouten } from "./anlagenplaner.js";
 import { spielZu as erfinderSpiel, filmZu as erfinderFilm } from "./erfinder-befehle.js";
 import { listeSpiele, spielHtml, starteSpiel, jobStand, aktuellerJob, spielWegwerfen, claudeBereit, vorlagenListe, plusFrei } from "./spiele.js";
 import { startScheduler, makeBriefing, getLatestBriefing } from "./scheduler.js";
@@ -1078,6 +1079,7 @@ forschungRouten(app, asyncRoute);
 zwillingRouten(app, asyncRoute);
 zuhauseRouten(app, asyncRoute);
 tagesplanRouten(app, asyncRoute);
+anlagenRouten(app); // Anlagen-Planer: Solarpark, Ladepark, Batteriespeicher (GET /api/anlagenplaner/:id)
 erweiterungsRouten(app, () => ({ version: runningVersion(), agentOnline: isAgentOnline() }));
 
 // --- Dashboard ---
