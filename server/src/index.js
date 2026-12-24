@@ -621,7 +621,7 @@ amtsdokumenteRouten(app, asyncRoute);
 globusFokusRouten(app, asyncRoute);
 steckbriefRouten(app, asyncRoute);
 globusPlusRouten(app, asyncRoute);
-// v12.5.0 Windpark-Planer: fertiger Plan zum Zeichnen im Dashboard
+// v12.7.0 Windpark-Planer: fertiger Plan zum Zeichnen im Dashboard
 app.get("/api/windpark/:id", (req, res) => { const p = windparkPlan(req.params.id); if (!p) return res.status(404).json({ error: "Plan nicht gefunden." }); res.json(p); });
 beamerRouten(app, asyncRoute); // v6.9.0 Beamer-Modus (/beamer.html)
 starteDossierWache();

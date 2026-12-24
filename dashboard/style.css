@@ -5301,7 +5301,7 @@ html.set-ohne-haken #sync-toast.ok, html.set-ohne-haken .fh-haken.fh-ok { displa
 .as-foto-gross img { max-width: 94%; max-height: 86%; border-radius: 8px; box-shadow: 0 0 40px rgba(0,0,0,.6); }
 .as-foto-gross div { color: #fff; font-size: 14px; opacity: .85; }
 
-/* ===================== v12.6.0 Windpark-Planer (Kevins Video) ===================== */
+/* ===================== v12.7.0 Windpark-Planer (Kevins Video) ===================== */
 .wp-karte { position: absolute; top: calc(14px + var(--wp-y, 0px)); z-index: 30; width: min(300px, 42vw); padding: 12px 14px; border-radius: 14px;
   background: rgba(250, 252, 255, .94); color: #10161f; box-shadow: 0 10px 34px rgba(0, 0, 0, .45); font: 500 12px/1.35 system-ui, -apple-system, sans-serif;
   animation: wp-ein .45s cubic-bezier(.2, .8, .2, 1) both; transition: top .35s ease, opacity .35s ease; }
@@ -5332,3 +5332,4 @@ html.set-ohne-haken #sync-toast.ok, html.set-ohne-haken .fh-haken.fh-ok { displa
   .wp-karte { width: calc(100% - 28px); left: 14px !important; right: auto !important; top: auto; bottom: calc(14px + var(--wp-y, 0px)); }
 }
 #lage-map .land.gp-wp { stroke: #fff !important; stroke-width: 1.8 !important; fill: rgba(255, 255, 255, .05); filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 7px rgba(255, 255, 255, .85)); }
+@media (max-width: 760px) { .wp-x { top: 14px; bottom: auto; } .wp-name { top: 22px; bottom: auto; } }

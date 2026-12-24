@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Windpark-Planer (v12.5.0) – aus Kevins Video: „Friday, bau mir in Deutschland einen Windpark.“
+// F.R.Ai.D.A.Y Windpark-Planer (v12.7.0) – aus Kevins Video: „Friday, bau mir in Deutschland einen Windpark.“
 // Ablauf (jeder Schritt wird angesagt und im Dashboard gezeigt, dashboard/windpark.js):
 //   1. Wie viele Windräder gibt es schon? (OpenStreetMap über Overpass, live; sonst letzter bekannter Stand)
 //   2. Freie Fläche in der Nordsee aus dem Flächenentwicklungsplan (BSH) suchen → N-10.1 (2.000 MW, noch ohne Zuschlag)
@@ -279,7 +279,7 @@ function kabelnetz(pkt, um) {
 // ---------------------------------------------------------------- Boden (Deutsche Bucht, typischer Schichtaufbau)
 const SCHICHTEN = [
   { name: "Feinsand (Holozän)", farbe: "#e8cf8a", von: 0, bis: 6 },
-  { name: "dicht gelagerter Sand (Weichsel)", farbe: "#d9b36a", von: 6, bis: 24 },
+  { name: "dichter Sand (Weichsel)", farbe: "#d9b36a", von: 6, bis: 24 },
   { name: "Ton/Schluff (Eem)", farbe: "#8a7a9a", von: 24, bis: 31 },
   { name: "Sand mit Kies (Saale)", farbe: "#c9a25a", von: 31, bis: 54 },
   { name: "Geschiebemergel (Elster)", farbe: "#7d6a55", von: 54, bis: 80 },

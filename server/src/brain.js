@@ -495,7 +495,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
-  // Windpark-Planer (v12.5.0, Kevins Video): „bau mir in Deutschland einen Windpark“ → freie Nordsee-Fläche, Vermessung,
+  // Windpark-Planer (v12.7.0, Kevins Video): „bau mir in Deutschland einen Windpark“ → freie Nordsee-Fläche, Vermessung,
   // Bohrungen, Aufstellung, Kosten – ohne Claude. Vor dem Geo-Bau und der Werkstatt (die „bau mir …“ sonst nehmen).
   if (mode !== "translate" && !image && text) {
     try {

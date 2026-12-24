@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Windpark-Planer (v12.5.0) – Kevins Video: „Friday, bau mir in Deutschland einen Windpark.“
+// F.R.Ai.D.A.Y Windpark-Planer (v12.7.0) – Kevins Video: „Friday, bau mir in Deutschland einen Windpark.“
 // Der Server (server/src/windpark.js) rechnet den Plan und schickt die Aktion windpark:<id>. Dieses Modul zeigt ihn
 // Schritt für Schritt, passend zu Fridays Ansage (Ereignis „friday-spricht“):
 //   bestand    → Globus über Deutschland, Karte „Windräder in Deutschland“
@@ -408,9 +408,9 @@
         const f = Math.min(1, Math.max(0, ta * 3 - (i % 40) * 0.05));
         const q = proj(x / n.BW, y / n.BH);
         if (!q || f <= 0) continue;
-        const s = q[2] * dpr;
-        if (ta < 1.2) { ctx.beginPath(); ctx.arc(q[0], q[1], 3 * s, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); continue; }
-        windrad(ctx, q[0], q[1], 34 * s * Math.min(1, (ta - 1.2) * 1.6), t * 1.6 + i * 0.7);
+        const s = q[2] * 0.045; // Höhe des Windrads im Verhältnis zur Breite der Fläche auf dem Bildschirm
+        if (ta < 1.2) { ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(1.5, s * 0.09), 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); continue; }
+        windrad(ctx, q[0], q[1], s * Math.min(1, (ta - 1.2) * 1.6), t * 1.6 + i * 0.7);
       }
     }
   }
@@ -426,13 +426,14 @@
   // die Fläche füllt etwa 62 % der Breite.
   function perspektive(W, H, BW, BH, theta, park) {
     const asp = BH / BW, cam = 1.6;
-    const zoom = 1 / Math.max(0.05, park.bu), S = Math.min(W * 0.62, H * 1.05);
+    const hoch = H > W * 1.2; // Handy hochkant: Fläche breiter, Horizont höher
+    const zoom = 1 / Math.max(0.05, park.bu), S = hoch ? W * 0.8 : Math.min(W * 0.62, H * 1.05);
     return (u, v) => {
       const gx = (u - park.cu) * zoom, gy = (v - park.cv) * asp * zoom;
       const tiefe = cam - gy * Math.sin(theta);
       if (tiefe <= 0.25) return null;
       const k = cam / tiefe;
-      return [W / 2 + gx * S * k, H * 0.55 + gy * Math.cos(theta) * S * k, k];
+      return [W / 2 + gx * S * k, H * (hoch ? 0.4 : 0.55) + gy * Math.cos(theta) * S * k, k * S];
     };
   }
   function windrad(ctx, x, y, h, w) {
