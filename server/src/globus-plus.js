@@ -324,6 +324,7 @@ const ANSICHT = [
   ["nacht", /\b(stadtlichter|nachtlichter|lichter der städte|lichter der staedte|nachtseite|tag ?und ?nacht|tag-nacht|nachtansicht)\b/, "die Nachtseite mit den Stadtlichtern"],
   ["wolken", /\b(wolken|wolkendecke|wolkenschicht)\b/, "die Wolken aus den neuesten NASA-Satellitenbildern"],
   ["sterne", /\b(sterne|sternenhimmel)\b/, "den Sternenhimmel"],
+  ["relief", /\b(relief|meerestiefen?|wassertiefen?|tiefenstufen|gebirge plastisch)\b/, "das Relief und die Meerestiefen"],
 ];
 function ansicht(t) {
   const an = new RegExp(`(^| )${AN}$`).test(t) || /^(zeig|zeige|mach|schalt|schalte|blend)( mir| uns)?( die| den| das)? .* an$/.test(t);

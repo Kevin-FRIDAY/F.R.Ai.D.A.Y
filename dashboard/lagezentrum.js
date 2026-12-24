@@ -474,6 +474,20 @@
   // ---------- Länder-Namen ----------
   // Große/bekannte Länder: schon in der Weltansicht beschriftet (ISO-Nummern).
   const MAJORS = new Set(["840","124","076","032","484","643","156","356","036","276","250","724","380","826","804","792","818","682","364","392","360","710","566","180","012","434","398","729","496","586","004","616","752","578","246","170","604","152","764","704","231","404","504","887","887"]);
+  // [Name, Breite, Länge, Stufe] – Stufe 1 Ozeane (immer), 2 große Meere, 3 kleinere Meere/Buchten
+  const MEERE = [
+    ["Atlantischer Ozean", 25, -40, 1], ["Pazifischer Ozean", 5, -150, 1], ["Pazifischer Ozean", 20, 160, 1], ["Indischer Ozean", -20, 80, 1],
+    ["Arktischer Ozean", 82, 0, 1], ["Südlicher Ozean", -62, 40, 1],
+    ["Nordsee", 56.3, 3.2, 2], ["Ostsee", 57.8, 19.2, 2], ["Mittelmeer", 35.2, 18.5, 2], ["Schwarzes Meer", 43.3, 34.5, 2],
+    ["Rotes Meer", 20.5, 38.5, 2], ["Arabisches Meer", 15, 63, 2], ["Golf von Bengalen", 14, 88, 2], ["Südchinesisches Meer", 13, 114, 2],
+    ["Ostchinesisches Meer", 29, 125.5, 2], ["Japanisches Meer", 40, 134.5, 2], ["Karibisches Meer", 15, -75, 2], ["Golf von Mexiko", 25, -90, 2],
+    ["Beringmeer", 58, -178, 2], ["Tasmansee", -38, 160, 2], ["Korallenmeer", -16, 154, 2], ["Norwegisches Meer", 68, 3, 2],
+    ["Barentssee", 74, 40, 2], ["Hudson Bay", 60, -86, 2], ["Kaspisches Meer", 42, 50.5, 2], ["Persischer Golf", 26.8, 51.5, 3],
+    ["Ärmelkanal", 50.2, -1.8, 3], ["Biskaya", 45.3, -4.5, 3], ["Adria", 43, 15.5, 3], ["Ägäis", 38.5, 25, 3], ["Tyrrhenisches Meer", 40, 12, 3],
+    ["Irische See", 53.8, -5.2, 3], ["Bottnischer Meerbusen", 62.5, 20, 3], ["Weißes Meer", 65.8, 38.2, 3], ["Ochotskisches Meer", 53, 150, 3],
+    ["Gelbes Meer", 36, 123.5, 3], ["Golf von Aden", 12.6, 48, 3], ["Golf von Guinea", 2, 3, 3], ["Labradorsee", 58, -55, 3],
+  ];
+  const MEER_AB = { 1: 0, 2: 1.9, 3: 3.6 };
   let labelsBuilt = false;
   const labelsOn = () => { try { return localStorage.getItem("friday_globelabels") !== "0"; } catch { return true; } };
   function buildLabels() {
@@ -497,14 +511,21 @@
       t.textContent = name;
       return t;
     });
-    g.replaceChildren(...laender, ...staedte);
+    // v12.9.0: Meere und Ozeane beschriftet (gesperrte Schrift wie in Kevins Video)
+    const meere = MEERE.map(([name, lat, lon, stufe]) => {
+      const t = el("text", { class: `lage-label meer stufe${stufe}` });
+      t.dataset.lon = lon; t.dataset.lat = lat; t.dataset.meer = String(stufe);
+      t.textContent = name;
+      return t;
+    });
+    g.replaceChildren(...meere, ...laender, ...staedte);
     labelsBuilt = true;
   }
   // v5.0.0: Namen liegen nicht mehr unter den Länder-Punkten (Punkt bekommt den Platz, der Name
   // rückt darunter) und überlappen sich nicht mehr (wichtige Namen zuerst, Überlapper bleiben weg).
   // v8.10.0: Ruhiger je Zoom – weit weg nur große Länder, beim Hineinzoomen nach und nach kleinere Länder (nur wenn der
   // Name ins Land passt) und dann Städte. Neu erscheinende Namen blenden weich ein statt aufzuploppen.
-  const labelPrio = (t) => (t.dataset.stadt ? (t.dataset.stadt === "1" ? 4e5 : 1e5 / Number(t.dataset.stadt)) : (t.dataset.big ? 1e6 : 0) + (Number(t.dataset.meldungen) || 0) + Number(t.dataset.fl || 0) * 1e4);
+  const labelPrio = (t) => t.dataset.meer ? 2e6 / Number(t.dataset.meer) : (t.dataset.stadt ? (t.dataset.stadt === "1" ? 4e5 : 1e5 / Number(t.dataset.stadt)) : (t.dataset.big ? 1e6 : 0) + (Number(t.dataset.meldungen) || 0) + Number(t.dataset.fl || 0) * 1e4);
   const STADT_AB = { 1: 2.4, 2: 4, 3: 7 };
   function placeLabels() {
     const g = $("lage-labels");
@@ -528,7 +549,8 @@
     for (const t of g.children) {
       const lon = +t.dataset.lon, lat = +t.dataset.lat;
       let weg = !visible(lon, lat);
-      if (!weg && t.dataset.stadt) weg = zoom < STADT_AB[t.dataset.stadt];
+      if (!weg && t.dataset.meer) weg = zoom < MEER_AB[t.dataset.meer] || (t.dataset.meer === "1" && zoom > 5);
+      else if (!weg && t.dataset.stadt) weg = zoom < STADT_AB[t.dataset.stadt];
       else if (!weg) {
         const basis = t.dataset.big ? 10 : 8;
         const breite = t.textContent.length * basis * wachsen * 0.58;
@@ -543,8 +565,11 @@
     kandidaten.sort((a, b) => labelPrio(b[0]) - labelPrio(a[0]));
     for (const [t, p] of kandidaten) {
       const stadt = Boolean(t.dataset.stadt);
-      const gross = (stadt ? 7.5 : t.dataset.big ? 10 : 8) * wachsen;
-      const breite = (t.textContent.length * gross * 0.58) / 2 + 1.5;
+      const meer = Boolean(t.dataset.meer);
+      const gross = (stadt ? 7.5 : meer ? (t.dataset.meer === "1" ? 8.5 : 7.5) : t.dataset.big ? 10 : 8) * wachsen;
+      // v12.9.0: gesperrte Schrift (Meere immer, Länder im Relief-Look) ist breiter
+      const sperr = meer ? 3.2 : (!stadt && reliefAn() && satAn()) ? 2.2 : 0;
+      const breite = (t.textContent.length * (gross * (meer || sperr ? 0.66 : 0.58) + sperr)) / 2 + 1.5;
       const r = stadt ? 2.2 : punkte.get(t.dataset.id);
       // Mit Punkt: Name darunter, sonst darüber, rechts oder links daneben. Ohne Punkt: mittig.
       const plaetze = stadt
@@ -642,7 +667,7 @@
     satLaedt++;
     img.onload = () => {
       satLaedt--;
-      if (q.machen) { const c = q.machen(img); if (!c) { k.err = true; return; } k.bild = c; }
+      if (q.machen) { const c = q.machen(img, z, x, y); if (!c) { k.err = true; return; } k.bild = c; }
       k.ok = true; satZeichnenBald();
     };
     img.onerror = () => { satLaedt--; k.err = true; setTimeout(() => satKacheln.delete(key), 30000); };
@@ -668,6 +693,10 @@
     sat: { url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}` },
     licht: { url: (z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/${z}/${y}/${x}.png` },
     wolken: { url: (z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA21_CorrectedReflectance_TrueColor/default/${gestern()}/GoogleMapsCompatible_Level9/${z}/${y}/${x}.jpg`, cors: true, machen: (img) => wolkenAusschneiden(img) },
+    // v12.9.0 (Kevins Video): echte Höhen- und Tiefendaten (AWS Terrain Tiles, frei, aus SRTM/GEBCO/ETOPO) –
+    // daraus malt Friday selbst das Meer in Tiefenstufen und das Relief der Berge.
+    tiefe: { url: hoeheUrl, cors: true, machen: (img, z, x, y) => hoeheFaerben(img, z, y, "meer") },
+    relief: { url: hoeheUrl, cors: true, machen: (img, z, x, y) => hoeheFaerben(img, z, y, "relief") },
   };
   const ansichtAn = (key, def = true) => { try { const v = localStorage.getItem(key); return v === null ? def : v !== "0"; } catch { return def; } };
   const nachtAn = () => ansichtAn("friday_globus_nacht");
@@ -696,6 +725,70 @@
     } catch { return null; } // ohne Freigabe des Servers (CORS) keine Wolken
   }
 
+  // ---------- v12.9.0 Relief + Meerestiefen ----------
+  function hoeheUrl(z, x, y) { return `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`; }
+  const reliefAn = () => ansichtAn("friday_globus_relief");
+  // Farbverlauf nach Wassertiefe in Metern: flach türkis, Schelf hellblau, Tiefsee dunkles Marineblau.
+  const TIEFE_STUFEN = [[0, [150, 228, 242]], [8, [104, 204, 236]], [30, [58, 160, 226]], [90, [34, 116, 208]], [300, [24, 86, 182]],
+    [1500, [16, 60, 148]], [4000, [10, 38, 108]], [7000, [5, 20, 72]]];
+  function tiefeFarbe(d) {
+    if (d <= 0) return TIEFE_STUFEN[0][1];
+    for (let i = 1; i < TIEFE_STUFEN.length; i++) {
+      const [d1, c1] = TIEFE_STUFEN[i];
+      if (d <= d1) {
+        const [d0, c0] = TIEFE_STUFEN[i - 1];
+        const t = (Math.log1p(d) - Math.log1p(d0)) / (Math.log1p(d1) - Math.log1p(d0));
+        return [c0[0] + (c1[0] - c0[0]) * t, c0[1] + (c1[1] - c0[1]) * t, c0[2] + (c1[2] - c0[2]) * t];
+      }
+    }
+    return TIEFE_STUFEN[TIEFE_STUFEN.length - 1][1];
+  }
+  // Höhenkachel (Terrarium: Höhe = R·256 + G + B/256 − 32768) → Bild.
+  // art "meer": Wasser in Tiefenfarbe mit Unterwasser-Relief, Land durchsichtig.
+  // art "relief": deckendes Grau-Relief (Licht von Nordwest) fürs Land, Wasser weiß – wird per „multiply“ aufs Satellitenbild gelegt.
+  function hoeheFaerben(img, z, y, art) {
+    try {
+      const W0 = img.naturalWidth || 256, H0 = img.naturalHeight || 256;
+      const c = document.createElement("canvas"); c.width = W0; c.height = H0;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, W0, H0), p = d.data;
+      const n = W0 * H0, hoehe = new Float32Array(n);
+      for (let i = 0, j = 0; i < n; i++, j += 4) hoehe[i] = p[j] * 256 + p[j + 1] + p[j + 2] / 256 - 32768;
+      const lat = satLat(y + 0.5, 2 ** z);
+      const meterProPx = 40075016 * Math.cos(lat * RAD) / (W0 * 2 ** z);
+      // Überhöhung: weit weg stärker, sonst sieht man das Relief nicht
+      const ueber = Math.max(1.5, Math.min(14, 2.2 * 2 ** ((9 - z) * 0.45))) * (art === "meer" ? 2.2 : 1);
+      const lx = -0.5, ly = -0.5, lz = 0.7071; // Licht aus Nordwest, 45° hoch
+      for (let yy = 0; yy < H0; yy++) {
+        const y0 = yy > 0 ? yy - 1 : yy, y1 = yy < H0 - 1 ? yy + 1 : yy;
+        for (let xx = 0; xx < W0; xx++) {
+          const i = yy * W0 + xx, h = hoehe[i], j = i * 4;
+          const x0 = xx > 0 ? xx - 1 : xx, x1 = xx < W0 - 1 ? xx + 1 : xx;
+          const dzdx = (hoehe[yy * W0 + x1] - hoehe[yy * W0 + x0]) / ((x1 - x0 || 1) * meterProPx) * ueber;
+          const dzdy = (hoehe[y1 * W0 + xx] - hoehe[y0 * W0 + xx]) / ((y1 - y0 || 1) * meterProPx) * ueber;
+          const len = Math.hypot(dzdx, dzdy, 1);
+          const licht = Math.max(0, (-dzdx * lx - dzdy * ly + lz) / len); // flach = 0,707
+          const wasser = h < -1;
+          if (art === "meer") {
+            if (!wasser) { p[j + 3] = 0; continue; }
+            const [r, gg, b] = tiefeFarbe(-h);
+            const f = 0.72 + 0.55 * (licht - 0.5);
+            p[j] = Math.min(255, r * f); p[j + 1] = Math.min(255, gg * f); p[j + 2] = Math.min(255, b * f); p[j + 3] = 255;
+          } else {
+            const v = wasser ? 255 : Math.max(60, Math.min(255, 255 * (0.42 + 0.84 * licht)));
+            p[j] = p[j + 1] = p[j + 2] = v; p[j + 3] = 255;
+          }
+        }
+      }
+      g.putImageData(d, 0, 0);
+      return c;
+    } catch { return null; } // ohne Freigabe (CORS) kein Relief – dann bleibt das normale Satellitenbild
+  }
+  // Länder, die unter dem Meeresspiegel liegen (Polder) – dort kein Meer malen.
+  const UNTER_NN = new Set(["528"]);
+  let meerCanvas = null, reliefCanvas = null;
+
   let satZustand = "", satFeinTimer = 0;
   let lichtCanvas = null, lichtMaske = null, schattenCanvas = null, wolkenCanvas = null;
   const leinwand = (alt, w, h) => { const c = alt || document.createElement("canvas"); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return c; };
@@ -705,6 +798,7 @@
     const an = satAn();
     karte.classList.toggle("sat-an", an);
     karte.classList.toggle("nacht-an", an && nachtAn());
+    if (!an) karte.classList.remove("relief-an");
     const rect = satLayer();
     if (!an || !satCtx || !rect) return;
     const cw = rect.width, ch = rect.height;
@@ -775,6 +869,43 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
 
     kachelSchicht(ctx, "sat", zZiel, SAT_BASIS, schicht);
+
+    // v12.9.0 (Kevins Video): Relief der Berge + Meer in Tiefenstufen aus echten Höhendaten.
+    // Ganz nah (Straßen-Ebene) blendet es aus – dort ist das Satellitenfoto schärfer.
+    const reliefStaerke = reliefAn() ? Math.max(0, Math.min(1, (13.5 - zZiel) / 2.5)) : 0;
+    if (reliefStaerke > 0.01) {
+      const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2);
+      reliefCanvas = leinwand(reliefCanvas, hw, hh);
+      const rc = reliefCanvas.getContext("2d");
+      rc.setTransform(1, 0, 0, 1, 0, 0); rc.clearRect(0, 0, hw, hh);
+      meshS = 0.5;
+      const rDa = kachelSchicht(rc, "relief", Math.min(zZiel, 11), 2, schicht, 10);
+      meshS = 1;
+      if (rDa) {
+        ctx.globalCompositeOperation = "multiply";
+        ctx.globalAlpha = 0.85 * reliefStaerke;
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(reliefCanvas, 0, 0, hw * 2, hh * 2);
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+      }
+      meerCanvas = leinwand(meerCanvas, w, h);
+      const mc = meerCanvas.getContext("2d");
+      mc.setTransform(1, 0, 0, 1, 0, 0); mc.clearRect(0, 0, w, h);
+      if (kachelSchicht(mc, "tiefe", Math.min(zZiel, 10), 2, schicht, 10)) {
+        const unter = (geoSets[geoMode]?.features || []).filter((f) => UNTER_NN.has(String(f.id).padStart(3, "0")));
+        if (unter.length) {
+          mc.setTransform(k, 0, 0, k, ox, oy);
+          mc.globalCompositeOperation = "destination-out";
+          const mp = d3geo.geoPath(projection, mc);
+          mc.beginPath(); for (const f of unter) mp(f); mc.fill();
+          mc.globalCompositeOperation = "source-over"; mc.setTransform(1, 0, 0, 1, 0, 0);
+        }
+        ctx.globalAlpha = reliefStaerke;
+        ctx.drawImage(meerCanvas, 0, 0);
+        ctx.globalAlpha = 1;
+      }
+    }
+    karte.classList.toggle("relief-an", reliefStaerke > 0.01);
 
     // Wolken von gestern (grobe Kacheln genügen, Wolken sind weich).
     // Die Wolken-Kacheln sind deckende Graustufen (schwarz = keine Wolke) und werden aufgehellt ("screen") – so gibt es
