@@ -111,6 +111,8 @@
 
   function weg() {
     orte = []; aktiv = -1; plan = null;
+    // Die Info-Fenster gehören zu den Orten: mit weg (sonst bleiben sie als Begleiter beim nächsten Befehl stehen).
+    if ($("wikifund")?.dataset.begleiter) window.FridayWikifund?.close?.();
     begleiter(false);
     zeichneBald();
   }
