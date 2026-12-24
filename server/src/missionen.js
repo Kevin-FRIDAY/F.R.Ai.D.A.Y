@@ -46,6 +46,32 @@ export function missionFortschritt(m = {}) {
   };
 }
 
+/**
+ * Hat ein KI-Schritt wirklich geklappt? (v11.4.1, Beitrag #24 verbessert)
+ * Der Auftrags-Kern meldet in res.erledigt, was tatsächlich passiert ist. Meldet er
+ * "fehler" (ein Werkzeug ist gescheitert) oder "nicht_erledigt" (ein Auftrag wurde nur
+ * angekündigt), zählt der Schritt NICHT als fertig. Reine Antworten (Zusammenfassen,
+ * Schreiben ohne Werkzeug) bleiben erlaubt.
+ */
+export function kiSchrittGescheitert(res) {
+  const st = res?.erledigt?.status;
+  return st === "fehler" || st === "nicht_erledigt";
+}
+function kiFehlerText(res) {
+  const f = (res?.erledigt?.schritte || []).find((x) => x?.status === "fehler");
+  if (f) return `Werkzeug ${f.werkzeug} meldet: ${f.text || "Fehler"}`;
+  return res?.erledigt?.status === "nicht_erledigt" ? "Der Schritt wurde nur angekündigt, aber nicht ausgeführt." : "";
+}
+
+/**
+ * Status nach einem Schritt. Hast du während des Schritts pausiert oder gestoppt,
+ * bleibt das so – die Mission läuft dann nicht von allein weiter.
+ */
+export function statusNachSchritt({ vorher, vonHand = false } = {}) {
+  if (vorher === "gestoppt" || vorher === "pausiert") return vorher;
+  return vonHand ? "pausiert" : "wartet";
+}
+
 function freigabenAbbrechen(m, grund) {
   for (const s of m.schritte || []) {
     for (const id of s.freigaben || []) freigabeAbbrechen(id, grund);
@@ -347,10 +373,20 @@ async function schrittAusfuehren(id, { vonHand = false } = {}) {
   }
   l = alle(); m = finde(l, id);
   if (!m) return { error: "Mission wurde gelöscht." };
+  // Während des Schritts pausiert/gestoppt? Das merken wir uns, damit es nicht überschrieben wird.
+  const angehalten = ["pausiert", "gestoppt"].includes(m.status) ? m.status : null;
   const s2 = m.schritte.find((x) => x.id === s.id);
   if (!s2) { speichern(l); return { ok: true, mission: m }; }
   const antwort = String(res?.answer || "").trim();
   const neueFreigaben = kommandoStand().offen.filter((g) => !offenVorher.has(g.id) && g.kanal === "mission");
+  if (neueFreigaben.length && angehalten === "gestoppt") {
+    // Gestoppt, während der Schritt lief: neue Freigaben gleich mit abbrechen.
+    s2.status = "wartet_freigabe"; s2.ergebnis = antwort; s2.freigaben = neueFreigaben.map((g) => g.id);
+    freigabenAbbrechen(m, "Mission gestoppt");
+    version(m, `Schritt ${idx + 1} beendet – Mission bleibt gestoppt`);
+    speichern(l);
+    return { ok: true, mission: m };
+  }
   if (neueFreigaben.length) {
     s2.status = "wartet_freigabe"; s2.ergebnis = antwort; m.status = "pausiert"; s2.freigaben = neueFreigaben.map((g) => g.id);
     m.problem = `Wartet auf deine Freigabe: ${neueFreigaben.map((g) => g.titel).join(", ")}. Danach „Weiter“ drücken.`;
@@ -359,15 +395,16 @@ async function schrittAusfuehren(id, { vonHand = false } = {}) {
     notifyAll("Mission wartet auf dich", `${m.titel}: ${m.problem}`, { art: "mission" }).catch(() => {});
     return { ok: true, mission: m };
   }
-  const gescheitert = res?.fehler || /^(GEHT NICHT|FEHLT)\s*:/i.test(antwort);
+  const kiGescheitert = !s.einsatz && kiSchrittGescheitert(res);
+  const gescheitert = res?.fehler || /^(GEHT NICHT|FEHLT)\s*:/i.test(antwort) || kiGescheitert;
   if (gescheitert) {
-    s2.letzterFehler = antwort.replace(/^(GEHT NICHT|FEHLT)\s*:\s*/i, "").slice(0, 300);
+    s2.letzterFehler = (kiGescheitert && kiFehlerText(res)) || antwort.replace(/^(GEHT NICHT|FEHLT)\s*:\s*/i, "").slice(0, 300);
     if (s2.versuche < 2 && !/^FEHLT/i.test(antwort)) {
       s2.status = "offen"; // Rückfallstrategie beim nächsten Durchlauf
-      m.status = vonHand ? "pausiert" : "wartet";
+      m.status = statusNachSchritt({ vorher: angehalten, vonHand });
       version(m, `Schritt ${idx + 1} gescheitert – Rückfallstrategie folgt`);
     } else {
-      s2.status = "fehler"; s2.ergebnis = antwort; m.status = "fehler";
+      s2.status = "fehler"; s2.ergebnis = antwort; m.status = angehalten === "gestoppt" ? "gestoppt" : "fehler";
       m.problem = /^FEHLT/i.test(antwort) ? `Friday braucht Infos von dir: ${s2.letzterFehler}` : `Schritt ${idx + 1} ging auch auf anderem Weg nicht: ${s2.letzterFehler}`;
       version(m, `Gestoppt bei Schritt ${idx + 1}`);
       notifyAll("Mission braucht dich", `${m.titel}: ${m.problem}`, { art: "mission" }).catch(() => {});
@@ -379,7 +416,7 @@ async function schrittAusfuehren(id, { vonHand = false } = {}) {
   s2.status = "fertig"; s2.ergebnis = antwort.slice(0, 4000); s2.fertig = jetzt();
   version(m, `Schritt ${idx + 1} fertig`);
   if (!m.schritte.some((x) => x.status === "offen")) abschliessen(l, m);
-  else m.status = vonHand ? "pausiert" : "wartet";
+  else m.status = statusNachSchritt({ vorher: angehalten, vonHand });
   speichern(l);
   return { ok: true, mission: m };
 }
@@ -436,7 +473,7 @@ export function missionenStart(ask) {
   let g = false;
   for (const m of l) for (const s of m.schritte) if (s.status === "laeuft") { s.status = "offen"; s.versuche = Math.max(0, (s.versuche || 1) - 1); g = true; if (m.status === "laeuft") m.status = "wartet"; }
   if (g) speichern(l);
-  setInterval(() => tick().catch((e) => console.error("Missionen:", e.message)), 20 * 1000);
+  setInterval(() => tick().catch((e) => console.error("Missionen:", e.message)), 20 * 1000).unref?.();
 }
 
 export function zaehler() {
