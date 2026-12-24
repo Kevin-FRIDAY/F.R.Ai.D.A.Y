@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Markt-Ansage (v11.1.0): Friday öffnet beim Reden über den Markt immer das Fenster, über das sie gerade spricht.
+// F.R.Ai.D.A.Y Markt-Ansage (v11.2.0): Friday öffnet beim Reden über den Markt immer das Fenster, über das sie gerade spricht.
 // „Gold steigt“ → Gold offen. „Der Dollar schwankt“ → Dollar offen. „Euro gegen Dollar“ → beide nebeneinander.
 // Der Server sucht in der fertigen Antwort Satz für Satz, welche Märkte vorkommen (res.marktansage), das Dashboard
 // (dashboard/kursansage.js) öffnet die Fenster, sobald die Stimme bei diesem Satz ist (Ereignis „friday-spricht“).

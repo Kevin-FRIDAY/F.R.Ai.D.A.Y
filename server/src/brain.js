@@ -247,7 +247,7 @@ export async function ask(opts) {
     res = await askVerstanden(opts);
     // v6.3.0 Persönlichkeit: sauberer Text für alle, Sprechtext + Stimmung fürs Vorlesen (ernste Lage → immer ernst).
     try { res = einfaerben(res, opts); } catch (err) { console.error("Persönlichkeit:", err.message); }
-    // v11.1.0 Markt-Ansage: welcher Satz über welchen Markt spricht → Dashboard öffnet das passende Fenster beim Sprechen.
+    // v11.2.0 Markt-Ansage: welcher Satz über welchen Markt spricht → Dashboard öffnet das passende Fenster beim Sprechen.
     try { res = marktansageMarkieren(res, opts); } catch (err) { console.error("Markt-Ansage:", err.message); }
   } catch (err) {
     logbuchBefehl(opts, { answer: `Fehler: ${err.message}`, actions: [], fehler: true }, Date.now() - start);

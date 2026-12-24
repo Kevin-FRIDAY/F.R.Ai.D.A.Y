@@ -88,7 +88,7 @@ import { waybackRouten } from "./wayback.js";
 import { amtsdokumenteRouten } from "./amtsdokumente.js";
 import { globusFokusRouten } from "./globus-fokus.js";
 import { steckbriefRouten } from "./steckbrief.js";
-import { globusPlusRouten } from "./globus-plus.js";
+import { globusPlusRouten, landPuls } from "./globus-plus.js";
 import { beamerRouten, beamerAnmeldeRoute } from "./beamer.js";
 import { appsRouten } from "./appzentrale.js";
 import { zerlegeRouten } from "./teilebank.js";
@@ -940,7 +940,9 @@ app.get("/api/tiefenlage/:id", asyncRoute(async (req, res) => {
 app.get("/api/lage/:id/info", asyncRoute(async (req, res) => {
   const country = findCountry(req.params.id);
   if (!country) return res.status(404).json({ error: "Land nicht gefunden" });
-  res.json(await getCountryInfo(country));
+  // v10.10.0: dazu der „Puls“ (Wetter + Ortszeit der Hauptstadt, Fläche, Lebenserwartung) – fehlt er, bleibt der Rest.
+  const [info, puls] = await Promise.all([getCountryInfo(country), landPuls(country).catch(() => null)]);
+  res.json({ ...info, ...(puls || {}) });
 }));
 app.get("/api/lage/:id/nachrichten-bilder", asyncRoute(async (req, res) => {
   const country = findCountry(req.params.id);

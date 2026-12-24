@@ -1,4 +1,4 @@
-# Markt-Ansage: Friday zeigt immer, worüber sie gerade spricht (v11.1.0)
+# Markt-Ansage: Friday zeigt immer, worüber sie gerade spricht (v11.2.0)
 
 Wenn Friday über den Markt redet, geht genau das Fenster auf, über das sie in diesem Moment spricht.
 
