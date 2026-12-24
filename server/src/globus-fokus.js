@@ -36,11 +36,11 @@ const GRUSS = [
 const ENDE = /^(überwachung|ueberwachung)( beenden| aus| stopp| stoppen| ende)$|^(beende|stopp|stoppe) (die )?(überwachung|ueberwachung)$/;
 const NEIN = /^(nein|nee|nö|nichts|nix|danke|nein danke|das wars|das war's|das war es|das reicht|fertig|abbrechen|schluss|ende|gar nichts)( danke| boss| friday)*$/;
 // Was sicher kein Ort ist (Friday-Befehle), damit die Überwachung keine normalen Befehle wegschnappt.
-const KEIN_ORT = /\b(mein|meine|meinen|meinem|meiner|dokument|dokumente|akten?|gesetz|grundgesetz|werkstatt|einstellungen|menü|menue|archiv|fenster|modus|kamera|logbuch|datenbank|lexikon|playlist|spiel|wecker|timer|route|navigation|wetter|uhr|uhrzeit|musik|licht|nachrichten|weltgeschehen|welt|schiffe?|flugzeuge?|satelliten?|iss|erdbeben|feuer|vulkane?|unwetter|live.?kameras?|modi|was in der|systemcheck|system|ruhe|globus|lagezentrum)\b/; // v11.10.0: + Systemcheck/Ruhe/Globus
+const KEIN_ORT = /\b(mein|meine|meinen|meinem|meiner|dokument|dokumente|akten?|gesetz|grundgesetz|werkstatt|einstellungen|menü|menue|archiv|fenster|modus|kamera|logbuch|datenbank|lexikon|playlist|spiel|wecker|timer|route|navigation|wetter|uhr|uhrzeit|musik|licht|nachrichten|weltgeschehen|welt|schiffe?|flugzeuge?|satelliten?|iss|erdbeben|feuer|vulkane?|unwetter|live.?kameras?|modi|was in der|systemcheck|system|ruhe|globus|lagezentrum|einkaufsliste|liste|einkauf|aufgabe|erinnerung|witz)\b/; // v11.10.0: + Systemcheck/Ruhe/Globus
 // v6.7.0 – Kevin: „Friday sagt immer, OpenStreetMap hat das nicht gefunden, ich soll die Stadt nochmal sagen.“
 // Ursache: Nach „Starte Überwachung“ galt 15 Minuten lang JEDER kurze Satz als Ortsname („bau mir einen ICE 4“,
 // „näher ran“, „wie spät ist es“) und ging an OpenStreetMap. Befehle, Fragen und Füllsätze sind jetzt kein Ort mehr.
-const BEFEHL = /^(bau|baue|bauen|mach|mache|öffne|oeffne|schließ|schliess|schließe|starte?|stopp|stoppe|spiel|spiele|ruf|rufe|schreib|schreibe|erzähl|erzaehl|erzähle|sag|sage|wie|was|warum|wieso|weshalb|wer|wem|wen|wann|welche[rsmn]?|ich|du|wir|er|sie|es|kannst|könntest|koenntest|kann|hast|habe|bist|ist|gib|nimm|lies|schalt|schalte|stell|stelle|dreh|drehe|vergrößer\w*|vergroesser\w*|verkleiner\w*|zoom|mehr|weniger|noch|nochmal|lauter|leiser|näher|naeher|weiter|zurück|zurueck|danke|ja|jo|jep|nö|okay|ok|gut|super|cool|toll|perfekt|halt|warte|moment|hallo|hey|hi|guten|gute|tschüss|tschuess|bitte|merk|merke|erinner\w*|such|suche|finde?|kauf|kaufe|bestell\w*|schick|schicke|send|sende|lösch\w*|loesch\w*|aktualisier\w*|update|rechne|übersetz\w*|uebersetz\w*|führ|führe|fuehr|fuehre|check|prüf\w*|pruef\w*|friday|freitag|lass|lasse|hör|höre|hoer|hoere)\b|\b(bauen|zerlegen|zerleg|baue|bau mir|modell|vorlage|hologramm|boeing|airbus|ice ?\d|wohnung|auto|flugzeug)\b/;
+const BEFEHL = /^(bau|baue|bauen|mach|mache|öffne|oeffne|schließ|schliess|schließe|starte?|stopp|stoppe|spiel|spiele|ruf|rufe|schreib|schreibe|erzähl|erzaehl|erzähle|sag|sage|wie|was|warum|wieso|weshalb|wer|wem|wen|wann|welche[rsmn]?|ich|du|wir|er|sie|es|kannst|könntest|koenntest|kann|hast|habe|bist|ist|gib|nimm|lies|schalt|schalte|stell|stelle|dreh|drehe|vergrößer\w*|vergroesser\w*|verkleiner\w*|zoom|mehr|weniger|noch|nochmal|lauter|leiser|näher|naeher|weiter|zurück|zurueck|danke|ja|jo|jep|nö|okay|ok|gut|super|cool|toll|perfekt|halt|warte|moment|hallo|hey|hi|guten|gute|tschüss|tschuess|bitte|merk|merke|erinner\w*|such|suche|finde?|kauf|kaufe|bestell\w*|schick|schicke|send|sende|lösch\w*|loesch\w*|aktualisier\w*|update|rechne|übersetz\w*|uebersetz\w*|führ|führe|fuehr|fuehre|check|prüf\w*|pruef\w*|friday|freitag|lass|lasse|hör|höre|hoer|hoere|setz|setze|pack|packe|füg|füge|fueg|fuege|trag|trage|notier\w*|stell|spiel\w*|mach\w*|schreib\w*|ruf\w*|erinnere?)\b|\b(bauen|zerlegen|zerleg|baue|bau mir|modell|vorlage|hologramm|boeing|airbus|ice ?\d|wohnung|auto|flugzeug)\b/;
 const VERGLEICH = /\b(wie (sah|hat) (es|das) (da |dort )?(vor|früher|frueher)|vergleich(sbild)?|früher|frueher|vorher|davor|älteres bild|aelteres bild)\b/;
 const ZEIT = /vor (einem|einer|\d+|zwei|drei|vier|fünf|fuenf|sechs|zehn) ?(tag|tagen|woche|wochen|monat|monaten|jahr|jahren)\b/;
 const ZAHL = { einem: 1, einer: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, fuenf: 5, sechs: 6, zehn: 10 };
@@ -86,7 +86,11 @@ const bekanntePunkt = (roh) => { const k = String(roh).toLowerCase().trim().repl
 export const eindeutig = (roh) => { const k = String(roh).toLowerCase().trim(); for (const [re, q] of BEKANNT) if (re.test(k)) return q; return roh; };
 
 const ORT_VERB = /^(?:(?:ja|gerne|ok|okay|also|dann) )*(?:zeig|zeige|geh|gehe|flieg|fliege|bring|schau|schaue|guck|zoom|überwach|ueberwach|überwache|ueberwache|beobachte)\b|^(?:wo ist|wo liegt|was ist mit)\b/;
-async function zeigeOrt(anfrage, kanal, { warteMs = 9000, ausdruecklich = true } = {}) {
+// v12.0.0 Tempo: Friday antwortet nach höchstens 2,5 s (bekannter Ort: 0,6 s). Das Dossier lädt weiter, das Dashboard zeigt es
+// und liest es vor, sobald es fertig ist (dashboard/globus-fokus.js ortZeigen). Früher wartete Friday bis zu 9 s stumm.
+// Nur ein nackter Satz ohne „zeig mir“ wartet länger, weil erst die Karte sagt, ob es überhaupt ein Ort ist.
+async function zeigeOrt(anfrage, kanal, { warteMs, ausdruecklich = true } = {}) {
+  warteMs ??= ausdruecklich ? 2500 : 6000;
   const roh = anfrage.replace(/^(?:der|den|dem|die|das) /, "");
   const land = findeLand(roh);
   if (land) {
@@ -103,7 +107,7 @@ async function zeigeOrt(anfrage, kanal, { warteMs = 9000, ausdruecklich = true }
   // v9.5.0: Bekannter Ort → Globus fliegt sofort hin (Aktion fokus:hin), Friday wartet nur kurz auf das Dossier.
   const punkt = bekanntePunkt(roh);
   const hin = punkt ? [`fokus:hin:${punkt[0]}|${punkt[1]}|${punkt[2]}`] : [];
-  if (punkt) warteMs = Math.min(warteMs, 1500);
+  if (punkt) warteMs = Math.min(warteMs, 600);
   const fertig = await Promise.race([job.promise, new Promise((r) => setTimeout(() => r(undefined), warteMs))]);
   if (job.status === "fehler") {
     // Nur ein nackter Satz ohne „zeig mir …“ und nichts auf der Karte? Dann war es wohl kein Ort → andere Befehle ran.
@@ -121,7 +125,7 @@ async function zeigeOrt(anfrage, kanal, { warteMs = 9000, ausdruecklich = true }
   const d = fertig;
   zustand.set(kanal, { bis: Date.now() + UEW_MS, ort: { lat: d.ort.lat, lon: d.ort.lon, name: d.name, dossierId: d.id } });
   let bildSatz = "";
-  try { bildSatz = bilderSatz(await Promise.race([bilderAmOrt(d.ort.lat, d.ort.lon), new Promise((_, n) => setTimeout(() => n(new Error("zu langsam")), punkt ? 2500 : 6000))])); }
+  try { bildSatz = bilderSatz(await Promise.race([bilderAmOrt(d.ort.lat, d.ort.lon), new Promise((_, n) => setTimeout(() => n(new Error("zu langsam")), punkt ? 1500 : 3000))])); }
   catch { bildSatz = "Die Satellitenbilder lade ich gerade noch, das Aufnahmedatum steht gleich am Bild."; }
   return {
     answer: `Okay Boss, ${d.name}. ${d.sprechtext || ""} ${bildSatz}`.replace(/\s+/g, " ").trim(),

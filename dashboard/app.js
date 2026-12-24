@@ -677,6 +677,39 @@
     }
   }
 
+  // v12.0.0 Tempo: der erste Satz kommt schon, während Claude noch schreibt (erweiterung.js → Live-Text).
+  let vorab = null; // { text, promise, zeit }
+  const ohneRegie = (t) => String(t || "").replace(/\[[a-zäöüß]{3,12}\]/gi, " ");
+  const vorabNorm = (t) => ohneRegie(t).toLowerCase().replace(/[^a-zäöüß0-9]/g, "");
+  window.Friday.vorabSagen = (satz) => {
+    if (vorab || !$("voice-toggle")?.checked || !satz) return;
+    vorab = { text: satz, zeit: Date.now(), promise: say(satz) };
+  };
+  /** Rest der Antwort nach dem schon gesagten ersten Satz – oder null, wenn die Antwort anders anfängt. */
+  function restNachVorab(antwort, satz) {
+    const ziel = vorabNorm(satz);
+    if (!ziel) return null;
+    let n = 0;
+    for (let i = 0; i < antwort.length; i++) {
+      if (antwort[i] === "[") { const zu = antwort.indexOf("]", i); if (zu > i && zu - i <= 13) { i = zu; continue; } }
+      const c = antwort[i].toLowerCase();
+      if (!/[a-zäöüß0-9]/.test(c)) continue;
+      if (c !== ziel[n]) return null;
+      n++;
+      if (n === ziel.length) return antwort.slice(i + 1).replace(/^[\s.!?"“”»)]+/, "");
+    }
+    return null;
+  }
+  async function sagMitVorab(text, opts) {
+    const v = vorab && Date.now() - vorab.zeit < 120000 ? vorab : null;
+    vorab = null;
+    if (!v) return say(text, opts);
+    const rest = restNachVorab(String(text || ""), v.text);
+    if (rest === null) return say(text, opts);
+    await v.promise; // erster Satz zu Ende, dann nahtlos weiter
+    if (rest.trim()) return say(rest, opts);
+  }
+
   // ---------- Senden ----------
   async function send(text, opts = {}) {
     text = (text || "").trim();
@@ -684,6 +717,7 @@
     // v7.0.0 Apple Watch: Der Auftrag ist schon erledigt (opts.vonUhr = Antwort vom Mac), hier nur noch zeigen.
     const vonUhr = opts.vonUhr && typeof opts.vonUhr === "object" ? opts.vonUhr : null;
     if (vonUhr) pendingImage = null;
+    vorab = null; // v12.0.0: ein neuer Befehl beginnt ohne vorab gesagten Satz
     // v11.6.0: Neuer Befehl → was er öffnet, ersetzt das offene Fenster (Markt zu, Deutschland auf).
     window.fridayFenster?.befehl?.();
     // "System Check" / "System Status": lokal prüfen (ohne Guthaben)
@@ -1006,7 +1040,8 @@
         window.FridayRing?.melde("auftrag", null);
       } catch (e) { diag.schritt(`Fehler beim Anzeigen: ${e?.message || e}`, "bad"); busy = false; }
       // Die Werkstatt erzählt selbst, was sie baut (Einleitung, jedes Bauteil, Fazit): nicht doppelt reden.
-      if (!data.actions?.includes("werkstatt") && !vonUhr) await say(answer === data.answer && data.sprechen ? data.sprechen : answer, { stimmung: data.stimmung });
+      if (!data.actions?.includes("werkstatt") && !vonUhr) await sagMitVorab(answer === data.answer && data.sprechen ? data.sprechen : answer, { stimmung: data.stimmung });
+      else vorab = null;
       clearSpeaking();
       // Carlas Lernecke (v1.108.0): erst begrüßen bzw. ansagen, dann öffnet sich die Lernecke und hört selbst zu.
       const lernA = aktion("lernen");
