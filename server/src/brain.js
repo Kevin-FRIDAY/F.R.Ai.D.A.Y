@@ -16,6 +16,7 @@ import { quickCommand as tvQuick } from "./fernseher.js";
 import { quickCommand as beamerQuick, merkeKontext as beamerMerke, letzterOrt as beamerLetzterOrt } from "./beamer.js";
 import { quickCommand as welt3dQuick } from "./welt3d.js";
 import { quickCommand as windparkQuick } from "./windpark.js";
+import { quickCommand as windradQuick } from "./windrad.js";
 import { quickCommand as geobauQuick, setzeWerkstatt as geobauWerkstatt } from "./geobau.js";
 import { quickCommand as dienstQuick, dienstKurzinfo } from "./dienste.js";
 import { offlineAnswer, notfallText } from "./offline.js";
@@ -497,7 +498,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     const ft = fotoQuick(text, channel);
     if (ft) { actions.push(...ft.actions); return finish(ft.answer); }
   }
-  // v12.8.0 Higgsfield KI-Videos: „mach mit Higgsfield ein Video von …“ → Preis nennen + fragen; „ja“/„nein“ auf die Rückfrage.
+  // v13.0.0 Higgsfield KI-Videos: „mach mit Higgsfield ein Video von …“ → Preis nennen + fragen; „ja“/„nein“ auf die Rückfrage.
   // Früh, damit das „ja“ nicht bei einem anderen Befehl landet (greift nur, solange eine Rückfrage offen ist).
   if (mode !== "translate" && !image && text && !gastModus) {
     try {
@@ -547,7 +548,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   // Bohrungen, Aufstellung, Kosten – ohne Claude. Vor dem Geo-Bau und der Werkstatt (die „bau mir …“ sonst nehmen).
   if (mode !== "translate" && !image && text) {
     try {
-      const wp = await windparkQuick(text);
+      const wp = await windparkQuick(text) || await windradQuick(text); // v13.0.0: „bau mir ein einzelnes Windrad“
       if (wp) { actions.push(...wp.actions); return finish(wp.answer); }
     } catch (err) {
       console.error("Windpark:", err.message);

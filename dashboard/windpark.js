@@ -58,8 +58,20 @@
         <div class="wp-k-quelle">${esc(p.bestand.quelle)}</div>`, "links");
     } else if (art === "flaeche") {
       const [la, lo] = mitte(p.flaeche.poly);
-      G()?.flug?.([-lo + 0.6, -la + 0.25, 0], (G()?.basis?.() || 200) * 34, 1800);
-      karte("flaeche", `<div class="wp-k-titel">Freie Fläche</div><div class="wp-k-zahl">${esc(p.gebiet)}</div>
+      if (p.freisuche) G()?.flug?.([-5.6, -54.85, 0], (G()?.basis?.() || 200) * 27, 1800);
+      else G()?.flug?.([-lo + 0.6, -la + 0.25, 0], (G()?.basis?.() || 200) * 34, 1800);
+      flaecheZeit = performance.now();
+      const fs = p.freisuche;
+      if (fs) karte("flaeche", `<div class="wp-k-titel">Freie Fläche gesucht · ${de(fs.zaehl.felder)} Felder</div><div class="wp-k-zahl">${de(p.flaeche.km2)} km²</div>
+        <div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#ffffff"></i>in Windparks</span><b>${de(fs.zaehl.parks)}</b></div>
+        <div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#4da3ff"></i>Schifffahrtswege</span><b>${de(fs.zaehl.schifffahrt)}</b></div>
+        <div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#b46cff"></i>Schutzgebiete</span><b>${de(fs.zaehl.schutz)}</b></div>
+        <div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#ffd23f"></i>Seekabel</span><b>${de(fs.zaehl.kabel)}</b></div>
+        <div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#ff5a5a"></i>zu flach / zu tief</span><b>${de(fs.zaehl.flach + fs.zaehl.tief)}</b></div>
+        <div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#3ddc84"></i>frei</span><b>${de(fs.zaehl.frei)}</b></div>
+        <div class="wp-k-zeile"><span>Wind · Tiefe · Netz</span><b>${de(fs.wind, 1)} m/s · ${de(fs.tiefe)} m · ${de(fs.kueste)} km</b></div>
+        <div class="wp-k-quelle">${de(fs.rechtecke)} freie Rechtecke verglichen, gewählt nach Strompreis (${de(fs.ct, 1)} ct/kWh geschätzt) · ${esc(fs.quellen.ausschluss)} · Wind: ${esc(fs.quellen.wind)} · Tiefe: ${esc(fs.quellen.tiefe)}</div>`, "links");
+      else karte("flaeche", `<div class="wp-k-titel">Freie Fläche</div><div class="wp-k-zahl">${esc(p.gebiet)}</div>
         <div class="wp-k-zeile"><span>Fläche</span><b>${de(p.flaeche.km2)} km²</b></div><div class="wp-k-zeile"><span>vorgesehen</span><b>${de(p.mwFlaeche)} MW</b></div>
         <div class="wp-k-zeile"><span>Stand</span><b>noch ohne Zuschlag</b></div><div class="wp-k-quelle">Flächenentwicklungsplan (BSH)</div>`, "links");
     } else if (art === "vermessung") {
@@ -196,7 +208,8 @@
     G().onRedraw(zeichneBald);
     return true;
   }
-  let raf = 0;
+  let raf = 0, flaecheZeit = 0;
+  const FARBE = { frei: "rgba(61,220,132,.20)", parks: "rgba(255,255,255,.42)", schifffahrt: "rgba(77,163,255,.55)", schutz: "rgba(180,108,255,.40)", kabel: "rgba(255,210,63,.6)", flach: "rgba(255,90,90,.45)", tief: "rgba(255,90,90,.45)" };
   function zeichneBald() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; zeichneGlobus(); }); }
   const out = [0, 0];
   function zeichneGlobus() {
@@ -207,7 +220,20 @@
     const p = L.projektor();
     if (!p) return;
     const pfad = (poly) => { ctx.beginPath(); let ok = false; poly.forEach(([la, lo], i) => { if (p(la, lo, out)) { ok = true; i ? ctx.lineTo(out[0], out[1]) : ctx.moveTo(out[0], out[1]); } }); ctx.closePath(); return ok; };
+    // v13.0.0: geprüfte Felder der freien Suche (erscheinen von West nach Ost, wie ein Scan)
+    const fs = plan.freisuche;
+    if (fs && fs.zellen) {
+      const scan = flaecheZeit ? Math.min(1, (performance.now() - flaecheZeit) / 2600) : 1;
+      const lonMax = 3.3 + scan * 4.8;
+      for (const [la, lo, grund] of fs.zellen) {
+        if (lo > lonMax) continue;
+        if (!pfad([[la - 0.0135, lo - 0.0225], [la - 0.0135, lo + 0.0225], [la + 0.0135, lo + 0.0225], [la + 0.0135, lo - 0.0225]])) continue;
+        ctx.fillStyle = FARBE[grund] || FARBE.frei; ctx.fill();
+      }
+      if (scan < 1 && p(55, lonMax, out)) { ctx.fillStyle = "rgba(255,138,31,.8)"; ctx.fillRect(out[0] - 1 * dpr, out[1] - 260 * dpr, 2 * dpr, 520 * dpr); }
+    }
     for (const f of plan.andere) {
+      if (fs && f.stand === "frei") continue;
       if (!pfad(f.poly)) continue;
       ctx.fillStyle = f.stand === "frei" ? "rgba(255,138,31,.10)" : "rgba(255,255,255,.08)"; ctx.fill();
       ctx.strokeStyle = f.stand === "frei" ? "rgba(255,138,31,.6)" : "rgba(255,255,255,.45)"; ctx.lineWidth = 1 * dpr; ctx.setLineDash([4 * dpr, 3 * dpr]); ctx.stroke(); ctx.setLineDash([]);
