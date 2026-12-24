@@ -1,7 +1,7 @@
 // F.R.Ai.D.A.Y Server - startet alles.
 import { hochladen as dokwissenHochladen } from "./dokwissen.js";
 import { gaeste } from "./sternideen.js";
-import { holeJob as holeGeobau } from "./geobau.js";
+import { holeJob as holeGeobau, videoSpeichern as geobauVideoSpeichern } from "./geobau.js";
 import { ortFinden as geobauOrt } from "./welt3d.js";
 import { fotosFuer as autoFotos, bild as autoBild } from "./autofotos.js";
 import { textur as texturFoto } from "./texturen.js";
@@ -900,6 +900,12 @@ app.get("/api/geobau/:id", (req, res) => {
   const { ergebnis, ...rest } = j;
   res.json(ergebnis ? { ...rest, ergebnis: { ...ergebnis, plan: undefined, skizze: undefined, hatSkizze: Boolean(ergebnis.skizze), schritte: ergebnis.plan?.schritte } } : rest);
 });
+// v12.5.0 „Friday 10x“ Stufe 4: Zeitraffer-Video eines Baus auf der Karte (im Browser aufgenommen) → ~/Friday-Video/Fertig
+app.post("/api/geobau/:id/video", express.raw({ type: () => true, limit: "300mb" }), asyncRoute(async (req, res) => {
+  const r = geobauVideoSpeichern(req.params.id, req.body, String(req.headers["content-type"] || ""));
+  if (r.error) return res.status(400).json(r);
+  res.json(r);
+}));
 app.get("/api/geobau/:id/skizze", (req, res) => {
   const s = holeGeobau(req.params.id)?.ergebnis?.skizze;
   if (!s) return res.status(404).json({ error: "Keine Skizze." });
