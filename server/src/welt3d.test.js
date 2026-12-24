@@ -144,3 +144,12 @@ test("v11.9.2: offene 3D-Welt fängt keine anderen Wünsche ab", async () => {
   const w = await quickCommand("Friday, wo ist der Alexanderplatz?", { finden, karteOffen: true });
   assert.match(w.answer, /in 3D/);
 });
+
+test("v11.9.3: „Okay zeig mir das IKEA in 3-D“ nach „Zeige mir in Berlin Lichtenberg das IKEA“", async () => {
+  const gefragt = [];
+  const f = async (q) => { gefragt.push(q); return /berlin lichtenberg ikea/.test(q) ? { name: "IKEA Lichtenberg", lat: 52.53, lon: 13.5, radius: 400 } : null; };
+  const verlauf = () => [{ role: "user", content: "Zeige mir in Berlin Lichtenberg das IKEA" }, { role: "assistant", content: "Dossier IKEA steht." }];
+  const r = await quickCommand("Okay zeig mir das IKEA in 3-D", { finden: f, verlauf });
+  assert.match(r.answer, /IKEA Lichtenberg in 3D/);
+  assert.equal(gefragt[0], "berlin lichtenberg ikea");
+});

@@ -93,6 +93,10 @@ test("See: schmalste Stelle am Pin, Fußbrücke, Google-Maps-Stelle ohne 3D-Kart
   const p = ll(5, 20);
   const r = await G.quickCommand("Friday, bau mir auf dem Punkt eine Brücke", { macOrt: async () => ({ lat: p.lat, lon: p.lon, genau: true, name: "Retsee", quelle: "Google Maps (Safari)" }) });
   assert.match(r.answer, /Google Maps: Retsee/);
+  // v11.9.3: Tab ohne Pin – Friday sagt ehrlich, dass sie die Kartenmitte nimmt
+  const r0 = await G.quickCommand("bau mir auf dem Punkt eine Brücke", { macOrt: async () => ({ lat: p.lat, lon: p.lon, genau: false, name: "", quelle: "Google Maps (Safari)" }) });
+  assert.match(r0.answer, /keinen Pin, darum nehme ich die Mitte der Karte/);
+  await warte(Number(r0.actions[1].slice(7)));
   const j = await warte(Number(r.actions[1].slice(7)));
   assert.equal(j.status, "fertig", j.fehler);
   assert.equal(j.ergebnis.werte.nutzung, "fuss");

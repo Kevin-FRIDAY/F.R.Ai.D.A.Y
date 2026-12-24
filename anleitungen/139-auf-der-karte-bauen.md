@@ -143,3 +143,9 @@ Die Skizze zeigt zusätzlich den **Regelquerschnitt mit Maßkette** und die wich
 
 Für die 3D-Karte selbst braucht es deinen **Cesium-Schlüssel** (Fenster Verbindungen, siehe Anleitung 121).
 Mit „Gebäude fotorealistisch“ siehst du die Stadt in Google-3D – abgerissene Gebäude werden dann herausgeschnitten.
+
+## Neu in 11.9.3: echter Pin in Google Maps
+
+- Ein einfacher Klick in die Satellitenansicht setzt bei Google Maps oft keinen Pin. Dann sieht Friday nur den Kartenausschnitt und baut in der Mitte des Bildes. Sie sagt dir das jetzt auch.
+- So zeigst du Friday die genaue Stelle: Rechtsklick auf die Stelle, dann oben auf die Koordinaten klicken. Google kopiert sie, Friday liest sie und baut genau dort.
+- Hast du mehrere Google-Maps-Tabs offen, nimmt Friday zuerst den Tab mit einem echten Pin, auch wenn ein älterer Tab weiter vorne liegt.

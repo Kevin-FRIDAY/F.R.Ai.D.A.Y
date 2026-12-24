@@ -88,15 +88,21 @@ export async function fridayNachVorne() {
 
 export async function ortVomMac({ nurGenau = false } = {}) {
   if (!hub.isAgentOnline() || gaesteAktiv()) return null; // Gäste-Modus: keine Tabs/Zwischenablage lesen
+  let ausschnitt = null; // Tab ohne Pin – erst nehmen, wenn auch die Zwischenablage nichts Genaues hat
   try {
     const r = await hub.sendToAgent("karten_tabs", { value: "{}" }, 8000);
     const tabs = Array.isArray(r?.tabs) ? r.tabs : [];
     // vorne liegende Tabs zuerst, dann der zuletzt geöffnete (letzter in der Liste)
     const reihe = [...tabs.filter((x) => x.vorne), ...tabs.filter((x) => !x.vorne).reverse()];
+    // v11.9.3: Ein Tab mit echtem Pin schlägt jeden Tab, der nur einen Kartenausschnitt zeigt (auch einen alten Tab weiter vorne).
+    const treffer = [];
     for (const tab of reihe) {
       const o = await ausAdresse(tab.url);
-      if (o && (o.genau || !nurGenau)) return { ...o, name: o.name || String(tab.titel || "").replace(/\s*[–-]\s*Google Maps$/i, "").replace(/^Google Maps$/i, "").trim(), quelle: `${o.quelle} (${tab.browser})` };
+      if (o) treffer.push({ ...o, name: o.name || String(tab.titel || "").replace(/\s*[–-]\s*Google Maps$/i, "").replace(/^Google Maps$/i, "").trim(), quelle: `${o.quelle} (${tab.browser})` });
     }
+    const best = treffer.find((o) => o.genau);
+    if (best) return best;
+    if (!nurGenau) ausschnitt = treffer[0] || null;
   } catch { /* weiter */ }
   try {
     const r = await hub.sendToAgent("zwischenablage", { value: JSON.stringify({ aktion: "lesen" }) }, 5000);
@@ -104,8 +110,9 @@ export async function ortVomMac({ nurGenau = false } = {}) {
     if (t) {
       const link = t.match(/https?:\/\/\S+/);
       const o = link ? await ausAdresse(link[0]) : ortAusText(t);
-      if (o && (o.genau || !nurGenau)) return { ...o, quelle: `${o.quelle} (Zwischenablage)` };
+      // Rechtsklick → Koordinaten anklicken kopiert sie: das ist genauer als ein Tab ohne Pin.
+      if (o && (o.genau || (!nurGenau && !ausschnitt))) return { ...o, quelle: `${o.quelle} (Zwischenablage)` };
     }
   } catch { /* nichts */ }
-  return null;
+  return ausschnitt;
 }

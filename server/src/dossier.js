@@ -45,10 +45,11 @@ export function loesche(id) { try { fs.unlinkSync(pfad(id)); return true; } catc
 const slug = (s) => String(s || "ort").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "ort";
 
 // ---------------------------------------------------------------- Wunsch verstehen
-const VORSPANN = /^(?:(?:friday|hey friday|ok friday)[,!.]?\s+)?(?:bitte\s+)?(?:(?:zeig|zeige)(?:\s+mir)?|öffne|oeffne|such|suche|finde|analysiere|recherchiere|untersuche|prüfe|pruefe|was weißt du über|was weisst du ueber|was ist|wo ist|wo liegt|infos?\s+(?:über|ueber|zu)|informationen\s+(?:über|ueber|zu)|(?:erstell|erstelle|mach|mache|bau|baue)(?:\s+mir)?\s+(?:ein|das)\s+dossier\s+(?:über|ueber|zu|von|für|fuer)|dossier\s+(?:über|ueber|zu|von|für|fuer)?|steckbrief\s+(?:von|zu|für|fuer))?\s*(?:mal\s+)?(?:alles\s+(?:über|ueber|zu)\s+)?(?:den|die|das|dem|der)?\s*/i;
+const VORSPANN = /^(?:(?:friday|hey friday|ok friday)[,!.]?\s+)?(?:bitte\s+)?(?:(?:zeige|zeig)(?:\s+mir)?|öffne|oeffne|suche|such|finde|analysiere|recherchiere|untersuche|prüfe|pruefe|was weißt du über|was weisst du ueber|was ist|wo ist|wo liegt|infos?\s+(?:über|ueber|zu)|informationen\s+(?:über|ueber|zu)|(?:erstell|erstelle|mach|mache|bau|baue)(?:\s+mir)?\s+(?:ein|das)\s+dossier\s+(?:über|ueber|zu|von|für|fuer)|dossier\s+(?:über|ueber|zu|von|für|fuer)?|steckbrief\s+(?:von|zu|für|fuer))?\s*(?:mal\s+)?(?:alles\s+(?:über|ueber|zu)\s+)?(?:den|die|das|dem|der)?\s*/i;
 export function zerlege(text) {
   const roh = String(text || "").trim().replace(/[?!.]+$/, "");
-  const ohne = roh.replace(VORSPANN, "").replace(/\s+(bitte|an|mal)$/i, "").trim();
+  // v11.9.3: „zeige mir IKEA Lichtenberg im Lage Zentrum“ – Fenster-Angabe am Ende gehört nicht zum Ort
+  const ohne = roh.replace(VORSPANN, "").replace(/\s+(?:im|in dem|auf dem|auf der|in der)\s+(?:lage\s*-?\s*zentrum|weltgeschehen|globus|karte|weltkarte)$/i, "").replace(/\s+(bitte|an|mal)$/i, "").trim();
   // „B E R“ → „BER“ (Sprache buchstabiert Codes)
   const kompakt = ohne.replace(/\b([A-Za-z])\s(?=[A-Za-z]\b)/g, "$1");
   const woerter = kompakt.split(/\s+/);

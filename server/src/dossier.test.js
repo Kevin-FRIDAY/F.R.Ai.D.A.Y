@@ -266,3 +266,8 @@ test("v9.5.0: Dossier von heute wird sofort wiederverwendet (kein neues Suchen)"
   assert.equal((await j.promise).name, "Area 51");
   D.loesche("test-area-51");
 });
+
+test("v11.9.3: „zeige mir IKEA Lichtenberg im Lage Zentrum“", () => {
+  assert.equal(D.zerlege("zeige mir IKEA Lichtenberg im Lage Zentrum").anfrage, "IKEA Lichtenberg");
+  assert.equal(D.zerlege("Suche den Alexanderplatz").anfrage, "Alexanderplatz");
+});

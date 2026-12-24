@@ -1620,7 +1620,9 @@ export async function quickCommand(text, opts = {}) {
   const job = starte(w, ort, text);
   // v11.8.0: Stelle kam aus einem Google-Maps-Tab → Friday holt sich selbst wieder nach vorne
   if (mac && /\(/.test(String(mac.quelle || "")) && !/Zwischenablage/.test(mac.quelle)) (opts.nachVorne || fridayNachVorne)().catch(() => {});
-  const woher = ausText ? "Ich nehme deine Koordinaten. " : !mac && !opts.karte && tipp && ort.lat === tipp.lat ? "Ich nehme die Stelle, die du im Weltgeschehen angetippt hast. " : mac ? `Ich nehme die Stelle aus ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")}${mac.name ? `: ${mac.name}` : ""}. ` : "";
+  const woher = ausText ? "Ich nehme deine Koordinaten. " : !mac && !opts.karte && tipp && ort.lat === tipp.lat ? "Ich nehme die Stelle, die du im Weltgeschehen angetippt hast. " : mac ? (mac.genau === false
+      ? `In ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")} sehe ich keinen Pin, darum nehme ich die Mitte der Karte. Für die genaue Stelle: Rechtsklick auf den Punkt und auf die Koordinaten klicken. `
+      : `Ich nehme die Stelle aus ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")}${mac.name ? `: ${mac.name}` : ""}. `) : "";
   const satz = w.art === "bruecke" ? "Ich schaue mir die Stelle an: Wasser, Ufer und Schifffahrt." : w.art === "abriss" ? "Ich schaue, was da steht." : "Ich schaue mir das Grundstück an.";
   return { answer: woher + satz, actions: ["welt3d", `geobau:${job.id}`] };
 }
