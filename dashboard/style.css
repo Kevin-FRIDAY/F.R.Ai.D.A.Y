@@ -3317,8 +3317,8 @@ html.perf-fluessig .lage-legend .legend-body { background: rgba(10,6,3,.96); }
 .werkstatt-vorlagen .ws-bib-kopf { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font: 13px var(--font-ui, sans-serif); color: #cfe3ee; }
 .werkstatt-vorlagen .ws-bib-kopf b { color: #fff; font-size: 14px; }
 .werkstatt-vorlagen .ws-bib-kopf span { opacity: .75; font-size: 12px; }
-.werkstatt-vorlagen .ws-bib-reihe { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
-.werkstatt-vorlagen .ws-bib-reihe button { display: flex; gap: 10px; align-items: center; white-space: normal; }
+.werkstatt-vorlagen .ws-bib-reihe { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; grid-auto-rows: minmax(56px, auto); max-height: 360px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+.werkstatt-vorlagen .ws-bib-reihe button { display: flex; gap: 10px; align-items: center; white-space: normal; height: auto; min-height: 56px; flex: 0 0 auto; text-align: left; }
 .werkstatt-vorlagen .ws-bib-reihe button:disabled { opacity: .45; cursor: default; }
 .werkstatt-vorlagen .ws-bib-ico { font-size: 22px; line-height: 1; flex: 0 0 auto; }
 .werkstatt-vorlagen .ws-bib-txt { display: grid; min-width: 0; }

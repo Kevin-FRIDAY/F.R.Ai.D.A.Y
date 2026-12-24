@@ -1,4 +1,4 @@
-# Mails mit Friday (v12.2.0)
+# Mails mit Friday (v12.4.0)
 
 Deine iCloud-Mail ist schon mit Friday verbunden. Jetzt kann Friday viel mehr damit.
 

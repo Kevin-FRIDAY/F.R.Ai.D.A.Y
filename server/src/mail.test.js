@@ -1,4 +1,4 @@
-// v12.2.0 Mail: reine Hilfsfunktionen (ohne iCloud-Verbindung).
+// v12.4.0 Mail: reine Hilfsfunktionen (ohne iCloud-Verbindung).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mailBefehl, kernText, textTeil, waehleMail, entwurfRoh, neueMailsSatz, vorleseSatz } from "./mail.js";

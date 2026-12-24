@@ -59,7 +59,7 @@ export async function quickCommand(text) {
   const versuche = [
     ["kalender", () => tagesUeberblick(t)],
     ["kalender", () => kalender.quick(t, roh)],
-    ["mail", () => mail.quick(t)], // v12.2.0
+    ["mail", () => mail.quick(t)], // v12.4.0
     ["hue", () => hue.quick(t)],
     ["smarthome", () => homeassistant.quick(t)],
     ["spotify", () => spotify.quick(t)],

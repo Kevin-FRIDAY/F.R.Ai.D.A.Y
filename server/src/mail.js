@@ -102,7 +102,7 @@ function friendlyMailError(err) {
   return "Mail-Fehler.";
 }
 
-// ---------- v12.2.0 „Friday 10x“ Stufe 3b: Mails lesen, suchen, Antwort-Entwürfe, Sprachbefehle ----------
+// ---------- v12.4.0 „Friday 10x“ Stufe 3b: Mails lesen, suchen, Antwort-Entwürfe, Sprachbefehle ----------
 // Friday SCHICKT nie selbst eine Mail. Antworten landen als Entwurf im Ordner „Entwürfe“; Kevin sendet sie in der Mail-App.
 
 const ohneHtml = (h) => String(h || "")
