@@ -52,3 +52,29 @@ test("gleicher Artikel nicht doppelt, Liste begrenzt", async () => {
   assert.equal(W.liste().filter((f) => f.titel === "Albert Einstein").length, 1);
   assert.equal(W.letzter().titel, "Albert Einstein");
 });
+
+test("Nachrichten, Unterlagen und Websuche werden Funde mit eigener Art", async () => {
+  const b = W.ausWerkzeug("world_news", { country: "Nigeria" }, { land: "Nigeria", schlagzeilen: ["Wahl in Lagos (BBC)", "Ölpreis steigt (Reuters)"] });
+  assert.equal(W.hole(b).art, "bericht");
+  assert.equal(W.hole(b).eintraege[1].meta, "Reuters");
+  const d = W.ausWerkzeug("dokumente_suchen", { frage: "Kündigung" }, { stellen: [{ quelle: "Mietvertrag.pdf, S. 3", text: "Die Kündigungsfrist beträgt drei Monate." }] });
+  assert.equal(W.hole(d).art, "dokument");
+  const ids = W.ausWebsuche([
+    { type: "server_tool_use", id: "s1", name: "web_search", input: { query: "Mars Mission 2026" } },
+    { type: "web_search_tool_result", tool_use_id: "s1", content: [{ type: "web_search_result", url: "https://www.esa.int/mars", title: "ESA Mars", page_age: "vor 2 Tagen" }] },
+  ]);
+  assert.equal(ids.length, 1);
+  assert.equal(W.hole(ids[0]).eintraege[0].meta, "esa.int · vor 2 Tagen");
+  assert.equal(W.ausWerkzeug("world_news", {}, { error: "x" }), null);
+});
+
+test("bilder_suchen über Wikimedia Commons", async () => {
+  const vorher = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ query: { pages: [{ title: "File:Tiger.jpg", imageinfo: [{ thumburl: "https://upload.wikimedia.org/x/800px-Tiger.jpg", descriptionurl: "https://commons.wikimedia.org/wiki/File:Tiger.jpg", extmetadata: { Artist: { value: "<a>Max</a>" }, LicenseShortName: { value: "CC BY 4.0" } } }] }] } }) });
+  const r = await runTool("bilder_suchen", { suche: "Tiger" });
+  globalThis.fetch = vorher;
+  assert.equal(r.bilder[0].urheber, "Max");
+  const id = W.ausWerkzeug("bilder_suchen", { suche: "Tiger" }, r);
+  assert.equal(W.hole(id).art, "bild");
+  assert.ok(W.quickCommand("zeig mir was du gefunden hast"));
+});

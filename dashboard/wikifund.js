@@ -70,6 +70,39 @@
   #wikifund .wf-knopf { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 999px; font: 600 12.5px var(--font, ui-monospace, monospace); letter-spacing: .06em;
     border: 1px solid var(--wf); color: #160c03; background: linear-gradient(135deg, var(--wf), color-mix(in srgb, var(--wf) 70%, #fff)); text-decoration: none; cursor: pointer; box-shadow: 0 0 18px color-mix(in srgb, var(--wf) 35%, transparent); }
   #wikifund .wf-knopf.leise { background: rgba(255,255,255,.04); color: #fff; border-color: rgba(255,255,255,.18); box-shadow: none; }
+  /* Artikel */
+  #wikifund .wf-artikel { display: grid; gap: 8px; margin-top: 16px; }
+  #wikifund .wf-art { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 12px; text-decoration: none; color: #fff;
+    background: linear-gradient(100deg, color-mix(in srgb, var(--wf) 9%, transparent), rgba(255,255,255,.02)); border: 1px solid color-mix(in srgb, var(--wf) 22%, transparent); transition: border-color .2s, transform .2s; }
+  #wikifund .wf-art:hover { border-color: var(--wf); transform: translateX(3px); }
+  #wikifund .wf-art .nr { font: 700 13px var(--font, ui-monospace, monospace); color: var(--wf); text-shadow: 0 0 10px var(--wf); }
+  #wikifund .wf-art b { display: block; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #wikifund .wf-art small { font-size: 11.5px; color: var(--muted, #a99a8a); }
+  #wikifund .wf-art .pfeil { color: var(--wf); }
+  /* Bericht */
+  #wikifund .wf-bericht { margin-top: 16px; border-radius: 14px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--wf) 25%, transparent); }
+  #wikifund .wf-meldung { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 11px 14px; background: rgba(255,255,255,.02); border-bottom: 1px solid rgba(255,255,255,.06); }
+  #wikifund .wf-meldung:nth-child(odd) { background: color-mix(in srgb, var(--wf) 5%, transparent); }
+  #wikifund .wf-meldung:last-child { border-bottom: 0; }
+  #wikifund .wf-meldung i { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--wf); box-shadow: 0 0 10px var(--wf); }
+  #wikifund .wf-meldung:first-child i { animation: wf-puls 1.6s infinite; }
+  #wikifund .wf-meldung b { font-size: 14px; font-weight: 600; color: #fff; line-height: 1.45; }
+  #wikifund .wf-meldung span { display: block; font-size: 12.5px; color: var(--muted, #a99a8a); margin-top: 2px; }
+  #wikifund .wf-meldung em { font: 600 10px var(--font, ui-monospace, monospace); letter-spacing: .08em; font-style: normal; color: var(--wf); padding: 3px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--wf) 40%, transparent); white-space: nowrap; }
+  @keyframes wf-puls { 50% { opacity: .3; } }
+  /* Dokument / Akte */
+  #wikifund .wf-papiere { display: grid; gap: 12px; margin-top: 16px; }
+  #wikifund .wf-papier { border-radius: 12px; overflow: hidden; background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02)); border: 1px solid color-mix(in srgb, var(--wf) 30%, transparent); }
+  #wikifund .wf-papier .kopf { display: flex; gap: 10px; align-items: center; padding: 9px 14px; font: 600 11px var(--font, ui-monospace, monospace); letter-spacing: .08em; color: var(--wf); background: color-mix(in srgb, var(--wf) 10%, transparent); border-bottom: 1px dashed color-mix(in srgb, var(--wf) 35%, transparent); }
+  #wikifund .wf-papier .text { padding: 12px 14px; font: 13.5px/1.65 Georgia, "Times New Roman", serif; color: #eee3d6; max-height: 190px; overflow-y: auto; }
+  /* Bilder */
+  #wikifund .wf-galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 14px; }
+  #wikifund .wf-foto { padding: 0; aspect-ratio: 1; border-radius: 10px; overflow: hidden; cursor: pointer; border: 2px solid transparent; background: rgba(255,255,255,.04); }
+  #wikifund .wf-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #wikifund .wf-foto.on { border-color: var(--wf); box-shadow: 0 0 14px color-mix(in srgb, var(--wf) 50%, transparent); }
+  #wikifund .wf-bildinfo { margin-top: 10px; }
+  #wikifund .wf-bildinfo b { display: block; font-size: 14px; color: #fff; }
+  #wikifund .wf-bildinfo small { font-size: 11.5px; color: var(--muted, #a99a8a); }
   #wikifund .wf-lizenz { margin-top: 14px; font-size: 11px; color: var(--muted, #a99a8a); }
   #wikifund .wf-ueber { margin: 24px 0 10px; font: 600 10.5px var(--font, ui-monospace, monospace); letter-spacing: .24em; color: var(--wf); opacity: .85; }
   #wikifund .wf-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
@@ -158,37 +191,81 @@
     if (!karten.length) close(); else ordne();
   }
 
+  // v10.9.0: Jede Art von Fund hat ihr eigenes Aussehen (Farbe, Stempel, Inhalt).
+  const ARTEN = {
+    info:     { ober: "INFO · AUS WIKIPEDIA GEHOLT", stempel: "WIKIPEDIA · DE", zeichen: "W", farbe: "" },
+    artikel:  { ober: "ARTIKEL · AUS DEM NETZ", stempel: "WEB", zeichen: "◎", farbe: "#4dd8ff" },
+    bericht:  { ober: "BERICHT · NACHRICHTENLAGE", stempel: "LIVE", zeichen: "◉", farbe: "#ff5d6c" },
+    dokument: { ober: "DOKUMENT · DEINE UNTERLAGEN", stempel: "UNTERLAGEN", zeichen: "▤", farbe: "#b49cff" },
+    bild:     { ober: "BILDER · WIKIMEDIA COMMONS", stempel: "COMMONS", zeichen: "▣", farbe: "#4dffa6" },
+    akte:     { ober: "AKTE · OFFIZIELLES DOKUMENT", stempel: "AKTE", zeichen: "§", farbe: "#ffcf6b" },
+  };
+  const artVon = (f) => ARTEN[f.art] || ARTEN.info;
+  const hostVon = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+
+  function buehne(bild, gBild, titel, a) {
+    return `<div class="wf-buehne"><img class="hg" src="${esc(bild)}" alt="" referrerpolicy="no-referrer"><img class="vg wf-bild" src="${esc(gBild || bild)}" data-klein="${esc(bild)}" alt="${esc(titel)}" referrerpolicy="no-referrer"><div class="wf-stempel"><i>${esc(a.zeichen)}</i>${esc(a.stempel)}</div></div>`;
+  }
+
+  function inhaltNachArt(f, a) {
+    const e = Array.isArray(f.eintraege) ? f.eintraege : [];
+    if (f.art === "artikel") {
+      return `<div class="wf-artikel">${e.map((x, i) => {
+        const l = sicher(x.link), h = hostVon(l);
+        return `<a class="wf-art" ${l ? `href="${esc(l)}" target="_blank" rel="noopener noreferrer"` : ""}><span class="nr">${String(i + 1).padStart(2, "0")}</span><span class="t"><b>${esc(x.titel)}</b><small>${esc(x.meta || h)}</small></span><span class="pfeil">↗</span></a>`;
+      }).join("")}</div>`;
+    }
+    if (f.art === "bericht") {
+      return `<div class="wf-bericht">${e.map((x) => `<div class="wf-meldung"><i></i><div><b>${esc(x.titel)}</b>${x.text ? `<span>${esc(x.text)}</span>` : ""}</div>${x.meta ? `<em>${esc(x.meta)}</em>` : ""}</div>`).join("")}</div>`;
+    }
+    if (f.art === "dokument" || f.art === "akte") {
+      return `<div class="wf-papiere">${e.map((x) => `<div class="wf-papier"><div class="kopf"><span>${esc(a.zeichen)}</span>${esc(x.titel || "Stelle")}</div><div class="text">${esc(x.text)}</div></div>`).join("")}</div>`;
+    }
+    if (f.art === "bild") {
+      return `<div class="wf-galerie">${e.map((x, i) => {
+        const b = sicher(x.bild);
+        return b ? `<button type="button" class="wf-foto ${i === 0 ? "on" : ""}" data-bild="${esc(b)}" data-gross="${esc(sicher(x.bildGross) || b)}" data-titel="${esc(x.titel)}" data-meta="${esc(x.meta)}" data-link="${esc(sicher(x.link))}"><img src="${esc(b)}" alt="${esc(x.titel)}" loading="lazy" referrerpolicy="no-referrer"></button>` : "";
+      }).join("")}</div><div class="wf-bildinfo"><b>${esc(e[0]?.titel || "")}</b><small>${esc(e[0]?.meta || "")}</small></div>`;
+    }
+    return "";
+  }
+
   function karteHtml(f, mitVerlauf) {
+    const a = artVon(f);
+    const e = Array.isArray(f.eintraege) ? f.eintraege : [];
     const bild = sicher(f.bild), gBild = sicher(f.bildGross), link = sicher(f.link);
     const saetze = String(f.zusammenfassung || "").split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ0-9„"])/);
     const kern = saetze[0] || "", rest = saetze.slice(1).join(" ");
-    const woerter = String(f.zusammenfassung || "").split(/\s+/).filter(Boolean).length;
+    const woerter = String(f.zusammenfassung || "").split(/\s+/).filter(Boolean).length + e.reduce((n, x) => n + String(x.text || "").split(/\s+/).length, 0);
     const lesezeit = woerter < 120 ? "unter 1 Min." : `ca. ${Math.round(woerter / 200)} Min.`;
+    const menge = { artikel: [e.length, "ARTIKEL"], bericht: [e.length, "MELDUNGEN"], dokument: [e.length, "STELLEN"], akte: [e.length, "STELLEN"], bild: [e.length, "BILDER"] }[f.art];
     const weitere = mitVerlauf ? liste.filter((x) => x.id !== f.id).slice(0, 10) : [];
+    const ersterLink = link || sicher(e.find((x) => x.link)?.link);
     return `
       <div class="wf-glanz"></div>
       <header class="wf-kopf">
-        <div class="wf-titel"><div class="wf-ober">FRIDAY · AUS WIKIPEDIA GEHOLT<span class="wf-nr hidden"></span></div><div class="wf-name">${esc(f.titel)}</div>
-          </div>
+        <div class="wf-titel"><div class="wf-ober">FRIDAY · ${esc(a.ober)}<span class="wf-nr hidden"></span></div><div class="wf-name">${esc(f.titel)}</div></div>
         <button class="wf-x" type="button" aria-label="Schließen">✕</button>
       </header>
-      ${bild ? `<div class="wf-buehne"><img class="hg" src="${esc(bild)}" alt="" referrerpolicy="no-referrer"><img class="vg wf-bild" src="${esc(gBild || bild)}" data-klein="${esc(bild)}" alt="${esc(f.titel)}" referrerpolicy="no-referrer"><div class="wf-stempel"><i>W</i>WIKIPEDIA · DE</div></div>` : ""}
-      <div class="wf-kern">${esc(kern)}</div>
+      ${f.art === "bild" && e[0]?.bild ? buehne(sicher(e[0].bild), sicher(e[0].bildGross), e[0].titel, a) : bild && f.art === "info" ? buehne(bild, gBild, f.titel, a) : ""}
+      ${kern ? `<div class="wf-kern">${esc(kern)}</div>` : ""}
       ${rest ? `<div class="wf-text">${esc(rest)}</div>` : ""}
+      ${inhaltNachArt(f, a)}
       <div class="wf-kacheln">
         <div class="wf-kachel"><small>GESUCHT</small><b title="${esc(f.frage || f.titel)}">${esc(f.frage || f.titel)}</b></div>
         <div class="wf-kachel"><small>GEHOLT</small><b>${esc(wann(f.zeit) || "–")}</b></div>
-        <div class="wf-kachel"><small>LESEZEIT</small><b>${esc(lesezeit)}</b></div>
-        <div class="wf-kachel"><small>QUELLE</small><b>${f.quelle === "offline" ? "Wikipedia · ohne Claude" : "Wikipedia"}</b></div>
+        <div class="wf-kachel">${menge ? `<small>${menge[1]}</small><b>${menge[0]}</b>` : `<small>LESEZEIT</small><b>${esc(lesezeit)}</b>`}</div>
+        <div class="wf-kachel"><small>QUELLE</small><b>${esc(f.quelleName || "Wikipedia")}${f.quelle === "offline" ? " · ohne Claude" : ""}</b></div>
       </div>
       <div class="wf-knoepfe">
-        ${link ? `<a class="wf-knopf" href="${esc(link)}" target="_blank" rel="noopener noreferrer">GANZEN ARTIKEL ÖFFNEN ↗</a>` : ""}
+        ${f.art === "info" && link ? `<a class="wf-knopf" href="${esc(link)}" target="_blank" rel="noopener noreferrer">GANZEN ARTIKEL ÖFFNEN ↗</a>` : ""}
+        ${f.art === "bild" && ersterLink ? `<a class="wf-knopf wf-bildlink" href="${esc(ersterLink)}" target="_blank" rel="noopener noreferrer">BILD BEI COMMONS ↗</a>` : ""}
         <button type="button" class="wf-knopf leise wf-vorlesen">🔊 VORLESEN</button>
       </div>
-      <div class="wf-lizenz">Text aus der deutschen Wikipedia, Lizenz CC BY-SA 4.0</div>
+      <div class="wf-lizenz">${f.art === "info" ? "Text aus der deutschen Wikipedia, Lizenz CC BY-SA 4.0" : f.art === "bild" ? "Freie Bilder von Wikimedia Commons, Urheber und Lizenz stehen beim Bild" : f.art === "dokument" ? "Aus deinen eigenen Unterlagen (Friday-Wissen)" : f.art === "bericht" ? "Aus den Nachrichtenquellen im Lagezentrum" : "Gefunden mit der Websuche"}</div>
       ${weitere.length ? `<div class="wf-ueber">FRÜHERE FUNDE · ${liste.length}</div><div class="wf-liste">${weitere.map((x) => {
-        const b = sicher(x.bild);
-        return `<button type="button" class="wf-eintrag" data-id="${esc(x.id)}">${b ? `<img src="${esc(b)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<i>W</i>`}<span><b>${esc(x.titel)}</b><small>${esc(wann(x.zeit))}</small></span></button>`;
+        const b = sicher(x.bild || x.eintraege?.[0]?.bild), xa = artVon(x);
+        return `<button type="button" class="wf-eintrag" data-id="${esc(x.id)}" style="${xa.farbe ? `--wf:${xa.farbe}` : ""}">${b ? `<img src="${esc(b)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<i>${esc(xa.zeichen)}</i>`}<span><b>${esc(x.titel)}</b><small>${esc(wann(x.zeit))}</small></span></button>`;
       }).join("")}</div>` : ""}`;
   }
 
@@ -199,11 +276,24 @@
     const da = karten.find((k) => k.id === f.id);
     if (da) { nachVorne(da); return; }
     const el = document.createElement("div");
-    el.className = "panel sheet-box wf-box";
+    el.className = `panel sheet-box wf-box art-${artVon(f) === ARTEN.info ? "info" : f.art}`;
+    if (artVon(f).farbe) el.style.setProperty("--wf", artVon(f).farbe);
     el.innerHTML = karteHtml(f, mitVerlauf);
+    // Bilder-Galerie: Antippen zeigt das Bild groß auf der Bühne.
+    el.querySelectorAll(".wf-foto").forEach((b) => b.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      el.querySelectorAll(".wf-foto").forEach((x) => x.classList.toggle("on", x === b));
+      const vg = el.querySelector(".wf-buehne .vg"), hg = el.querySelector(".wf-buehne .hg");
+      if (vg) { vg.dataset.klein = b.dataset.bild; vg.src = b.dataset.gross; }
+      if (hg) hg.src = b.dataset.bild;
+      const info = el.querySelector(".wf-bildinfo");
+      if (info) { info.querySelector("b").textContent = b.dataset.titel; info.querySelector("small").textContent = b.dataset.meta; }
+      const l = el.querySelector(".wf-bildlink");
+      if (l && b.dataset.link) l.href = b.dataset.link;
+    }));
     const k = { id: f.id, el };
     el.querySelector(".wf-x").addEventListener("click", (e) => { e.stopPropagation(); schliesse(k); });
-    el.querySelector(".wf-vorlesen").addEventListener("click", (e) => { e.stopPropagation(); F.say?.(`${f.titel}. ${f.zusammenfassung}`); });
+    el.querySelector(".wf-vorlesen").addEventListener("click", (e) => { e.stopPropagation(); F.say?.([f.titel, f.zusammenfassung, ...(f.art === "bild" ? [] : (f.eintraege || []).slice(0, 5).map((x) => x.text || x.titel))].filter(Boolean).join(". ")); });
     el.addEventListener("click", (e) => { if (el.classList.contains("hinten") && !e.target.closest("a")) { e.preventDefault(); nachVorne(k); } });
     const img = el.querySelector(".wf-bild");
     // Großes Bild fehlt → kleines nehmen; fehlt auch das, die Bild-Bühne weglassen.

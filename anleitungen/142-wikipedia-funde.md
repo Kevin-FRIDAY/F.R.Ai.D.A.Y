@@ -1,4 +1,4 @@
-# Wikipedia-Funde zeigen (v10.9.0)
+# Funde zeigen: Infos, Artikel, Berichte, Dokumente, Bilder (v10.9.0)
 
 Wenn Friday etwas bei Wikipedia nachschlägt, siehst du jetzt, was sie geholt hat.
 
@@ -8,11 +8,20 @@ Wenn Friday etwas bei Wikipedia nachschlägt, siehst du jetzt, was sie geholt ha
 - Ein hinteres Fenster antippen holt es nach vorne. ✕ schließt ein Fenster, **Alle schließen** alle.
 - **🔊 Vorlesen** liest den Fund noch einmal vor.
 
+## Jede Art sieht anders aus
+- **Info** (orange): Wikipedia mit großem Bild, Kernsatz und Link zum ganzen Artikel.
+- **Artikel** (blau): was Friday mit der Websuche gefunden hat, nummeriert, jeder antippbar.
+- **Bericht** (rot): Schlagzeilen zu einem Land mit Quelle (BBC, Reuters …), die neueste blinkt.
+- **Dokument** (lila): passende Stellen aus deinen eigenen Unterlagen mit Datei und Seite.
+- **Bilder** (grün): freie Fotos von Wikimedia Commons. Ein Bild antippen zeigt es groß. „Friday, zeig mir Bilder von Tigern“.
+- Akten (offizielle Dokumente) haben weiter ihr eigenes Akten-Fenster.
+
 ## Per Sprache
 - „Friday, zeig mir, was du aus Wikipedia geholt hast“
 - „Was hast du bei Wikipedia gefunden?“
 - „Zeig mir den Wikipedia-Artikel“
 - „Zeig mir alle Wikipedia-Funde“ (Liste der früheren Funde)
+- „Zeig mir, was du gefunden hast“ / „Zeig mir deine Funde“
 
 Hat Friday kurz hintereinander mehrere Sachen nachgeschlagen, zeigt sie alle wieder als Fenster-Stapel und erzählt dazu.
 
