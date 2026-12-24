@@ -45,6 +45,9 @@
 #fx-gruss.weg { opacity: 0; transform: translate(-50%, -10px); }
 @keyframes fx-rein { from { opacity: 0; transform: translate(-50%, -14px); } }
 
+/* Nur auf der Startseite: offenes Fenster (Globus, Werkstatt …) → Schmuck weg */
+html.fx-weg #fx-deko, html.fx-weg #fx-himmel, html.fx-weg #fx-gruss { visibility: hidden !important; opacity: 0 !important; }
+
 /* Friday unter einem Fenster oder im Hintergrund: Schmuck steht still */
 html.friday-verdeckt #fx-deko *, html.friday-ruhe #fx-deko * { animation-play-state: paused !important; }
 

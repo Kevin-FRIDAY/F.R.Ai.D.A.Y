@@ -23,3 +23,6 @@ Die Einstellung gilt auf Mac und iPhone.
 - Der Schmuck sitzt in den freien Ecken rund um Fridays Kreis und fängt keine Klicks ab.
 - Er liegt unter allen Fenstern und hält still, wenn ein Fenster offen ist oder Friday im Hintergrund läuft – das spart Akku.
 - Im Leistungsmodus „Flüssig“ fällt weniger Schnee. Wer am Gerät „Bewegung reduzieren“ an hat, sieht nur den ruhenden Schmuck.
+
+## Nur auf der Startseite (v10.8.1)
+Der Schmuck erscheint nur auf dem Dashboard. Sobald ein Fenster offen ist (Weltgeschehen mit Globus, Werkstatt, Traden, Einstellungen …), verschwinden Schnee, Kugeln und Baum und kommen zurück, wenn du das Fenster schließt.

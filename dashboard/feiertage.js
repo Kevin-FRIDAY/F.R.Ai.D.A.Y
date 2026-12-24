@@ -272,9 +272,9 @@
   function schritt(jetzt) {
     if (!laeuft) return;
     requestAnimationFrame(schritt);
-    const pause = document.hidden || root.classList.contains("friday-verdeckt") || root.classList.contains("friday-ruhe");
+    const pause = document.hidden || root.classList.contains("fx-weg") || root.classList.contains("friday-verdeckt") || root.classList.contains("friday-ruhe");
     const fps = root.classList.contains("perf-fluessig") ? 20 : 30;
-    if (pause || jetzt - letzt < 1000 / fps - 2) { if (pause) letzt = jetzt; return; }
+    if (pause || jetzt - letzt < 1000 / fps - 2) { if (pause) { letzt = jetzt; if (root.classList.contains("fx-weg")) ctx.clearRect(0, 0, W, H); } return; }
     const dt = Math.min(0.1, (jetzt - letzt) / 1000 || 0.033); letzt = jetzt;
     ctx.clearRect(0, 0, W, H);
     const soll = zielAnzahl();
@@ -344,6 +344,29 @@
     if (!laeuft) { laeuft = true; letzt = performance.now(); requestAnimationFrame(schritt); }
   }
   window.addEventListener("resize", groesse);
+
+  // ---------- Nur auf der Startseite (v10.8.1, Kevin: „mach das es nur auf dem Dashboard ist“) ----------
+  // Sobald irgendein Fenster offen ist (Weltgeschehen/Globus, Werkstatt, Markt, Einstellungen …), verschwindet der Schmuck.
+  // Ausnahme: die eingeklappte Live-Vorschau der Einstellungen (.set-mini), damit man den Schmuck dort ausprobieren kann.
+  const FENSTER = ".sheet:not(.hidden):not(.set-mini), #lage:not(.hidden), #call:not(.hidden), .arc-gross, .lz-lightbox, .dok-huelle, #cc-lage:not(.hidden)";
+  function fensterOffen() {
+    if (root.classList.contains("li-runde")) return true;
+    for (const n of document.querySelectorAll(FENSTER)) {
+      if (n.id === "menu-pop") continue;
+      const st = getComputedStyle(n);
+      if (st.display === "none" || st.visibility === "hidden" || +st.opacity === 0) continue;
+      const r = n.getBoundingClientRect();
+      if (r.width > 40 && r.height > 40) return true;
+    }
+    return false;
+  }
+  function pruefeStartseite() {
+    const weg = !!jetzt && fensterOffen();
+    if (root.classList.contains("fx-weg") !== weg) root.classList.toggle("fx-weg", weg);
+  }
+  setInterval(pruefeStartseite, 400);
+  document.addEventListener("click", () => setTimeout(pruefeStartseite, 40), true);
+  document.addEventListener("keyup", () => setTimeout(pruefeStartseite, 40), true);
 
   // ---------- Start / Wechsel ----------
   let jetzt = undefined;
