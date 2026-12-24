@@ -66,6 +66,7 @@ import { quickCommand as globusPlusQuick } from "./globus-plus.js";
 import { quickCommand as amtsdokQuick } from "./amtsdokumente.js";
 import { quickCommand as zentralenQuick } from "./zentralen.js";
 import { quickCommand as fotoQuick } from "./fotograf.js";
+import { quickCommand as higgsfieldQuick } from "./higgsfield.js";
 import { quickCommand as helferQuick } from "./helfer.js";
 import { quickCommand as wunschQuick } from "./wunschliste.js";
 import { fruehBefehl as sternFrueh, gaeste, vorrang as sternVorrang } from "./sternideen.js";
@@ -457,6 +458,16 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   if (mode !== "translate" && !image && text) {
     const ft = fotoQuick(text, channel);
     if (ft) { actions.push(...ft.actions); return finish(ft.answer); }
+  }
+  // v12.7.0 Higgsfield KI-Videos: „mach mit Higgsfield ein Video von …“ → Preis nennen + fragen; „ja“/„nein“ auf die Rückfrage.
+  // Früh, damit das „ja“ nicht bei einem anderen Befehl landet (greift nur, solange eine Rückfrage offen ist).
+  if (mode !== "translate" && !image && text && !gastModus) {
+    try {
+      const hf = await higgsfieldQuick(text);
+      if (hf) { actions.push(...hf.actions); return finish(hf.answer); }
+    } catch (err) {
+      console.error("Higgsfield:", err.message);
+    }
   }
   // v10.0.0 „Was weißt du über mich?“ → Fenster mit allem, was Friday gespeichert hat (nie im Gäste-Modus).
   if (mode !== "translate" && !image && text && !gastModus) {
