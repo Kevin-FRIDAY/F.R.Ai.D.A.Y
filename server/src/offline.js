@@ -47,7 +47,9 @@ export function normalize(text, { gross = false } = {}) {
     .trim();
   if (!gross) t = t.toLowerCase();
   t = t.replace(/^(hey |hallo |hi |ok |okay |sag mal )?(friday|freitag|fraiday)( |$)/i, "").trim();
-  t = t.replace(/^(bitte |kannst du (mir )?(bitte )?|könntest du (mir )?(bitte )?|sag mir (bitte )?|zeig mir (bitte )?)/i, "").trim();
+  // v11.9.3: „Okay, zeig mir …“ / „Alles klar, jetzt bau …“ – Füllwort vor einem Befehl weglassen.
+  t = t.replace(/^(?:okay|ok|alles klar|also)(?: (?:jetzt|dann|nun))? (?=(?:zeig|zeige|bau|baue|flieg|fliege|öffne|oeffne|mach|such|suche|wo|bring|starte|spiel|spiele|erzähl|erzaehl|sag|kannst|bitte)\b)/i, "").trim();
+  t = t.replace(/^(bitte |kannst du (mir )?(bitte )?|könntest du (mir )?(bitte )?|sag mir (bitte )?|zeige? mir (bitte )?)/i, "").trim();
   return t;
 }
 

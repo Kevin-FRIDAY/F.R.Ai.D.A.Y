@@ -39,3 +39,22 @@ test("Google Maps: Klick auf freie Stelle (Grad/Minuten/Sekunden im Pfad)", () =
   const o = ortAusLink("https://www.google.de/maps/place/57%C2%B000'00.0%22N+4%C2%B030'00.0%22W/@57,-4.5,15z");
   assert.ok(o && o.genau && Math.abs(o.lat - 57) < 1e-6 && Math.abs(o.lon + 4.5) < 1e-6);
 });
+
+test("v11.9.3: Tab mit Pin schlägt alten Tab, der nur einen Ausschnitt zeigt", async () => {
+  const tabs = [
+    { browser: "Safari", url: "https://www.google.com/maps/@56.5815831,-4.4902359,1375m/data=!3m1!1e3", titel: "Google Maps", vorne: true },
+    { browser: "Safari", url: "https://www.google.com/maps/place/52%C2%B022'39.5%22N+13%C2%B002'04.4%22E/@52.3776432,13.0345663,406m", titel: "Google Maps", vorne: false },
+  ];
+  _setzeHub({ isAgentOnline: () => true, sendToAgent: async (a) => (a === "karten_tabs" ? { ok: true, tabs } : { ok: true, text: "" }) });
+  const o = await ortVomMac();
+  assert.ok(o.genau && Math.abs(o.lat - 52.3776) < 1e-3);
+  // Ohne Pin: Kartenmitte, aber als ungenau markiert
+  tabs.pop();
+  const m = await ortVomMac();
+  assert.equal(m.genau, false); assert.ok(Math.abs(m.lat - 56.58) < 1e-2);
+  // Koordinaten aus „Rechtsklick → Koordinaten anklicken“ in der Zwischenablage schlagen den Ausschnitt
+  _setzeHub({ isAgentOnline: () => true, sendToAgent: async (a) => (a === "karten_tabs" ? { ok: true, tabs } : { ok: true, text: "52.37765, 13.03457" }) });
+  const z = await ortVomMac();
+  assert.ok(z.genau && Math.abs(z.lat - 52.37765) < 1e-6); assert.match(z.quelle, /Zwischenablage/);
+  _setzeHub(null);
+});

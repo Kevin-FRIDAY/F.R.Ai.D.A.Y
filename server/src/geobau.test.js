@@ -93,6 +93,10 @@ test("See: schmalste Stelle am Pin, Fußbrücke, Google-Maps-Stelle ohne 3D-Kart
   const p = ll(5, 20);
   const r = await G.quickCommand("Friday, bau mir auf dem Punkt eine Brücke", { macOrt: async () => ({ lat: p.lat, lon: p.lon, genau: true, name: "Retsee", quelle: "Google Maps (Safari)" }) });
   assert.match(r.answer, /Google Maps: Retsee/);
+  // v11.9.3: Tab ohne Pin – Friday sagt ehrlich, dass sie die Kartenmitte nimmt
+  const r0 = await G.quickCommand("bau mir auf dem Punkt eine Brücke", { macOrt: async () => ({ lat: p.lat, lon: p.lon, genau: false, name: "", quelle: "Google Maps (Safari)" }) });
+  assert.match(r0.answer, /keinen Pin, darum nehme ich die Mitte der Karte/);
+  await warte(Number(r0.actions[1].slice(7)));
   const j = await warte(Number(r.actions[1].slice(7)));
   assert.equal(j.status, "fertig", j.fehler);
   assert.equal(j.ergebnis.werte.nutzung, "fuss");
@@ -323,4 +327,24 @@ test("„Ich habe einen Punkt gesetzt, bau mir dort eine Brücke“: Google-Pin,
   assert.match(r2.answer, /keinen Google-Maps-Tab mit einem Marker/);
   const r3 = await G.quickCommand("ich habe einen punkt gesetzt bau mir dort eine brücke", { tipp: null, macOrt: async () => null, agentOnline: () => false });
   assert.match(r3.answer, /nicht an deinen Mac/);
+});
+
+test("v11.9.4: Mehrfamilienhaus mit Zahlwort, „Reißt es IKEA da weg“", () => {
+  const a = G.erkenne("So und jetze bauen wir momentan Mehrfamilienhaus sind mit zehn Etagen", { karteOffen: true });
+  assert.equal(a.art, "hochhaus"); assert.equal(a.etagen, 10);
+  assert.equal(G.erkenne("bau mir da ein Mehrfamilienhaus").etagen, 5);
+  assert.equal(G.erkenne("bau mir ein Mehrfamilienhaus"), null); // ohne Ort und ohne Karte: Haus-Werkstatt
+  assert.equal(G.erkenne("Reißt es IKEA da weg", { karteOffen: true }).abrissName, "ikea");
+});
+
+test("v11.9.4: „bau mir da ein Mehrfamilienhaus mit zehn Etagen“ in der offenen 3D-Welt", async () => {
+  daten = ikeaDaten();
+  const r = await G.quickCommand("bau mir da ein Mehrfamilienhaus mit zehn Etagen", { karte: ll(5, -5) });
+  const j = await warte(Number(r.actions[1].slice(7)));
+  assert.equal(j.status, "fertig", j.fehler);
+  assert.equal(j.ergebnis.werte.etagen, 10);
+  assert.match(j.ergebnis.sprechen, /Hochhaus mit 10 Etagen|Mehrfamilienhaus mit 10 Etagen/);
+  const k = await G.quickCommand("bau mir da ein Mehrfamilienhaus", { karte: ll(5, -5) });
+  const jk = await warte(Number(k.actions[1].slice(7)));
+  assert.match(jk.ergebnis.sprechen, /Mehrfamilienhaus mit 5 Etagen/);
 });

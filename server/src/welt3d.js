@@ -19,6 +19,22 @@ const R_WERKSTATT = /^(?:bau|baue|erstell|erstelle|mach|zeichne|konstruier|entwi
 // v11.9.2: „zeig mir X“ / „wo ist X“ / „flieg zu X“ – nur wenn die 3D-Welt offen ist
 const R_ZEIG = /^(?:zeig(?:e)?(?: mir)?(?: mal)?|wo (?:ist|liegt|steht)|flieg(?:e)?(?: mich)? (?:zu|zum|zur|nach|an)|such(?:e)?(?: mir)?) (.{2,80}?)\??$/;
 const R_NICHT_ORT = /br(?:ü|ue)cke|hochhaus|wetter|termin|kalender|nachricht|news|mail|erinnerung|aufgabe|liste|rezept|video|bild|foto|film|musik|song|kurs|aktie|preis|^(?:mein|meine|meinen|deine|die nachrichten)\b/;
+const FUELL = new Set(["in", "im", "bei", "am", "an", "der", "die", "das", "den", "dem", "von", "vom", "zum", "zur", "mir", "mal", "bitte"]);
+const kernWorte = (x) => String(x || "").replace(/-/g, " ").split(/\s+/).filter((w) => w && !FUELL.has(w));
+/** Steckt der kurze Ort („ikea“) in einer der letzten zwei Fragen mit mehr Angaben? Dann diese Angaben als Suche. */
+function genauereFrage(kurz, verlauf, t) {
+  if (!verlauf) return null;
+  const k = kernWorte(kurz);
+  if (!k.length) return null;
+  const fragen = (verlauf() || []).filter((x) => x?.role === "user").map((x) => roh(x.content)).filter((x) => x && normalize(x) !== t).reverse().slice(0, 2);
+  for (const f of fragen) {
+    const kern = ortAusFrage(f);
+    if (!kern) continue;
+    const w = kernWorte(kern.replace(/ (?:im|in der|auf der|auf dem) (?:lage ?zentrum|weltgeschehen|karte|globus).*$/, ""));
+    if (w.length > k.length && k.every((x) => w.includes(x))) return w.join(" ");
+  }
+  return null;
+}
 /** Kleingeschrieben, ohne „Friday,“ und Satzzeichen am Ende – aber mit „zeig mir“ (normalize schneidet das ab). */
 const roh = (x) => String(x || "").toLowerCase().replace(/^(?:hey |hallo )?friday[,!]?\s*/, "").replace(/[.!?„“"]+/g, " ").replace(/\s+/g, " ").trim();
 /** „zeig mir das IKEA in Berlin-Lichtenberg“ → „ikea in berlin-lichtenberg“ */
@@ -60,7 +76,10 @@ export async function ortFinden(text) {
   const q = String(text || "").trim();
   if (!q) return null;
   try {
-    const j = await holeJson(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1&lang=de`, { timeout: 8000 });
+    // v11.9.4: Nähe zu Kevins Zuhause bevorzugen („IKEA“ = das in Berlin, nicht in Zwolle); große Orte wie Paris bleiben Paris.
+    const h = await heimOrt().catch(() => null);
+    const nahe = h && Number.isFinite(+h.lat) && Number.isFinite(+h.lon) ? `&lat=${(+h.lat).toFixed(3)}&lon=${(+h.lon).toFixed(3)}` : "";
+    const j = await holeJson(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1&lang=de${nahe}`, { timeout: 8000 });
     const f = j.ok ? j.data?.features?.[0] : null;
     if (f?.geometry?.coordinates) {
       const p = f.properties || {};
@@ -142,6 +161,9 @@ export async function quickCommand(text, opts = {}) {
     // v11.9.2: „das IKEA in Berlin-Lichtenberg“ findet Photon oft nicht – dann ohne Artikel und ohne „in“ nochmal.
     const ohne = ortText.replace(/^(?:der|die|das) /, "");
     const versuche = [...new Set([ortText, ohne, ohne.replace(/ (?:in|bei|am|an der) /g, " ")])];
+    // v11.9.3: „das IKEA in 3D“ nach „zeig mir in Berlin Lichtenberg das IKEA“ → die genauere Frage von eben nehmen.
+    const genauer = genauereFrage(ohne, opts.verlauf, t);
+    if (genauer) versuche.unshift(genauer);
     try {
       for (const q of versuche) {
         ort = await finden(q);

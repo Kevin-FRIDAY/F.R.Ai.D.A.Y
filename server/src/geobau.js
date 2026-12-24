@@ -23,7 +23,11 @@ const RAD = Math.PI / 180;
 // ---------- Verstehen ----------
 const BAU_VERB = /(?:^|\s)(bau|baue|bauen|errichte|errichten|stell|stelle|setz|setze|plan|plane|planen|entwirf|entwerfe|mach|mache|konstruier|konstruiere|zeichne)(?:\s|$)/;
 const R_BRUECKE = /(?<![a-zäöüß])(?:(fu(?:ß|ss)g(?:ä|ae)nger|fu(?:ß|ss)|rad|radweg|eisenbahn|bahn|s-bahn|u-bahn|zug|stra(?:ß|ss)en|auto|autobahn|h(?:ä|ae)nge|schr(?:ä|ae)gseil|bogen|stabbogen|fachwerk|balken|holz|rahmen)-?)?br(?:ü|ue)cke(?![a-zäöüß])/;
-const R_HOCH = /hochhaus|wolkenkratzer|skyscraper|tower|turm(?:haus)?(?![a-zäöüß])|b(?:ü|ue)rohochhaus|wohnturm|(\d{1,3})\s*-?\s*(?:etagen|etagig|stockwerke?|st(?:ö|oe)ckig|geschosse?|geschossig)/;
+// v11.9.4: Zahlwörter („zehn Etagen“) und Mehrfamilienhaus/Wohnhaus/Bürogebäude zählen auch
+const ZAHLWORT = { zwei: 2, drei: 3, vier: 4, "fünf": 5, fuenf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, "zwölf": 12, zwoelf: 12, dreizehn: 13, vierzehn: 14, "fünfzehn": 15, fuenfzehn: 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19, zwanzig: 20, "dreißig": 30, dreissig: 30, vierzig: 40, "fünfzig": 50, fuenfzig: 50 };
+const R_ZAHLWORT = new RegExp(`(?:^|\\s)(${Object.keys(ZAHLWORT).join("|")})(?=\\s*-?\\s*(?:etagen|etagig|stockwerke?|st(?:ö|oe)ckig|geschosse?|geschossig))`, "g");
+const R_WOHNBAU = /mehrfamilienhaus|wohnhaus|wohnblock|wohngeb(?:ä|ae)ude|plattenbau|b(?:ü|ue)rogeb(?:ä|ae)ude|b(?:ü|ue)rohaus|hotel(?:geb(?:ä|ae)ude)?(?![a-zäöüß])/;
+const R_HOCH = /mehrfamilienhaus|wohnhaus|wohnblock|wohngeb(?:ä|ae)ude|plattenbau|b(?:ü|ue)rogeb(?:ä|ae)ude|b(?:ü|ue)rohaus|hochhaus|wolkenkratzer|skyscraper|tower|turm(?:haus)?(?![a-zäöüß])|b(?:ü|ue)rohochhaus|wohnturm|(\d{1,3})\s*-?\s*(?:etagen|etagig|stockwerke?|st(?:ö|oe)ckig|geschosse?|geschossig)/;
 const R_ABRISS = /(?:^|\s)(rei(?:ß|ss)|reiss|rei(?:ß|ss)t|abrei(?:ß|ss)en|abreissen|abriss|weg ?rei(?:ß|ss)en|entfern|entferne|platt ?machen|plattmachen|sprengen|spreng|abtragen)(?:\s|$)|(?:^|\s)(weg|abrei(?:ß|ss)en)(?:\s|$)/;
 const R_HIER = /(?:^|\s)(hier|hierhin|hierher|da|dahin|dort|dorthin|an diese stelle|an dieser stelle|an der stelle|auf die karte|in der karte|auf der karte|mitte der karte|(?:auf|an|bei) (?:dem|den|diesem|diesen|meinem|meinen) (?:punkt|pin|marker|ort)|am punkt|am pin|am marker|beim marker|an der markierung|an die markierung|wo (?:der|mein) (?:punkt|pin|marker)|markierte(?:n|m)? (?:stelle|ort|punkt)|in google maps|auf google maps|bei google maps|in maps|in google)(?:\s|$)/;
 // v10.7.1: „ich habe Google offen und einen Marker gesetzt“ → zuerst den Pin aus Google Maps nehmen, nicht die Mitte der 3D-Karte
@@ -40,7 +44,7 @@ function zahl(s) { return Number(String(s).replace(/\./g, "").replace(",", "."))
 
 /** Was will Kevin bauen? → { art, hier, ortText, flussName, etagen, hoehe, nutzung, typ, abriss, abrissName } | null */
 export function erkenne(text, { karteOffen = false } = {}) {
-  const t = normalize(text);
+  const t = normalize(text).replace(R_ZAHLWORT, (a, w) => a.replace(w, String(ZAHLWORT[w])));
   if (!t || t.length > 240) return null;
   const hier = R_HIER.test(t);
   const bauen = BAU_VERB.test(t) || /^(?:friday )?(?:eine?n? )?(?:br(?:ü|ue)cke|hochhaus)\b/.test(t);
@@ -69,6 +73,8 @@ export function erkenne(text, { karteOffen = false } = {}) {
   }
   if (h && (bauen || abriss) && ortsangabe) {
     let etagen = h[1] ? Number(h[1]) : null;
+    // Mehrfamilienhaus ohne Zahl: 5 Etagen, typisch für die Stadt
+    if (!etagen && R_WOHNBAU.test(t) && !/hochhaus|turm|wolkenkratzer/.test(t)) etagen = 5;
     const et = t.match(/(\d{1,3})\s*-?\s*(?:etagen|etagig|stockwerke?|st(?:ö|oe)ckig|geschosse?|geschossig)/);
     if (et) etagen = Number(et[1]);
     const m = t.match(/(\d[\d.,]*)\s*(?:m|meter)\s*hoch/);
@@ -84,7 +90,7 @@ export function erkenne(text, { karteOffen = false } = {}) {
 
 // „reiß das IKEA weg“ → "ikea"; „reiß das Gebäude weg“ → "" (= das Gebäude in der Mitte)
 function abrissName(t) {
-  const m = t.match(/(?:rei(?:ß|ss)|reiss|sprenge?|entferne?|abrei(?:ß|ss)en)(?: mal)? (?:das |den |die |dieses |diesen |diese )?([a-zäöüß0-9&' -]{2,40}?)(?: weg| ab| platt|$| und )/);
+  const m = t.match(/(?:rei(?:ß|ss)t?|reisst?|sprenge?|entferne?|abrei(?:ß|ss)en)(?: mal)? (?:es |mal )?(?:das |den |die |dieses |diesen |diese )?([a-zäöüß0-9&' -]{2,40}?)(?: da| dort| hier)?(?: weg| ab| platt|$| und )/);
   const n = m ? m[1].trim() : "";
   if (!n || /^(gebäude|gebaeude|haus|ding|teil|alles|das|da|hier|es|halle|markt|laden|geschäft|geschaeft)$/.test(n)) return "";
   return n.replace(/ (gebäude|gebaeude|haus|markt|halle)$/, "");
@@ -929,6 +935,13 @@ function gebHoehe(tg = {}) {
 }
 
 // ---------- Hochhaus bemessen ----------
+// v11.9.4: Unter der Hochhausgrenze (22 m) heißt es Mehrfamilienhaus / Bürogebäude / Hotel
+function bauName(h, lang = false) {
+  const hoch = (h.etagen || 0) > 7 && (h.hoehe || 0) > 22; // Fußboden oberstes Geschoss über 22 m ≈ ab 8 Etagen
+  if (h.nutzung === "buero") return hoch ? (lang ? "Bürohochhaus" : "Hochhaus") : "Bürogebäude";
+  if (h.nutzung === "hotel") return hoch ? (lang ? "Hotelhochhaus" : "Hochhaus") : "Hotel";
+  return hoch ? (lang ? "Wohnhochhaus" : "Hochhaus") : "Mehrfamilienhaus";
+}
 export function bemesseHochhaus({ etagen = null, hoehe = null, nutzung = "wohnen", grund, abriss = [], breitengrad = 52.5, parkplatzFlaeche = 0, hoechsterNachbar = 0 }) {
   const fh = nutzung === "buero" ? 3.8 : nutzung === "hotel" ? 3.4 : 3.25, eg = 5.5;
   let N = etagen || (hoehe ? Math.round((hoehe - eg - 6) / fh) + 1 : 30);
@@ -1029,10 +1042,10 @@ export function planHochhaus(lage, h) {
   for (let i = 0; i < 6; i++) leute.push(zyl("Mensch", [ta / 2 + 4 + (i % 3) * 1.6, 0.9, -tb / 2 + i * 2.2], 0.25, 1.8, "y", ["rot", "blau", "gelb"][i % 3], null, { umgebung: true }));
   leute.push(...auto(ta / 2 + 10, 0, tb / 2 + 2, 1).map((p) => ({ ...p, umgebung: true })));
   steps.push({ status: "Maßstab", sagen: "", teile: leute });
-  const titel = `${h.nutzung === "buero" ? "Bürohochhaus" : h.nutzung === "hotel" ? "Hotelhochhaus" : "Wohnhochhaus"} mit ${N} Etagen`;
-  const plan = ergebnis(titel, "Hochhaus", steps, { Höhe: h.hoehe, Breite: ta, Tiefe: tb }, `Hochhaus auf ${lage.grund.art === "parkplatz" ? "einem Parkplatz" : "dem Grundstück"}.`);
+  const titel = `${bauName(h, true)} mit ${N} Etagen`;
+  const plan = ergebnis(titel, "Hochhaus", steps, { Höhe: h.hoehe, Breite: ta, Tiefe: tb }, `${bauName(h)} auf ${lage.grund.art === "parkplatz" ? "einem Parkplatz" : "dem Grundstück"}.`);
   plan.titel = titel;
-  plan.einleitung = `Ich setze das Hochhaus genau an die Stelle.`;
+  plan.einleitung = `Ich setze das ${bauName(h)} genau an die Stelle.`;
   plan.kennzahlen = kennzahlenHochhaus(h);
   plan.fazit = `Fertig, Chef. ${de(h.hoehe)} Meter hoch.`;
   return plan;
@@ -1537,7 +1550,7 @@ async function analyseHochhaus(job, wunsch, ort) {
   const g0 = lage.abriss[0];
   const sprechen = [
     g0 ? `${g0.name ? `${g0.name} ist` : "Das alte Gebäude ist"} weg, das wären ${de(h.schutt)} Tonnen Bauschutt.` : `Das Grundstück ist ${lage.grund.art === "parkplatz" ? "ein Parkplatz" : "frei"}, ${de(lage.grund.flaeche)} Quadratmeter.`,
-    `Hier steht jetzt ein Hochhaus mit ${h.etagen} Etagen, ${de(h.hoehe)} Meter hoch${h.hoechsterNachbar ? `, das höchste Gebäude ringsum hat ${de(h.hoechsterNachbar)} Meter` : ""}.`,
+    `Hier steht jetzt ein ${bauName(h)} mit ${h.etagen} Etagen, ${de(h.hoehe)} Meter hoch${h.hoechsterNachbar ? `, das höchste Gebäude ringsum hat ${de(h.hoechsterNachbar)} Meter` : ""}.`,
     h.wohnungen ? `Drin sind ${de(h.wohnungen)} Wohnungen für etwa ${de(h.bewohner)} Menschen.` : h.arbeitsplaetze ? `Drin ist Platz für ${de(h.arbeitsplaetze)} Arbeitsplätze.` : `Das Hotel hat ${de(h.zimmer)} Zimmer.`,
     `Es wiegt etwa ${de(h.gewicht)} Tonnen und steht auf ${de(h.pfaehle)} Bohrpfählen, ${h.pfahlLaenge} Meter tief.`,
     `Im Winter wirft es mittags ${de(h.schatten[0])} Meter Schatten.`,
@@ -1620,7 +1633,9 @@ export async function quickCommand(text, opts = {}) {
   const job = starte(w, ort, text);
   // v11.8.0: Stelle kam aus einem Google-Maps-Tab → Friday holt sich selbst wieder nach vorne
   if (mac && /\(/.test(String(mac.quelle || "")) && !/Zwischenablage/.test(mac.quelle)) (opts.nachVorne || fridayNachVorne)().catch(() => {});
-  const woher = ausText ? "Ich nehme deine Koordinaten. " : !mac && !opts.karte && tipp && ort.lat === tipp.lat ? "Ich nehme die Stelle, die du im Weltgeschehen angetippt hast. " : mac ? `Ich nehme die Stelle aus ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")}${mac.name ? `: ${mac.name}` : ""}. ` : "";
+  const woher = ausText ? "Ich nehme deine Koordinaten. " : !mac && !opts.karte && tipp && ort.lat === tipp.lat ? "Ich nehme die Stelle, die du im Weltgeschehen angetippt hast. " : mac ? (mac.genau === false
+      ? `In ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")} sehe ich keinen Pin, darum nehme ich die Mitte der Karte. Für die genaue Stelle: Rechtsklick auf den Punkt und auf die Koordinaten klicken. `
+      : `Ich nehme die Stelle aus ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")}${mac.name ? `: ${mac.name}` : ""}. `) : "";
   const satz = w.art === "bruecke" ? "Ich schaue mir die Stelle an: Wasser, Ufer und Schifffahrt." : w.art === "abriss" ? "Ich schaue, was da steht." : "Ich schaue mir das Grundstück an.";
   return { answer: woher + satz, actions: ["welt3d", `geobau:${job.id}`] };
 }
