@@ -121,6 +121,7 @@ import { erkenne as auftragErkennen, neuesProtokoll, nachhakText, sollNachhaken,
 import { tabelleErstellen, vorlageFuer } from "./tabellen.js";
 // Sprachverständnis (v1.166.0): mehrere Befehle in einem Satz, Folgefragen, Rückfragen, Korrekturen, Rückgängig.
 import * as verstehen from "./verstehen.js";
+import * as sprachherz from "./sprachherz.js";
 import * as kennenlernen from "./kennenlernen.js";
 
 // Denk-Tempo (Einstellungen → Assistent): schnell ist der Standard.
@@ -309,9 +310,41 @@ function logbuchBefehl(opts, res, dauer) {
   });
 }
 
+// v11.10.0 Sprach-Herz („Friday 10x“ Stufe 1): glättet Erkennungsfehler und Füllwörter, löst „das / dort / da“ über den
+// Zusammenhang auf, ergänzt abgeschnittene Sätze und fragt nur nach, wenn wirklich etwas fehlt. Erst danach laufen
+// alle Schnellbefehle und Claude – mit dem geglätteten Satz. Im Archiv bleibt der Originalsatz stehen.
+async function askVerstanden(opts) {
+  const kanal = opts.channel || "web";
+  const roh = String(opts.text || "");
+  const mitHerz = opts.mode !== "translate" && !opts.image && roh && opts.keepHistory !== false && !sternVorrang() && !kennenlernen.laeuft();
+  if (!mitHerz) return askVerstandenKern(opts);
+  let text = roh;
+  const herz = [];
+  try {
+    const rep = sprachherz.reparieren(roh);
+    if (rep.geaendert) { text = rep.text; herz.push("sprachherz:repariert"); }
+    const auf = gaeste.aktiv() ? null : sprachherz.aufloesen(text, kanal);
+    if (auf?.antwort) {
+      const res = { answer: auf.antwort, actions: [`sprachherz:${auf.art}`] };
+      sprachherz.merke(kanal, text, res);
+      return res;
+    }
+    if (auf?.text) { text = auf.text; herz.push(`sprachherz:${auf.art}`); }
+  } catch (err) {
+    console.error("Sprach-Herz:", err.message);
+    text = roh;
+  }
+  const res = await askVerstandenKern(text === roh ? opts : { ...opts, text });
+  try {
+    if (res && herz.length) res.actions = [...(res.actions || []), ...herz];
+    if (!gaeste.aktiv()) sprachherz.merke(kanal, text, res);
+  } catch { /* Zusammenhang ist nur Hilfe */ }
+  return res;
+}
+
 // Sprachverständnis vor dem eigentlichen Gehirn: Gesprächsbefehle, Folgefragen/Rückfragen/Korrekturen
 // und mehrere Befehle in einem Satz. Alles andere geht unverändert an askIntern.
-async function askVerstanden(opts) {
+async function askVerstandenKern(opts) {
   const kanal = opts.channel || "web";
   const text = String(opts.text || "");
   // v1.177.0 Großauftrag ("Drehbuch schreiben, Film drehen, Webseite und Auto bauen") – vor dem Zerlegen in
