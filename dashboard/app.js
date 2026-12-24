@@ -577,7 +577,7 @@
         // ab der Stelle weiter, an der sie unterbrochen wurde (höchstens 4-mal).
         const basisTempo = Number(storage.get("friday_rate")) || 1.05;
         const basisHoehe = Number(storage.get("friday_pitch")) || 1;
-        // v10.8.0: Meldet, bis wohin Friday gerade spricht (Zeichen im ganzen Text) – damit Fenster wie der
+        // v10.9.0: Meldet, bis wohin Friday gerade spricht (Zeichen im ganzen Text) – damit Fenster wie der
         // Wikipedia-Fund genau dann aufgehen, wenn Friday davon redet.
         const melde = (stelle, ende = false) => { try { window.dispatchEvent(new CustomEvent("friday-spricht", { detail: { text, stelle, ende, nr } })); } catch { /* egal */ } };
         let stueckAb = 0;
@@ -975,7 +975,7 @@
         // v8.2.0 Webseiten gelesen/verglichen → Fenster mit der ganzen Liste.
         const wvA = aktion("webvergleich:");
         if (wvA) window.FridayWebvergleich?.open(wvA.slice(13));
-        // v10.8.0 Wikipedia-Funde: jedes Fenster geht auf, sobald Friday davon spricht (versetzt übereinander).
+        // v10.9.0 Wikipedia-Funde: jedes Fenster geht auf, sobald Friday davon spricht (versetzt übereinander).
         const wikiIds = (data.actions || []).filter((a) => typeof a === "string" && a.startsWith("wikifund:")).map((a) => a.slice(9));
         if (wikiIds.length) window.FridayWikifund?.zeigeBeimSprechen(wikiIds, answer, { stimme: $("voice-toggle")?.checked !== false });
         else if (hat("wikifunde")) window.FridayWikifund?.open();

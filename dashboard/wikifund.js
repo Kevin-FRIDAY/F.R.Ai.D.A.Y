@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Wikipedia-Fund (v10.8.0): Wenn Friday bei Wikipedia nachschlägt, zeigt dieses Fenster,
+// F.R.Ai.D.A.Y Wikipedia-Fund (v10.9.0): Wenn Friday bei Wikipedia nachschlägt, zeigt dieses Fenster,
 // was sie geholt hat – Titel, Bild, die Zusammenfassung, wonach gefragt wurde und den Link zum ganzen Artikel.
 // Mehrere Funde (Kevins Wunsch): das erste Fenster geht auf, jedes weitere legt sich leicht versetzt darüber –
 // und zwar genau dann, wenn Friday in ihrer Ansage bei diesem Thema ankommt (Ereignis „friday-spricht“ aus app.js).

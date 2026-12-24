@@ -333,7 +333,7 @@ async function askVerstanden(opts) {
       console.error("Webvergleich:", err.message);
     }
   }
-  // v10.8.0 „Zeig mir, was du aus Wikipedia geholt hast“ – öffnet den letzten Wikipedia-Fund, ohne Claude.
+  // v10.9.0 „Zeig mir, was du aus Wikipedia geholt hast“ – öffnet den letzten Wikipedia-Fund, ohne Claude.
   if (opts.mode !== "translate" && !opts.image && text && !sternVorrang() && !kennenlernen.laeuft()) {
     try {
       const wf = wikifundQuick(text);
@@ -1200,7 +1200,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
           }
           // v8.2.0: Webseiten gelesen/verglichen → Fenster mit der ganzen Liste.
           if ((tool.name === "webseiten_vergleichen" || tool.name === "webseite_lesen") && result?.id) actions.push(`webvergleich:${result.id}`);
-          // v10.8.0: Bei Wikipedia nachgeschlagen → Fenster mit dem Fund (Titel, Bild, Text, Link).
+          // v10.9.0: Bei Wikipedia nachgeschlagen → Fenster mit dem Fund (Titel, Bild, Text, Link).
           if (tool.name === "lookup" && result?.fund_id) actions.push(`wikifund:${result.fund_id}`);
           if (result && Array.isArray(result.content)) return { type: "tool_result", tool_use_id: tool.id, content: result.content };
           const isError = Boolean(result && result.error);

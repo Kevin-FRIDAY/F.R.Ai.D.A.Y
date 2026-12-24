@@ -1,4 +1,4 @@
-// Wikipedia-Funde (v10.8.0): merken, Werkzeug „lookup“ merkt mit, Sprachbefehl zeigt einen oder mehrere Funde.
+// Wikipedia-Funde (v10.9.0): merken, Werkzeug „lookup“ merkt mit, Sprachbefehl zeigt einen oder mehrere Funde.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

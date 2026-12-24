@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Wikipedia-Funde (v10.8.0): Kevins Wunsch „Friday hat gesagt, sie hat was aus Wikipedia geholt –
+// F.R.Ai.D.A.Y Wikipedia-Funde (v10.9.0): Kevins Wunsch „Friday hat gesagt, sie hat was aus Wikipedia geholt –
 // das soll sie mir zeigen“. Jedes Nachschlagen bei Wikipedia (Claude-Werkzeug „lookup“ und Offline-Gehirn)
 // wird hier gemerkt: Titel, Zusammenfassung, Bild, Link, Frage und Zeit. Das Dashboard öffnet danach das
 // Fenster „Wikipedia-Fund“ (dashboard/wikifund.js). Per Sprache: „zeig mir, was du aus Wikipedia geholt hast“.

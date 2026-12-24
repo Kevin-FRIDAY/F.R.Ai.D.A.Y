@@ -860,7 +860,7 @@ async function runToolIntern(name, input = {}, wer = {}) {
     case "iss":
       return getISS();
     case "lookup": {
-      // v10.8.0: Fund merken, damit das Dashboard ihn zeigen kann („zeig mir, was du aus Wikipedia geholt hast“).
+      // v10.9.0: Fund merken, damit das Dashboard ihn zeigen kann („zeig mir, was du aus Wikipedia geholt hast“).
       const r = await getWiki(input.term || "");
       const fundId = wikiMerke(r, { frage: input.term || "", quelle: "claude" });
       return fundId ? { ...r, fund_id: fundId, hinweis: "Das Dashboard zeigt Boss den Wikipedia-Fund als Fenster mit Bild und Link." } : r;

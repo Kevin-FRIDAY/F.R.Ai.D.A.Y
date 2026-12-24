@@ -1,4 +1,4 @@
-# Wikipedia-Funde zeigen (v10.8.0)
+# Wikipedia-Funde zeigen (v10.9.0)
 
 Wenn Friday etwas bei Wikipedia nachschlägt, siehst du jetzt, was sie geholt hat.
 
