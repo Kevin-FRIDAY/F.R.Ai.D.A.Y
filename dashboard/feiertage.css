@@ -1,0 +1,62 @@
+/* v10.7.0 Feiertags-Design (feiertage.js). Alles unter den Fenstern (.sheet z 25) und ohne Klicks. */
+#fx-himmel { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 24; pointer-events: none; }
+#fx-deko { position: fixed; inset: 0; z-index: 24; pointer-events: none; overflow: hidden; }
+#fx-deko { transition: opacity .35s; }
+#fx-deko.fx-aus { opacity: 0; }
+#fx-deko svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* Weihnachtskugeln oben, sanft schaukelnd */
+.fx-kugeln { position: absolute; top: 0; left: 0; right: 0; height: 0; }
+.fx-kugel { position: absolute; top: 0; width: 26px; transform-origin: 50% 0; animation: fx-schaukeln 5.5s ease-in-out infinite alternate; filter: drop-shadow(0 4px 10px rgba(0,0,0,.45)) drop-shadow(0 0 8px rgba(255,220,140,.25)); }
+.fx-faden { display: block; width: 1px; height: var(--faden, 30px); margin: 0 auto -3px; background: linear-gradient(rgba(255,230,180,.15), rgba(255,230,180,.7)); }
+@keyframes fx-schaukeln { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+
+/* Baum unten rechts mit funkelnden Lichtern */
+.fx-baum { position: absolute; right: 18px; bottom: 14px; width: 92px; filter: drop-shadow(0 0 16px rgba(80,255,150,.18)) drop-shadow(0 8px 18px rgba(0,0,0,.5)); }
+.fx-licht { animation: fx-funkeln 2.4s ease-in-out infinite; }
+@keyframes fx-funkeln { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.fx-sternglow { animation: fx-funkeln 3.2s ease-in-out infinite; transform-origin: 50px 12px; }
+.fx-geschenke { position: absolute; bottom: -2px; left: 2px; right: 6px; display: flex; justify-content: space-between; pointer-events: none; }
+.fx-geschenke i { width: 22px; height: 18px; border-radius: 3px; background: linear-gradient(90deg, transparent 42%, #ffd45c 42% 58%, transparent 58%), linear-gradient(#c8102e, #8e0c22); box-shadow: 0 0 10px rgba(255,80,100,.3); }
+.fx-geschenke i + i { width: 18px; height: 14px; background: linear-gradient(90deg, transparent 40%, #fff 40% 60%, transparent 60%), linear-gradient(#1e6fd9, #13489a); }
+
+/* Ostern: Wiese, Eier, Hase */
+.fx-wiese { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; background:
+  radial-gradient(14px 22px at 10px 26px, rgba(90,200,90,.55) 60%, transparent 62%) 0 0 / 22px 26px repeat-x,
+  linear-gradient(transparent, rgba(40,120,50,.35)); opacity: .8; }
+.fx-eier { position: absolute; transform: translateX(-50%); display: flex; justify-content: space-between; align-items: flex-end; }
+.fx-ei:nth-child(2), .fx-ei:nth-child(4) { margin-bottom: 10px; }
+.fx-ei { width: 30px; transform: rotate(var(--dreh, 0deg)); filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); }
+.fx-hase { position: absolute; left: 14px; bottom: -8px; width: 84px; filter: drop-shadow(0 6px 14px rgba(0,0,0,.5)); }
+.fx-ohren { transform-origin: 45px 42px; animation: fx-ohren 4s ease-in-out infinite; }
+@keyframes fx-ohren { 0%, 80%, 100% { transform: rotate(0); } 86% { transform: rotate(-6deg); } 92% { transform: rotate(4deg); } }
+
+/* Halloween */
+.fx-kuerbisse { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: space-between; padding: 0 20px; }
+.fx-kuerbisse > div { width: 64px; filter: drop-shadow(0 0 14px rgba(255,140,40,.45)); }
+.fx-glimm { animation: fx-funkeln 1.8s ease-in-out infinite; }
+
+/* Gruß-Schild beim Start (einmal pro Tag und Fenster) */
+#fx-gruss { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 74px); transform: translateX(-50%); z-index: 24; pointer-events: none;
+  padding: 9px 18px; border-radius: 999px; font-weight: 600; letter-spacing: .03em; white-space: nowrap; color: #fff6e6;
+  background: rgba(var(--glas-rgb, 20,12,6), .72); border: 1px solid rgba(var(--akzent-rgb, 255,138,30), .6);
+  box-shadow: 0 0 24px rgba(var(--akzent-rgb, 255,138,30), .35), 0 10px 30px rgba(0,0,0,.45);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: fx-rein .6s ease-out; transition: opacity 1s, transform 1s; }
+#fx-gruss.weg { opacity: 0; transform: translate(-50%, -10px); }
+@keyframes fx-rein { from { opacity: 0; transform: translate(-50%, -14px); } }
+
+/* Friday unter einem Fenster oder im Hintergrund: Schmuck steht still */
+html.friday-verdeckt #fx-deko *, html.friday-ruhe #fx-deko * { animation-play-state: paused !important; }
+
+/* Handy: kleiner, über der Navi-Leiste */
+@media (max-width: 900px) {
+  .fx-weg-handy { display: none; }
+  .fx-kugel { width: 20px; }
+  .fx-geschenke { display: none; }
+  .fx-hase { width: 58px; }
+  .fx-wiese { bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); }
+  .fx-ei { width: 22px; }
+  .fx-kuerbisse > div { width: 44px; }
+  #fx-gruss { font-size: 14px; top: calc(env(safe-area-inset-top, 0px) + 118px); }
+}
+@media (prefers-reduced-motion: reduce) { #fx-deko * { animation: none !important; } }
