@@ -48,6 +48,7 @@ import { getISS } from "./extras.js";
 import * as alexa from "./alexa.js";
 import * as fernseher from "./fernseher.js";
 import { DIENSTE, alleStatus } from "./dienste.js";
+import * as higgsfield from "./higgsfield.js";
 import { callback as spotifyCallback } from "./spotify.js";
 import { hueSprechenAn, sprechen as hueSprechen } from "./hue.js";
 import { haBereit } from "./homeassistant.js";
@@ -335,7 +336,7 @@ const DASHBOARD_LOG = [
   ["POST", /^\/lage\/([^/]+)\/einschaetzung$/, "welt", (q, m) => `Lage-Einschätzung: ${decodeURIComponent(m[1])}`],
   ["DELETE", /^\/reminders\/([^/]+)$/, "erinnerung", () => "Erinnerung gelöscht"],
 ];
-const DIENST_BEREICH = { openrouter: "system", anrufe: "anruf", kalender: "kalender", spotify: "musik", hue: "smarthome", homeassistant: "smarthome", todoist: "aufgabe", notion: "suche", stimme: "system", cesium: "welt" };
+const DIENST_BEREICH = { openrouter: "system", anrufe: "anruf", kalender: "kalender", spotify: "musik", hue: "smarthome", homeassistant: "smarthome", todoist: "aufgabe", notion: "suche", stimme: "system", cesium: "welt", higgsfield: "video" };
 app.use("/api", (req, res, next) => {
   if (req.method === "GET") return next();
   for (const [methode, muster, bereich, titel] of DASHBOARD_LOG) {
@@ -694,6 +695,17 @@ app.post("/api/dienste/:id/befehl", asyncRoute(async (req, res) => {
   const r = await m.command(nurText(req.body));
   res.status(r.ok ? 200 : 400).json(r);
 }));
+// v12.8.0 Higgsfield KI-Videos: Rückfrage mit Preis bestätigen, Stand eines Auftrags abfragen.
+app.post("/api/higgsfield/bestaetigen", asyncRoute(async (req, res) => {
+  const r = await higgsfield.bestaetigen(req.body?.ja === true);
+  res.status(r.ok ? 200 : 400).json(r);
+}));
+app.get("/api/higgsfield/auftrag/:id", (req, res) => {
+  const a = higgsfield.auftrag(req.params.id);
+  res.setHeader("Cache-Control", "no-store");
+  if (!a) return res.status(404).json({ ok: false, error: "Diesen Auftrag kenne ich nicht (mehr)." });
+  res.json({ ok: true, auftrag: a });
+});
 app.get("/api/agents", (req, res) => res.json(agentsWithStatus()));
 // Agenten-Einsatz (v1.165.0): Agent losschicken, Bericht zurück ("team" = Team-Lagebericht)
 app.post("/api/agents/:id/einsatz", asyncRoute(async (req, res) => {
