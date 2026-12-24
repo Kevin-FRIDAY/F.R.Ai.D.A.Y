@@ -1190,7 +1190,7 @@
   bindFlag("set-globus-nacht", "friday_globus_nacht", true); // v8.10.0
   bindFlag("set-globus-wolken", "friday_globus_wolken", true);
   bindFlag("set-globus-sterne", "friday_globus_sterne", true);
-  bindFlag("set-globus-relief", "friday_globus_relief", true); // v12.5.0
+  bindFlag("set-globus-relief", "friday_globus_relief", true); // v12.6.0
   bindFlag("set-reduce", "friday_reduce", false);
   const applyReduce = () => document.body.classList.toggle("reduce-anim", storage.get("friday_reduce") === "1");
   applyReduce();

@@ -1,4 +1,4 @@
-# Globus mit Relief und Meerestiefen (v12.5.0)
+# Globus mit Relief und Meerestiefen (v12.6.0)
 
 Der Globus sieht jetzt aus wie in deinem Video: Berge plastisch, das Meer in Tiefenstufen, Meere beschriftet.
 
