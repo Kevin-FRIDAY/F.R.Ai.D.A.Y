@@ -4,7 +4,7 @@
 //   2. Ja → Auftrag geht an Higgsfield, Friday fragt alle paar Sekunden nach dem Stand.
 //   3. Fertig → Video landet in ~/Friday-Video/Fertig (Schnitt-Studio → Alle Videos, Archiv) + Nachricht aufs iPhone.
 // Schlüssel holen (v12.8.1): open.higgsfield.ai → API Keys → „Copy API key“. Das neue Higgsfield gibt EINEN Schlüssel.
-// Ältere Zugänge (cloud.higgsfield.ai) hatten zwei Teile „API Key“ + „Secret“ – geht weiterhin (zweites Feld).
+// Ältere Zugänge (cloud.higgsfield.ai) hatten zwei Teile „API Key“ + „Secret“ – geht weiterhin als „id:secret“ im selben Feld.
 // Kevin trägt ihn im Fenster Verbindungen ein – nie im Chat posten.
 // Liegt in data/verbindungen.json unter "higgsfield" oder in der .env als HIGGSFIELD_KEY.
 // API: POST https://api.higgsfield.ai/<modell> → {request_id, status_url}; GET status_url → queued/in_progress/
@@ -337,10 +337,9 @@ export async function status() {
       : "Nicht eingerichtet. Mit deinem Higgsfield-Schlüssel macht Friday echte KI-Videos.",
     hinweis: ein
       ? "Jedes Video kostet echtes Higgsfield-Guthaben. Friday nennt vorher den ungefähren Preis und wartet auf dein „Ja“. Fertige Videos: Schnitt-Studio → Alle Videos."
-      : "Schlüssel holen: open.higgsfield.ai öffnen → anmelden → „API Keys“ → „Copy API key“ → oben einfügen. Das Feld „Secret“ brauchst du nur bei alten Schlüsseln mit zwei Teilen. Nie im Chat posten. Anleitung 156.",
+      : "Schlüssel holen: open.higgsfield.ai öffnen → anmelden → „API Keys“ → „Copy API key“ → hier einfügen. (Alte Schlüssel mit zwei Teilen als „Key:Secret“ in dasselbe Feld.) Nie im Chat posten. Anleitung 156.",
     felder: ein ? [] : [
       { name: "key", label: "Higgsfield API Key", typ: "password", platzhalter: "aus open.higgsfield.ai → API Keys → Copy API key" },
-      { name: "secret", label: "Secret (nur bei alten Schlüsseln, sonst leer lassen)", typ: "password", platzhalter: "leer lassen" },
     ],
     auswahl: ein
       ? [
@@ -354,13 +353,31 @@ export async function status() {
   };
 }
 
+/** Bereinigt Eingefügtes: Leerzeichen/Zeilenumbrüche, Anführungszeichen, „Key “/„Bearer “, „HF_API_KEY=“ davor. */
+export function saeubere(roh) {
+  return String(roh || "")
+    .replace(/[\s\u200b\u00a0]+/g, "")
+    .replace(/^["'„“”`]+|["'„“”`]+$/g, "")
+    .replace(/^(?:Authorization:)?(?:Key|Bearer)(?=[A-Za-z0-9])/i, "")
+    .replace(/^(?:HF_API_KEY|HF_KEY|HIGGSFIELD_KEY|HIGGSFIELD_API_KEY)=/i, "");
+}
+
+// v12.8.2: Nur noch EIN Feld. Ein zweites Passwort-Feld füllte Safari automatisch mit dem Friday-Passwort aus,
+// dann lehnte Friday den Schlüssel ab. Alte Zwei-Teile-Schlüssel gehen als „id:secret“ in dasselbe Feld.
 export async function einrichten({ key, id, secret } = {}) {
-  const k = String(key || id || "").trim();
-  const z = zerlegeSchluessel(k, secret);
-  if (!V.schluesselOk(k.replace(/^(?:Key|Bearer)\s+/i, ""), 8, 600) || (secret && !V.schluesselOk(secret, 8, 500))) {
-    return { ok: false, error: "Das sieht nicht wie ein Higgsfield-Schlüssel aus. Kopier ihn auf open.higgsfield.ai → API Keys mit „Copy API key“ und füge ihn ins erste Feld ein (ohne Leerzeichen)." };
+  const k = saeubere(key || id);
+  if (/[•●*]{3,}/.test(k)) return { ok: false, error: "Da sind nur Punkte drin. Tipp auf open.higgsfield.ai auf „Copy API key“ (nicht den Text abschreiben) und füge ihn dann hier ein." };
+  if (!V.schluesselOk(k, 8, 600)) {
+    return { ok: false, error: "Das Feld ist leer oder zu kurz. Tipp auf open.higgsfield.ai → API Keys auf „Copy API key“ und füge den Schlüssel hier ein." };
   }
-  const p = await pruefen(z);
+  let p = await pruefen(k);
+  // Ganz alter Weg: Schlüssel + Secret getrennt (nur falls jemand noch beides schickt).
+  const s2 = saeubere(secret);
+  let z = k;
+  if (!p.ok && s2 && !k.includes(":") && V.schluesselOk(s2, 8, 500)) {
+    const p2 = await pruefen(`${k}:${s2}`);
+    if (p2.ok) { p = p2; z = `${k}:${s2}`; }
+  }
   if (!p.ok) return p;
   V.set("higgsfield", { key: z, id: undefined, secret: undefined });
   return { ok: true, text: "Higgsfield ist verbunden. Sag „Friday, mach mit Higgsfield ein Video von …“." };

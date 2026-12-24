@@ -1,4 +1,4 @@
-# KI-Videos mit Higgsfield (v12.8.0, Schlüssel-Fix v12.8.1)
+# KI-Videos mit Higgsfield (v12.8.0, Schlüssel-Fix v12.8.2)
 
 Friday macht echte KI-Videos aus einem Satz, mit deinem eigenen Higgsfield-Zugang.
 
@@ -12,8 +12,8 @@ Friday macht echte KI-Videos aus einem Satz, mit deinem eigenen Higgsfield-Zugan
 ## 2. In Friday eintragen
 
 1. Werkzeug-Menü → **Verbindungen** (oder Einstellungen → Verbindungen).
-2. Bei **🎬 Higgsfield KI-Videos** den Schlüssel ins erste Feld **Higgsfield API Key** einfügen.
-   Das Feld **Secret** lässt du leer. Das brauchen nur alte Schlüssel, die aus zwei Teilen bestanden.
+2. Bei **🎬 Higgsfield KI-Videos** den Schlüssel ins Feld **Higgsfield API Key** einfügen.
+   (Alte Schlüssel aus zwei Teilen: als `Key:Secret` in dasselbe Feld.)
 3. **Verbinden** tippen. Friday prüft den Schlüssel sofort. Die Prüfung kostet nichts.
 
 Danach kannst du dort Modell (Seedance 2.5, Seedance 2.0, Kling 3.0), Länge (5 oder 10 Sekunden), Format und Bildqualität (480p/720p) wählen.
@@ -39,7 +39,7 @@ Kling 3.0: etwa 42 Cent). Was wirklich abgebucht wurde, siehst du auf open.higgs
 
 ## Wenn etwas nicht klappt
 
-- „Higgsfield kennt diesen Schlüssel nicht“: Schlüssel nochmal mit „Copy API key“ kopieren, Secret-Feld leer lassen.
+- „Higgsfield kennt diesen Schlüssel nicht“: Schlüssel nochmal mit „Copy API key“ kopieren (nicht abschreiben, die Punkte sind nicht der Schlüssel).
 - „Nicht genug Guthaben“: auf open.higgsfield.ai aufladen (Add funds).
 - „Modell nicht freigeschaltet“: in Verbindungen ein anderes Modell wählen.
 - „Wegen Inhalts-Regeln abgelehnt“: Beschreibung ändern.
