@@ -410,7 +410,7 @@
   }
   const teilX = (p) => { const b = teilBox(p); return b ? (b.lo[0] + b.hi[0]) / 2 : 0; };
 
-  // v11.5.1: echte Geländehöhe entlang der Brückenachse (Foto-3D, sonst Gelände) – damit nichts im Fels steckt
+  // v11.8.0: echte Geländehöhe entlang der Brückenachse (Foto-3D, sonst Gelände) – damit nichts im Fels steckt
   async function hoehenEntlang(v, k, xs) {
     const C = window.Cesium, b = (k.achse || 0) * Math.PI / 180;
     const pkt = xs.map((x) => C.Cartographic.fromDegrees(k.lon + (x * Math.sin(b)) / (111320 * Math.cos(k.lat * Math.PI / 180)), k.lat + (x * Math.cos(b)) / 110540));

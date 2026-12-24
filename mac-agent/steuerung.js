@@ -327,7 +327,7 @@ export function macheSteuerung({ run, osa }) {
       return { tabs: tabs.slice(0, 20) };
     },
 
-    // v11.5.1: Zurück zu Friday – den Browser-Tab mit dem Friday-Dashboard nach vorne holen (z. B. nach Google Maps)
+    // v11.8.0: Zurück zu Friday – den Browser-Tab mit dem Friday-Dashboard nach vorne holen (z. B. nach Google Maps)
     async friday_vorne() {
       let laufend = [];
       try { laufend = String(await sys("name of every application process whose background only is false")).split(/,\s*/).map((x) => x.trim()); } catch { return { ok: false }; }

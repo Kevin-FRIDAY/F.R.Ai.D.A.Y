@@ -4,9 +4,12 @@
 //   bleibt das alte darunter liegen und kommt nach dem Schließen wieder zum Vorschein.
 // - Esc schließt immer nur das oberste Fenster.
 // Geschlossen wird über den ✕-Knopf des Fensters, damit z. B. die Kamera richtig ausgeht.
+// v11.6.0 (Kevin: „Bin ich im Markt und sage ‚zeig mir Deutschland‘, soll sie den Markt schließen“):
+// Kommt das neue Fenster von einem Befehl (Stimme, Tippen, Apple Watch), gehen IMMER alle anderen zu –
+// egal, wo vorher getippt wurde. Auch die 3D-Welt und der Großauftrag zählen jetzt als Fenster.
 (() => {
   const AUSSER = new Set(["login", "call", "upd-bar", "auftrag-bar"]);
-  const AUCH = ["sat", "camera", "vision", "schnitt", "markt", "werkstatt", "webseiten", "lage", "dok"];
+  const AUCH = ["sat", "camera", "vision", "schnitt", "markt", "werkstatt", "webseiten", "lage", "dok", "welt3d", "grossauftrag"];
   const istFenster = (el) => el && el.id && !AUSSER.has(el.id) && (el.classList.contains("sheet") || AUCH.includes(el.id));
   const offen = (el) => !el.classList.contains("hidden");
   const alle = () => [...document.querySelectorAll("section.sheet[id], #" + AUCH.join(", #"))].filter(istFenster);
@@ -15,6 +18,7 @@
   let letzterKlick = null; // wo zuletzt getippt wurde (Fenster oder nicht)
   let klickZeit = 0;
   let schliesstGerade = false;
+  let befehlBis = 0; // bis wann neue Fenster als Antwort auf einen Befehl gelten
 
   function schliessen(el) {
     if (!el || !offen(el)) return;
@@ -32,9 +36,14 @@
     const i = stapel.indexOf(el);
     if (i >= 0) stapel.splice(i, 1);
     // Aus einem offenen Fenster heraus geöffnet? Dann darf das alte darunter liegen bleiben.
+    const vonBefehl = Date.now() < befehlBis;
     const frisch = Date.now() - klickZeit < 2000;
-    const ausFenster = frisch && letzterKlick && stapel.some((f) => offen(f) && f.contains(letzterKlick));
-    if (!ausFenster) for (const f of [...stapel]) if (f !== el && offen(f)) schliessen(f);
+    const ausFenster = !vonBefehl && frisch && letzterKlick && stapel.some((f) => offen(f) && f.contains(letzterKlick));
+    if (!ausFenster) {
+      const zu = [...stapel].filter((f) => f !== el && offen(f));
+      for (const f of zu) schliessen(f);
+      if (zu.length) window.FridayDiag?.schritt?.(`Neues Fenster „${el.id}“${vonBefehl ? " (Befehl)" : ""} – geschlossen: ${zu.map((f) => f.id).join(", ")}`);
+    }
     stapel.push(el);
   }
 
@@ -60,7 +69,8 @@
   }
 
   // Merken, wo getippt wurde – kurz danach öffnet sich vielleicht ein neues Fenster.
-  document.addEventListener("pointerdown", (e) => { letzterKlick = e.target; klickZeit = Date.now(); }, true);
+  // Tippt Kevin selbst wieder irgendwo hin, gilt wieder die normale Regel (z. B. Verbindungen aus den Einstellungen).
+  document.addEventListener("pointerdown", (e) => { letzterKlick = e.target; klickZeit = Date.now(); befehlBis = 0; }, true);
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { letzterKlick = e.target; klickZeit = Date.now(); } }, true);
   // Klick im Werkzeug-Menü zählt nie als "aus einem Fenster heraus".
   document.addEventListener("click", (e) => { if (e.target.closest?.("#menu-pop, .side-nav, #menu-fab")) letzterKlick = null; }, true);
@@ -75,7 +85,13 @@
     }, 0);
   });
 
-  window.fridayFenster = { stapel: () => stapel.filter(offen).map((f) => f.id), schliessen: (id) => schliessen(document.getElementById(id)), alleZu: () => [...stapel].reverse().forEach(schliessen) };
+  // Ein Befehl kam an (app.js): Fenster, die in den nächsten Sekunden aufgehen, verdrängen alle anderen.
+  function befehl(ms = 10000) {
+    befehlBis = Date.now() + ms;
+    letzterKlick = null;
+  }
+
+  window.fridayFenster = { befehl, stapel: () => stapel.filter(offen).map((f) => f.id), schliessen: (id) => schliessen(document.getElementById(id)), alleZu: () => [...stapel].reverse().forEach(schliessen) };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", beobachten);
   else beobachten();

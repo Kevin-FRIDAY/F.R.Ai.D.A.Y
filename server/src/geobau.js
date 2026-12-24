@@ -477,7 +477,7 @@ function balkenbruecke(o) {
   steps.push({ status: "Fahrbahn", sagen: "Darauf die Betonplatte und die Fahrbahn.", teile: o.nutzung === "fuss" ? fussweg(-L / 2 - 4, L / 2 + 4, D, B) : fahrbahn({ x0: -L / 2 - 4, x1: L / 2 + 4, y: D, B, platte: 0.3, laternen: 30, autos: Math.min(4, Math.round(L / 14)) }) });
   return { steps, ende: L / 2 + 4 };
 }
-/** v11.5.1 Rahmenbrücke aus Stahlbeton: zwei Wände und die Platte als ein Stück, ohne Lager und Fugen. */
+/** v11.8.0 Rahmenbrücke aus Stahlbeton: zwei Wände und die Platte als ein Stück, ohne Lager und Fugen. */
 export function rahmenbruecke(o) {
   const L = o.spannweite, B = o.breite, D = o.deck, hs = o.bauhoehe - 0.3, tw = Math.max(0.6, L / 30 + 0.3), unten = -1.5;
   const steps = [];
@@ -737,7 +737,7 @@ export function statikBruecke(b, lage) {
   if (an) last.push(["Schiffsanprall (EN 1991-1-7)", `Klasse ${kl}: ${de(an[0])} MN frontal, ${de(an[1], 1)} MN seitlich auf die Widerlager`]);
   last.push(["Bemessungslebensdauer", "100 Jahre, Stahl S355, Beton C35/45"]);
   if (b.typ === "rahmenbruecke") {
-    // v11.5.1: Rahmen – eingespannt in die Wände: Eckmoment ~ qL²/12, Feldmoment ~ qL²/24; keine Lager
+    // v11.8.0: Rahmen – eingespannt in die Wände: Eckmoment ~ qL²/12, Feldmoment ~ qL²/24; keine Lager
     const qd = 1.35 * gProM + 1.5 * qProM, hs = b.bauhoehe - 0.3, tw = Math.max(0.6, L / 30 + 0.3);
     const Mecke = (qd * L * L) / 12 / 1000, Mfeld = (qd * L * L) / 24 / 1000; // MNm
     const as = (M) => ((M / Bp) / (0.9 * (hs - 0.06) * 435)) * 1e4; // cm² je m Breite, B500, f_yd 435 N/mm²
@@ -1276,7 +1276,7 @@ async function analyseBruecke(job, wunsch, ort) {
 // Grundlagen: übliche Stützweiten je Bauart (Leonhardt „Brücken“, BASt-Bauwerksstatistik), Prüfaufwand nach DIN 1076
 // (Seile, Hänger und viele Knoten = mehr Prüfung), Kosten je m² aus BASt-Kostenkennwerten (gerundet, siehe EURO).
 const ARTEN = {
-  // v11.5.1: kurze Brücken als Rahmen (keine Lager, keine Fugen); Balken ab ~35 m, Bogen ab ~50 m
+  // v11.8.0: kurze Brücken als Rahmen (keine Lager, keine Fugen); Balken ab ~35 m, Bogen ab ~50 m
   rahmenbruecke: { von: 0, bis: 35, sicher: (L) => (L <= 25 ? 9.7 : 9.4), wartung: 9.5, natur: 7, stadt: 8, bau: 7,
     gut: "Platte und Wände sind ein Stück Beton, ohne Lager und Fugen – sehr robust und kaum Wartung", schlecht: "nur für kurze Strecken bis etwa 35 Meter" },
   balkenbruecke: { von: 0, bis: 80, sicher: (L) => (L <= 35 ? 9.3 : 9.3 - (L - 35) / 6), wartung: 9, natur: 9, stadt: 6, bau: 9,
@@ -1610,7 +1610,7 @@ export async function quickCommand(text, opts = {}) {
   }
   if (!ort) return { answer: OHNE_ORT, actions: ["welt3d"] };
   const job = starte(w, ort, text);
-  // v11.5.1: Stelle kam aus einem Google-Maps-Tab → Friday holt sich selbst wieder nach vorne
+  // v11.8.0: Stelle kam aus einem Google-Maps-Tab → Friday holt sich selbst wieder nach vorne
   if (mac && /\(/.test(String(mac.quelle || "")) && !/Zwischenablage/.test(mac.quelle)) (opts.nachVorne || fridayNachVorne)().catch(() => {});
   const woher = ausText ? "Ich nehme deine Koordinaten. " : !mac && !opts.karte && tipp && ort.lat === tipp.lat ? "Ich nehme die Stelle, die du im Weltgeschehen angetippt hast. " : mac ? `Ich nehme die Stelle aus ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")}${mac.name ? `: ${mac.name}` : ""}. ` : "";
   const satz = w.art === "bruecke" ? "Ich schaue mir die Stelle an: Wasser, Ufer und Schifffahrt." : w.art === "abriss" ? "Ich schaue, was da steht." : "Ich schaue mir das Grundstück an.";

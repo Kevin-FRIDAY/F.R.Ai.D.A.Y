@@ -28,7 +28,7 @@
   #welt3d .w3-quelle { position: absolute; left: 10px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 20px); font: 10px/1.3 system-ui, sans-serif; opacity: .65; }
   #welt3d .w3-quelle img { max-height: 14px; vertical-align: middle; }
   #welt3d .w3-quelle a { color: inherit; }
-  /* v10.3.0 Geo-Bau: Suchfeld (Fadenkreuz seit v11.5.1 weg) */
+  /* v10.3.0 Geo-Bau: Suchfeld (Fadenkreuz seit v11.8.0 weg) */
   #welt3d .w3-suche { pointer-events: auto; width: min(240px, 38vw); height: 34px; border-radius: 17px; border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 50%, transparent); background: rgba(10, 6, 3, .6); color: #f3ece4; padding: 0 14px; font: 15px system-ui, sans-serif; outline: none; }
   #welt3d .w3-suche:focus { box-shadow: 0 0 12px var(--cyan, #ff8a1e); }
   #welt3d .w3-tipp { position: absolute; left: 50%; bottom: calc(34px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); text-align: center; font: 14px/1.4 system-ui, sans-serif; padding: 10px 16px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 45%, transparent); background: rgba(10, 6, 3, .7); pointer-events: none; }
