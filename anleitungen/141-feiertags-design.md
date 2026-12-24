@@ -1,6 +1,6 @@
 # Feiertags-Design (v10.7.0)
 
-Friday schmückt sich an Feiertagen – ganz von allein. Nur am Feiertag selbst: um Mitternacht danach ist Friday automatisch wieder normal (v10.10.0).
+Friday schmückt sich an Feiertagen – ganz von allein. Nur am Feiertag selbst: um Mitternacht danach ist Friday automatisch wieder normal (v11.0.0).
 
 | Wann | Was du siehst |
 |---|---|
