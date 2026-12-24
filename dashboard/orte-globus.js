@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Orte-Liste auf dem Globus (v11.6.0) – Kevin: „Zeig mir die größten US-Militärbasen“ → Friday hat
+// F.R.Ai.D.A.Y Orte-Liste auf dem Globus (v11.7.0) – Kevin: „Zeig mir die größten US-Militärbasen“ → Friday hat
 // nur geredet, nichts gezeigt. Jetzt kommt vom Server (server/src/orteliste.js) die Aktion
 //   orte:<lat>|<lon>|<name>|<fundId>;<lat>|<lon>|<name>|<fundId>;…
 // Dieses Modul öffnet den Globus, setzt für jeden Ort eine nummerierte Markierung mit Namen und fliegt zum Ort,

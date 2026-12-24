@@ -122,7 +122,7 @@
     #wikifund .wf-kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #wikifund .wf-buehne { height: 190px; }
   }
-  /* v11.6.0 Begleiter: Orte auf dem Globus (orte-globus.js) – Info-Fenster schmal rechts, der Globus bleibt sichtbar und bedienbar */
+  /* v11.7.0 Begleiter: Orte auf dem Globus (orte-globus.js) – Info-Fenster schmal rechts, der Globus bleibt sichtbar und bedienbar */
   #wikifund[data-begleiter] { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; pointer-events: none;
     justify-content: flex-end !important; align-items: center !important; padding: 70px clamp(12px, 2vw, 28px) 24px !important; }
   #wikifund[data-begleiter] .wf-stapel { pointer-events: auto; width: min(430px, 40vw); height: min(70vh, 600px); }
@@ -142,7 +142,7 @@
   document.body.appendChild(sheet);
   const $ = (id) => document.getElementById(id);
   const stapel = $("wf-stapel");
-  // Versatz pro Fenster (als Begleiter neben dem Globus enger, v11.6.0)
+  // Versatz pro Fenster (als Begleiter neben dem Globus enger, v11.7.0)
   const SCHRITT = () => (sheet.dataset.begleiter ? 10 : window.matchMedia("(max-width: 760px)").matches ? 14 : 30);
   let liste = [];          // alle gemerkten Funde (vom Server)
   let karten = [];         // offene Fenster: [{ id, el }]
@@ -399,7 +399,7 @@
     legeAuf(f, { mitVerlauf: true });
   }
 
-  /** v11.6.0 (orte-globus.js): Fenster dieses Funds nach vorne holen, ohne die anderen zu schließen. */
+  /** v11.7.0 (orte-globus.js): Fenster dieses Funds nach vorne holen, ohne die anderen zu schließen. */
   async function vorne(id) {
     if (!id) return;
     const k = karten.find((x) => x.id === id);

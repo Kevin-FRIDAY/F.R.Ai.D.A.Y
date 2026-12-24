@@ -1,4 +1,4 @@
-# Orte auf dem Globus zeigen (v11.6.0)
+# Orte auf dem Globus zeigen (v11.7.0)
 
 Wenn du Friday nach mehreren Orten fragst, redet sie nicht mehr nur darüber, sondern zeigt sie dir.
 

@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Orte-Liste auf dem Globus (v11.6.0) – Kevin: „Friday, zeig mir die größten US-Militärbasen“ →
+// F.R.Ai.D.A.Y Orte-Liste auf dem Globus (v11.7.0) – Kevin: „Friday, zeig mir die größten US-Militärbasen“ →
 // Friday hat nur darüber geredet: nichts auf dem Globus und kein Info-Fenster. Jetzt:
 //   • Jeder genannte Ort bekommt eine Markierung auf dem Globus (Nummer + Name), der Globus fliegt zum Ort,
 //     über den Friday gerade spricht (dashboard/orte-globus.js, Ereignis „friday-spricht“).

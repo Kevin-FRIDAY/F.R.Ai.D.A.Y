@@ -155,7 +155,7 @@ export const toolDefinitions = [
     input_schema: { type: "object", properties: { term: { type: "string" } }, required: ["term"] },
   },
   BILDER_WERKZEUG, // v10.9.0 freie Bilder (Wikimedia Commons) → Bilder-Fenster
-  ORTE_WERKZEUG, // v11.6.0 mehrere Orte auf dem Globus markieren + Info-Fenster je Ort
+  ORTE_WERKZEUG, // v11.7.0 mehrere Orte auf dem Globus markieren + Info-Fenster je Ort
   {
     name: "route_planen",
     description: "Routen & Verbindungen: rechnet aus, wie lange man mit Auto, Fahrrad und zu Fuß wohin braucht, und sucht Bahn- und Busverbindungen mit Abfahrtszeiten, Gleis und Umstiegen. Ohne 'von' startet die Route zu Hause (im Routen-Fenster hinterlegt). Kostenlos, nimm es für jede Frage nach Weg, Fahrzeit, Entfernung oder Zug/Bus. Das Dashboard zeigt danach die Karte.",
