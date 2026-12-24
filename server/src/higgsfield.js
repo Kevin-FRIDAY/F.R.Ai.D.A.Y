@@ -3,11 +3,12 @@
 //   1. Friday nennt den ungefähren Preis und fragt nach („Soll ich?“). Ohne Ja wird nichts bezahlt.
 //   2. Ja → Auftrag geht an Higgsfield, Friday fragt alle paar Sekunden nach dem Stand.
 //   3. Fertig → Video landet in ~/Friday-Video/Fertig (Schnitt-Studio → Alle Videos, Archiv) + Nachricht aufs iPhone.
-// Schlüssel holen: cloud.higgsfield.ai → API Keys → neuen Schlüssel anlegen. Higgsfield zeigt zwei Teile:
-// „API Key“ (Key-ID) und „Secret“. Beide trägt Kevin im Fenster Verbindungen ein – nie im Chat posten.
-// Liegt in data/verbindungen.json unter "higgsfield" oder in der .env als HIGGSFIELD_KEY="key-id:secret".
+// Schlüssel holen (v12.8.1): open.higgsfield.ai → API Keys → „Copy API key“. Das neue Higgsfield gibt EINEN Schlüssel.
+// Ältere Zugänge (cloud.higgsfield.ai) hatten zwei Teile „API Key“ + „Secret“ – geht weiterhin (zweites Feld).
+// Kevin trägt ihn im Fenster Verbindungen ein – nie im Chat posten.
+// Liegt in data/verbindungen.json unter "higgsfield" oder in der .env als HIGGSFIELD_KEY.
 // API: POST https://api.higgsfield.ai/<modell> → {request_id, status_url}; GET status_url → queued/in_progress/
-// completed/failed/nsfw/canceled; fertig: {video:{url}}. Kopfzeile: Authorization: Key <id>:<secret>.
+// completed/failed/nsfw/canceled; fertig: {video:{url}}. Kopfzeile: Authorization: Key <schlüssel> (alt: Key <id>:<secret>).
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -18,53 +19,56 @@ import { normalize } from "./offline.js";
 const API = () => String(process.env.HIGGSFIELD_API_URL || "https://api.higgsfield.ai").replace(/\/+$/, "");
 const d = () => V.get("higgsfield");
 
-// Modelle für Text → Video. preisProSek = Listenpreis in $ laut higgsfield.ai/higgsfield-api (Stand 12/2026), nur Schätzung.
+// Modelle für Text → Video (Pfade laut open.higgsfield.ai/explore, Stand 12/2026).
+// preisProSek = Listenpreis in $ (vor Rabatt, also eher zu hoch geschätzt), je Auflösung.
+const MIT_TON = (a) => ({ prompt: a.prompt, duration: a.dauer, resolution: a.aufloesung, aspect_ratio: a.format, generate_audio: true });
 export const MODELLE = {
-  kling: {
-    name: "Kling 2.5 Turbo Pro",
-    pfad: "kling-video/v2.5-turbo/pro/text-to-video",
-    dauern: [5, 10],
-    formate: false, // Kling bestimmt das Format selbst (meist 16:9)
-    preisProSek: 0.0315,
-    body: (a) => ({ prompt: a.prompt, duration: a.dauer }),
-  },
-  seedance: {
-    name: "Seedance Lite (ByteDance)",
-    pfad: "bytedance/seedance/v1/lite/text-to-video",
+  seedance25: {
+    name: "Seedance 2.5 (mit Ton)",
+    pfad: "bytedance/seedance-2.5/text-to-video",
     dauern: [5, 10],
     formate: true,
-    preisProSek: null, // Higgsfield nennt keinen festen Preis → Friday sagt das ehrlich
-    body: (a) => ({ prompt: a.prompt, duration: a.dauer, resolution: "720", aspect_ratio: a.format, camera_fixed: false }),
+    aufloesungen: { "480p": 0.1177, "720p": 0.2647 },
+    body: MIT_TON,
+  },
+  seedance20: {
+    name: "Seedance 2.0 (mit Ton)",
+    pfad: "bytedance/seedance-2.0/text-to-video",
+    dauern: [5, 10],
+    formate: true,
+    aufloesungen: { "480p": 0.141, "720p": 0.141 },
+    body: MIT_TON,
+  },
+  kling30: {
+    name: "Kling 3.0 Standard (günstig)",
+    pfad: "kling-video/v3.0/std/text-to-video",
+    dauern: [5, 10],
+    formate: true,
+    aufloesungen: null,
+    preisProSek: 0.084,
+    body: (a) => ({ prompt: a.prompt, duration: a.dauer, aspect_ratio: a.format }),
   },
 };
 export const FORMATE = { "16:9": "Querformat", "9:16": "Hochformat", "1:1": "Quadrat" };
-const STANDARD = { modell: "kling", dauer: 5, format: "16:9" };
+const STANDARD = { modell: "seedance25", dauer: 5, format: "16:9", aufloesung: "720p" };
 
 // ---------- Schlüssel ----------
-function ausEnv() {
-  const roh = String(process.env.HIGGSFIELD_KEY || "").trim();
-  const [id, ...rest] = roh.split(":");
-  return roh.includes(":") ? { id: id.trim(), secret: rest.join(":").trim() } : { id: "", secret: "" };
-}
+// Liefert den Wert für „Authorization: Key …“: neuer Einzel-Schlüssel oder alt „id:secret“.
 function zugang() {
   const x = d();
-  if (x.id && x.secret) return { id: x.id, secret: x.secret };
-  const e = ausEnv();
-  return e.id && e.secret ? e : null;
+  if (x.key) return x.key;
+  if (x.id && x.secret) return `${x.id}:${x.secret}`;
+  const e = String(process.env.HIGGSFIELD_KEY || "").trim().replace(/^Key\s+/i, "");
+  return e || null;
 }
 export const higgsfieldBereit = () => Boolean(zugang());
-const kopf = (z) => ({ Authorization: `Key ${z.id}:${z.secret}`, Accept: "application/json" });
+const kopf = (z) => ({ Authorization: `Key ${z}`, Accept: "application/json" });
 
-/** Nimmt die Eingaben aus dem Fenster auseinander: zwei Felder, oder beides zusammen „id:secret“ im ersten. */
-export function zerlegeSchluessel(id, secret) {
-  let i = String(id || "").trim().replace(/^(?:Key|Bearer)\s+/i, "");
-  let s = String(secret || "").trim();
-  if (!s && i.includes(":")) {
-    const [a, ...rest] = i.split(":");
-    i = a.trim();
-    s = rest.join(":").trim();
-  }
-  return { id: i, secret: s };
+/** Eingaben aus dem Fenster: ein Schlüssel (neu) oder zwei Teile (alt). → Wert für die Kopfzeile, "" wenn leer. */
+export function zerlegeSchluessel(key, secret) {
+  const k = String(key || "").trim().replace(/^(?:Key|Bearer)\s+/i, "");
+  const s = String(secret || "").trim();
+  return s ? `${k}:${s}` : k;
 }
 
 export function wahl() {
@@ -72,15 +76,17 @@ export function wahl() {
   const modell = Object.hasOwn(MODELLE, x.modell) ? x.modell : STANDARD.modell;
   const dauer = MODELLE[modell].dauern.includes(Number(x.dauer)) ? Number(x.dauer) : STANDARD.dauer;
   const format = Object.hasOwn(FORMATE, x.format) ? x.format : STANDARD.format;
-  return { modell, dauer, format };
+  const auf = MODELLE[modell].aufloesungen;
+  const aufloesung = auf ? (Object.hasOwn(auf, x.aufloesung) ? x.aufloesung : STANDARD.aufloesung) : null;
+  return { modell, dauer, format, aufloesung };
 }
 
 function fehlerText(status, data) {
   const msg = String(data?.detail?.message || data?.detail || data?.message || data?.error || "").slice(0, 140);
   if (status === 0) return "Higgsfield ist gerade nicht erreichbar. Hat der Mac Internet?";
-  if (status === 401) return "Higgsfield kennt diesen Schlüssel nicht. Kopier „API Key“ und „Secret“ nochmal aus cloud.higgsfield.ai → API Keys.";
-  if (status === 402) return "Bei Higgsfield ist nicht genug Guthaben drauf. Lade auf cloud.higgsfield.ai Guthaben auf.";
-  if (status === 403) return "Der Schlüssel darf das nicht. Leg auf cloud.higgsfield.ai einen neuen API-Schlüssel an.";
+  if (status === 401) return "Higgsfield kennt diesen Schlüssel nicht. Kopier ihn nochmal: open.higgsfield.ai → API Keys → „Copy API key“.";
+  if (status === 402) return "Bei Higgsfield ist nicht genug Guthaben drauf. Lade auf open.higgsfield.ai Guthaben auf (Add funds).";
+  if (status === 403) return "Der Schlüssel darf das nicht. Leg auf open.higgsfield.ai einen neuen API-Schlüssel an.";
   if (status === 404 || status === 423) return "Dieses Video-Modell ist für dein Higgsfield-Konto gerade nicht freigeschaltet. Wähl im Fenster Verbindungen ein anderes Modell.";
   if (status === 422 || status === 400) return `Higgsfield hat den Auftrag abgelehnt${msg ? `: ${msg}` : "."}`;
   if (status === 429) return "Higgsfield meldet: zu viele Aufträge auf einmal. Versuch es in ein paar Minuten nochmal.";
@@ -99,15 +105,21 @@ export async function pruefen(z) {
 }
 
 // ---------- Preis ----------
-export function preis(modell, dauer) {
+export function preisProSek(modell, aufloesung) {
   const m = MODELLE[modell];
-  return m?.preisProSek ? Math.round(m.preisProSek * dauer * 100) / 100 : null;
+  if (!m) return null;
+  if (m.aufloesungen) return m.aufloesungen[aufloesung] ?? m.aufloesungen[STANDARD.aufloesung] ?? null;
+  return m.preisProSek ?? null;
 }
-export function preisSatz(modell, dauer) {
-  const p = preis(modell, dauer);
-  if (p == null) return `Den genauen Preis für ${MODELLE[modell].name} nennt Higgsfield erst in der Abrechnung (cloud.higgsfield.ai). Es kostet echtes Guthaben.`;
-  const cent = Math.max(1, Math.round(p * 100));
-  return `Das kostet bei Higgsfield ungefähr ${cent < 100 ? `${cent} Cent` : `${(p).toFixed(2).replace(".", ",")} Dollar`} von deinem Guthaben.`;
+export function preis(modell, dauer, aufloesung) {
+  const p = preisProSek(modell, aufloesung);
+  return p ? Math.round(p * dauer * 100) / 100 : null;
+}
+const geld = (p) => (p < 1 ? `${Math.max(1, Math.round(p * 100))} Cent` : `${p.toFixed(2).replace(".", ",")} Dollar`);
+export function preisSatz(modell, dauer, aufloesung) {
+  const p = preis(modell, dauer, aufloesung);
+  if (p == null) return `Den genauen Preis für ${MODELLE[modell].name} nennt Higgsfield erst in der Abrechnung (open.higgsfield.ai). Es kostet echtes Guthaben.`;
+  return `Das kostet bei Higgsfield höchstens etwa ${geld(p)} von deinem Guthaben.`;
 }
 
 // ---------- Satz verstehen ----------
@@ -163,11 +175,11 @@ export function frage({ prompt, dauer, format } = {}) {
   const m = MODELLE[w.modell];
   const sek = m.dauern.includes(Number(dauer)) ? Number(dauer) : Number(dauer) > 7 && m.dauern.includes(10) ? 10 : Number(dauer) ? m.dauern[0] : w.dauer;
   const fmt = m.formate ? (Object.hasOwn(FORMATE, format) ? format : w.format) : "16:9";
-  offeneFrage = { prompt: p, modell: w.modell, dauer: sek, format: fmt, preis: preis(w.modell, sek), ts: Date.now() };
+  offeneFrage = { prompt: p, modell: w.modell, dauer: sek, format: fmt, aufloesung: w.aufloesung, preis: preis(w.modell, sek, w.aufloesung), ts: Date.now() };
   return {
     ok: true,
-    frage: { ...offeneFrage, modellName: m.name, formatName: m.formate ? FORMATE[fmt] : "Format wählt Kling" },
-    text: `${sek} Sekunden mit ${m.name}${m.formate ? `, ${FORMATE[fmt]}` : ""}. ${preisSatz(w.modell, sek)} Soll ich das Video erstellen?`,
+    frage: { ...offeneFrage, modellName: m.name, formatName: `${FORMATE[fmt]}${w.aufloesung ? ` · ${w.aufloesung}` : ""}` },
+    text: `${sek} Sekunden mit ${m.name.replace(/ \(.*\)$/, "")}, ${FORMATE[fmt]}. ${preisSatz(w.modell, sek, w.aufloesung)} Soll ich das Video erstellen?`,
   };
 }
 export const offeneFrageDa = () => Boolean(offeneFrage && Date.now() - offeneFrage.ts < FRAGE_GUELTIG_MS);
@@ -195,7 +207,7 @@ async function starte(f) {
   const id = crypto.randomUUID().slice(0, 8);
   const a = {
     id, request_id: String(r.data.request_id), status_url: r.data.status_url || `${API()}/requests/${r.data.request_id}/status`,
-    prompt: f.prompt, modell: f.modell, dauer: f.dauer, format: f.format, preis: f.preis,
+    prompt: f.prompt, modell: f.modell, dauer: f.dauer, format: f.format, aufloesung: f.aufloesung, preis: f.preis,
     status: "wartet", text: "Higgsfield hat den Auftrag angenommen und stellt ihn in die Warteschlange.", start: Date.now(),
   };
   auftraege.set(id, a);
@@ -231,7 +243,7 @@ async function verfolge(a) {
     if (st === "failed") return beende(a, "fehler", `Higgsfield konnte das Video nicht erstellen${r.data?.error ? `: ${String(r.data.error).slice(0, 140)}` : "."}`);
     if (st === "canceled") return beende(a, "fehler", "Der Auftrag wurde bei Higgsfield abgebrochen.");
   }
-  return beende(a, "fehler", "Higgsfield braucht ungewöhnlich lange. Schau später in cloud.higgsfield.ai nach, ob das Video dort liegt.");
+  return beende(a, "fehler", "Higgsfield braucht ungewöhnlich lange. Schau später auf open.higgsfield.ai nach, ob das Video dort liegt.");
 }
 
 async function speichere(a, url) {
@@ -262,7 +274,7 @@ async function speichere(a, url) {
       eintragen({ bereich: "video", titel: `Higgsfield-Video erstellt: ${a.prompt.slice(0, 100)}`, quelle: "higgsfield" });
     } catch { /* egal */ }
   } catch (err) {
-    beende(a, "fehler", `Das Video ist bei Higgsfield fertig, aber das Herunterladen hat nicht geklappt (${err.message}). Du findest es in cloud.higgsfield.ai.`);
+    beende(a, "fehler", `Das Video ist bei Higgsfield fertig, aber das Herunterladen hat nicht geklappt (${err.message}). Du findest es auf open.higgsfield.ai.`);
   }
 }
 
@@ -313,7 +325,7 @@ export const info = { id: "higgsfield", name: "Higgsfield KI-Videos", emoji: "�
 
 export async function status() {
   const ein = higgsfieldBereit();
-  const env = ein && !(d().id && d().secret);
+  const env = ein && !(d().key || (d().id && d().secret));
   const w = wahl();
   const m = MODELLE[w.modell];
   return {
@@ -321,34 +333,36 @@ export async function status() {
     eingerichtet: ein,
     ...(env ? { quelle: "env" } : {}),
     text: ein
-      ? `Verbunden${env ? " (aus der .env)" : ""} · ${m.name}, ${w.dauer} Sekunden${m.formate ? `, ${FORMATE[w.format]}` : ""} · ${preisSatz(w.modell, w.dauer)}`
+      ? `Verbunden${env ? " (aus der .env)" : ""} · ${m.name}, ${w.dauer} Sekunden, ${FORMATE[w.format]}${w.aufloesung ? `, ${w.aufloesung}` : ""} · ${preisSatz(w.modell, w.dauer, w.aufloesung)}`
       : "Nicht eingerichtet. Mit deinem Higgsfield-Schlüssel macht Friday echte KI-Videos.",
     hinweis: ein
       ? "Jedes Video kostet echtes Higgsfield-Guthaben. Friday nennt vorher den ungefähren Preis und wartet auf dein „Ja“. Fertige Videos: Schnitt-Studio → Alle Videos."
-      : "Schlüssel holen: cloud.higgsfield.ai öffnen → anmelden → „API Keys“ → neuen Schlüssel anlegen. Higgsfield zeigt „API Key“ und „Secret“ – beide hier einfügen (das Secret siehst du nur einmal). Nie im Chat posten. Anleitung 156.",
+      : "Schlüssel holen: open.higgsfield.ai öffnen → anmelden → „API Keys“ → „Copy API key“ → oben einfügen. Das Feld „Secret“ brauchst du nur bei alten Schlüsseln mit zwei Teilen. Nie im Chat posten. Anleitung 156.",
     felder: ein ? [] : [
-      { name: "id", label: "API Key (Key-ID)", typ: "password", platzhalter: "aus cloud.higgsfield.ai → API Keys" },
-      { name: "secret", label: "Secret", typ: "password", platzhalter: "das lange Geheimnis zum Schlüssel" },
+      { name: "key", label: "Higgsfield API Key", typ: "password", platzhalter: "aus open.higgsfield.ai → API Keys → Copy API key" },
+      { name: "secret", label: "Secret (nur bei alten Schlüsseln, sonst leer lassen)", typ: "password", platzhalter: "leer lassen" },
     ],
     auswahl: ein
       ? [
-        { name: "modell", label: "Video-Modell", wert: w.modell, optionen: Object.entries(MODELLE).map(([k, x]) => ({ wert: k, text: `${x.name}${x.preisProSek ? ` (ca. ${Math.round(x.preisProSek * 5 * 100)} Cent / 5 s)` : ""}` })) },
+        { name: "modell", label: "Video-Modell", wert: w.modell, optionen: Object.entries(MODELLE).map(([k, x]) => ({ wert: k, text: `${x.name} (bis ca. ${geld(preis(k, 5, w.aufloesung))} / 5 s)` })) },
         { name: "dauer", label: "Länge", wert: String(w.dauer), optionen: m.dauern.map((s) => ({ wert: String(s), text: `${s} Sekunden` })) },
-        ...(m.formate ? [{ name: "format", label: "Format", wert: w.format, optionen: Object.entries(FORMATE).map(([k, n]) => ({ wert: k, text: `${n} (${k})` })) }] : []),
+        { name: "format", label: "Format", wert: w.format, optionen: Object.entries(FORMATE).map(([k, n]) => ({ wert: k, text: `${n} (${k})` })) },
+        ...(m.aufloesungen ? [{ name: "aufloesung", label: "Bildqualität", wert: w.aufloesung, optionen: Object.keys(m.aufloesungen).map((k) => ({ wert: k, text: `${k} (bis ca. ${geld(preis(w.modell, 5, k))} / 5 s)` })) }] : []),
       ]
       : [],
     aktionen: ein ? [{ action: "test", text: "🧪 Schlüssel prüfen (kostenlos)" }, { action: "videos", text: "🎬 Meine Videos" }] : [],
   };
 }
 
-export async function einrichten({ id, secret } = {}) {
-  const z = zerlegeSchluessel(id, secret);
-  if (!V.schluesselOk(z.id, 8, 300) || !V.schluesselOk(z.secret, 8, 500)) {
-    return { ok: false, error: "Da fehlt etwas. Higgsfield gibt dir zwei Teile: „API Key“ und „Secret“. Füge beide ein (ohne Leerzeichen)." };
+export async function einrichten({ key, id, secret } = {}) {
+  const k = String(key || id || "").trim();
+  const z = zerlegeSchluessel(k, secret);
+  if (!V.schluesselOk(k.replace(/^(?:Key|Bearer)\s+/i, ""), 8, 600) || (secret && !V.schluesselOk(secret, 8, 500))) {
+    return { ok: false, error: "Das sieht nicht wie ein Higgsfield-Schlüssel aus. Kopier ihn auf open.higgsfield.ai → API Keys mit „Copy API key“ und füge ihn ins erste Feld ein (ohne Leerzeichen)." };
   }
   const p = await pruefen(z);
   if (!p.ok) return p;
-  V.set("higgsfield", { id: z.id, secret: z.secret });
+  V.set("higgsfield", { key: z, id: undefined, secret: undefined });
   return { ok: true, text: "Higgsfield ist verbunden. Sag „Friday, mach mit Higgsfield ein Video von …“." };
 }
 
@@ -361,6 +375,10 @@ export async function einstellen({ name, wert } = {}) {
   if (name === "dauer" && MODELLE[wahl().modell].dauern.includes(Number(wert))) {
     V.set("higgsfield", { dauer: Number(wert) });
     return { ok: true, text: `Videos werden ${Number(wert)} Sekunden lang.` };
+  }
+  if (name === "aufloesung" && MODELLE[wahl().modell].aufloesungen && Object.hasOwn(MODELLE[wahl().modell].aufloesungen, wert)) {
+    V.set("higgsfield", { aufloesung: wert });
+    return { ok: true, text: `Videos kommen in ${wert}.` };
   }
   if (name === "format" && Object.hasOwn(FORMATE, wert)) {
     V.set("higgsfield", { format: wert });
