@@ -1,0 +1,79 @@
+/* v10.10.0 Länder-Infofeld im Lagezentrum „lebendig“: Puls-Leiste (tickende Ortszeit, Wetter der Hauptstadt),
+   Kacheln mit Symbolen, die nacheinander einfliegen, Lichtkante, Luft als Farbskala.
+   Farben folgen dem Design (--cyan = Akzent). Endlose Animationen sind leicht (nur transform/opacity) und werden
+   von leistung.js mitgetaktet; „Flüssig“-Modus und reduzierte Bewegung schalten sie ab. */
+
+.lz-stats.lzp { display: block; position: relative; overflow: hidden; padding: 10px; border-radius: 16px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--cyan) 9%, transparent), rgba(255,255,255,.015) 55%, color-mix(in srgb, var(--cyan) 5%, transparent));
+  border: 1px solid color-mix(in srgb, var(--cyan) 28%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 0 22px color-mix(in srgb, var(--cyan) 10%, transparent); }
+/* feines Raster im Hintergrund – wirkt wie ein Display */
+.lz-stats.lzp::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
+  background-image: linear-gradient(color-mix(in srgb, var(--cyan) 10%, transparent) 1px, transparent 1px),
+                    linear-gradient(90deg, color-mix(in srgb, var(--cyan) 10%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px; mask-image: linear-gradient(180deg, #000, transparent 85%); -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%); }
+.lz-stats.lzp.lzp-nacht { background: linear-gradient(160deg, rgba(90,120,255,.08), rgba(255,255,255,.012) 55%, color-mix(in srgb, var(--cyan) 5%, transparent)); }
+
+/* Lichtstreifen, der langsam über das Feld wandert (alle ~7 s einmal) */
+.lzp-glanz { position: absolute; top: -20%; bottom: -20%; left: 0; width: 38%; pointer-events: none; z-index: 2;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--cyan) 16%, transparent) 45%, rgba(255,255,255,.10) 50%, transparent 60%);
+  transform: translateX(-120%) skewX(-12deg); animation: lzp-glanz 7s ease-in-out 1.2s infinite; }
+@keyframes lzp-glanz { 0% { transform: translateX(-120%) skewX(-12deg); } 30%, 100% { transform: translateX(330%) skewX(-12deg); } }
+
+/* ---------- Puls-Leiste ---------- */
+.lzp-leiste { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; padding: 8px 10px;
+  border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid var(--hair);
+  animation: lzp-rein .45s ease-out both; }
+.lzp-live { display: inline-flex; align-items: center; gap: 6px; font-size: 9.5px; font-weight: 700; letter-spacing: .2em; color: var(--cyan);
+  padding: 3px 8px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--cyan) 45%, transparent); background: color-mix(in srgb, var(--cyan) 12%, transparent); }
+.lzp-live i { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); animation: lzp-puls 1.6s ease-in-out infinite; }
+@keyframes lzp-puls { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
+.lzp-zeit, .lzp-wetter { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+.lzp-zeit b { font-family: var(--font-head); font-size: 19px; font-weight: 600; letter-spacing: .06em; font-variant-numeric: tabular-nums; color: var(--text);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--cyan) 55%, transparent); }
+.lzp-wetter { margin-left: auto; }
+.lzp-wetter em { font-style: normal; font-size: 18px; align-self: center; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cyan) 40%, transparent)); }
+.lzp-wetter b { font-size: 17px; font-weight: 700; color: var(--text); }
+.lzp-leiste small { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Kacheln ---------- */
+.lzp-kacheln { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+.lzp-kachel { position: relative; overflow: hidden; padding: 10px 11px 10px 40px; min-height: 52px; justify-content: center;
+  background: linear-gradient(145deg, rgba(255,255,255,.05), rgba(0,0,0,.18)); border-color: color-mix(in srgb, var(--cyan) 18%, transparent);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+  animation: lzp-rein .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 70ms + 120ms); }
+/* Leuchtkante links, Farbe je nach Bedeutung */
+.lzp-kachel::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; border-radius: 2px;
+  background: var(--cyan); box-shadow: 0 0 8px var(--cyan); opacity: .8; }
+.lzp-kachel:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--cyan) 55%, transparent);
+  box-shadow: 0 6px 18px rgba(0,0,0,.35), 0 0 14px color-mix(in srgb, var(--cyan) 22%, transparent); }
+.lzp-ic { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; display: grid; place-items: center; font-size: 13px;
+  border-radius: 8px; background: color-mix(in srgb, var(--cyan) 14%, transparent); border: 1px solid color-mix(in srgb, var(--cyan) 30%, transparent); }
+.lzp-kachel b { font-size: 14.5px; font-variant-numeric: tabular-nums; }
+@keyframes lzp-rein { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* Luft: volle Breite, Text nie abgeschnitten, Farbskala mit Marker */
+.lzp-kachel.lzp-luft { grid-column: 1 / -1; }
+.lzp-kachel.lzp-luft b { white-space: normal; }
+.lzp-kachel.lzp-luft.good::before { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.lzp-kachel.lzp-luft.bad::before { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+.lzp-kachel.lzp-luft.mid b { color: #ffd35a; }
+.lzp-skala { position: relative; display: block; height: 5px; margin-top: 6px; border-radius: 99px;
+  background: linear-gradient(90deg, #3ddc84 0%, #b6e35a 25%, #ffd35a 45%, #ff9a3c 65%, #ff4d5e 82%, #b0306a 100%); opacity: .85; }
+.lzp-skala i { position: absolute; top: 50%; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; transform: translateY(-50%);
+  background: #fff; border: 2px solid rgba(0,0,0,.55); box-shadow: 0 0 10px rgba(255,255,255,.8); }
+
+/* Handy: Leiste zweizeilig, Kacheln zweispaltig */
+@media (max-width: 900px) {
+  .lzp-kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lzp-wetter { margin-left: 0; }
+  .lzp-zeit b { font-size: 17px; }
+}
+
+/* Ruhig: Flüssig-Modus und „Bewegung reduzieren“ */
+html.perf-fluessig .lzp-glanz, html.perf-fluessig .lzp-live i { animation: none; }
+html.perf-fluessig .lzp-glanz { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lzp-glanz { display: none; }
+  .lzp-live i, .lzp-kachel, .lzp-leiste { animation: none; }
+}

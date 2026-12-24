@@ -115,14 +115,24 @@ async function hauptstadtJetzt(land) {
   try {
     const geo = await findeOrt(land.cap ? `${land.cap}` : land.name);
     const ort = geo && !geo.istLand ? geo : { lat: land.lat, lon: land.lon, name: land.cap || land.name };
-    const w = await gemerkt(`wetter:${ort.lat.toFixed(2)},${ort.lon.toFixed(2)}`, 20 * 60 * 1000, () => json(`https://api.open-meteo.com/v1/forecast?latitude=${ort.lat}&longitude=${ort.lon}&current=temperature_2m,weather_code&timezone=auto`, 9000));
+    const w = await gemerkt(`wetter:${ort.lat.toFixed(2)},${ort.lon.toFixed(2)}`, 20 * 60 * 1000, () => json(`https://api.open-meteo.com/v1/forecast?latitude=${ort.lat}&longitude=${ort.lon}&current=temperature_2m,weather_code,is_day,wind_speed_10m&timezone=auto`, 9000));
     return {
       ort: ort.name, lat: ort.lat, lon: ort.lon,
       grad: w?.current?.temperature_2m ?? null,
       wetter: WETTER[w?.current?.weather_code] || "",
+      code: Number.isFinite(w?.current?.weather_code) ? w.current.weather_code : null,
+      tag: w?.current?.is_day == null ? null : w.current.is_day === 1,
+      wind: w?.current?.wind_speed_10m ?? null,
       utcOffsetMin: Number.isFinite(w?.utc_offset_seconds) ? Math.round(w.utc_offset_seconds / 60) : null,
     };
   } catch { return null; }
+}
+/** Puls fürs Länder-Infofeld im Lagezentrum (v10.10.0): Hauptstadt jetzt (Wetter, Ortszeit), Fläche, Lebenserwartung. */
+export async function landPuls(land) {
+  const [jetzt, flaeche, lebenserwartung] = await Promise.all([
+    hauptstadtJetzt(land), land.cca2 ? weltbank(land.cca2, WB.flaeche) : null, land.cca2 ? weltbank(land.cca2, WB.lebenserwartung) : null,
+  ]);
+  return { jetzt, flaeche, lebenserwartung };
 }
 export async function landDaten(land) {
   const [einwohner, flaeche, bipKopf, lebenserwartung, jetzt] = await Promise.all([
