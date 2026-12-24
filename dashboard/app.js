@@ -969,7 +969,12 @@
         // v7.8.0: Das alte Markt-Radar-Plus-Feld hat im neuen Traden keinen Platz mehr → alles ins Kurs-Fenster.
         const kursA = aktion("kurs:");
         const mpA = aktion("marktplus:");
-        if (kursA) window.FridayKurs?.open(kursA.slice(5));
+        // v10.11.0 Markt-Ansage: Redet Friday über den Markt, geht immer das Fenster auf, über das sie gerade spricht
+        // (Gold → Gold, Dollar → Dollar, Euro gegen Dollar → beide). Dann nicht zusätzlich das große Kurs-Fenster davor.
+        const ansage = hat("marktansage") && window.FridayKursAnsage?.start(data.marktansage, { stimme: $("voice-toggle")?.checked !== false && !vonUhr && !data.actions?.includes("werkstatt") });
+        if (!ansage) window.FridayKursAnsage?.close();
+        if (ansage && !String(kursA || mpA || "").includes("|prognose")) { /* Fenster folgen der Stimme */ }
+        else if (kursA) window.FridayKurs?.open(kursA.slice(5));
         else if (mpA && mpA.slice(10) && mpA.slice(10) !== "wache") window.FridayKurs?.open(mpA.slice(10));
         else if (mpA || hat("markt_plus")) window.FridayKurs?.open("");
         // v8.2.0 Webseiten gelesen/verglichen → Fenster mit der ganzen Liste.
