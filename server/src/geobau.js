@@ -25,7 +25,9 @@ const BAU_VERB = /(?:^|\s)(bau|baue|bauen|errichte|errichten|stell|stelle|setz|s
 const R_BRUECKE = /(?<![a-zäöüß])(?:(fu(?:ß|ss)g(?:ä|ae)nger|fu(?:ß|ss)|rad|radweg|eisenbahn|bahn|s-bahn|u-bahn|zug|stra(?:ß|ss)en|auto|autobahn|h(?:ä|ae)nge|schr(?:ä|ae)gseil|bogen|stabbogen|fachwerk|balken|holz)-?)?br(?:ü|ue)cke(?![a-zäöüß])/;
 const R_HOCH = /hochhaus|wolkenkratzer|skyscraper|tower|turm(?:haus)?(?![a-zäöüß])|b(?:ü|ue)rohochhaus|wohnturm|(\d{1,3})\s*-?\s*(?:etagen|etagig|stockwerke?|st(?:ö|oe)ckig|geschosse?|geschossig)/;
 const R_ABRISS = /(?:^|\s)(rei(?:ß|ss)|reiss|rei(?:ß|ss)t|abrei(?:ß|ss)en|abreissen|abriss|weg ?rei(?:ß|ss)en|entfern|entferne|platt ?machen|plattmachen|sprengen|spreng|abtragen)(?:\s|$)|(?:^|\s)(weg|abrei(?:ß|ss)en)(?:\s|$)/;
-const R_HIER = /(?:^|\s)(hier|hierhin|hierher|da|dahin|dort|dorthin|an diese stelle|an dieser stelle|an der stelle|auf die karte|in der karte|auf der karte|mitte der karte|(?:auf|an|bei) (?:dem|den|diesem|diesen|meinem|meinen) (?:punkt|pin|marker|ort)|am punkt|an der markierung|an die markierung|wo (?:der|mein) (?:punkt|pin|marker)|markierte(?:n|m)? (?:stelle|ort|punkt)|in google maps|auf google maps|bei google maps|in maps|in google)(?:\s|$)/;
+const R_HIER = /(?:^|\s)(hier|hierhin|hierher|da|dahin|dort|dorthin|an diese stelle|an dieser stelle|an der stelle|auf die karte|in der karte|auf der karte|mitte der karte|(?:auf|an|bei) (?:dem|den|diesem|diesen|meinem|meinen) (?:punkt|pin|marker|ort)|am punkt|am pin|am marker|beim marker|an der markierung|an die markierung|wo (?:der|mein) (?:punkt|pin|marker)|markierte(?:n|m)? (?:stelle|ort|punkt)|in google maps|auf google maps|bei google maps|in maps|in google)(?:\s|$)/;
+// v10.7.1: „ich habe Google offen und einen Marker gesetzt“ → zuerst den Pin aus Google Maps nehmen, nicht die Mitte der 3D-Karte
+const R_GOOGLE = /google|maps|marker|markierung|(?:^|\s)pin(?:\s|$)|stecknadel/;
 const R_WEG = /^(?:friday )?(?:entfern|entferne|l(?:ö|oe)sch|l(?:ö|oe)sche|nimm|mach)(?: mal)? (?:die |das |den )?(?:neue |gebaute |geplante )?(?:br(?:ü|ue)cke|hochhaus|bau|modell|geb(?:ä|ae)ude|turm)(?: wieder)?(?: weg| raus| aus)?$/;
 const R_PLANER = /^(?:friday )?(?:(?:öffne|oeffne|starte|zeig|zeige|mach)(?: mir)? (?:den |die |das )?)(?:bau-?planer|geo-?bau|bau-?karte|karte zum bauen|karten-?bau|stadtplaner|stadt-?planer)(?: auf| an)?$/;
 const R_WERKSTATT = /^(?:friday )?(?:zeig|zeige|öffne|oeffne)(?: mir)? (?:die |das |den )?(?:br(?:ü|ue)cke|hochhaus|bau|modell)(?: von der karte)? (?:in der werkstatt|als bauplan|schritt f(?:ü|ue)r schritt)$/;
@@ -1176,7 +1178,7 @@ async function analyseBruecke(job, wunsch, ort) {
     if (best) ({ lat, lon } = pr.von(...best.q));
   }
   schritt(job, "Lese Gewässer, Ufer und Brücken aus OpenStreetMap");
-  const r = await overpass(overpassAbfrage(lat, lon, "bruecke"), { maxAlterMs: 7 * 24 * 3600e3 });
+  const r = await overpass(overpassAbfrage(lat, lon, "bruecke"), { maxAlterMs: 7 * 24 * 3600e3, timeout: 15000 });
   const lage = brueckenLage(r.daten, lat, lon);
   if (!lage) {
     // v10.5.0: kein Wasser – vielleicht ein Tal? Dann eine Talbrücke aus Spannbeton an der echten Stelle.
@@ -1188,15 +1190,20 @@ async function analyseBruecke(job, wunsch, ort) {
   schritt(job, `${lage.gewaesser.name || lage.gewaesser.art}: ${de(lage.gewaesser.breite)} m breit`);
   schritt(job, "Messe Uferhöhen im Höhenmodell");
   const pts = [lage.mitte, ...lage.uferInnen];
-  const e = await hoehen(pts).catch(() => []);
+  // v10.7.1: Höhen, Pegel und Ortsname gleichzeitig holen (vorher nacheinander → langer Start)
+  const schiff0 = schifffahrt(lage.gewaesser.tags, lage.gewaesser.typ);
+  const [e, pg0, ortName0] = await Promise.all([
+    hoehen(pts).catch(() => []),
+    /^(stream|ditch|drain|lake)$/.test(lage.gewaesser.typ) ? null : pegel(lage.mitte.lat, lage.mitte.lon, lage.gewaesser.name).catch(() => null),
+    ortsname(lage.mitte.lat, lage.mitte.lon).catch(() => ""),
+  ]);
   let uferHoehe = [2.5, 2.5], hoeheQuelle = "geschätzt";
   if (e.length === 3 && e.every(Number.isFinite)) { uferHoehe = [e[1] - e[0], e[2] - e[0]].map((v) => Math.max(0.8, Math.min(35, Math.round(v * 10) / 10))); hoeheQuelle = "Copernicus-Höhenmodell"; }
   lage.wasserHoehe = Number.isFinite(e[0]) ? e[0] : null;
   schritt(job, "Prüfe Schifffahrt und Pegel");
-  const schiff = schifffahrt(lage.gewaesser.tags, lage.gewaesser.typ);
-  const pg = /^(stream|ditch|drain|lake)$/.test(lage.gewaesser.typ) ? null : await pegel(lage.mitte.lat, lage.mitte.lon, lage.gewaesser.name);
+  const schiff = schiff0, pg = pg0;
   lage.pegel = pg; lage.schiff = schiff; lage.uferHoeheQuelle = hoeheQuelle;
-  lage.ortName = await ortsname(lage.mitte.lat, lage.mitte.lon);
+  lage.ortName = ortName0;
   schritt(job, "Berechne die Brücke");
   // Ohne Straße in der Nähe: Fuß- und Radwegbrücke (außer Kevin sagt Straßenbrücke). v10.6.0: an jedem Gewässer, nicht nur am See.
   const autoStrasse = lage.strassen.some((x) => (lage.see ? /^(motorway|trunk|primary|secondary|tertiary)$/ : /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential)$/).test(x.art));
@@ -1421,12 +1428,15 @@ function ansageBruecke(lage, b, statik) {
   const v = b.vergleich;
   if (v && !v.wunsch) {
     const n2 = v.arten.filter((a) => a.machbar).length;
-    start.push(`Ich habe ${v.arten.length} Brückenarten mit den echten Daten verglichen, ${n2} davon gehen hier. Am sichersten und passendsten ist eine ${b.typName} mit ${de(b.spannweite)} Metern Spannweite: ${v.warum.join(", ")}.`);
+    // v10.7.1: kurz halten, damit der Bau schnell anfängt – das Warum kommt am Ende
+    start.push(`Ich habe ${v.arten.length} Brückenarten verglichen. Am sichersten ist hier eine ${b.typName}, ${de(b.spannweite)} Meter lang.`);
   } else start.push(`Ich baue eine ${b.typName} mit ${de(b.spannweite)} Metern Spannweite.`);
   const breit = de(b.breite, 1).replace(/,0$/, "");
-  const ende = [`Fertig. Die Brücke ist ${breit} Meter breit${b.fahrstreifen ? ` und hat ${b.fahrstreifen} Fahrspuren` : ", für Fußgänger und Radfahrer"}.`,
+  const ende = [];
+  if (v && !v.wunsch) ende.push(`Warum diese Brücke: ${v.warum.join(", ")}.`);
+  ende.push(`Fertig. Die Brücke ist ${breit} Meter breit${b.fahrstreifen ? ` und hat ${b.fahrstreifen} Fahrspuren` : ", für Fußgänger und Radfahrer"}.`,
     `Die Fahrbahn liegt ${de(b.deck, 1)} Meter über dem Wasser, unten bleiben ${de(b.durchfahrt, 1)} Meter frei.`,
-    `Sie braucht ${de(b.stahl)} Tonnen Stahl, wiegt insgesamt ${de(b.gesamt)} Tonnen und trägt ${de(b.verkehr)} Tonnen Verkehr gleichzeitig.`];
+    `Sie braucht ${de(b.stahl)} Tonnen Stahl, wiegt insgesamt ${de(b.gesamt)} Tonnen und trägt ${de(b.verkehr)} Tonnen Verkehr gleichzeitig.`);
   if (la) ende.push(`Jedes Lager drückt mit ${de(la.lastT)} Tonnen auf den Beton, das sind ${de(la.druck, 1)} Newton pro Quadratmillimeter. Der Beton ist damit zu ${la.druckProzent} Prozent ausgelastet.`,
     `Je Lager halten ${la.bolzen} Ankerbolzen M30 die Brücke fest. Sie drücken mit ${de(la.bolzenDruck, 1)} Newton pro Quadratmillimeter seitlich in den Beton und sind zu ${la.bolzenProzent} Prozent ausgelastet.`);
   return { start: start.join(" "), ende: ende.join(" ") };
@@ -1529,6 +1539,7 @@ export async function quickCommand(text, opts = {}) {
   const tipp = opts.karte ? null : "tipp" in opts ? opts.tipp : letzterTipp(); // v10.5.1: angetippte Stelle im Weltgeschehen
   let w = erkenne(text, { karteOffen: Boolean(opts.karte || karteFrisch || ausText || tipp) });
   let mac = null;
+  if (w && !ausText && !w.ortText && R_GOOGLE.test(t)) mac = await macOrt({ nurGenau: false }).catch(() => null);
   // „bau mir eine Brücke“ ohne Ortsangabe, aber in Google Maps ist eine Stelle markiert → die nehmen
   if (!w && !opts.karte) {
     const w2 = erkenne(text, { karteOffen: true });
@@ -1540,7 +1551,8 @@ export async function quickCommand(text, opts = {}) {
   else if (w.ortText || (w.flussName && !w.hier && !opts.karte)) {
     try { ort = await (opts.finden || ortFinden)(w.ortText || w.flussName); } catch (err) { return { answer: err.message || "Der Kartendienst ist gerade nicht erreichbar.", actions: [] }; }
     if (!ort) return { answer: `„${w.ortText || w.flussName}“ finde ich auf der Karte nicht.`, actions: [] };
-  } else if (opts.karte) ort = { lat: +opts.karte.lat, lon: +opts.karte.lon, name: "" };
+  } else if (mac) ort = { lat: mac.lat, lon: mac.lon, name: mac.name || "" };
+  else if (opts.karte) ort = { lat: +opts.karte.lat, lon: +opts.karte.lon, name: "" };
   else if (tipp) ort = { lat: tipp.lat, lon: tipp.lon, name: "" };
   else {
     if (!mac) mac = await macOrt({ nurGenau: false }).catch(() => null);
@@ -1549,7 +1561,7 @@ export async function quickCommand(text, opts = {}) {
   }
   if (!ort) return { answer: OHNE_ORT, actions: ["welt3d"] };
   const job = starte(w, ort, text);
-  const woher = ausText ? "Ich nehme deine Koordinaten. " : !opts.karte && tipp && ort.lat === tipp.lat ? "Ich nehme die Stelle, die du im Weltgeschehen angetippt hast. " : mac ? `Ich nehme die Stelle aus ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")}${mac.name ? `: ${mac.name}` : ""}. ` : "";
+  const woher = ausText ? "Ich nehme deine Koordinaten. " : !mac && !opts.karte && tipp && ort.lat === tipp.lat ? "Ich nehme die Stelle, die du im Weltgeschehen angetippt hast. " : mac ? `Ich nehme die Stelle aus ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")}${mac.name ? `: ${mac.name}` : ""}. ` : "";
   const satz = w.art === "bruecke" ? "Ich schaue mir die Stelle an: Wasser, Ufer und Schifffahrt." : w.art === "abriss" ? "Ich schaue, was da steht." : "Ich schaue mir das Grundstück an.";
   return { answer: woher + satz, actions: ["welt3d", `geobau:${job.id}`] };
 }
