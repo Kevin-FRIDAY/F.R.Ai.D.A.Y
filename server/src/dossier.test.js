@@ -271,3 +271,11 @@ test("v11.9.3: „zeige mir IKEA Lichtenberg im Lage Zentrum“", () => {
   assert.equal(D.zerlege("zeige mir IKEA Lichtenberg im Lage Zentrum").anfrage, "IKEA Lichtenberg");
   assert.equal(D.zerlege("Suche den Alexanderplatz").anfrage, "Alexanderplatz");
 });
+
+test("v11.9.4: „Zeige mir IKEA Berlin Lichtenberg“ ist ein Ort", () => {
+  assert.equal(D.erkenneWunsch("Zeige mir IKEA Berlin Lichtenberg")?.anfrage, "IKEA Berlin Lichtenberg");
+  assert.equal(D.erkenneWunsch("zeig mir ikea lichtenberg")?.anfrage, "ikea lichtenberg");
+  assert.equal(D.erkenneWunsch("zeig mir IKEA Lichtenberg im Lage Zentrum")?.anfrage, "IKEA Lichtenberg");
+  assert.equal(D.erkenneWunsch("zeig mir die Öffnungszeiten von IKEA Lichtenberg"), null);
+  assert.equal(D.erkenneWunsch("zeig mir Aldi"), null);
+});

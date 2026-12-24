@@ -149,3 +149,11 @@ Mit „Gebäude fotorealistisch“ siehst du die Stadt in Google-3D – abgeriss
 - Ein einfacher Klick in die Satellitenansicht setzt bei Google Maps oft keinen Pin. Dann sieht Friday nur den Kartenausschnitt und baut in der Mitte des Bildes. Sie sagt dir das jetzt auch.
 - So zeigst du Friday die genaue Stelle: Rechtsklick auf die Stelle, dann oben auf die Koordinaten klicken. Google kopiert sie, Friday liest sie und baut genau dort.
 - Hast du mehrere Google-Maps-Tabs offen, nimmt Friday zuerst den Tab mit einem echten Pin, auch wenn ein älterer Tab weiter vorne liegt.
+
+## Neu in 11.9.4: Mehrfamilienhaus, Abriss, Läden finden
+
+- „Zeig mir IKEA Berlin Lichtenberg“ klappt jetzt gleich beim ersten Mal. Das gilt auch für andere bekannte Märkte und Ketten wie Aldi, Lidl, Bauhaus oder Media Markt, jeweils mit Ort dahinter.
+- Danach „Zeig mir das in 3D“: Friday sucht in der Nähe deines Zuhauses. So landest du beim IKEA in Berlin und nicht bei einem IKEA in Holland.
+- „Reiß das IKEA da weg“ findet das Gebäude jetzt auch mit „reißt es“ und „da“ im Satz.
+- „Bau mir da ein Mehrfamilienhaus mit zehn Etagen“: Friday baut in der offenen 3D-Welt direkt an der Stelle und öffnet nicht mehr die Werkstatt. Zahlen als Wort („zehn“) gehen auch. Ohne Zahl baut sie 5 Etagen. Bis 7 Etagen heißt es Mehrfamilienhaus, ab 8 Etagen Hochhaus.
+- Ohne offene 3D-Welt und ohne „hier“ oder „da“ öffnet „bau mir ein Mehrfamilienhaus“ weiter die Haus-Werkstatt mit Grundrissen.

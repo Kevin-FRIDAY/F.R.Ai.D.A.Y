@@ -76,7 +76,10 @@ export async function ortFinden(text) {
   const q = String(text || "").trim();
   if (!q) return null;
   try {
-    const j = await holeJson(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1&lang=de`, { timeout: 8000 });
+    // v11.9.4: Nähe zu Kevins Zuhause bevorzugen („IKEA“ = das in Berlin, nicht in Zwolle); große Orte wie Paris bleiben Paris.
+    const h = await heimOrt().catch(() => null);
+    const nahe = h && Number.isFinite(+h.lat) && Number.isFinite(+h.lon) ? `&lat=${(+h.lat).toFixed(3)}&lon=${(+h.lon).toFixed(3)}` : "";
+    const j = await holeJson(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1&lang=de${nahe}`, { timeout: 8000 });
     const f = j.ok ? j.data?.features?.[0] : null;
     if (f?.geometry?.coordinates) {
       const p = f.properties || {};

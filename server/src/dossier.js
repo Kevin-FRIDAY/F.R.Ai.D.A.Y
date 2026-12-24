@@ -480,6 +480,7 @@ export function starteDossierWache({ intervallMs = 15 * 60e3 } = {}) {
 // ---------------------------------------------------------------- Sprache
 const EIGENES = /\b(werkstatt|lagezentrum|überwachung|ueberwachung|einstellungen|menü|menue|archiv|fenster|modus|kamera|logbuch|datenbank|lexikon|organizer|playlist|spiel|wecker|timer|route|weg|fahrt|verbindung|navigation|wetter|zentrale|karte|globus|weltgeschehen|nachrichten)\b/;
 /** Erkennt Dossier-Wünsche. Gibt { anfrage } oder null. */
+const R_KETTE = /\b(ikea|aldi|lidl|rewe|edeka|kaufland|netto|penny|real|globus|metro|media ?markt|saturn|bauhaus|obi|hornbach|toom|hagebau|decathlon|primark|h&m|zara|mcdonald'?s|burger king|kfc|starbucks|dm|rossmann|m(?:ö|oe)bel ?kraft|xxxlutz|h(?:ö|oe)ffner|poco|roller|porta|tesla|costco|walmart|target|apple store|einkaufszentrum|shopping ?center|mall|baumarkt|supermarkt|m(?:ö|oe)belhaus)\b/;
 export function erkenneWunsch(text) {
   const t = String(text || "").trim().replace(/^(friday|hey friday|ok friday)[,!.]?\s+/i, "");
   if (!t || t.length > 120) return null;
@@ -490,6 +491,9 @@ export function erkenneWunsch(text) {
   if (!w.anfrage || w.anfrage.length < 2) return null;
   if (EIGENES.test(w.anfrage.toLowerCase()) && !/\bdossier\b/.test(klein)) return null;
   if (ausdruecklich) return { anfrage: w.anfrage, wunsch: w };
+  // v11.9.4: „zeig mir IKEA Berlin Lichtenberg“ – bekannte Ketten/Märkte mit Ort dahinter sind Orte auf der Karte
+  const mitVerb0 = /^(bitte\s+)?(zeig|zeige|öffne|oeffne|such|suche|finde|wo ist|wo liegt|wo finde ich)\b/.test(klein);
+  if (mitVerb0 && R_KETTE.test(klein) && w.anfrage.split(/\s+/).length >= 2 && !/(ffnungszeit|angebot|prospekt|preis|katalog|aktie|kurs)/.test(klein)) return { anfrage: w.anfrage, wunsch: w };
   // 2) „zeig mir den Flughafen BER“, „wo ist der Hamburger Hafen“, „Flughafen BER“ – nur mit Typ-Wort UND Namen
   if (!w.profil || !w.name || (!w.endung && w.name.toLowerCase() === w.typWort.toLowerCase())) return null;
   const mitVerb = /^(bitte\s+)?(zeig|zeige|öffne|oeffne|such|suche|finde|was weißt du|was weisst du|was ist|wo ist|wo liegt|infos?|informationen)\b/.test(klein);
