@@ -1,5 +1,4 @@
-// v12.9.0 Bogen-Talbrücke wie in Kevins Video „Jarvis hat Bauingenieure ersetzt“ (Lennetal):
-// Friday plant über einem tiefen Tal eine Stahlbeton-Bogenbrücke wie ein Ingenieurbüro –
+// v12.9.0 Bogen-Talbrücke: Friday plant über einem tiefen Tal eine Stahlbeton-Bogenbrücke –
 //   Geländeschnitt aus dem Höhenmodell (Talbreite, Höhe, Kämpfer in m NN, Hangneigung),
 //   Bogen mit Lasten nach Eurocode (Eigengewicht, LM1 mit 30 t je Achse), Bogenschub H, Kämpferkraft N, Ausnutzung des Betons,
 //   Gründung mit Bohrpfählen (im Fels verrohrt gebohrt, Rammen geht dort nicht), Bewehrungskorb, Pfahlkopfplatte, hohle Pfeiler, Lager,
@@ -7,6 +6,8 @@
 //   Beton- und Stahlmengen, Kosten, Bauzeit – und eine Planmappe mit fünf Plan-Blättern (SVG).
 // Reine Rechen- und Zeichenfunktionen, ohne Netz. geobau.js holt das Gelände und ruft das hier auf.
 import { box, profil, fmt, r3 } from "./bauwerke.js";
+import { pfeilerBemessen, ueberbauBemessen, brueckenNachweise } from "./statik-tal.js";
+import { windzone, nachweis } from "./ingenieur.js";
 
 const de = (v, d = 0) => fmt(v, d);
 const pct = (x, y) => Math.round((x / y) * 100);
@@ -100,28 +101,16 @@ export function bemesseBogen(tal, b, bg) {
   const boden = baugrund(tal);
   const pr = pfahlTraglast(boden);
   const pfeiler = [];
+  const zone = windzone(tal.lat ?? 51, tal.zmin);
   for (let i = 1; i < nf; i++) {
     const x = x0 + i * feld, gel = hoeheBei(tal, x);
     const aufBogen = x > bg.xl + 2 && x < bg.xr - 2 && bogenHoehe(bg, x) > gel + 1;
     const fuss0 = aufBogen ? bogenHoehe(bg, x) + 0.5 : gel; // Bogenoberkante bzw. Gelände
     const H = unterkante - fuss0;
     if (aufBogen && H < 6) continue; // im Scheitel liegt der Überbau direkt auf dem Bogen
-    const a = r1(2.4 + H / 45), bq = r1(Math.min(B * 0.6, 5.5 + H / 25)), t = r2(Math.max(0.4, 0.35 + H / 300));
-    const A = a * bq - (a - 2 * t) * (bq - 2 * t);
-    const V = A * H + a * bq * 2; // hohl + voller Kopf
-    const Gk = V * 25 / 1000 + (gDeck * feld) / 1000; // MN
-    const Qk = (q * feld + P) / 1000;
-    const Nd = 1.35 * Gk + 1.5 * Qk;
-    const p = { nr: pfeiler.length + 1, x: r2(x), H: r1(H), aufBogen, fussZ: r1(fuss0), a, bq, t, beton: Math.round(V), Gk: r1(Gk), Qk: r1(Qk), Nd: r1(Nd) };
-    if (!aufBogen) {
-      // Wind, Bremsen, Schiefstellung als Zuschlag auf die Pfahlkräfte (Momente aus der Pfeilerhöhe)
-      const Nmax = Nd * (1.25 + Math.min(0.6, H / 250));
-      const n = Math.ceil(Nmax / pr.Rd);
-      const [c, r] = GRUNDRISS.find(([c2, r2_]) => c2 * r2_ >= n) || GRUNDRISS[GRUNDRISS.length - 1];
-      const s = 4.5; // 3 × Ø 1,5 m
-      const pl = { laenge: r1((c - 1) * s + 3.5), breite: r1((r - 1) * s + 3.5), dicke: H > 60 ? 3 : 2.5 };
-      p.pfaehle = { anzahl: c * r, raster: [c, r], d: 1.5, laenge: boden.pfahlL, abstand: s, platte: pl, ausnutzung: pct(Nmax / (c * r), pr.Rd), jePfahl: r1(Nmax / (c * r)) };
-    }
+    // jeder Pfeiler einzeln: Druck und Knicken, Sturm quer, Pfähle – was nicht hält, wird verstärkt
+    const p = pfeilerBemessen({ H, B, gDeck, q, P, feld, bh, zone, boden, aufBogen, hoeheUeberGrund: tal.deckZ - Math.min(gel, fuss0) });
+    p.nr = pfeiler.length + 1; p.x = r2(x); p.fussZ = r1(fuss0);
     pfeiler.push(p);
   }
   pfeiler.forEach((p, i) => { p.name = `P${String(i + 1).padStart(2, "0")}`; });
@@ -145,7 +134,7 @@ export function bemesseBogen(tal, b, bg) {
   }
   const bogenBeton = A * s;
   const winkel = Math.atan2(V, H) * 180 / Math.PI;
-  const kaempfer = { flaeche: Math.ceil((N / 1000) / boden.sohle), winkel: r1(winkel) };
+  const kaempfer = { flaeche: Math.ceil((N / 1000) / (0.8 * boden.sohle)), winkel: r1(winkel) };
   kaempfer.breite = r1(bA + 6); kaempfer.laenge = r1(Math.max(8, kaempfer.flaeche / kaempfer.breite)); kaempfer.dicke = r1(Math.max(5, dA * 1.6));
   kaempfer.beton = Math.round(kaempfer.breite * kaempfer.laenge * kaempfer.dicke);
   if (!boden.fels) { kaempfer.pfaehle = Math.ceil((N / 1000) * 1.1 / pr.Rd); }
@@ -167,7 +156,12 @@ export function bemesseBogen(tal, b, bg) {
   const gesamt = Math.round(beton * 2.5 + L * B * (fuss ? 0.12 : 0.36));
   const kosten = Math.round((L * B * 6500) / 1e5) / 10; // Mio. €, Kennwert große Bogen-Talbrücken (BASt, gerundet)
   const bauzeit = Math.round(Math.min(72, 24 + L / 30));
+  const ub = ueberbauBemessen({ feld, B, gDeck, q, P, bhStart: bh });
+  const nBogen = nachweis("Bogen: Druck im Beton", sig, FCD, "N/mm²");
+  const nKaempfer = nachweis("Kämpfer: Pressung auf den " + (boden.fels ? "Fels" : "Boden"), (N / 1000) / (kaempfer.breite * kaempfer.laenge), boden.sohle, "MN/m²");
+  const nachweise = brueckenNachweise(pfeiler, ub, [nBogen, nKaempfer]);
   return {
+    nachweise, ueberbauStatik: ub,
     L: r1(L), x0, x1, B, nf, feld: r1(feld), bh, unterkante: r1(unterkante), gDeck: Math.round(gDeck), q: Math.round(q), P, tandem,
     bogen: { ...bg, s: Math.round(s), bA, dA, t, A: r2(A), g: Math.round(g), Hk: r1(Hk / 1000), Nk: r1(Nk / 1000), H: r1(H / 1000), V: r1(V / 1000), N: r1(N / 1000), sigma: r1(sig), fcd: r1(FCD), ausnutzung: pct(sig, FCD), beton: Math.round(bogenBeton), tonnen: Math.round(bogenBeton * 2.5), stich: `1/${de(bg.l / bg.f, 1)}` },
     pfeiler, maxPfeiler: r1(maxPf), boden, pfahl: { d: 1.5, laenge: boden.pfahlL, Rd: r1(pr.Rd), spitze: r1(pr.spitze), mantel: r1(pr.mantel), stäbe: 24, stabD: 28, wendel: "Ø 12 mm alle 15 cm" },
@@ -241,6 +235,7 @@ export function statikBogen(w) {
       z("Pfähle gesamt", `${mitPf.reduce((s, p) => s + p.pfaehle.anzahl, 0)} Stück unter ${mitPf.length} Pfeilern`),
       z("Kämpferfundamente", `${de(w.kaempfer.breite, 1)} × ${de(w.kaempfer.laenge, 1)} m, ${de(w.kaempfer.dicke, 1)} m dick, je ${de(w.kaempfer.beton)} m³${w.kaempfer.pfaehle ? `, ${w.kaempfer.pfaehle} Pfähle` : " direkt auf dem Fels"}`),
     ] },
+    w.nachweise.gruppe, ...(w.nachweise.verstaerktGruppe ? [w.nachweise.verstaerktGruppe] : []),
     { titel: "Temperatur, Lager und Bau", zeilen: [
       z("Sommer +30 K", `die Brücke wird ${de(w.temp.sommer)} cm länger`), z("Winter −35 K", `${de(w.temp.winter)} cm kürzer`),
       z("Lager", "fest im Bogenscheitel, auf allen Pfeilern Gleitlager – die Lager lassen sie gleiten"), z("Fahrbahnübergänge", `Lamellenübergang, ±${de(w.temp.jeEnde)} cm je Ende`),
@@ -506,12 +501,13 @@ export function ansageBogen(tal, w, { fluss = "", ort = "", sekunden = 0 } = {})
   const mitPf = w.pfeiler.filter((p) => p.pfaehle).sort((a, b) => b.H - a.H)[0];
   const plan = [
     { blatt: 0, sagen: `Ich plane bei ${ort ? `${ort} ` : "deinem Punkt "}eine Brücke. Das Geländemodell habe ich: jeder Punkt vom Tal mit seiner Höhe${fluss ? `, unten ${fluss}` : ""}. Von Hang zu Hang ${de(w.L)} Meter, die Fahrbahn wäre ${de(tal.deckZ - tal.zmin)} Meter hoch.` },
-    { blatt: 1, sagen: `Pfeiler bis ganz unten lasse ich in der Mitte lieber weg, ich spanne einen Bogen: ${de(g.l)} Meter weit, ${de(g.f)} Meter Stich. Gerechnet mit ${w.tandem.length ? `${w.tandem[0] / 10} Tonnen pro Achse` : "voller Last"}. Der Bogen drückt mit ${de(g.N)} Meganewton in den ${w.boden.fels ? "Fels" : "Boden"}, ${de(g.tonnen)} Tonnen Beton, zu ${g.ausnutzung} Prozent ausgelastet. Hält.` },
-    { blatt: 2, sagen: `${w.boden.fels ? "Rammen geht im Fels nicht, also bohre ich" : "Ich bohre"} ${mitPf ? mitPf.pfaehle.anzahl : 9} Pfähle ${de(w.boden.pfahlL)} Meter tief, Stahlkorb rein, Beton von unten. Platte drauf, Pfeiler hohl, oben Lager.` },
-    { blatt: 3, sagen: `Keiner der ${w.pfeiler.length} Pfeiler ist gleich, der höchste hat ${de(pmax?.H || 0)} Meter. Jeden rechne ich einzeln.` },
+    { blatt: 1, sagen: `In der Mitte wären die Pfeiler zu hoch, darum trägt ein Bogen: ${de(g.l)} Meter weit, ${de(g.f)} Meter Stich. Gerechnet mit ${w.tandem.length ? `${w.tandem[0] / 10} Tonnen pro Achse` : "voller Last"}. Der Bogen drückt mit ${de(g.N)} Meganewton in den ${w.boden.fels ? "Fels" : "Boden"}, ${de(g.tonnen)} Tonnen Beton, zu ${g.ausnutzung} Prozent ausgelastet. Er hält.` },
+    { blatt: 2, sagen: `${w.boden.fels ? "Rammen geht im Fels nicht, also bohre ich" : "Ich bohre"} ${mitPf ? mitPf.pfaehle.anzahl : 9} Pfähle ${de(mitPf ? mitPf.pfaehle.laenge : w.boden.pfahlL)} Meter tief, jeder trägt ${de(w.pfahl.Rd, 1)} Meganewton. Darauf eine Pfahlkopfplatte, der Pfeiler ist hohl, oben sitzen die Lager.` },
+    { blatt: 3, sagen: `${w.pfeiler.length} Pfeiler, jeder einzeln gerechnet mit Last, Knicken und Sturm. Der höchste hat ${de(pmax?.H || 0)} Meter.${w.nachweise.satz ? ` ${w.nachweise.satz}` : ""}` },
     { blatt: 4, sagen: `Im Sommer wird die Brücke ${de(w.temp.sommer)} Zentimeter länger, die Lager lassen sie gleiten. Den Hohlkasten schiebe ich in ${w.bau.takte} Takten rüber.` },
   ];
-  const ende = `Fertig. Das ganze Werk: ${de(w.mengen.beton)} Kubikmeter Beton, dazu ${de(w.mengen.stahl)} Tonnen Stahl, ca. ${de(w.mengen.kosten, 1)} Millionen Euro. Ein Ingenieurbüro sitzt an so etwas Jahre. Ich habe ${sekunden && sekunden < 120 ? `${de(sekunden)} Sekunden` : "keine zwei Minuten"} gebraucht. Soll ich die Planmappe fürs Straßenbauamt fertig machen, Chef?`;
+  const nw = w.nachweise;
+  const ende = `Fertig. Das ganze Werk: ${de(w.mengen.beton)} Kubikmeter Beton, dazu ${de(w.mengen.stahl)} Tonnen Stahl, ca. ${de(w.mengen.kosten, 1)} Millionen Euro. ${nw.haelt ? `Alle ${nw.alle.length} Nachweise halten, am knappsten ist ${nw.knappster.name} mit ${nw.knappster.ausnutzung} Prozent.` : `Achtung: ${nw.knappster.name} hält nicht.`} Soll ich die Planmappe fürs Straßenbauamt fertig machen, Chef?`;
   return { start: plan[0].sagen, plan, ende };
 }
 

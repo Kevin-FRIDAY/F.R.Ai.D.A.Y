@@ -18,6 +18,9 @@ import { overpass, hole } from "./dossier/netz.js";
 import { ortFinden } from "./welt3d.js";
 import { ortAusText, ortVomMac, fridayNachVorne, macOnline } from "./kartenlink.js";
 import { letzterTipp } from "./steckbrief.js";
+import { statikHochhaus } from "./statik-hochhaus.js";
+import { pfeilerBemessen, ueberbauBemessen, brueckenNachweise } from "./statik-tal.js";
+import { baugrundSchaetzen, windzone, nachweis, bemesseBisEsHaelt, nachweisGruppe } from "./ingenieur.js";
 import { bogenSuchen, bemesseBogen, teileBogen, statikBogen, planmappe, ansageBogen } from "./talbogen.js";
 import { BRUECKEN, box, zyl, rohr, profil, fahrbahn, pfeiler, auto, baeume, fmt, r3, ergebnis } from "./bauwerke.js";
 
@@ -779,12 +782,42 @@ export function statikBruecke(b, lage) {
     ];
   }
   const la = lagerAnker({ L, Bp, gProM, qProM, nl, wind, fuss: b.nutzung === "fuss", fA, gesamtL: b.spannweite });
+  const tr = /^(balkenbruecke|holzbruecke)$/.test(b.typ) ? traegerNachweis(b, { L, Bp, M, qProM }) : null;
   return [
     { titel: "Maße", zeilen: masse.map(([label, wert]) => ({ label, wert })) },
     { titel: "Gewicht", zeilen: gewicht.map(([label, wert]) => ({ label, wert })) },
     { titel: "Belastung (Eurocode)", zeilen: last.map(([label, wert]) => ({ label, wert })) },
+    ...(tr ? tr.gruppen : []),
     { titel: "Lager und Bolzen", zeilen: la.zeilen.map(([label, wert]) => ({ label, wert })), werte: la.werte },
   ];
+}
+
+/**
+ * Hauptträger von Balken- und Holzbrücken: Biegung (1,35 G + 1,5 Q) und Durchbiegung unter Verkehr.
+ * Stahl S355: geschweißter I-Träger, Gurte werden dicker, bis beides hält. Holz GL28h: Träger wird breiter.
+ */
+export function traegerNachweis(b, { L, Bp, M, qProM }) {
+  const n = Math.max(3, Math.round(b.breite / 3.2)), h = Math.max(0.4, b.bauhoehe - 0.3);
+  const holz = b.typ === "holzbruecke";
+  const Md = M / n; // MNm je Träger
+  const qk = qProM / n; // kN/m Verkehr je Träger
+  const start = holz ? { b: Math.max(0.2, Math.round(h * 0.2 * 50) / 50) } : { tf: 0.02, bf: Math.min(1.0, Math.round((0.3 * h + 0.3) * 20) / 20) };
+  function rechne(z) {
+    let MRd, I;
+    if (holz) { const fmd = (0.8 * 28) / 1.3; MRd = (fmd * z.b * h * h) / 6; I = (z.b * h ** 3) / 12; }
+    else { const Af = z.bf * z.tf, tw = 0.016; MRd = 355 * (Af * (h - z.tf) + (tw * (h - 2 * z.tf) ** 2) / 4); I = 2 * Af * ((h - z.tf) / 2) ** 2 + (tw * h ** 3) / 12; }
+    const E = holz ? 12600 : 210000; // MN/m²
+    const w = (5 * (qk / 1000) * L ** 4) / (384 * E * I); // m
+    const grenze = L / (holz ? 300 : 400);
+    return { MRd, I, w, nachweise: [nachweis("Hauptträger: Biegung", Md, MRd, "MNm"), nachweis(`Durchbiegung unter Verkehr (L/${holz ? 300 : 400})`, w * 100, grenze * 100, "cm")] };
+  }
+  const e = bemesseBisEsHaelt(start, rechne, (z) => (holz ? (z.b < 1.6 ? ((z.b = Math.round((z.b + 0.04) * 100) / 100), `Träger ${de(z.b * 100)} cm breit`) : null) : z.tf < 0.12 ? ((z.tf = Math.round((z.tf + 0.005) * 1000) / 1000), `Gurte ${de(z.tf * 1000)} mm dick`) : null));
+  const z = e.zustand;
+  const erst = rechne(start).nachweise.filter((x) => !x.ok);
+  const quer = holz ? `${n} Träger GL28h, ${de(z.b * 100)} × ${de(h * 100)} cm` : `${n} I-Träger S355, ${de(h * 100)} cm hoch, Gurte ${de(z.bf * 100)} cm × ${de(z.tf * 1000)} mm, Steg 16 mm`;
+  const gruppen = [{ ...nachweisGruppe(e.nachweise, "Nachweise Hauptträger"), zeilen: [{ label: "Querschnitt", wert: quer }, ...nachweisGruppe(e.nachweise).zeilen] }];
+  if (erst.length) gruppen.push({ titel: "Verstärkt", zeilen: [...erst.map((x) => ({ label: `${x.name} (erst)`, wert: `${x.ausnutzung} % – hielt nicht` })), { label: "Darum", wert: holz ? `Träger von ${de(start.b * 100)} auf ${de(z.b * 100)} cm verbreitert` : `Gurte von ${de(start.tf * 1000)} auf ${de(z.tf * 1000)} mm verstärkt` }] });
+  return { gruppen, nachweise: e.nachweise, haelt: e.haelt, querschnitt: quer };
 }
 
 /**
@@ -986,10 +1019,13 @@ export function bemesseHochhaus({ etagen = null, hoehe = null, nutzung = "wohnen
   const kosten = (bgf * euroM2 + abrissBri * 38 + fuss * 2.5 * 900) / 1e6;
   const bauzeit = Math.round(10 + (N * 7) / 30 + 8);
   const stellplaetze = nutzung === "wohnen" ? Math.round(wohnungen * 0.5) : nutzung === "buero" ? Math.round(arbeitsplaetze / 6) : Math.round(zimmer / 4);
+  // Tragwerk rechnen (Kern, Stützen, Wind, Kippen, Pfähle) – ersetzt die Schätzwerte
+  const st = statikHochhaus({ etagen: N, geschosshoehe: fh, dach: H, hoehe: gesamtH, fuss: [ta, tb], nutzung }, { breitengrad });
   return {
+    statikHH: st,
     etagen: N, nutzung, geschosshoehe: fh, hoehe: Math.round(gesamtH * 10) / 10, dach: Math.round(H * 10) / 10, krone: Math.round(krone * 10) / 10,
     fuss: [Math.round(ta * 10) / 10, Math.round(tb * 10) / 10], podium, bgf: Math.round(bgf), nutzflaeche: Math.round(nf), wohnungen, bewohner, arbeitsplaetze, zimmer,
-    aufzuege, treppen, gewicht: Math.round(gewicht), pfaehle, pfahlLaenge, wind: Math.round(wind), schwankung,
+    aufzuege, treppen, gewicht: st.gewicht, pfaehle: st.pfaehle?.anzahl || pfaehle, pfahlLaenge: st.pfaehle?.laenge || pfahlLaenge, pfahlD: st.pfaehle?.d || 1.2, wind: st.wind, schwankung: Math.round(st.auslenkung),
     schatten: schatten.map((s) => Math.round(s)), kosten: Math.round(kosten), bauzeit, stellplaetze, tiefgarage: Math.max(1, Math.ceil((stellplaetze * 28) / Math.max(1, (podium ? podium.a * podium.b : fuss)))),
     abrissBri: Math.round(abrissBri), schutt: Math.round(schutt), parkplatzWeg: parkplatzFlaeche ? Math.round(Math.min(parkplatzFlaeche, (podium ? podium.a * podium.b : fuss) * 1.3) / 25) : 0,
     hoechsterNachbar: Math.round(hoechsterNachbar), hochhausrichtlinie: H > 22, sicherheitstreppen: H > 60,
@@ -1014,13 +1050,23 @@ export function planHochhaus(lage, h) {
   }
   steps.push({ status: "Grundstück", sagen: lage.grund.art === "parkplatz" ? `Das Grundstück ist ein Parkplatz mit ${de(lage.grund.flaeche)} Quadratmetern.` : `Das Grundstück hat ${de(lage.grund.flaeche)} Quadratmeter.`, teile: umg });
   // Gründung
-  const g = [box("Bodenplatte", [0, -1.2, 0], [ta + 4, 2.4, tb + 4], "grau", "beton")];
-  const np = Math.min(36, h.pfaehle);
-  const reihe = Math.ceil(Math.sqrt(np));
-  for (let i = 0; i < np; i++) g.push(zyl("Bohrpfahl", [-(ta / 2) + ((i % reihe) + 0.5) * (ta / reihe), -2.4 - h.pfahlLaenge / 2, -(tb / 2) + (Math.floor(i / reihe) + 0.5) * (tb / reihe)], 0.75, h.pfahlLaenge, "y", "grau", "beton", { unterirdisch: true }));
-  steps.push({ status: "Gründung", sagen: `${de(h.pfaehle)} Bohrpfähle, ${de(h.pfahlLaenge)} Meter tief, und eine Bodenplatte tragen ${de(h.gewicht)} Tonnen.`, teile: g });
-  // Kern
-  steps.push({ status: "Kern", sagen: `Der Betonkern mit ${h.aufzuege} Aufzügen und ${h.treppen === 2 ? "zwei Sicherheitstreppenhäusern" : "einem Sicherheitstreppenhaus"}.`, teile: [box("Kern", [0, H / 2, 0], [ta * 0.36, H, tb * 0.4], "grau", "beton")] });
+  const S = h.statikHH, pl = S?.platte || { a: ta + 4, b: tb + 4, d: 2.4 };
+  const g = [box("Bodenplatte", [0, -pl.d / 2, 0], [pl.a, pl.d, pl.b], "grau", "beton")];
+  const [pc, pr] = S?.pfaehle?.raster || [Math.ceil(Math.sqrt(h.pfaehle)), Math.ceil(Math.sqrt(h.pfaehle))];
+  const pab = S?.pfaehle?.abstand || 3.6, pd = h.pfahlD || 1.2;
+  for (let i = 0; i < pc; i++) for (let j = 0; j < pr; j++) g.push(zyl("Bohrpfahl", [-((pr - 1) * pab) / 2 + j * pab, -pl.d - h.pfahlLaenge / 2, -((pc - 1) * pab) / 2 + i * pab], pd / 2, h.pfahlLaenge, "y", "grau", "beton", { unterirdisch: true }));
+  steps.push({ status: "Gründung", sagen: `${de(h.pfaehle)} Bohrpfähle, ${de(h.pfahlLaenge)} Meter tief, und eine ${de(pl.d, 1)} Meter dicke Bodenplatte tragen ${de(h.gewicht)} Tonnen.`, teile: g });
+  // Kern (Maße aus der Statik)
+  const kA = S?.kern?.a || ta * 0.36, kB = S?.kern?.b || tb * 0.4, kT = S?.kern?.t || 0.4;
+  steps.push({ status: "Kern", sagen: `Der Betonkern, ${de(kA, 1)} mal ${de(kB, 1)} Meter mit ${de(kT * 100)} Zentimeter dicken Wänden. Er trägt den Wind, drin ${h.aufzuege} Aufzüge und ${h.treppen === 2 ? "zwei Sicherheitstreppenhäuser" : "ein Sicherheitstreppenhaus"}.`, teile: [box("Kern", [0, H / 2, 0], [kA, H, kB], "grau", "beton")] });
+  // Stützen am Rand (Raster aus der Statik)
+  if (S?.stuetzen) {
+    const { nA, nB, s: sq } = S.stuetzen, st = [];
+    const xs = Array.from({ length: nA }, (_, i) => -ta / 2 + 0.6 + (i * (ta - 1.2)) / (nA - 1)), zs = Array.from({ length: nB }, (_, i) => -tb / 2 + 0.6 + (i * (tb - 1.2)) / (nB - 1));
+    for (const x of xs) for (const zz of [zs[0], zs[zs.length - 1]]) st.push(box("Stütze", [x, H / 2, zz], [sq, H, sq], "grau", "beton_hell"));
+    for (const zz of zs.slice(1, -1)) for (const x of [xs[0], xs[xs.length - 1]]) st.push(box("Stütze", [x, H / 2, zz], [sq, H, sq], "grau", "beton_hell"));
+    steps.push({ status: "Stützen", sagen: `${S.stuetzen.anzahl} Stützen am Rand, unten ${de(sq * 100)} Zentimeter dick.${S.outrigger ? ` Dazu ${S.outrigger} Outrigger-Geschosse, die Kern und Stützen koppeln.` : ""}`, teile: st });
+  }
   // Podium
   if (h.podium) {
     const p = h.podium, ph = eg + 2 * 4.2;
@@ -1068,7 +1114,8 @@ function kennzahlenHochhaus(h) {
     ...(h.arbeitsplaetze ? [["Arbeitsplätze", de(h.arbeitsplaetze)]] : []), ...(h.zimmer ? [["Hotelzimmer", de(h.zimmer)]] : []),
     ["Aufzüge", `${h.aufzuege} (davon 1 Feuerwehraufzug)`], ["Treppenhäuser", h.treppen === 2 ? "2 Sicherheitstreppenhäuser" : "1 Sicherheitstreppenhaus"],
     ["Gewicht", `${de(h.gewicht)} t`], ["Gründung", `${de(h.pfaehle)} Bohrpfähle, ${h.pfahlLaenge} m tief`],
-    ["Windlast", `${de(h.wind)} t Seitenkraft, oben ±${h.schwankung} cm`], ["Schatten mittags", `Winter ${de(h.schatten[0])} m, Sommer ${de(h.schatten[1])} m`],
+    ["Windlast", `${de(h.wind)} t Seitenkraft, oben ±${h.schwankung} cm`],
+    ...(h.statikHH ? [["Nachweise", h.statikHH.haelt ? `alle ${h.statikHH.nachweise.length} erfüllt` : "nicht alle erfüllt"]] : []), ["Schatten mittags", `Winter ${de(h.schatten[0])} m, Sommer ${de(h.schatten[1])} m`],
     ["Stellplätze", `${de(h.stellplaetze)} in ${h.tiefgarage} Tiefgaragen-Etage${h.tiefgarage > 1 ? "n" : ""}`],
     ...(h.schutt ? [["Abriss", `${de(h.abrissBri)} m³ umbauter Raum → ${de(h.schutt)} t Bauschutt`]] : []),
     ...(h.parkplatzWeg ? [["Parkplätze weg", `ca. ${de(h.parkplatzWeg)}`]] : []),
@@ -1448,11 +1495,29 @@ export function bemesseTal(tal, { nutzung = "strasse", spuren = null } = {}) {
   if (nutzung === "fuss") B = 5;
   else if (nutzung === "bahn") { gleise = 2; B = 14; }
   else { fahrstreifen = Math.max(2, Math.min(8, spuren || 2)); B = fahrstreifen * 3.5 + 2 * 1.8 + 2 * N.gehweg; }
-  const bauhoehe = Math.max(2.5, Math.round((feld / 17) * 10) / 10);
+  // Überbau rechnen (Spannbeton-Hohlkasten), dann jeden Pfeiler einzeln
+  const fbT = fahrstreifen ? fahrstreifen * 3.5 + 2 * 1.8 : 0;
+  const gDeckT = B * 0.62 * 25 + B * (nutzung === "fuss" ? 1.2 : 2.4);
+  const qT = nutzung === "fuss" ? 5 * B : nutzung === "bahn" ? 80 * gleise : 9 * 3 + 2.5 * Math.max(0, fbT - 3) + 5 * 2 * 2.5;
+  const PT = nutzung === "fuss" ? 0 : nutzung === "bahn" ? 4 * 250 * gleise : 2 * [300, 200, 100].slice(0, Math.min(3, fahrstreifen || 2)).reduce((a, c) => a + c, 0);
+  const ub = ueberbauBemessen({ feld, B, gDeck: gDeckT, q: qT, P: PT, bhStart: Math.max(2.5, Math.round((feld / 17) * 10) / 10) });
+  const bauhoehe = ub.bh;
+  const rand = [tal.profil?.[0], tal.profil?.[tal.profil.length - 1]].filter(Boolean);
+  const steil = rand.length ? Math.max(...rand.map((p) => Math.abs(p.z - tal.zmin) / Math.max(1, Math.abs(p.x - (tal.xTief ?? 0))))) : 0;
+  const boden = baugrundSchaetzen({ hoeheNN: tal.zmin, tiefe: tal.tiefe, steil });
+  const zone = windzone(tal.lat ?? 51, tal.zmin);
+  const pfeilerListe = [];
+  for (let i = 1; i < nf; i++) {
+    const x = -tal.dl + i * feld, H = Math.max(3, tal.deckZ - bauhoehe - talHoehe(tal, x));
+    const p = pfeilerBemessen({ H, B, gDeck: gDeckT, q: qT, P: PT, feld, bh: bauhoehe, zone, boden });
+    p.x = Math.round(x * 10) / 10; p.name = `P${String(pfeilerListe.length + 1).padStart(2, "0")}`;
+    pfeilerListe.push(p);
+  }
+  const nachweise = brueckenNachweise(pfeilerListe, ub);
   const deck = Math.round((tal.deckZ - tal.z0) * 10) / 10, unten = Math.round((tal.deckZ - tal.zmin - bauhoehe) * 10) / 10;
   const A = L * B;
-  const pfeilerH = []; for (let i = 1; i < nf; i++) { const x = -tal.dl + i * feld; pfeilerH.push(Math.max(3, tal.deckZ - bauhoehe - talHoehe(tal, x))); }
-  const betonUeberbau = A * 0.62, betonPfeiler = pfeilerH.reduce((s, h) => s + 2 * 4.2 * 5.5 * h * 0.55 + 2 * 7.2 * 8.5 * 2.5, 0), widerlager = 2 * (B + 4) * (bauhoehe + 4) * 8;
+  const pfeilerH = pfeilerListe.map((p) => p.H);
+  const betonUeberbau = A * 0.62, betonPfeiler = pfeilerListe.reduce((s, p) => s + p.beton + (p.pfaehle ? p.pfaehle.platte.laenge * p.pfaehle.platte.breite * p.pfaehle.platte.dicke + p.pfaehle.anzahl * Math.PI * (p.pfaehle.d / 2) ** 2 * p.pfaehle.laenge : 0), 0), widerlager = 2 * (B + 4) * (bauhoehe + 4) * 8;
   const stahl = A * 0.21 + betonPfeiler * 0.12; // Betonstahl + Spannstahl
   const ueberbau = betonUeberbau * 2.5 + A * (nutzung === "fuss" ? 0.08 : 0.24);
   const gesamt = ueberbau + (betonPfeiler + widerlager) * 2.5;
@@ -1471,6 +1536,7 @@ export function bemesseTal(tal, { nutzung = "strasse", spuren = null } = {}) {
     pfeilerMax: Math.round(Math.max(0, ...pfeilerH)), pfeiler: nf - 1, tiefe: tal.tiefe,
     stahl: Math.round(stahl), beton: Math.round(betonUeberbau + betonPfeiler + widerlager), ueberbau: Math.round(ueberbau), gesamt: Math.round(gesamt),
     verkehr: Math.round(verkehr), verkehrText, lkw, kosten: Math.round((A * 3400) / 1e5) / 10, bauzeit: Math.round(Math.min(60, 14 + L / 25)), lebensdauer: 100,
+    pfeilerListe, ueberbauStatik: ub, nachweise, boden, windzone: zone,
   };
 }
 
@@ -1480,15 +1546,25 @@ export function planTal(tal, b) {
   const steps = [];
   const pf = [];
   for (let i = 1; i < b.felder; i++) {
-    const x = x0 + i * b.feld, yu = yG(x) - 6; // 6 m tiefer: Fundament im Hang
-    for (const sz of [-1, 1]) {
+    const x = x0 + i * b.feld, yu = yG(x) - 1.5; // Pfahlkopfplatte im Hang
+    const p = b.pfeilerListe?.[i - 1];
+    if (p) {
+      const pk = p.pfaehle;
+      if (pk) {
+        pf.push(box("Pfahlkopfplatte", [x, yu - pk.platte.dicke / 2, 0], [pk.platte.laenge, pk.platte.dicke, pk.platte.breite], "grau", "beton", { unterirdisch: true }));
+        const [c, r] = pk.raster;
+        for (let u = 0; u < c; u++) for (let v = 0; v < r; v++) pf.push(zyl("Bohrpfahl", [x - ((r - 1) * pk.abstand) / 2 + v * pk.abstand, yu - pk.platte.dicke - pk.laenge / 2, -((c - 1) * pk.abstand) / 2 + u * pk.abstand], pk.d / 2, pk.laenge, "y", "grau", "beton", { unterirdisch: true }));
+      }
+      pf.push(box("Pfeiler", [x, (yu + D - h - 0.6) / 2, 0], [p.a, D - h - 0.6 - yu, p.bq], "grau", "beton"));
+    } else for (const sz of [-1, 1]) {
       pf.push(box("Pfahlkopfplatte", [x, yu - 1.2, sz * B * 0.22], [7.2, 2.5, 8.5], "grau", "beton", { unterirdisch: true }));
       pf.push(box("Pfeiler", [x, (yu + D - h - 0.6) / 2, sz * B * 0.22], [4.2, D - h - 0.6 - yu, 5.5], "grau", "beton"));
     }
     pf.push(box("Pfeilerkopf", [x, D - h - 0.4, 0], [5, 0.8, B * 0.7], "grau", "beton"));
     for (const sz of [-1, 1]) pf.push(box("Kalottenlager", [x, D - h - 0.05, sz * B * 0.22], [1.1, 0.12, 1.1], "grau", "stahl_grau"));
   }
-  steps.push({ status: "Pfeiler", sagen: `${b.pfeiler} Doppelpfeiler aus Stahlbeton, der höchste ist ${de(b.pfeilerMax)} Meter hoch. Sie stehen auf Pfahlkopfplatten im Hang.`, teile: pf });
+  const pfH = b.pfeilerListe?.reduce((a, p) => (p.H > (a?.H || 0) ? p : a), null);
+  steps.push({ status: "Pfeiler", sagen: pfH ? `${b.pfeiler} hohle Pfeiler aus Stahlbeton, jeden einzeln gerechnet. Der höchste ist ${de(pfH.H)} Meter hoch, ${de(pfH.a, 1)} mal ${de(pfH.bq, 1)} Meter, und steht auf ${pfH.pfaehle?.anzahl || 0} Bohrpfählen.${b.nachweise?.satz ? ` ${b.nachweise.satz}` : ""}` : `${b.pfeiler} Doppelpfeiler aus Stahlbeton, der höchste ist ${de(b.pfeilerMax)} Meter hoch. Sie stehen auf Pfahlkopfplatten im Hang.`, teile: pf });
   steps.push({ status: "Widerlager", sagen: "An beiden Hängen ein Widerlager aus Stahlbeton.", teile: [x0 - 4, x1 + 4].map((x, i) => box(`Widerlager ${i ? "Ost" : "West"}`, [x, D - h - 3 + (h + 3) / 2 - 1, 0], [8, h + 5, B + 4], "grau", "beton")) });
   steps.push({ status: "Überbau", sagen: `Der Spannbeton-Hohlkasten, ${de(h, 1)} Meter hoch, im Taktschiebeverfahren über ${b.felder} Felder mit je ${de(b.feld)} Metern.`, teile: [
     box("Hohlkasten", [xm, D - h / 2 - 0.3, 0], [L + 8, h - 0.6, B * 0.55], "grau", "beton"),
@@ -1508,6 +1584,10 @@ export function planTal(tal, b) {
     ["Baukosten", `ca. ${de(b.kosten, 1)} Mio. €`], ["Bauzeit", `ca. ${de(b.bauzeit)} Monate`],
   ].map(([label, wert]) => ({ label, wert }));
   plan.statik = statikBruecke(b, { gewaesser: { breite: b.spannweite }, schiff: {} });
+  if (b.nachweise) plan.statik.unshift(
+    { titel: "Pfeiler einzeln", zeilen: b.pfeilerListe.map((p) => ({ label: `${p.name}`, wert: `${de(p.H, 1)} m, hohl ${de(p.a, 1)} × ${de(p.bq, 1)} m, Wand ${de(p.t * 100)} cm, ${de(p.Nd, 1)} MN${p.pfaehle ? `, ${p.pfaehle.anzahl} Pfähle à ${p.pfaehle.laenge} m` : ""}` })) },
+    { titel: "Gründung", zeilen: [{ label: "Baugrund", wert: `${b.boden.name} (geschätzt)` }, { label: "Verfahren", wert: b.boden.verfahren }] },
+    b.nachweise.gruppe, ...(b.nachweise.verstaerktGruppe ? [b.nachweise.verstaerktGruppe] : []));
   plan.fazit = "Fertig, Chef. So steht sie im echten Tal.";
   return plan;
 }
@@ -1517,7 +1597,7 @@ async function analyseTal(job, wunsch, ort, tal, daten, fluss = "") {
   const b = bemesseTal(tal, { nutzung: wunsch.nutzung, spuren: wunsch.spuren });
   const pr = projektion(ort.lat, ort.lon), r = [Math.sin(tal.richtung * RAD), Math.cos(tal.richtung * RAD)];
   const ufer = [pr.von(-r[0] * tal.dl, -r[1] * tal.dl), pr.von(r[0] * tal.dr, r[1] * tal.dr)];
-  // v12.9.0: tiefes Tal → Bogen-Talbrücke mit Planmappe (wie im Video „Jarvis hat Bauingenieure ersetzt“)
+  // v12.9.0: tiefes Tal → Bogen-Talbrücke mit Planmappe
   const bg = /^(balken|rahmen|holz|fachwerk|haenge|schraegseil)/.test(wunsch.typ || "") ? null : bogenSuchen(tal, Math.max(2.8, b.bauhoehe));
   if (bg) return analyseTalBogen(job, wunsch, ort, tal, daten, fluss, b, bg, ufer);
   const plan = planTal(tal, b);
@@ -1530,6 +1610,7 @@ async function analyseTal(job, wunsch, ort, tal, daten, fluss = "") {
     ende: [`Fertig. Die Talbrücke ist ${de(b.spannweite)} Meter lang und ${breit} Meter breit${b.fahrstreifen ? `, mit ${b.fahrstreifen} Fahrspuren` : ""}.`,
       `Die Fahrbahn liegt ${de(Math.round(tal.deckZ - tal.zmin))} Meter über dem Talgrund, der höchste Pfeiler ist ${de(b.pfeilerMax)} Meter hoch.`,
       `Sie braucht ${de(b.stahl)} Tonnen Stahl, wiegt ${de(b.gesamt)} Tonnen und trägt ${de(b.verkehr)} Tonnen Verkehr gleichzeitig.`,
+      ...(b.nachweise ? [b.nachweise.haelt ? `Alle ${b.nachweise.alle.length} Nachweise halten, am knappsten ist ${b.nachweise.knappster.name} mit ${b.nachweise.knappster.ausnutzung} Prozent.` : `Achtung: ${b.nachweise.knappster.name} hält nicht.`] : []),
       ...(la ? [`Jedes Lager drückt mit ${de(la.lastT)} Tonnen auf den Beton, das sind ${de(la.druck, 1)} Newton pro Quadratmillimeter, der Beton ist zu ${la.druckProzent} Prozent ausgelastet. Je Lager halten ${la.bolzen} Ankerbolzen M30, zu ${la.bolzenProzent} Prozent ausgelastet.`] : [])].join(" "),
   };
   return {
@@ -1559,7 +1640,7 @@ async function analyseTalBogen(job, wunsch, ort, tal, daten, fluss, b0, bg, ufer
   const plan = ergebnis("Bogen-Talbrücke", b.typName, out, { Länge: w.L, Bogen: bg.l, Stich: bg.f, Breite: b.breite, "Höhe über Talgrund": Math.round(tal.deckZ - tal.zmin) }, `${b.nutzungName} mit Betonbogen über das Tal.`);
   const [ortName] = await Promise.all([ortsname(ort.lat, ort.lon).catch(() => "")]);
   plan.titel = `Bogen-Talbrücke${fluss ? ` über ${mitArtikel(fluss, "akk")}` : ortName ? ` bei ${ortName}` : ""}`;
-  plan.einleitung = "Ich plane die Brücke wie ein Ingenieurbüro, dann baue ich sie genau an die Stelle.";
+  plan.einleitung = "Ich rechne die Brücke durch, dann baue ich sie genau an die Stelle.";
   plan.kennzahlen = [
     ["Tal", `${de(tal.deckZ - tal.zmin)} m tief, ${de(w.L)} m von Hang zu Hang`], ["Brückenart", b.typName],
     ["Bogen", `${de(bg.l)} m weit, ${de(bg.f)} m Stich, drückt mit ${de(w.bogen.N)} MN`], ["Ausnutzung Bogen", `${w.bogen.ausnutzung} % (${de(w.bogen.tonnen)} t Beton)`],
@@ -1657,6 +1738,7 @@ async function analyseHochhaus(job, wunsch, ort) {
     `Hier steht jetzt ein ${bauName(h)} mit ${h.etagen} Etagen, ${de(h.hoehe)} Meter hoch${h.hoechsterNachbar ? `, das höchste Gebäude ringsum hat ${de(h.hoechsterNachbar)} Meter` : ""}.`,
     h.wohnungen ? `Drin sind ${de(h.wohnungen)} Wohnungen für etwa ${de(h.bewohner)} Menschen.` : h.arbeitsplaetze ? `Drin ist Platz für ${de(h.arbeitsplaetze)} Arbeitsplätze.` : `Das Hotel hat ${de(h.zimmer)} Zimmer.`,
     `Es wiegt etwa ${de(h.gewicht)} Tonnen und steht auf ${de(h.pfaehle)} Bohrpfählen, ${h.pfahlLaenge} Meter tief.`,
+    h.statikHH?.ansage || "",
     `Im Winter wirft es mittags ${de(h.schatten[0])} Meter Schatten.`,
     `Kosten etwa ${de(h.kosten)} Millionen Euro, Bauzeit rund ${de(h.bauzeit)} Monate.`,
   ].join(" ");
@@ -1664,7 +1746,7 @@ async function analyseHochhaus(job, wunsch, ort) {
     art: "hochhaus", titel: plan.titel, ort: { name: lage.ortName, ...lage.mitte },
     karte: { lat: lage.mitte.lat, lon: lage.mitte.lon, achse: lage.achse, abriss: lage.abriss.map((g) => ({ id: g.id, typ: g.typ, polygon: g.polygon, name: g.name })), radius: Math.max(220, h.hoehe * 2.6) },
     lage: { grund: { art: lage.grund.art, name: lage.grund.name, flaeche: lage.grund.flaeche, seiten: lage.grund.seiten }, abriss: lage.abriss.map((g) => ({ name: g.name, art: g.art, flaeche: g.flaeche, hoehe: g.hoehe })), strassen: lage.strassen, hoechsterNachbar: lage.hoechsterNachbar },
-    werte: h, kennzahlen: plan.kennzahlen, plan, skizze: skizzeHochhaus(lage, h), sprechen,
+    werte: { ...h, statikHH: undefined }, kennzahlen: plan.kennzahlen, statik: h.statikHH?.statik, plan, skizze: skizzeHochhaus(lage, h), sprechen,
     quellen: ["OpenStreetMap (Overpass)"],
   };
 }
