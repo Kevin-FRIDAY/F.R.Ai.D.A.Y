@@ -577,8 +577,14 @@
         // ab der Stelle weiter, an der sie unterbrochen wurde (höchstens 4-mal).
         const basisTempo = Number(storage.get("friday_rate")) || 1.05;
         const basisHoehe = Number(storage.get("friday_pitch")) || 1;
+        // v10.8.0: Meldet, bis wohin Friday gerade spricht (Zeichen im ganzen Text) – damit Fenster wie der
+        // Wikipedia-Fund genau dann aufgehen, wenn Friday davon redet.
+        const melde = (stelle, ende = false) => { try { window.dispatchEvent(new CustomEvent("friday-spricht", { detail: { text, stelle, ende, nr } })); } catch { /* egal */ } };
+        let stueckAb = 0;
         planSchleife: for (const stueck of plan) {
         if (nr !== sprechNr) break;
+        const stueckStart = stueckAb;
+        stueckAb += stueck.text.length + 1;
         const tempo = Math.min(2, Math.max(0.5, basisTempo * (stueck.rate || 1)));
         const hoehe = Math.min(2, Math.max(0.1, basisHoehe * (stueck.pitch || 1)));
         let rest = stueck.text, neuStarts = 0;
@@ -593,12 +599,14 @@
             u.rate = tempo;
             u.pitch = hoehe;
             u.volume = Math.min(1, Math.max(0.05, Number(storage.get("friday_lautstaerke")) || 1));
-            u.onstart = () => { gestartet = true; irgendwasGehoert = true; window.FridayFace?.talk(true); };
+            const teilAb = stueckStart + Math.max(0, stueck.text.length - teil.length);
+            u.onstart = () => { gestartet = true; irgendwasGehoert = true; window.FridayFace?.talk(true); melde(teilAb); };
             // Mund im Takt der gesprochenen Wörter bewegen
             u.onboundary = (e) => {
               gestartet = true; irgendwasGehoert = true;
               if (e.charIndex > bisZeichen) bisZeichen = e.charIndex;
               if (!e.name || e.name === "word") window.FridayFace?.boundary?.(e.charIndex, teil);
+              if (!e.name || e.name === "word") melde(teilAb + e.charIndex);
             };
             // v1.121.4: Safari auf dem iPhone meldet das Ende manchmal nie. Wächter: nach geschätzter
             // Sprechdauer + 4 s weiter, oder wenn die Stimme 3 s lang sichtbar nicht mehr spricht.
@@ -650,6 +658,7 @@
         // Kunstpause / Luft nach dem Stück (v6.3.0)
         if (stueck.pause > 0 && nr === sprechNr) await new Promise((r) => setTimeout(r, stueck.pause));
         }
+        melde(text.length, true);
       }
     } catch { /* still */ } finally {
       // v5.0.0: Wurde diese Ansage von einer neueren abgelöst, gehört der Zustand der neuen.
@@ -966,6 +975,10 @@
         // v8.2.0 Webseiten gelesen/verglichen → Fenster mit der ganzen Liste.
         const wvA = aktion("webvergleich:");
         if (wvA) window.FridayWebvergleich?.open(wvA.slice(13));
+        // v10.8.0 Wikipedia-Funde: jedes Fenster geht auf, sobald Friday davon spricht (versetzt übereinander).
+        const wikiIds = (data.actions || []).filter((a) => typeof a === "string" && a.startsWith("wikifund:")).map((a) => a.slice(9));
+        if (wikiIds.length) window.FridayWikifund?.zeigeBeimSprechen(wikiIds, answer, { stimme: $("voice-toggle")?.checked !== false });
+        else if (hat("wikifunde")) window.FridayWikifund?.open();
         const zentraleAktion = data.actions?.find((a) => typeof a === "string" && a.startsWith("zentrale:"));
         if (zentraleAktion) window.FridayZentrale?.open(zentraleAktion.slice(9));
         else window.FridayZentrale?.refresh();

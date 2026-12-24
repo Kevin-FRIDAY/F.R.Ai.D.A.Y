@@ -54,6 +54,7 @@ import { quickCommand as erfinderQuick } from "./erfinder-befehle.js";
 import { quickCommand as marktplusQuick } from "./marktplus.js";
 import { quickCommand as kursQuick, spaetQuick as kursSpaetQuick } from "./kursfenster.js";
 import { quickCommand as webvergleichQuick } from "./webvergleich.js";
+import { quickCommand as wikifundQuick } from "./wikifunde.js";
 import { quickCommand as tradenQuick, berichtCommand as tradenBericht } from "./traden.js";
 import { revxMarktBericht } from "./revolut-x-bot.js";
 import { quickCommand as routenQuick } from "./routen.js";
@@ -330,6 +331,15 @@ async function askVerstanden(opts) {
       }
     } catch (err) {
       console.error("Webvergleich:", err.message);
+    }
+  }
+  // v10.8.0 „Zeig mir, was du aus Wikipedia geholt hast“ – öffnet den letzten Wikipedia-Fund, ohne Claude.
+  if (opts.mode !== "translate" && !opts.image && text && !sternVorrang() && !kennenlernen.laeuft()) {
+    try {
+      const wf = wikifundQuick(text);
+      if (wf) return wf;
+    } catch (err) {
+      console.error("Wikipedia-Fund:", err.message);
     }
   }
   if (opts.mode === "translate" || opts.image || !text || opts.keepHistory === false) return askIntern(opts);
@@ -1190,6 +1200,8 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
           }
           // v8.2.0: Webseiten gelesen/verglichen → Fenster mit der ganzen Liste.
           if ((tool.name === "webseiten_vergleichen" || tool.name === "webseite_lesen") && result?.id) actions.push(`webvergleich:${result.id}`);
+          // v10.8.0: Bei Wikipedia nachgeschlagen → Fenster mit dem Fund (Titel, Bild, Text, Link).
+          if (tool.name === "lookup" && result?.fund_id) actions.push(`wikifund:${result.fund_id}`);
           if (result && Array.isArray(result.content)) return { type: "tool_result", tool_use_id: tool.id, content: result.content };
           const isError = Boolean(result && result.error);
           return { type: "tool_result", tool_use_id: tool.id, content: JSON.stringify(result ?? {}), is_error: isError };

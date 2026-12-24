@@ -33,6 +33,7 @@ import { istDienstTool, runDienstTool } from "./dienste.js";
 import { command as haCommand } from "./homeassistant.js";
 import { routeFuerClaude } from "./routen.js";
 import { getAirQuality, getExchange, getCrypto, getHolidays, getISS, getWiki } from "./extras.js";
+import { merke as wikiMerke } from "./wikifunde.js";
 import { toolDefinitions as jarvisTools, istJarvisTool, runJarvisTool } from "./jarvis-paket.js";
 import { toolDefinitions as kontenTools, istKontenTool, runKontenTool } from "./konten.js";
 import { gesundheitUebersicht } from "./apple.js";
@@ -858,8 +859,12 @@ async function runToolIntern(name, input = {}, wer = {}) {
       return getHolidays(input.country || "DE", input.year);
     case "iss":
       return getISS();
-    case "lookup":
-      return getWiki(input.term || "");
+    case "lookup": {
+      // v10.8.0: Fund merken, damit das Dashboard ihn zeigen kann („zeig mir, was du aus Wikipedia geholt hast“).
+      const r = await getWiki(input.term || "");
+      const fundId = wikiMerke(r, { frage: input.term || "", quelle: "claude" });
+      return fundId ? { ...r, fund_id: fundId, hinweis: "Das Dashboard zeigt Boss den Wikipedia-Fund als Fenster mit Bild und Link." } : r;
+    }
     case "route_planen":
       return routeFuerClaude(input);
     case "country_info": {
