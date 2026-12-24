@@ -1,22 +1,22 @@
-# KI-Videos mit Higgsfield (v12.8.0)
+# KI-Videos mit Higgsfield (v12.8.0, Schlüssel-Fix v12.8.1)
 
 Friday macht echte KI-Videos aus einem Satz, mit deinem eigenen Higgsfield-Zugang.
 
 ## 1. Schlüssel holen (einmalig)
 
-1. Öffne **cloud.higgsfield.ai** und melde dich an.
-2. Geh zu **API Keys** und lege einen neuen Schlüssel an.
-3. Higgsfield zeigt dir zwei Teile: **API Key** (Key-ID) und **Secret**. Das Secret siehst du nur einmal, also gleich kopieren.
-4. Poste die beiden Teile nie in einen Chat.
+1. Öffne **open.higgsfield.ai** und melde dich an.
+2. Geh zu **API Keys**. Higgsfield zeigt dir **einen** Schlüssel („Higgsfield API Key“).
+3. Tippe auf **Copy API key**.
+4. Poste den Schlüssel nie in einen Chat.
 
 ## 2. In Friday eintragen
 
 1. Werkzeug-Menü → **Verbindungen** (oder Einstellungen → Verbindungen).
-2. Bei **🎬 Higgsfield KI-Videos** die beiden Teile in die zwei Felder einfügen.
-   (Hast du nur eine Zeile im Format `key-id:secret`, reicht das erste Feld.)
+2. Bei **🎬 Higgsfield KI-Videos** den Schlüssel ins erste Feld **Higgsfield API Key** einfügen.
+   Das Feld **Secret** lässt du leer. Das brauchen nur alte Schlüssel, die aus zwei Teilen bestanden.
 3. **Verbinden** tippen. Friday prüft den Schlüssel sofort. Die Prüfung kostet nichts.
 
-Danach kannst du dort Modell, Länge (5 oder 10 Sekunden) und Format wählen.
+Danach kannst du dort Modell (Seedance 2.5, Seedance 2.0, Kling 3.0), Länge (5 oder 10 Sekunden), Format und Bildqualität (480p/720p) wählen.
 
 ## 3. Video machen
 
@@ -34,11 +34,12 @@ und du bekommst eine Nachricht aufs iPhone. Alle Videos findest du im **Schnitt-
 ## Kosten
 
 Jedes Video kostet echtes Guthaben bei Higgsfield. Der Preis, den Friday nennt, ist eine Schätzung nach der Preisliste
-von Higgsfield (Kling 2.5: etwa 16 Cent für 5 Sekunden). Was wirklich abgebucht wurde, siehst du auf cloud.higgsfield.ai.
+von Higgsfield, eher zu hoch als zu niedrig (Seedance 2.5 in 720p: bis etwa 1,32 Dollar für 5 Sekunden, in 480p etwa 59 Cent;
+Kling 3.0: etwa 42 Cent). Was wirklich abgebucht wurde, siehst du auf open.higgsfield.ai.
 
 ## Wenn etwas nicht klappt
 
-- „Higgsfield kennt diesen Schlüssel nicht“: API Key und Secret nochmal kopieren, beide Felder.
-- „Nicht genug Guthaben“: auf cloud.higgsfield.ai aufladen.
+- „Higgsfield kennt diesen Schlüssel nicht“: Schlüssel nochmal mit „Copy API key“ kopieren, Secret-Feld leer lassen.
+- „Nicht genug Guthaben“: auf open.higgsfield.ai aufladen (Add funds).
 - „Modell nicht freigeschaltet“: in Verbindungen ein anderes Modell wählen.
 - „Wegen Inhalts-Regeln abgelehnt“: Beschreibung ändern.
