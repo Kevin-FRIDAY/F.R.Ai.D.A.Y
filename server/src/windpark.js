@@ -1,7 +1,8 @@
 // F.R.Ai.D.A.Y Windpark-Planer (v12.10.0) – aus Kevins Video: „Friday, bau mir in Deutschland einen Windpark.“
 // Ablauf (jeder Schritt wird angesagt und im Dashboard gezeigt, dashboard/windpark.js):
 //   1. Wie viele Windräder gibt es schon? (OpenStreetMap über Overpass, live; sonst letzter bekannter Stand)
-//   2. Freie Fläche in der Nordsee aus dem Flächenentwicklungsplan (BSH) suchen → N-10.1 (2.000 MW, noch ohne Zuschlag)
+//   2. Freie Fläche: seit v13.0.0 selbst gesucht (flaechensuche.js: Felder, OSM-Ausschlüsse, Tiefe, Wind, Strompreis);
+//      eine genannte Fläche aus dem Flächenentwicklungsplan (BSH, z. B. N-10.1) wird direkt genommen
 //   3. Fläche vermessen: Peil-Linien des Vermessungsschiffs (Abstand nach Fächerlot-Breite bei der echten Wassertiefe)
 //   4. Bohrungen: Stellen gleichmäßig über die Fläche, Bodenschichten bis 80 m (typischer Aufbau der Deutschen Bucht)
 //   5. Aufstellung: fast 12.000 Varianten (Drehung × Abstände × Versatz) durchrechnen, die besten mit Nachlauf-Modell
@@ -9,6 +10,7 @@
 //   6. Kosten und Strompreis (Investition je Bauteil, Betrieb, Annuität), Haushalte
 // Rechnet ohne Claude. Wassertiefen aus den freien Höhen-/Tiefenkacheln (AWS Terrain Tiles, GEBCO/ETOPO).
 import zlib from "node:zlib";
+import { freieFlaeche } from "./flaechensuche.js";
 
 const UA = { "User-Agent": "F.R.Ai.D.A.Y/1.0 (privater Assistent)" };
 let holen = (...a) => fetch(...a);
@@ -179,6 +181,14 @@ async function windjahr(lat, lon) {
   return { stunden, quelle: "Weibull-Verteilung der Deutschen Bucht (A 10,6 m/s, k 2,2)" };
 }
 
+// Größter Stundenwind je Monat (Nabenhöhe) – daraus rechnet das Windrad den 50-Jahres-Sturm (Gumbel)
+function monatsMaxima(stunden) {
+  const m = [];
+  const proMonat = Math.floor(stunden.length / 12);
+  for (let i = 0; i < 12; i++) { let x = 0; for (let h = i * proMonat; h < (i + 1) * proMonat && h < stunden.length; h++) x = Math.max(x, stunden[h][0]); m.push(Math.round(x * 10) / 10); }
+  return m;
+}
+
 // ---------------------------------------------------------------- Aufstellung suchen
 function rasterAufstellung(P, winkel, a, b, versatz, sx, sy, rand) {
   const c = Math.cos(winkel), s = Math.sin(winkel);
@@ -288,12 +298,20 @@ const SCHICHTEN = [
 // ---------------------------------------------------------------- Plan
 const plaene = new Map();
 export function holePlan(id) { return plaene.get(String(id)) || null; }
+/** Letzter geplanter Park (für das einzelne Windrad: Wassertiefe, Boden, Anzahl). */
+export function letzterPlan() { let p = null; for (const v of plaene.values()) p = v; return p; }
 
-export async function planen(gebietId = "N-10.1") {
-  const g = FLAECHEN.find((f) => f.id === gebietId) || FLAECHEN[0];
+export async function planen(gebietId = "suche", mwWunsch = 2000) {
+  // v13.0.0: Standard ist die eigene Suche nach freiem Platz (flaechensuche.js); eine genannte FEP-Fläche geht weiter
+  let g = FLAECHEN.find((f) => f.id === gebietId);
+  if (!g) {
+    try {
+      g = await freieFlaeche(mwWunsch, { holen, UA, hoehe, leistungMW, anlage: ANLAGE, vergeben: FLAECHEN.filter((f) => f.stand !== "frei"), inBetrieb: IN_BETRIEB });
+    } catch { g = FLAECHEN[0]; }
+  }
   const L = lokal(g.poly), P = g.poly.map(L.hin);
   const rnd = zufall(g.id.split("").reduce((s, c) => s * 31 + c.charCodeAt(0), 7));
-  const anzahl = Math.floor(g.mw / ANLAGE.mw);
+  const anzahl = Math.floor((g.suche ? mwWunsch : g.mw) / ANLAGE.mw);
   const [bst, wind] = await Promise.all([bestand(), windjahr(L.lat0, L.lon0)]);
 
   // Vermessung: Fächerlot deckt etwa 3,5 × Wassertiefe ab, mit 20 % Überlappung
@@ -376,10 +394,10 @@ export async function planen(gebietId = "N-10.1") {
     bestand: bst, vermessung: { linien, anzahl: linien.length, km: linienKm, faecher: breiteFaecher, tiefe: Math.round(tiefeMitte) },
     bohrungen, suche: { gerechnet: s.gerechnet, passend: s.passend, bewertet: s.bewertet, winkel: b.wi * 5, abstandReihe: Math.round(b.a), abstandReihen: Math.round(b.b) },
     anlagen, umspann, kabel: { km: kabel.laenge / 1000, kanten: kabel.kanten },
-    wind: { mittel: windMittel, quelle: wind.quelle },
+    wind: { mittel: windMittel, quelle: wind.quelle, monatsMax: monatsMaxima(wind.stunden), mitte: [L.lat0, L.lon0] },
     ertrag: { twh: ertragMWh / 1e6, nachlauf: nachlaufVerlust, auslastung },
     kosten: { teile: kosten, gesamt: invest, jeAnlage: invest / anzahl, ct: ctKWh, betrieb, wacc, jahre }, haushalte,
-    mittelTiefe,
+    mittelTiefe, freisuche: g.suche || null,
   };
   plaene.set(id, plan);
   if (plaene.size > 10) plaene.delete(plaene.keys().next().value);
@@ -391,7 +409,9 @@ export function ansage(p) {
   const mrd = p.kosten.gesamt / 1000;
   const schritte = [
     ["bestand", `Okay Boss. In Deutschland drehen sich schon rund ${de(Math.round(p.bestand.gesamt / 100) * 100)} Windräder, davon etwa ${de(Math.round(p.bestand.auf_see / 10) * 10)} auf See.`],
-    ["flaeche", `In der Nordsee ist noch was frei: die Fläche ${p.gebiet.replace("-", " ").replace(".", " Punkt ")} mit ${de(p.flaeche.km2)} Quadratkilometern, vorgesehen für ${de(p.mwFlaeche)} Megawatt.`],
+    p.freisuche
+      ? ["flaeche", `Ich habe die deutsche Nordsee in ${de(p.freisuche.zaehl.felder)} Felder geteilt und jedes geprüft: ${de(p.freisuche.zaehl.parks)} liegen in Windparks, ${de(p.freisuche.zaehl.schifffahrt)} in Schifffahrtswegen, ${de(p.freisuche.zaehl.schutz)} in Schutzgebieten, ${de(p.freisuche.zaehl.flach + p.freisuche.zaehl.tief)} sind zu flach oder zu tief. Frei sind ${de(p.freisuche.zaehl.frei)}. Am günstigsten ist ein Feld mit ${de(p.flaeche.km2)} Quadratkilometern, ${de(p.freisuche.wind, 1)} Meter pro Sekunde Wind und ${de(p.freisuche.kueste)} Kilometer bis zum Netzanschluss.`]
+      : ["flaeche", `In der Nordsee ist noch was frei: die Fläche ${p.gebiet.replace("-", " ").replace(".", " Punkt ")} mit ${de(p.flaeche.km2)} Quadratkilometern, vorgesehen für ${de(p.mwFlaeche)} Megawatt.`],
     ["vermessung", `Das Vermessungsschiff fährt ${de(p.vermessung.anzahl)} Linien ab, ${de(p.vermessung.km)} Kilometer, das Wasser ist dort rund ${p.vermessung.tiefe} Meter tief.`],
     ["bohrung", `An ${p.bohrungen.length} Stellen wird bis 80 Meter tief gebohrt: oben Sand, darunter eine Tonschicht, unten fester Geschiebemergel.`],
     ["suche", `Ich rechne ${de(p.suche.gerechnet)} Aufstellungen durch und bewerte die besten ${p.suche.bewertet} mit einem ganzen Windjahr und dem Windschatten der Anlagen.`],
@@ -407,9 +427,13 @@ export async function quickCommand(text) {
   if (!erkenne(text)) return null;
   const t = norm(text);
   const gebiet = (t.match(/\bn ?(\d{1,2}) ?(\d)\b/) || [])[0];
-  const id = gebiet ? `N-${gebiet.replace(/\D/g, "").replace(/^(\d+)(\d)$/, "$1.$2")}` : "N-10.1";
+  const id = gebiet ? `N-${gebiet.replace(/\D/g, "").replace(/^(\d+)(\d)$/, "$1.$2")}` : "suche";
+  const mwT = t.match(/\b(\d[\d.]*)\s*(megawatt|mw)\b/), anzT = t.match(/\b(\d{2,3})\s*(anlagen|windr(ä|ae)der)\b/), gwT = t.match(/\b(\d+(?:[.,]\d)?)\s*(gigawatt|gw)\b/);
+  let mw = 2000;
+  if (mwT) mw = Number(mwT[1].replace(/\./g, "")); else if (gwT) mw = Number(gwT[1].replace(",", ".")) * 1000; else if (anzT) mw = Number(anzT[1]) * ANLAGE.mw;
+  mw = Math.max(300, Math.min(4000, mw));
   try {
-    const p = await planen(id);
+    const p = await planen(id, mw);
     const a = ansage(p);
     p.schritte = a.schritte;
     return { answer: a.text, actions: ["weltgeschehen", `windpark:${p.id}`] };

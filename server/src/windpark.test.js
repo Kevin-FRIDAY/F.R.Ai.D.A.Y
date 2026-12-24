@@ -32,3 +32,16 @@ test("plant ohne Netz mit Ersatzwerten", async () => {
   for (const s of a.schritte) assert.ok(a.text.includes(s.start));
   assert.ok(FLAECHEN.some((f) => f.id === p.gebiet && f.stand === "frei"));
 });
+
+test("sucht ohne Netz selbst eine freie Fläche in der Nordsee", async () => {
+  _setzeFetch(async () => { throw new Error("offline"); });
+  const p = await planen("suche", 2000);
+  _setzeFetch(null);
+  assert.ok(p.freisuche, "Suche gelaufen");
+  assert.ok(p.freisuche.zaehl.felder > 2000);
+  assert.ok(p.freisuche.zaehl.parks > 0 && p.freisuche.zaehl.schifffahrt > 0 && p.freisuche.zaehl.schutz > 0);
+  assert.equal(p.anzahl, 133);
+  assert.ok(p.flaeche.km2 >= 200);
+  const a = ansage(p);
+  assert.ok(a.text.includes("Felder geteilt"));
+});
