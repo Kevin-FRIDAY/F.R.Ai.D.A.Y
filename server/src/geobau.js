@@ -18,6 +18,7 @@ import { overpass, hole } from "./dossier/netz.js";
 import { ortFinden } from "./welt3d.js";
 import { ortAusText, ortVomMac, fridayNachVorne, macOnline } from "./kartenlink.js";
 import { letzterTipp } from "./steckbrief.js";
+import { bogenSuchen, bemesseBogen, teileBogen, statikBogen, planmappe, ansageBogen } from "./talbogen.js";
 import { BRUECKEN, box, zyl, rohr, profil, fahrbahn, pfeiler, auto, baeume, fmt, r3, ergebnis } from "./bauwerke.js";
 
 const de = (v, d = 0) => fmt(v, d);
@@ -25,7 +26,7 @@ const RAD = Math.PI / 180;
 
 // ---------- Verstehen ----------
 const BAU_VERB = /(?:^|\s)(bau|baue|bauen|errichte|errichten|stell|stelle|setz|setze|plan|plane|planen|entwirf|entwerfe|mach|mache|konstruier|konstruiere|zeichne)(?:\s|$)/;
-const R_BRUECKE = /(?<![a-zäöüß])(?:(fu(?:ß|ss)g(?:ä|ae)nger|fu(?:ß|ss)|rad|radweg|eisenbahn|bahn|s-bahn|u-bahn|zug|stra(?:ß|ss)en|auto|autobahn|h(?:ä|ae)nge|schr(?:ä|ae)gseil|bogen|stabbogen|fachwerk|balken|holz|rahmen)-?)?br(?:ü|ue)cke(?![a-zäöüß])/;
+const R_BRUECKE = /(?<![a-zäöüß])(?:(fu(?:ß|ss)g(?:ä|ae)nger|fu(?:ß|ss)|rad|radweg|eisenbahn|bahn|s-bahn|u-bahn|zug|stra(?:ß|ss)en|auto|autobahn|h(?:ä|ae)nge|schr(?:ä|ae)gseil|bogen|stabbogen|fachwerk|balken|holz|rahmen|tal|talbogen|bogental)-?)?br(?:ü|ue)cke(?![a-zäöüß])/;
 // v11.9.4: Zahlwörter („zehn Etagen“) und Mehrfamilienhaus/Wohnhaus/Bürogebäude zählen auch
 const ZAHLWORT = { zwei: 2, drei: 3, vier: 4, "fünf": 5, fuenf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, "zwölf": 12, zwoelf: 12, dreizehn: 13, vierzehn: 14, "fünfzehn": 15, fuenfzehn: 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19, zwanzig: 20, "dreißig": 30, dreissig: 30, vierzig: 40, "fünfzig": 50, fuenfzig: 50 };
 const R_ZAHLWORT = new RegExp(`(?:^|\\s)(${Object.keys(ZAHLWORT).join("|")})(?=\\s*-?\\s*(?:etagen|etagig|stockwerke?|st(?:ö|oe)ckig|geschosse?|geschossig))`, "g");
@@ -40,9 +41,14 @@ const R_DORT = /(?:^|\s)(?:dort|dorthin|da|dahin)(?:\s|$)/;
 const R_WEG = /^(?:friday )?(?:entfern|entferne|l(?:ö|oe)sch|l(?:ö|oe)sche|nimm|mach)(?: mal)? (?:die |das |den )?(?:neue |gebaute |geplante )?(?:br(?:ü|ue)cke|hochhaus|bau|modell|geb(?:ä|ae)ude|turm)(?: wieder)?(?: weg| raus| aus)?$/;
 const R_PLANER = /^(?:friday )?(?:(?:öffne|oeffne|starte|zeig|zeige|mach)(?: mir)? (?:den |die |das )?)(?:bau-?planer|geo-?bau|bau-?karte|karte zum bauen|karten-?bau|stadtplaner|stadt-?planer)(?: auf| an)?$/;
 const R_VIDEO = /^(?:friday )?(?:mach|mache|erstell|erstelle|nimm|dreh|drehe)(?: mir| mal| bitte)* (?:ein(?:en)? )?(?:zeitraffer|video|film|zeitraffer-?video)(?: davon| vom bau| von der br(?:ü|ue)cke| vom hochhaus| von dem bau)?(?: auf)?$|^(?:friday )?(?:(?:zeig|zeige)(?: mir)? )?(?:den bau|die br(?:ü|ue)cke|das hochhaus|das) (?:im|als) zeitraffer$/;
+// v12.9.0 Bogen-Talbrücke: Bauherrenmodus (Blick vom Talgrund), Planmappe zeigen, Planmappe fürs Straßenbauamt fertig machen
+const R_BAUHERR = /bauherr(?:en)?-? ?modus|(?:zeig|zeige)(?: mir)? (?:die br(?:ü|ue)cke|das|sie) (?:von unten|vom tal(?:grund)?)|(?:aus|von) (?:der )?sicht (?:vom|des|der) (?:tal|talgrund|bauherr(?:en)?)|^(?:die br(?:ü|ue)cke|sie|das) (?:von unten|vom tal(?:grund)?)$/;
+const R_PLAENE = /^(?:friday )?(?:(?:zeig|zeige|öffne|oeffne|mach)(?: mir)?(?: noch ?mal)? )?(?:die |den |das )?(?:planmappe|pl(?:ä|ae)ne|bauplan|baupl(?:ä|ae)ne|planbl(?:ä|ae)tter|plan-?bl(?:ä|ae)tter)(?: auf)?$/;
+const R_JA = /^(?:friday )?(?:ja|jo|jawohl|gerne|ja gerne|ja bitte|bitte|mach das|ja mach das|ja mach|mach mal|okay|ok|okay mach das|mach)(?: bitte| friday| chef| gerne)*$/;
+const R_AMT = /(?:planmappe|stra(?:ß|ss)enbauamt|bauamt)/;
 const R_WERKSTATT = /^(?:friday )?(?:zeig|zeige|öffne|oeffne)(?: mir)? (?:die |das |den )?(?:br(?:ü|ue)cke|hochhaus|bau|modell)(?: von der karte)? (?:in der werkstatt|als bauplan|schritt f(?:ü|ue)r schritt)$/;
 
-const TYP_AUS_WORT = { "hänge": "haengebruecke", haenge: "haengebruecke", "schrägseil": "schraegseilbruecke", schraegseil: "schraegseilbruecke", bogen: "bogenbruecke", stabbogen: "bogenbruecke", fachwerk: "fachwerkbruecke", balken: "balkenbruecke", holz: "holzbruecke", rahmen: "rahmenbruecke" };
+const TYP_AUS_WORT = { "hänge": "haengebruecke", haenge: "haengebruecke", "schrägseil": "schraegseilbruecke", schraegseil: "schraegseilbruecke", bogen: "bogenbruecke", stabbogen: "bogenbruecke", fachwerk: "fachwerkbruecke", balken: "balkenbruecke", holz: "holzbruecke", rahmen: "rahmenbruecke", tal: "talbruecke", talbogen: "talbogen", bogental: "talbogen" };
 
 function zahl(s) { return Number(String(s).replace(/\./g, "").replace(",", ".")); }
 
@@ -1246,6 +1252,25 @@ export function videoSpeichern(id, daten, typ = "") {
   return { ok: true, datei, name: path.basename(datei), mb: Math.round((daten.length / 1048576) * 10) / 10 };
 }
 
+/** v12.9.0: Planmappe (SVG-Blätter) + Anschreiben + Kennzahlen nach ~/Friday-Archiv/Bauplaene/<Datum> <Titel>/ */
+export function mappeSpeichern(job) {
+  const e = job?.ergebnis;
+  if (!e?.blaetter?.length) return { error: "Keine Planmappe da." };
+  try {
+    const titel = String(e.titel || "Bau").replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+    const stempel = new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", "-");
+    const ordner = path.join(process.env.FRIDAY_ARCHIV_DIR || path.join(os.homedir(), "Friday-Archiv"), "Bauplaene", `${stempel} ${titel}`);
+    fs.mkdirSync(ordner, { recursive: true });
+    e.blaetter.forEach((b, i) => fs.writeFileSync(path.join(ordner, `Blatt ${i + 1} - ${b.titel}.svg`), b.svg));
+    const kz = (e.kennzahlen || []).map((k) => `- ${k.label}: ${k.wert}`).join("\n");
+    const statik = (e.statik || []).map((g) => `${g.titel}\n${(g.zeilen || []).map((z) => `  - ${z.label}: ${z.wert}`).join("\n")}`).join("\n\n");
+    const brief = `Betreff: Anfrage zur Planung – ${e.titel}${e.ort?.name ? ` (${e.ort.name})` : ""}\n\nSehr geehrte Damen und Herren,\n\nanbei sende ich Ihnen einen Vorentwurf für eine ${e.werte?.typName || "Brücke"} an folgender Stelle: ${e.ort?.lat?.toFixed(5)}, ${e.ort?.lon?.toFixed(5)}${e.ort?.name ? ` bei ${e.ort.name}` : ""}.\nIch bitte um eine erste Einschätzung, welche Unterlagen und Abstimmungen für das weitere Verfahren nötig sind.\n\nKennzahlen:\n${kz}\n\nDie Planmappe mit ${e.blaetter.length} Blättern (Geländeschnitt, Bogen und Lasten, Gründung, Pfeiler, Überbau und Mengen) liegt bei.\n\nMit freundlichen Grüßen\n`;
+    fs.writeFileSync(path.join(ordner, "Anschreiben Straßenbauamt.txt"), brief);
+    fs.writeFileSync(path.join(ordner, "Statik und Kennzahlen.txt"), `${e.titel}\n\n${kz}\n\n${statik}\n\nDaten: ${(e.quellen || []).join(", ")}\n`);
+    return { ok: true, ordner, blaetter: e.blaetter.length };
+  } catch (err) { return { error: String(err.message || err).slice(0, 120) }; }
+}
+
 function schritt(job, s) { job.schritt = s; job.schritte.push({ text: s, zeit: Date.now() - job.start }); }
 
 async function analyseBruecke(job, wunsch, ort) {
@@ -1262,12 +1287,20 @@ async function analyseBruecke(job, wunsch, ort) {
     if (best) ({ lat, lon } = pr.von(...best.q));
   }
   schritt(job, "Lese Gewässer, Ufer und Brücken aus OpenStreetMap");
-  const r = await overpass(overpassAbfrage(lat, lon, "bruecke"), { maxAlterMs: 7 * 24 * 3600e3, timeout: 15000 });
+  // v12.9.0: Tal gleich mit vermessen – liegt der Fluss tief unten im Tal (Lennetal), wird es eine Talbrücke hoch oben
+  const [r, talVorab] = await Promise.all([
+    overpass(overpassAbfrage(lat, lon, "bruecke"), { maxAlterMs: 7 * 24 * 3600e3, timeout: 15000 }),
+    wunsch.nutzung === "fuss" && !/^tal/.test(wunsch.typ || "") ? null : talSuchen(lat, lon).catch(() => null),
+  ]);
   const lage = brueckenLage(r.daten, lat, lon);
+  if (talVorab && (/^tal/.test(wunsch.typ || "") || (talVorab.tiefe >= 50 && !wunsch.typ))) {
+    schritt(job, `Tiefes Tal: ${de(talVorab.tiefe)} m – ich hole mir das Geländemodell`);
+    return analyseTal(job, wunsch, { lat, lon }, talVorab, r.daten, lage?.gewaesser?.name || "");
+  }
   if (!lage) {
     // v10.5.0: kein Wasser – vielleicht ein Tal? Dann eine Talbrücke aus Spannbeton an der echten Stelle.
     schritt(job, "Kein Wasser – vermesse das Gelände rundherum");
-    const tal = await talSuchen(lat, lon).catch(() => null);
+    const tal = talVorab || await talSuchen(lat, lon).catch(() => null);
     if (tal) return analyseTal(job, wunsch, { lat, lon }, tal, r.daten);
     throw Object.assign(new Error("Ich sehe hier keinen Fluss, keinen See und kein Tal. Setz den Punkt aufs Wasser oder mitten ins Tal und sag es nochmal."), { nett: true });
   }
@@ -1297,7 +1330,7 @@ async function analyseBruecke(job, wunsch, ort) {
   // v10.6.0: verschiedene Brückenarten vergleichen, die sicherste und passendste wird gebaut
   const b0 = bemesseBruecke({ breiteWasser: lage.gewaesser.breite, uferHoehe, schiff, pegelInfo: pg, nutzung, spuren: wunsch.spuren });
   const vergleich = vergleicheBruecken({ L: b0.spannweite, nutzung, schiff, laendlich, pegel: Boolean(pg) });
-  const b = bemesseBruecke({ breiteWasser: lage.gewaesser.breite, uferHoehe, schiff, pegelInfo: pg, nutzung, typWunsch: wunsch.typ || vergleich.beste, spuren: wunsch.spuren });
+  const b = bemesseBruecke({ breiteWasser: lage.gewaesser.breite, uferHoehe, schiff, pegelInfo: pg, nutzung, typWunsch: (/^tal/.test(wunsch.typ || "") ? null : wunsch.typ) || vergleich.beste, spuren: wunsch.spuren });
   b.laendlich = laendlich; b.vergleich = { ...vergleich, gewaehlt: b.typ, wunsch: Boolean(wunsch.typ) };
   const plan = planBruecke(lage, b);
   const sprechen = sprechBruecke(lage, b);
@@ -1351,7 +1384,7 @@ export function vergleicheBruecken({ L, nutzung = "strasse", schiff = {}, laendl
 }
 
 // ---------- v10.5.0 Talbrücke: über ein echtes Tal (Höhenprofile aus dem Copernicus-Höhenmodell) ----------
-const TAL_RICHTUNGEN = 8, TAL_SCHRITT = 25, TAL_WEIT = 600;
+const TAL_RICHTUNGEN = 8, TAL_SCHRITT = 25, TAL_WEIT = 800; // v12.9.0: ±800 m, damit auch 1-km-Täler (Lennetal) passen
 
 async function hoehenViele(punkte) {
   const aus = [];
@@ -1359,7 +1392,7 @@ async function hoehenViele(punkte) {
   return aus;
 }
 
-/** Höhenprofile in 8 Richtungen um den Punkt (±600 m, alle 25 m). */
+/** Höhenprofile in 8 Richtungen um den Punkt (±800 m, alle 25 m). */
 export async function talSuchen(lat, lon) {
   const pr = projektion(lat, lon), n = TAL_WEIT / TAL_SCHRITT, profile = [], punkte = [];
   for (let k = 0; k < TAL_RICHTUNGEN; k++) {
@@ -1374,7 +1407,7 @@ export async function talSuchen(lat, lon) {
   return talAuswerten(profile);
 }
 
-/** Sucht die kürzeste Querung: Fahrbahn so hoch, dass beide Hänge sie erreichen, höchstens 900 m lang, mindestens 15 m über dem Talgrund. */
+/** Sucht die kürzeste Querung: Fahrbahn so hoch, dass beide Hänge sie erreichen, höchstens 1.200 m lang, mindestens 15 m über dem Talgrund. */
 export function talAuswerten(profile) {
   let best = null;
   for (const p of profile) {
@@ -1387,13 +1420,14 @@ export function talAuswerten(profile) {
       const dl = kreuz(links, zz), dr = kreuz(rechts, zz);
       if (dl == null || dr == null) continue;
       const L = dl + dr;
-      if (L > 900 || L < 40) continue;
+      if (L > 1200 || L < 40) continue;
       const innen = p.d.map((d, i) => ({ x: d, z: p.z[i] })).filter((q) => q.x >= -dl && q.x <= dr);
       const zmin = Math.min(...innen.map((q) => q.z));
       const tiefe = zz - zmin;
       if (tiefe < 15) continue;
       const wert = L / Math.min(tiefe, 80); // kurz und trotzdem ein echtes Tal
-      if (!best || wert < best.wert) best = { wert, achse: kompass(90 - p.achse), richtung: p.achse, dl, dr, laenge: Math.round(L), deckZ: zz, z0, zmin, tiefe: Math.round(tiefe), profil: innen };
+      const xTief = innen.reduce((a, q) => (q.z < a.z ? q : a), innen[0]).x;
+      if (!best || wert < best.wert) best = { wert, achse: kompass(90 - p.achse), richtung: p.achse, dl, dr, laenge: Math.round(L), deckZ: zz, z0, zmin, xTief, tiefe: Math.round(tiefe), profil: innen };
       break; // höchste passende Fahrbahn je Richtung
     }
   }
@@ -1478,12 +1512,15 @@ export function planTal(tal, b) {
   return plan;
 }
 
-async function analyseTal(job, wunsch, ort, tal, daten) {
+async function analyseTal(job, wunsch, ort, tal, daten, fluss = "") {
   schritt(job, `Tal gefunden: ${de(tal.tiefe)} m tief, ${de(tal.laenge)} m breit`);
   const b = bemesseTal(tal, { nutzung: wunsch.nutzung, spuren: wunsch.spuren });
-  const plan = planTal(tal, b);
   const pr = projektion(ort.lat, ort.lon), r = [Math.sin(tal.richtung * RAD), Math.cos(tal.richtung * RAD)];
   const ufer = [pr.von(-r[0] * tal.dl, -r[1] * tal.dl), pr.von(r[0] * tal.dr, r[1] * tal.dr)];
+  // v12.9.0: tiefes Tal → Bogen-Talbrücke mit Planmappe (wie im Video „Jarvis hat Bauingenieure ersetzt“)
+  const bg = /^(balken|rahmen|holz|fachwerk|haenge|schraegseil)/.test(wunsch.typ || "") ? null : bogenSuchen(tal, Math.max(2.8, b.bauhoehe));
+  if (bg) return analyseTalBogen(job, wunsch, ort, tal, daten, fluss, b, bg, ufer);
+  const plan = planTal(tal, b);
   const ortName = await ortsname(ort.lat, ort.lon);
   const strassen = [...new Set((daten?.elements || []).map((e) => e.tags?.highway && e.tags?.name).filter(Boolean))].slice(0, 3);
   const la = plan.statik.find((x) => x.werte)?.werte;
@@ -1501,6 +1538,49 @@ async function analyseTal(job, wunsch, ort, tal, daten) {
     lage: { tal: { tiefe: b.tiefe, laenge: b.spannweite }, strassen },
     werte: b, kennzahlen: plan.kennzahlen, statik: plan.statik, plan, skizze: null, sprechen: ansage.start, ansage,
     quellen: ["OpenStreetMap (Overpass)", "Copernicus-Höhenmodell (Open-Meteo), 8 Geländeprofile"],
+  };
+}
+
+/** v12.9.0 Bogen-Talbrücke: Geländeschnitt, Bogen, Gründung, Pfeiler einzeln, Taktschieben, Planmappe mit 5 Blättern. */
+async function analyseTalBogen(job, wunsch, ort, tal, daten, fluss, b0, bg, ufer) {
+  schritt(job, `Geländemodell: Talsohle ${de(tal.zmin, 1)} m NN, Fahrbahn ${de(tal.deckZ, 1)} m NN`);
+  schritt(job, `Bogen passt: ${de(bg.l)} m weit, ${de(bg.f)} m Stich`);
+  const w = bemesseBogen(tal, b0, bg);
+  schritt(job, `Bemesse ${w.pfeiler.length} Pfeiler einzeln und die Gründung`);
+  const b = { ...b0, typName: "Bogen-Talbrücke aus Stahlbeton", felder: w.nf, feld: w.feld, bauhoehe: w.bh, pfeiler: w.pfeiler.length, pfeilerMax: Math.round(w.maxPfeiler),
+    beton: w.mengen.beton, stahl: w.mengen.stahl, gesamt: w.mengen.gesamt, kosten: w.mengen.kosten, bauzeit: w.mengen.bauzeit,
+    durchfahrt: Math.round((w.unterkante - tal.zmin) * 10) / 10, bogen: { l: bg.l, f: bg.f, N: w.bogen.N, ausnutzung: w.bogen.ausnutzung } };
+  b.ueberbau = Math.round(w.L * b.breite * (0.62 * 2.5 + (b.nutzung === "fuss" ? 0.08 : 0.24)));
+  const D = b.deck, x0 = -tal.dl, x1 = tal.dr;
+  const fb = b.nutzung === "fuss" ? [box("Gehwegplatte", [(x0 + x1) / 2, D - 0.15, 0], [x1 - x0 + 8, 0.3, b.breite], "grau", "beton")]
+    : fahrbahn({ x0: x0 - 4, x1: x1 + 4, y: D - 0.3, B: b.breite, platte: 0.3, laternen: 40, autos: Math.min(6, Math.round(w.L / 60)), geh: 1.6 });
+  const steps = teileBogen(tal, w, { fahrbahn: fb, B: b.breite });
+  const out = ausstatten(steps, { ...b, spannweite: null }, { widerlager: false });
+  const plan = ergebnis("Bogen-Talbrücke", b.typName, out, { Länge: w.L, Bogen: bg.l, Stich: bg.f, Breite: b.breite, "Höhe über Talgrund": Math.round(tal.deckZ - tal.zmin) }, `${b.nutzungName} mit Betonbogen über das Tal.`);
+  const [ortName] = await Promise.all([ortsname(ort.lat, ort.lon).catch(() => "")]);
+  plan.titel = `Bogen-Talbrücke${fluss ? ` über ${mitArtikel(fluss, "akk")}` : ortName ? ` bei ${ortName}` : ""}`;
+  plan.einleitung = "Ich plane die Brücke wie ein Ingenieurbüro, dann baue ich sie genau an die Stelle.";
+  plan.kennzahlen = [
+    ["Tal", `${de(tal.deckZ - tal.zmin)} m tief, ${de(w.L)} m von Hang zu Hang`], ["Brückenart", b.typName],
+    ["Bogen", `${de(bg.l)} m weit, ${de(bg.f)} m Stich, drückt mit ${de(w.bogen.N)} MN`], ["Ausnutzung Bogen", `${w.bogen.ausnutzung} % (${de(w.bogen.tonnen)} t Beton)`],
+    ["Nutzung", b.nutzung === "strasse" ? `${b.fahrstreifen} Fahrstreifen, Rad- und Gehwege` : b.nutzung === "bahn" ? `${b.gleise} Gleise` : "Fuß- und Radweg"],
+    ["Pfeiler", `${w.pfeiler.length}, keiner gleich, der höchste ${de(w.maxPfeiler)} m`], ["Gründung", `${w.pfeiler.filter((p) => p.pfaehle).reduce((s, p) => s + p.pfaehle.anzahl, 0)} Bohrpfähle, ${de(w.boden.pfahlL)} m tief`],
+    ["Temperatur", `im Sommer ${de(w.temp.sommer)} cm länger`], ["Beton", `${de(w.mengen.beton)} m³`], ["Stahl", `${de(w.mengen.stahl)} t`],
+    ["Baukosten", `ca. ${de(w.mengen.kosten, 1)} Mio. €`], ["Bauzeit", `ca. ${de(w.mengen.bauzeit)} Monate`],
+  ].map(([label, wert]) => ({ label, wert }));
+  const lager = statikBruecke(b, { gewaesser: { breite: w.L }, schiff: {} }).find((g) => g.titel === "Lager und Bolzen");
+  plan.statik = [...statikBogen(w), ...(lager ? [lager] : [])];
+  plan.fazit = "Fertig, Chef. So steht sie im echten Tal.";
+  const strassen = [...new Set((daten?.elements || []).map((e) => e.tags?.highway && e.tags?.name).filter(Boolean))].slice(0, 3);
+  schritt(job, "Zeichne die Planmappe");
+  const blaetter = planmappe(tal, w, { projekt: plan.titel, ort: ortName, fluss, achse: tal.achse < 0 ? `${Math.round(tal.achse + 360)}°` : `${Math.round(tal.achse)}°` });
+  const ansage = ansageBogen(tal, w, { fluss: fluss ? mitArtikel(fluss) : "", ort: ortName, sekunden: Math.max(1, Math.round((Date.now() - job.start) / 1000)) });
+  return {
+    art: "bruecke", titel: plan.titel, ort: { name: ortName, lat: ort.lat, lon: ort.lon },
+    karte: { lat: ort.lat, lon: ort.lon, achse: tal.achse, wasserHoehe: tal.z0, ufer, abriss: [], radius: Math.max(400, w.L * 1.2), talGrund: tal.zmin - tal.z0, talTief: tal.xTief ?? 0 },
+    lage: { tal: { tiefe: Math.round(tal.deckZ - tal.zmin), laenge: Math.round(w.L), fluss }, strassen },
+    werte: { ...b, spannweite: Math.round(w.L) }, kennzahlen: plan.kennzahlen, statik: plan.statik, plan, skizze: blaetter[0].svg, blaetter, sprechen: ansage.start, ansage, bogenTal: true,
+    quellen: ["OpenStreetMap (Overpass)", "Copernicus-Höhenmodell (Open-Meteo), 8 Geländeprofile", "Lasten DIN EN 1991-2, Beton DIN EN 1992"],
   };
 }
 
@@ -1625,6 +1705,18 @@ export async function quickCommand(text, opts = {}) {
   // „mach ein Video“ allein nur kurz nach einem Bau (sonst ist das Video-Studio gemeint); mit „Zeitraffer/Bau/Brücke“ immer
   const lj = letzterJob();
   if (R_VIDEO.test(t) && lj?.status === "fertig" && lj.ergebnis?.art !== "abriss" && (/zeitraffer|bau|br(?:ü|ue)cke|hochhaus/.test(t) || Date.now() - lj.start < 30 * 60e3)) return { answer: "Ich baue es im Zeitraffer noch einmal auf und nehme es als Video auf. Bitte die Karte dabei nicht bewegen.", actions: ["geobau_video"] };
+  if (lj?.status === "fertig" && lj.ergebnis?.art === "bruecke") {
+    if (R_BAUHERR.test(t)) return { answer: "Bauherrenmodus aktiv.", actions: ["geobau_bauherr"] };
+    if (R_PLAENE.test(t) && lj.ergebnis.blaetter) return { answer: "Hier die Planmappe.", actions: ["geobau_plaene"] };
+    if (lj.ergebnis.bogenTal && lj.amtOffen !== false && Date.now() - lj.start < 15 * 60e3 && (R_JA.test(t) || (R_AMT.test(t) && /mach|fertig|schick|ruf|bereit|speicher/.test(t)))) {
+      const r = mappeSpeichern(lj);
+      lj.amtOffen = false;
+      return r.ok
+        ? { answer: `Erledigt, Chef. Die Planmappe mit ${r.blaetter} Blättern und einem Anschreiben ans Straßenbauamt liegt im Archiv unter Baupläne. Anrufen und abschicken machst du, das Anschreiben ist fertig.`, actions: [] }
+        : { answer: `Ich konnte die Planmappe nicht speichern: ${r.error}`, actions: [] };
+    }
+    if (lj.ergebnis.bogenTal) lj.amtOffen = false; // etwas anderes gesagt: die Frage nach dem Straßenbauamt ist vorbei
+  }
   if (R_WERKSTATT.test(t) && letzterJob()?.ergebnis?.werkstattId) return { answer: "Hier Schritt für Schritt.", actions: ["geobau_werkstatt"] };
   const ausText = ortAusText(text);
   const macOrt = opts.macOrt || ortVomMac;

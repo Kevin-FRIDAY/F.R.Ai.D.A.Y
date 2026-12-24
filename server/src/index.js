@@ -910,7 +910,7 @@ app.get("/api/geobau/:id", (req, res) => {
   const j = holeGeobau(req.params.id);
   if (!j) return res.status(404).json({ error: "Unbekannter Bau." });
   const { ergebnis, ...rest } = j;
-  res.json(ergebnis ? { ...rest, ergebnis: { ...ergebnis, plan: undefined, skizze: undefined, hatSkizze: Boolean(ergebnis.skizze), schritte: ergebnis.plan?.schritte } } : rest);
+  res.json(ergebnis ? { ...rest, ergebnis: { ...ergebnis, plan: undefined, skizze: undefined, blaetter: ergebnis.blaetter?.map((b) => b.titel), hatSkizze: Boolean(ergebnis.skizze), schritte: ergebnis.plan?.schritte } } : rest);
 });
 // v12.5.0 „Friday 10x“ Stufe 4: Zeitraffer-Video eines Baus auf der Karte (im Browser aufgenommen) → ~/Friday-Video/Fertig
 app.post("/api/geobau/:id/video", express.raw({ type: () => true, limit: "300mb" }), asyncRoute(async (req, res) => {
@@ -919,7 +919,9 @@ app.post("/api/geobau/:id/video", express.raw({ type: () => true, limit: "300mb"
   res.json(r);
 }));
 app.get("/api/geobau/:id/skizze", (req, res) => {
-  const s = holeGeobau(req.params.id)?.ergebnis?.skizze;
+  // v12.9.0: ?blatt=n = Blatt n der Planmappe (Bogen-Talbrücke)
+  const e = holeGeobau(req.params.id)?.ergebnis, n = Number(req.query.blatt);
+  const s = Number.isInteger(n) && e?.blaetter ? e.blaetter[n]?.svg : e?.skizze;
   if (!s) return res.status(404).json({ error: "Keine Skizze." });
   res.type("image/svg+xml").setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'");
   res.send(s);
