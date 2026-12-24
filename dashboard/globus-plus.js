@@ -304,10 +304,10 @@
 
   // =================================================================== Ansicht
   function ansichtSetzen(id, an) {
-    const key = { nacht: "friday_globus_nacht", wolken: "friday_globus_wolken", sterne: "friday_globus_sterne" }[id];
+    const key = { nacht: "friday_globus_nacht", wolken: "friday_globus_wolken", sterne: "friday_globus_sterne", relief: "friday_globus_relief" }[id];
     if (!key) return;
     try { localStorage.setItem(key, an ? "1" : "0"); } catch { /* egal */ }
-    const box = $({ nacht: "set-globus-nacht", wolken: "set-globus-wolken", sterne: "set-globus-sterne" }[id]);
+    const box = $({ nacht: "set-globus-nacht", wolken: "set-globus-wolken", sterne: "set-globus-sterne", relief: "set-globus-relief" }[id]);
     if (box) box.checked = an;
     window.dispatchEvent(new Event("friday-settings"));
   }
