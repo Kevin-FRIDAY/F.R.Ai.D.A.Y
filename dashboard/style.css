@@ -5425,3 +5425,13 @@ html.set-ohne-haken #sync-toast.ok, html.set-ohne-haken .fh-haken.fh-ok { displa
   .ap-karte { width: calc(100% - 28px); left: 14px !important; right: auto !important; top: auto; bottom: 14px; max-height: 46%; }
   .ap-x { top: 14px; bottom: auto; } .ap-name { top: 22px; bottom: auto; }
 }
+
+/* v14.0.0 Feinschliff: Meldungen mit Thema, fremde Meldungen gedämpft, Einschätzung mit Trend/Kernpunkten */
+.lz-thema { font-size: 10px; padding: 1px 6px; border-radius: 8px; background: rgba(255,255,255,.08); color: var(--muted, #bbb); white-space: nowrap; }
+.lz-n.fremd { opacity: .6; }
+.lz-trend { margin-left: 8px; font-size: 11px; letter-spacing: .04em; }
+.lz-trend.verschaerft { color: #ff7b6b; } .lz-trend.entspannt { color: #6fe39a; } .lz-trend.stabil { color: #9fe0ff; }
+.lz-basis { font-size: 11px; }
+.lz-kernpunkte { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.45; }
+.lz-kernpunkte li { margin: 2px 0; }
+.lz-ausblick { font-size: 12px; opacity: .85; margin-top: 6px; }

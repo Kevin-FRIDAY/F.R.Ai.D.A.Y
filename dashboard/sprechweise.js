@@ -55,11 +55,14 @@
     [/\bmax\.\s/g, "maximal "], [/\bmin\.\s(?=\d)/g, "mindestens "], [/\bjhd\.|\bJh\./g, "Jahrhundert"], [/\bgem\.\s/g, "gemäß "], [/\bbzgl\./g, "bezüglich"],
   ];
   const EINHEIT = [
+    // v14.0.0: Vorzeichen und Rechenzeichen bei Zahlen genau vorlesen (Kurse, Maße)
+    [/(^|[\s(])\+\s?(\d)/g, "$1plus $2"], [/(^|[\s(])[−-]\s?(\d[\d.,]*\s?(?:%|Prozent|€|Euro|\$|Grad|°))/g, "$1minus $2"],
+    [/(\d)\s?%-?Pkt\.?/g, "$1 Prozentpunkte"], [/(\d)\s?×\s?(\d)/g, "$1 mal $2"], [/×\s?(\d)/g, "mal $1"], [/≈\s?/g, "ungefähr "],
     [/(\d)\s?km\/h\b/g, "$1 Kilometer pro Stunde"], [/(\d)\s?m\/s\b/g, "$1 Meter pro Sekunde"], [/(\d)\s?°\s?C\b/g, "$1 Grad"], [/(\d)\s?°/g, "$1 Grad"],
     [/(\d)\s?km²/g, "$1 Quadratkilometer"], [/(\d)\s?m²/g, "$1 Quadratmeter"], [/(\d)\s?m³/g, "$1 Kubikmeter"], [/(\d)\s?km\b/g, "$1 Kilometer"],
     [/(\d)\s?kg\b/g, "$1 Kilo"], [/(\d)\s?kWh\b/g, "$1 Kilowattstunden"], [/(\d)\s?kW\b/g, "$1 Kilowatt"], [/(\d)\s?PS\b/g, "$1 PS"],
     [/(\d)\s?%/g, "$1 Prozent"], [/(\d)\s?€/g, "$1 Euro"], [/€\s?(\d[\d.,]*)/g, "$1 Euro"], [/\$\s?(\d[\d.,]*)/g, "$1 Dollar"], [/(\d)\s?\$/g, "$1 Dollar"],
-    [/(\d)\s?£/g, "$1 Pfund"], [/(\d)\s?mm\b/g, "$1 Millimeter"], [/(\d)\s?cm\b/g, "$1 Zentimeter"], [/(\d)\s?ml\b/g, "$1 Milliliter"],
+    [/(\d)\s?£/g, "$1 Pfund"], [/(\d)\s?mm\b/g, "$1 Millimeter"], [/(\d)\s?cm\b/g, "$1 Zentimeter"], [/(\d)\s?ml\b/g, "$1 Milliliter"], [/(\d)\s?m\b(?![²³/])/g, "$1 Meter"],
   ];
   function sprechbarMachen(roh) {
     let s = String(roh || "");

@@ -120,7 +120,7 @@ import * as familie from "./familie.js";
 import { quickCommand as nachtQuick } from "./nachtcheck.js";
 import { quickCommand as gewohnheitQuick } from "./gewohnheits-vorschlaege.js";
 import { knopfBefehl as uhrKnopfQuick } from "./uhr.js";
-import { redeflussText } from "./wortschatz.js";
+import { redeflussText, praezisionText } from "./wortschatz.js";
 // Auftrags-Kern (v1.161.0): Aufträge wirklich ausführen und ehrlich melden, ob es geklappt hat.
 import { erkenne as auftragErkennen, neuesProtokoll, nachhakText, sollNachhaken, ehrlich, NUR_ANGEKUENDIGT } from "./auftragskern.js";
 import { tabelleErstellen, vorlageFuer } from "./tabellen.js";
@@ -194,7 +194,9 @@ Gedächtnis und Lernen:
 
 ${personaText("Boss")}
 
-${redeflussText("Boss")}`;
+${redeflussText("Boss")}
+
+${praezisionText("Boss")}`;
 
 const WEB_SEARCH = { type: "web_search_20260209", name: "web_search", max_uses: 3 };
 

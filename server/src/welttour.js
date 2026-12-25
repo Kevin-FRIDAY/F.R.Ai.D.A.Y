@@ -3,7 +3,7 @@
 // fliegt jedes Land an, zeigt dort Videos + Bilder und liest die Top-Nachrichten vor. Ganz ohne Claude-Guthaben.
 // Steuerung: Knöpfe "Weiter" / "Zurück" / "Stopp" oder per Sprache ("weiter", "zurück", "stopp").
 import { COUNTRIES, getCountryNews } from "./lagezentrum.js";
-import { schlagzeilen } from "./weltgespraech.js";
+import { schlagzeilenDetail } from "./weltgespraech.js";
 import { imLand } from "./landname.js";
 
 // Reihenfolge der Reise. "rolle" wird vorgelesen, damit klar ist, warum das Land dabei ist.
@@ -31,14 +31,14 @@ export async function getWelttour() {
   const schl = (t) => t.toLowerCase().replace(/[^a-zäöüß0-9 ]/g, "").split(" ").filter((w) => w.length > 3).slice(0, 5).join(" ");
   const stationen = laender.map(({ c, rolle, sprich }, k) => {
     const { items, fehler } = roh[k];
-    const top = schlagzeilen(items, 12).filter((t) => !schon.has(schl(t))).slice(0, PRO_LAND);
-    for (const t of top) schon.add(schl(t));
-    const link = (titel) => items.find((n) => String(n.title || "").startsWith(titel.slice(0, 30)))?.link || "";
+    // v14.0.0: Meldungen mit Quelle und Alter („…, meldet Reuters vor zwei Stunden“).
+    const top = schlagzeilenDetail(items, 12).filter((x) => !schon.has(schl(x.titel))).slice(0, PRO_LAND);
+    for (const x of top) schon.add(schl(x.titel));
     const ort = `Ich bin jetzt ${imLand(c)}, ${sprich || rolle}.`;
     const text = top.length
-      ? `${ort} ${top.length === 1 ? "Die wichtigste Meldung von dort" : `Die ${top.length === 2 ? "zwei" : "drei"} wichtigsten Meldungen von dort`}: ${top.join(". ")}.`
+      ? `${ort} ${top.length === 1 ? "Die wichtigste Meldung von dort" : `Die ${top.length === 2 ? "zwei" : "drei"} wichtigsten Meldungen von dort`}: ${top.map((x) => x.satz).join(". ")}.`
       : `${ort} ${fehler ? "Die Nachrichten von dort kann ich gerade nicht abrufen." : "Aus den letzten 24 Stunden gibt es keine großen Meldungen."}`;
-    return { id: c.id, name: c.name, flag: c.flag || "", rolle, lon: c.lon, lat: c.lat, schlagzeilen: top.map((t) => ({ titel: t, link: link(t) })), text };
+    return { id: c.id, name: c.name, flag: c.flag || "", rolle, lon: c.lon, lat: c.lat, schlagzeilen: top.map((x) => ({ titel: x.titel, link: x.link })), text };
   });
   return { stand: new Date().toISOString(), stationen };
 }

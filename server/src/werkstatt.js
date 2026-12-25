@@ -1,5 +1,6 @@
 // Fridays Werkstatt: Claude entwirft aus einem Wunsch ("ein Porsche", "ein Wohnhaus mit 12 Etagen")
 // einen 3D-Bauplan aus einfachen Teilen, den das Dashboard Schritt für Schritt als Hologramm aufbaut.
+import { pruefungEintragen } from "./werkstatt-pruefung.js";
 import fs from "node:fs";
 import { eintragen } from "./logbuch.js";
 import { kiClient, ersatzBereit } from "./ki-client.js";
@@ -71,7 +72,7 @@ const BAUPLAN_TOOL = {
           type: "object",
           properties: {
             status: { type: "string", description: "Nur der Name des Abschnitts, 1 bis 3 Wörter, z. B. 'Karosserie', 'Räder', 'Lichter', 'Antrieb'" },
-            sagen: { type: "string", description: "Was Friday vorliest, während dieser Abschnitt erscheint: 2 bis 3 gesprochene Sätze, die die Bauteile wie ein Ingenieur erklären, mit echten Zahlen. Z. B. 'Das ist der Motor: ein Zwei-Liter-Vierzylinder mit Turbo und 204 PS. Dahinter sitzt das Siebengang-Getriebe, das die Kraft an die Vorderräder bringt.' Zahlen so schreiben, wie man sie spricht. Kein Markdown." },
+            sagen: { type: "string", description: "Was Friday vorliest, während dieser Abschnitt erscheint: 2 bis 4 gesprochene Sätze, die die Bauteile wie ein Ingenieur erklären: was es ist, woraus es besteht (Material), wozu es dient und eine echte Zahl (Maß, Leistung, Gewicht). Z. B. 'Das ist der Motor: ein Zwei-Liter-Vierzylinder mit Turbo und 204 PS. Dahinter sitzt das Siebengang-Getriebe, das die Kraft an die Vorderräder bringt.' Zahlen so schreiben, wie man sie spricht. Kein Markdown." },
             teile: { type: "array", items: TEIL },
           },
           required: ["status", "sagen", "teile"],
@@ -95,7 +96,9 @@ So wird es genau:
 - Schiffe und Boote: Rumpf als "flaeche" (Draufsicht, spitzer Bug, dicke = Rumpfhöhe), darauf Aufbauten, Brücke, Masten, Segel (dünnes profil).
 - Raketen, Türme: zylinder mit achse y, Spitze als Kegel.
 - Militärfahrzeuge (Kampfjet, Panzer, Kriegsschiff, U-Boot) baust du wie ein Museums-Modell: äußere Form, Cockpit, Triebwerk, Fahrwerk – ohne Waffen-Details.
-- 50 bis 140 Teile insgesamt, jedes Teil mit kurzem name. Keine Textschilder, keine Beschriftungen im Modell.
+- 70 bis 160 Teile insgesamt, jedes Teil mit kurzem, eindeutigem name (nicht zweimal derselbe Name; links/rechts, vorne/hinten dazuschreiben). Keine Textschilder, keine Beschriftungen im Modell.
+- Detailtreue: Typische Erkennungsmerkmale des Originals einzeln bauen (Lichtsignatur, Lufteinlässe, Spiegel, Türgriffe, Zierleisten, Auspuff, Antennen, Fenster, Geländer …), nicht nur die Hülle. Kein Teil schwebt oder steckt im Boden: Räder, Füße und Fundamente berühren y=0.
+- Maße genau: Gesamtlänge, Breite, Höhe, Radstand und Raddurchmesser müssen zu den Kennzahlen passen (Friday misst das fertige Modell nach und vergleicht es).
 - Farben: schwarz/grau/weiss/rot/blau usw. so wie das Original (Wunschfarbe des Nutzers beachten), glas = Scheiben, chrom = Felgen/Zierteile, gelb = Strom, orange = Mechanik, gruen = Batterie.
 - Erzählen: Friday liest einleitung, dann bei jedem Abschnitt "sagen" und am Ende fazit vor, während das Modell entsteht. Erkläre wie ein Ingenieur, der Kevin sein Modell zeigt: "Das ist der Motor …", "Hier sitzt die Batterie …", mit echten Werten. Natürliches Deutsch, sprich ihn mit "Chef" an.
 - steckbrief und kennzahlen: echte Werte des genannten Modells (Baujahr/Bauzeit, Neupreis, Leistung, Maße, Gewicht). Schätzungen mit "ca." kennzeichnen.
@@ -746,6 +749,8 @@ function planSketchfab(text, art, opt) {
   })().catch((err) => { job.status = "fehler"; job.error = String(err?.message || err).slice(0, 300); })
     .finally(() => {
       job.dauer_ms = Date.now() - job.start;
+      // v14.0.0: Friday misst ihr Modell nach und trägt Maße/Abgleich in die Infokarte ein.
+      if (job.status === "fertig" && job.plan) { try { pruefungEintragen(job.plan); } catch { /* Prüfung darf nie den Bau stören */ } }
       // v8.4.0: auch Vorlage/Claude-Entwurf nach erfolgloser Suche baut Blender nach
       if (job.status === "fertig" && !job.blender) cadAufMac(job).catch((err) => { job.cad = { status: "nicht_exportiert", grund: String(err?.message || err).slice(0, 200) }; });
     });

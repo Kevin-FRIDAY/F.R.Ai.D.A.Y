@@ -429,6 +429,23 @@
     if (feld === "pauseBis") return v ? `bis ${new Date(v).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "keine";
     return faktorText(v);
   };
+  // v14.0.0: genauer Lern-Bericht (nur Auswertung): Ausstiege, Gewinn-/Verlustgröße, Tageszeit, Erkenntnisse.
+  function lernBerichtHtml(b) {
+    if (!b || !b.n) return "";
+    const p = (x) => (x == null ? "–" : pct(x * 100));
+    const kachel = (t, w, k, c = "") => `<div class="mx-lernen-wert"><span>${t}</span><b class="${c}">${w}</b><small>${k}</small></div>`;
+    return `<div class="mx-lernen-bericht"><b>Lern-Bericht <small class="mx-lb-sicher ${escapeHtml(b.sicherheit)}">Aussagekraft: ${escapeHtml(b.sicherheit)}</small></b>
+      <div class="mx-lernen-werte">
+        ${kachel("ERWARTUNG JE TRADE", p(b.erwartung), `${b.n} Verkäufe, Summe ${de(b.summe, 2, 2)} €`, cls(b.erwartung))}
+        ${kachel("Ø GEWINNER / VERLIERER", `${p(b.schnittGewinn)} / ${p(b.schnittVerlust)}`, "Größe der Gewinne gegen Verluste")}
+        ${kachel("GEWINNFAKTOR", b.gewinnFaktor != null ? de(b.gewinnFaktor, 2, 2) : "–", "über 1 = mehr gewonnen als verloren", b.gewinnFaktor != null ? (b.gewinnFaktor >= 1 ? "pos" : "neg") : "")}
+        ${kachel("HALTEDAUER", `${b.haltedauer?.gewinnMin ?? "–"} / ${b.haltedauer?.verlustMin ?? "–"} Min.`, "Gewinner / Verlierer im Schnitt")}
+      </div>
+      ${(b.ausstiege || []).length ? `<table class="mx-lernen-tabelle"><thead><tr><th>Ausstieg</th><th>Anzahl</th><th>Anteil</th><th>Ø Ergebnis</th><th>Summe</th></tr></thead><tbody>${b.ausstiege.map((a) => `<tr><td>${escapeHtml(a.grund)}</td><td>${a.n}</td><td>${Math.round(a.anteil * 100)} %</td><td class="${cls(a.schnittRendite)}">${p(a.schnittRendite)}</td><td class="${cls(a.summe)}">${de(a.summe, 2, 2)} €</td></tr>`).join("")}</tbody></table>` : ""}
+      ${(b.tageszeit || []).some((z) => z.n) ? `<table class="mx-lernen-tabelle"><thead><tr><th>Tageszeit</th><th>Verkäufe</th><th>Treffer</th><th>Ø Ergebnis</th></tr></thead><tbody>${b.tageszeit.filter((z) => z.n).map((z) => `<tr><td>${escapeHtml(z.name)}</td><td>${z.n}</td><td>${z.trefferquote != null ? Math.round(z.trefferquote * 100) + " %" : "–"}</td><td class="${cls(z.schnittRendite)}">${p(z.schnittRendite)}</td></tr>`).join("")}</tbody></table>` : ""}
+      ${(b.erkenntnisse || []).length ? `<ul class="mx-lernen-protokoll">${b.erkenntnisse.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>` : ""}
+    </div>`;
+  }
   function renderLernen(l) {
     const el = $("mx-lernen-inhalt"); if (!el || !l) return;
     const g = l.global || {}, an = l.an !== false;
@@ -448,6 +465,7 @@
         <td class="${cls(p.schnittRendite)}">${p.schnittRendite != null ? pct(p.schnittRendite * 100) : "–"}</td>
         <td class="${p.gewicht < 1 ? "neg" : ""}">${Math.round(p.gewicht * 100)} %</td><td>${p.schwelleExtra ? lernWert("schwelleExtra", p.schwelleExtra) : "–"}</td>
         <td>${p.abkuehlFaktor > 1 ? `× ${de(p.abkuehlFaktor, 1, 1)}` : "–"}</td><td>${p.pausiert ? lernWert("pauseBis", p.pauseBis) : "–"}</td></tr>`).join("")}</tbody></table></div>` : ""}
+      ${lernBerichtHtml(l.bericht)}
       <div><b>Letzte Änderungen</b>${protokoll.length ? `<ul class="mx-lernen-protokoll">${protokoll.slice(0, 15).map((a) => `<li><b>${escapeHtml(FELD[a.feld] || a.feld)}${a.bereich && a.bereich !== "alle" ? ` · ${escapeHtml(kurz(a.bereich))}` : a.feld !== "reset" ? " · alle Münzen" : ""}</b>${a.feld !== "reset" ? `: ${lernWert(a.feld, a.von)} → ${lernWert(a.feld, a.nach)}` : ""}<small>${escapeHtml(a.grund || "")}${a.ausTrade ? ` · Auslöser: ${escapeHtml(a.ausTrade)}` : ""} · ${new Date(a.zeit).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</small></li>`).join("")}</ul>` : `<p class="mx-lernen-hinweis">Noch nichts geändert. Friday merkt sich jeden Verkauf; an den allgemeinen Regeln dreht sie ab ${l.mindestTrades?.gesamt ?? 5} Verkäufen, bei einer einzelnen Münze ab ${l.mindestTrades?.paar ?? 3}.</p>`}</div>
       <p class="mx-lernen-hinweis">⚠ Ehrlich gesagt: Bei wenigen Trades ist vieles Zufall. Lernen macht Friday vorsichtiger bei dem, was schiefging – es verspricht keinen Gewinn. Jede Änderung steht auch im Logbuch (Traden).</p>`;
   }

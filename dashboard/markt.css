@@ -533,3 +533,8 @@ html.perf-fluessig #markt.mx .mx-scan.aktiv .mx-radar i { animation: none; }
 }
 #handelsbudget.hb-neu .handelsbudget-top, #handelsbudget.hb-neu .hb-rechnung, #handelsbudget.hb-neu .hb-regler { flex-shrink: 0; }
 @media (max-width: 600px) { #handelsbudget.hb-neu .hb-name { letter-spacing: .08em; font-size: 10px; } }
+
+/* v14.0.0 Lern-Bericht */
+.mx-lernen-bericht { margin: 10px 0; display: grid; gap: 8px; }
+.mx-lb-sicher { font-weight: 400; margin-left: 6px; padding: 1px 6px; border-radius: 8px; border: 1px solid currentColor; font-size: 10px; }
+.mx-lb-sicher.gering { color: #ffc46b; } .mx-lb-sicher.mittel { color: #9fe0ff; } .mx-lb-sicher.solide { color: #6fe39a; }

@@ -8,6 +8,7 @@
 // fehlt das Guthaben, liest Friday trotzdem die Nachrichten vor.
 import { getCountryNews, getSummary } from "./lagezentrum.js";
 import { findeLand } from "./laenderinfo.js";
+import { meldungSatz } from "./meldung-detail.js";
 
 const WARTEZEIT_MS = 2 * 60 * 1000; // so lange wartet Friday nach "Welches Land?" auf die Antwort
 const EINSCHAETZUNG_MAX_MS = 15000; // länger soll niemand auf die Einschätzung warten
@@ -79,7 +80,20 @@ export function schlagzeilen(items, anzahl) {
   return out;
 }
 
+// v14.0.0: dieselben Schlagzeilen, aber vorgelesen mit Quelle, Alter und Bestätigungen.
+// Nur die erste bekommt alles, die übrigen Quelle + Alter – sonst wird es zu lang zum Zuhören.
+export function schlagzeilenDetail(items, anzahl, now = Date.now()) {
+  // Meldungen, die das Land gar nicht nennen (Nachbarland), nur vorlesen, wenn sonst zu wenig da ist.
+  const eigene = items.filter((n) => n.bezug !== false);
+  const basis = eigene.length >= Math.min(2, anzahl) ? eigene : items;
+  return schlagzeilen(basis, anzahl).map((titel, k) => {
+    const it = basis.find((n) => String(n.title || "").replace(/\s+/g, " ").startsWith(titel.slice(0, 30))) || {};
+    return { titel, link: it.link || "", satz: k === 0 ? meldungSatz(titel, it, now) : meldungSatz(titel, { ...it, quellen: 0 }, now) };
+  });
+}
+
 const STIMMUNG = { gut: "eher ruhig", schlecht: "angespannt", gemischt: "gemischt" };
+const TREND = { verschaerft: "und sie verschärft sich", entspannt: "mit Tendenz zur Entspannung", stabil: "und im Moment stabil" };
 
 export async function lageBriefing(country) {
   const name = sprechName(country);
@@ -101,12 +115,13 @@ export async function lageBriefing(country) {
 
   const teile = [`${gross1(name)}.`];
   if (einsch?.zusammenfassung) {
-    teile.push(`Meine Einschätzung: Die Lage ist ${STIMMUNG[einsch.bewertung] || "gemischt"}. ${einsch.zusammenfassung}`);
+    teile.push(`Meine Einschätzung: Die Lage ist ${STIMMUNG[einsch.bewertung] || "gemischt"}${TREND[einsch.trend] ? ` ${TREND[einsch.trend]}` : ""}. ${einsch.zusammenfassung}`);
   } else if (ohneGuthaben) {
     teile.push("Für meine Einschätzung fehlt mir gerade das Guthaben, aber hier sind die Nachrichten.");
   }
-  const top = schlagzeilen(items, 4);
+  const top = schlagzeilenDetail(items, 4).map((x) => x.satz);
   if (top.length) teile.push(`Die wichtigsten Nachrichten: ${top.join(". ")}.`);
+  if (einsch?.ausblick) teile.push(`Im Blick behalten: ${einsch.ausblick.replace(/[.!?]+$/, "")}.`);
   else if (nachrichtenFehler) teile.push("Die Nachrichten kann ich gerade nicht abrufen. Versuch es gleich nochmal.");
   else teile.push("Aus den letzten 24 Stunden habe ich keine Meldungen gefunden.");
   teile.push(pick(["Noch ein Land, Boss?", "Willst du noch ein Land sehen?", "Soll ich mir noch ein Land ansehen?"]));

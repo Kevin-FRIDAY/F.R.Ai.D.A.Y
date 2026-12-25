@@ -2083,9 +2083,9 @@
       const d = new Date(n.date);
       const when = Number.isNaN(d.getTime()) ? "" : relTime(d);
       const title = escapeHtml(n.title);
-      const inner = `<span class="lz-n-meta"><span class="lz-src">${escapeHtml(n.source || "Quelle")}</span>${n.bewertung ? `<span class="lz-vt s${Number(n.bewertung.stufe) || 3}" title="Quellen-Art: ${escapeHtml(n.bewertung.name || "")}${n.quellen > 1 ? ` · von ${n.quellen} Quellen gemeldet` : ""}">${escapeHtml(n.bewertung.name || "")}${n.quellen > 1 ? ` · ✓ ${n.quellen} Quellen` : ""}</span>` : ""}${when ? `<time>${escapeHtml(when)}</time>` : ""}</span><span class="lz-n-title">${title}</span>`;
+      const inner = `<span class="lz-n-meta"><span class="lz-src">${escapeHtml(n.source || "Quelle")}</span>${n.bewertung ? `<span class="lz-vt s${Number(n.bewertung.stufe) || 3}" title="Quellen-Art: ${escapeHtml(n.bewertung.name || "")}${n.quellen > 1 ? ` · von ${n.quellen} Quellen gemeldet` : ""}">${escapeHtml(n.bewertung.name || "")}${n.quellen > 1 ? ` · ✓ ${n.quellen} Quellen` : ""}</span>` : ""}${n.thema ? `<span class="lz-thema">${escapeHtml(n.thema)}</span>` : ""}${when ? `<time>${escapeHtml(when)}</time>` : ""}</span><span class="lz-n-title">${title}</span>`;
       const tag = n.link ? `a href="${escapeHtml(n.link)}" target="_blank" rel="noopener noreferrer"` : "div";
-      return `<li class="lz-n${i === 0 ? " top" : ""}"><${tag} class="lz-n-link">${i === 0 ? '<span class="lz-n-img"></span><span class="lz-top-tag">Top-Meldung</span>' : ""}${inner}</${tag.split(" ")[0]}></li>`;
+      return `<li class="lz-n${i === 0 ? " top" : ""}${n.bezug === false ? " fremd" : ""}"${n.bezug === false ? ' title="Meldung nennt das Land nicht ausdrücklich (vielleicht ein Nachbarland)"' : ""}><${tag} class="lz-n-link">${i === 0 ? '<span class="lz-n-img"></span><span class="lz-top-tag">Top-Meldung</span>' : ""}${inner}</${tag.split(" ")[0]}></li>`;
     }).join("")}</ol>`;
   }
 
@@ -2619,10 +2619,13 @@
       const label = { gut: "GUT", schlecht: "SCHLECHT", gemischt: "GEMISCHT" }[data.bewertung];
       // Nur vorlesen: Text nur zeigen, wenn Vorlesen aus ist.
       const voiceOn = $("voice-toggle")?.checked;
-      box.innerHTML = `<span class="rating ${data.bewertung}">${label}</span>${voiceOn ? '<span class="speaking-note">🔊 Friday spricht</span>' : `<p>${escapeHtml(data.zusammenfassung)}</p>`}`;
+      // v14.0.0: Trend, Kernpunkte mit Quelle und Ausblick (Text nur, wenn Vorlesen aus ist – Kevins Wunsch).
+      const trend = { verschaerft: "▲ verschärft sich", entspannt: "▼ entspannt sich", stabil: "● stabil" }[data.trend] || "";
+      const punkte = (data.kernpunkte || []).length ? `<ul class="lz-kernpunkte">${data.kernpunkte.map((k) => `<li>${escapeHtml(k)}</li>`).join("")}</ul>` : "";
+      box.innerHTML = `<span class="rating ${data.bewertung}">${label}</span>${trend ? `<span class="lz-trend ${escapeHtml(data.trend)}">${trend}</span>` : ""}${data.meldungen ? `<span class="muted lz-basis"> aus ${data.meldungen} Meldungen</span>` : ""}${voiceOn ? '<span class="speaking-note">🔊 Friday spricht</span>' : `<p>${escapeHtml(data.zusammenfassung)}</p>${punkte}`}${data.ausblick && !voiceOn ? `<p class="lz-ausblick">Im Blick behalten: ${escapeHtml(data.ausblick)}</p>` : ""}`;
       const c = countries.find((x) => x.id === id);
       if (c) { c.bewertung = data.bewertung; render(); }
-      say(data.zusammenfassung);
+      say(data.ausblick ? `${data.zusammenfassung} Im Blick behalten: ${data.ausblick}` : data.zusammenfassung);
     } catch (err) {
       box.innerHTML = `<p class="error">${escapeHtml(err.message)}</p>`;
     }
