@@ -24,9 +24,14 @@ import * as kochmodus from "./kochmodus.js";
 import * as essensplan from "./essensplan.js";
 import * as reise from "./reise.js";
 import * as ausfluege from "./ausfluege.js";
+import * as gratisspiele from "./gratisspiele.js";
+import * as filmtipps from "./filmtipps.js";
+import * as sonnenlicht from "./sonnenlicht.js";
+import * as wochenbericht from "./wochenbericht.js";
+import * as stimmgeraet from "./stimmgeraet.js";
 
 // Reihenfolge: ausdrückliche Anfänge („Tagebuch: …“, „Zeitkapsel …“) zuerst, damit z. B. „Tagebuch: heute Müll rausgebracht“ nicht beim Müll landet.
-export const MODULE = [tagebuch, zeitkapsel, notfall, steuermappe, kochmodus, spieleabend, putzplan, fokus, leseliste, essensplan, reise, ausfluege, losfahren, medikamente, ausweise, vertraege, zaehler, pflanzen, nachkauf, regenradar, wetterfuehlig, muell, offen];
+export const MODULE = [tagebuch, zeitkapsel, notfall, steuermappe, kochmodus, spieleabend, putzplan, fokus, leseliste, essensplan, reise, ausfluege, losfahren, medikamente, ausweise, vertraege, zaehler, pflanzen, nachkauf, regenradar, wetterfuehlig, muell, offen, gratisspiele, filmtipps, sonnenlicht, wochenbericht, stimmgeraet];
 
 export async function quickCommand(text) {
   const t = normalize(String(text || "")).replace(/[?!.]+$/g, "");
@@ -54,5 +59,8 @@ export async function ideenStart() {
     hz.aufgabeRegistrieren("vertraege", { name: "Kündigungs-Wecker", text: "Erinnert 4 Wochen vor dem letzten Kündigungstag eines Vertrags.", art: "taeglich", zeit: "10:05", standardAn: true, lauf: () => vertraege.waechter() });
     hz.aufgabeRegistrieren("nachkauf", { name: "Vorrats-Nachkauf", text: "Setzt morgens auf die Einkaufsliste, was nach deinem Kauf-Rhythmus bald leer ist.", art: "taeglich", zeit: "08:00", standardAn: true, lauf: () => nachkauf.morgens() });
     hz.aufgabeRegistrieren("pflanzen", { name: "Gießplan", text: "Meldet morgens, welche Pflanzen heute dran sind (draußen zählt Regen mit).", art: "taeglich", zeit: "08:30", standardAn: true, lauf: () => pflanzen.morgens() });
+    hz.aufgabeRegistrieren("sonnenlicht", { name: "Licht nach der Sonne", text: "Passt alle 15 Minuten Farbe und Helligkeit der Hue-Lampen an den Sonnenstand an (nur wenn eingeschaltet).", art: "intervall", minuten: 15, standardAn: true, lauf: () => sonnenlicht.anpassen() });
+    hz.aufgabeRegistrieren("gratisspiele", { name: "Gratis-Spiele", text: "Donnerstags um 17 Uhr: welche Spiele es bei Epic gerade kostenlos gibt.", art: "taeglich", zeit: "17:00", standardAn: true, lauf: () => gratisspiele.donnerstag() });
+    hz.aufgabeRegistrieren("wochenbericht", { name: "Wochenbericht", text: "Sonntags um 18 Uhr ein Rückblick auf die Woche als Mitteilung.", art: "taeglich", zeit: "18:05", standardAn: true, lauf: () => wochenbericht.sonntag() });
   } catch { /* Herzschlag nicht da – egal */ }
 }

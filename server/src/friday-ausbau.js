@@ -47,16 +47,11 @@ export const KATALOG = [
   V("shelly", "ki", "Strom-Messsteckdosen (Shelly)", "Shelly-Steckdosen lokal abfragen: Verbrauch live, Geräte schalten.", "Stromfresser finden, Geräte per Sprache aus.", 2, "ab ca. 15 € je Steckdose", "Shelly Plug im WLAN", "Friday, wie viel Strom zieht der PC?", "shelly.js", /\b(steckdose|verbrauch|watt|stromfresser)/i),
   V("briefscanner", "ki", "Brief-Scanner mit Fristen", "Brief abfotografieren: Apple Vision liest den Text, Friday erkennt Fristen und Beträge, legt den Brief ins Archiv und erinnert rechtzeitig.", "Keine verpasste Frist mehr bei Behörden-Post.", 2, "kostenlos", "Mac mit Apple Vision (schon da)", "Friday, scan den Brief.", "briefscanner.js", /\b(brief|post|frist|behörde|behoerde|finanzamt|bescheid)\b/i),
   // ---- Neu nachgerückt (v1.171.0) ----
-  V("filmtipps", "medien", "Film- und Serien-Tipps", "Neue Filme und Serien (TMDB) mit Bewertung, Trailer und wo sie gerade laufen (Netflix, Prime, Disney+ …), passend zu deinem Geschmack.", "Abends nicht mehr 20 Minuten durchscrollen.", 1, "kostenlos", "kostenloser TMDB-Schlüssel", "Friday, was soll ich heute schauen?", "filmtipps.js", /\b(film|serie|was soll ich schauen|was läuft|was laeuft|netflix|prime video|disney)\b/i),
-  V("gratisspiele", "medien", "Gratis-Spiele der Woche", "Welche Spiele gibt es gerade kostenlos (Epic Games, Prime Gaming) und welche sind stark reduziert (CheapShark)? Friday meldet es jeden Donnerstag.", "Spiele behalten, ohne etwas zu bezahlen.", 1, "kostenlos", "nichts", "Friday, welche Spiele gibt es gerade gratis?", "gratisspiele.js", /\b(spiele|gratis spiel|gratisspiel|epic|steam|zocken|gaming|playstation)\b/i),
-  V("stimmgeraet", "medien", "Stimmgerät und Metronom", "Gitarre, Ukulele oder Geige über das Mikrofon stimmen, Metronom per Sprache („Takt 90“), alles direkt im Browser.", "Kein extra Gerät für die Musik.", 1, "kostenlos", "Mikrofon (Mac oder iPhone)", "Friday, stimm meine Gitarre.", "stimmgeraet.js", /\b(gitarre|stimmen|stimmgerät|stimmgeraet|metronom|ukulele|klavier|takt)\b/i),
   V("paperless", "ki", "Dokumenten-Archiv Paperless-ngx", "Paperless-ngx auf dem Mac einbinden: Friday findet jedes eingescannte Dokument per Sprache („die Stromrechnung von März“) und zeigt es an.", "Jedes Papier in Sekunden gefunden.", 2, "kostenlos", "Paperless-ngx auf dem Mac (Docker)", "Friday, zeig mir die letzte Stromrechnung.", "paperless.js", /\b(dokument|rechnung|bescheid|brief|unterlagen|ordner|paperless)\b/i),
   V("bildki", "ki", "Bilder malen auf dem Mac", "Lokale Bild-KI (Draw Things oder ComfyUI auf dem Apple-Chip): „Friday, mal mir …“ erzeugt Bilder ohne Internet und ohne Kosten.", "Eigene Bilder für Einladungen, Webseiten und Spaß.", 2, "kostenlos", "Draw Things oder ComfyUI auf dem Mac", "Friday, mal mir einen Drachen über Hamburg.", "bildki.js", /\b(mal mir|male|zeichne|bild erzeugen|bild generieren|bild malen)\b/i),
   V("mqtt", "ki", "Eigene Sensoren (MQTT)", "ESP32-Sensoren und Zigbee-Geräte über MQTT einbinden: Temperatur, Tür offen, Briefkasten, Bodenfeuchte – Friday zeigt und meldet alles.", "Eigenes Smart Home aus Bastel-Teilen für ein paar Euro.", 3, "Sensoren ab ca. 5 €", "MQTT-Broker (Mosquitto) auf dem Mac", "Friday, wie warm ist es im Keller?", "mqtt.js", /\b(sensor|esp32|zigbee|mqtt|keller|briefkasten)\b/i),
   // ---- Bauen ----
   // ---- Neu nachgerückt (v1.171.0) ----
-  V("sonnenlicht", "friday", "Licht folgt der Sonne", "Hue-Lampen passen Helligkeit und Farbe dem Sonnenstand an: morgens kühl und hell, abends warm und gedimmt, Sonnenuntergang schaltet das Licht an.", "Gemütlicher Abend, besserer Schlaf, ohne Schalter.", 1, "kostenlos", "Philips Hue (schon verbunden)", "Friday, Licht nach der Sonne an.", "sonnenlicht.js", /\b(sonnenuntergang|sonnenaufgang|abendlicht|gemütlich|gemuetlich|dimmen|licht nach der sonne)\b/i),
-  V("wochenbericht", "friday", "Friday-Wochenbericht", "Sonntags ein schöner Rückblick als Karte aufs iPhone: Termine, erledigte Aufgaben, Schlaf, Gewohnheiten, Wetter der Woche und was nächste Woche wichtig wird.", "Die Woche sauber abschließen, die nächste im Blick.", 1, "kostenlos", "nichts", "Friday, wie war meine Woche?", "wochenbericht.js", /\b(meine woche|diese woche|wochenrückblick|wochenrueckblick|wochenbericht|letzte woche)\b/i),
 ];
 
 // ---------- Schon eingebaut (aus dem Bauplan herausgenommen) ----------
@@ -120,6 +115,11 @@ export const EINGEBAUT = [
   E("essensplan", "organisation", "Wochen-Essensplan", "essensplan.js"),
   E("reise", "organisation", "Reise-Planer", "reise.js"),
   E("ausfluege", "organisation", "Ausflugs-Ideen fürs Wochenende", "ausfluege.js"),
+  E("gratisspiele", "medien", "Gratis-Spiele der Woche", "gratisspiele.js"),
+  E("filmtipps", "medien", "Film- und Serien-Tipps", "filmtipps.js"),
+  E("sonnenlicht", "friday", "Licht folgt der Sonne", "sonnenlicht.js"),
+  E("wochenbericht", "friday", "Friday-Wochenbericht", "wochenbericht.js"),
+  E("stimmgeraet", "medien", "Stimmgerät und Metronom", "stimmgeraet.js"),
 ];
 
 // ---------- Automatischer Abgleich mit dem echten Funktionsumfang ----------

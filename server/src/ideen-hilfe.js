@@ -4,9 +4,9 @@ import { config } from "./config.js";
 
 let abruf = null;
 export function setzeFetch(fn) { abruf = fn; }
-export async function holeJson(url, { ms = 12000, text = false, ...opt } = {}) {
-  if (abruf) return abruf(url, { text, ...opt });
-  const r = await fetch(url, { headers: { "user-agent": "Friday-Assistent/1.0", ...(opt.headers || {}) }, signal: AbortSignal.timeout(ms), ...opt });
+export async function holeJson(url, { ms = 12000, text = false, headers = {}, ...opt } = {}) {
+  if (abruf) return abruf(url, { text, headers, ...opt });
+  const r = await fetch(url, { ...opt, headers: { "user-agent": "Friday-Assistent/1.0", ...headers }, signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error(`Dienst antwortet mit ${r.status}`);
   return text ? r.text() : r.json();
 }
