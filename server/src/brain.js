@@ -41,6 +41,7 @@ import { quickCommand as flugQuick } from "./flugzeuge.js";
 import { quickCommand as klimaQuick } from "./klima.js";
 import { quickCommand as tourQuick } from "./welttour.js";
 import { quickCommand as anlagenQuick } from "./anlagenplaner.js";
+import { quickCommand as ideenQuick } from "./ideen-bau.js";
 import { quickCommand as livecamQuick } from "./livecams.js";
 import { brainModel, SPAR_MODELL, recordUsage, isCreditError, markEmpty } from "./energie.js";
 import { getSettings } from "./einstellungen.js";
@@ -813,6 +814,16 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (tvAnswer) { actions.push("fernseher"); return finish(tvAnswer); }
     } catch (err) {
       console.error("Fernseher-Schnellbefehl:", err.message);
+    }
+  }
+
+  // v13.5.0 Ideen-Tresor: Regenradar, Wetterfühligkeit, Müllkalender, „Was hat offen?“, „Wann muss ich los?“ – ohne Claude.
+  if (mode !== "translate" && !image && text && !gastModus) {
+    try {
+      const ib = await ideenQuick(text);
+      if (ib) { actions.push(...ib.actions); return finish(ib.answer); }
+    } catch (err) {
+      console.error("Ideen-Tresor:", err.message);
     }
   }
 

@@ -44,14 +44,9 @@ const V = (id, gruppe, titel, pitch, nutzen, aufwand, kosten, braucht, sprache, 
 });
 export const KATALOG = [
   // ---- Einbinden ----
-  V("muell", "alltag", "Müllabfuhr-Kalender", "Abfuhrtermine deiner Stadt (ICS-Datei) einlesen, Erinnerung am Vorabend.", "Nie wieder die Tonne vergessen.", 1, "kostenlos", "Kalender-Link deiner Stadt/Abfallwirtschaft", "Friday, welche Tonne kommt morgen?", "muell.js", /\b(müll|muell|tonne|abfall|gelber sack)/i),
   V("shelly", "ki", "Strom-Messsteckdosen (Shelly)", "Shelly-Steckdosen lokal abfragen: Verbrauch live, Geräte schalten.", "Stromfresser finden, Geräte per Sprache aus.", 2, "ab ca. 15 € je Steckdose", "Shelly Plug im WLAN", "Friday, wie viel Strom zieht der PC?", "shelly.js", /\b(steckdose|verbrauch|watt|stromfresser)/i),
   V("briefscanner", "ki", "Brief-Scanner mit Fristen", "Brief abfotografieren: Apple Vision liest den Text, Friday erkennt Fristen und Beträge, legt den Brief ins Archiv und erinnert rechtzeitig.", "Keine verpasste Frist mehr bei Behörden-Post.", 2, "kostenlos", "Mac mit Apple Vision (schon da)", "Friday, scan den Brief.", "briefscanner.js", /\b(brief|post|frist|behörde|behoerde|finanzamt|bescheid)\b/i),
   // ---- Neu nachgerückt (v1.171.0) ----
-  V("regenradar", "wetter", "Regen in den nächsten 2 Stunden", "Viertelstunden-Vorhersage (Open-Meteo, DWD-Modell): Friday sagt minutengenau, wann der Regen kommt und wann er aufhört.", "Trocken zum Bäcker, Wäsche rechtzeitig rein.", 1, "kostenlos", "nichts, offene Schnittstelle", "Friday, regnet es gleich?", "regenradar.js", /\b(regnet es gleich|regen gleich|regenradar|wann hört der regen|wann hoert der regen|regen in der nächsten|schirm mitnehmen)\b/i),
-  V("wetterfuehlig", "wetter", "Wetterfühligkeits-Warnung", "Friday beobachtet Luftdruck- und Temperatursprünge und warnt am Vorabend, wenn ein Kopfschmerz- oder Kreislauf-Tag droht.", "Für Wetterfühlige: früher trinken, Termine leichter planen.", 1, "kostenlos", "nichts", "Friday, wird morgen ein Kopfschmerz-Tag?", "wetterfuehlig.js", /\b(wetterfühlig|wetterfuehlig|kopfschmerz|luftdruck|migräne|migraene|kreislauf)\b/i),
-  V("offen", "alltag", "Was hat jetzt offen?", "Öffnungszeiten aus OpenStreetMap: Apotheke, Bäcker, Supermarkt, Tankstelle in deiner Nähe, mit Entfernung und „schließt in 20 Minuten“.", "Kein Hinfahren vor verschlossene Türen.", 2, "kostenlos", "nichts, OpenStreetMap (Overpass)", "Friday, welcher Supermarkt hat noch offen?", "offen.js", /\b(hat (noch |jetzt )?offen|geöffnet|geoeffnet|öffnungszeit|oeffnungszeit|apotheke|bäcker|baecker|supermarkt)\b/i),
-  V("losfahren", "alltag", "Losfahr-Erinnerung", "Termin mit Ort im Kalender: Friday rechnet Weg und aktuellen Verkehr und sagt „In 10 Minuten musst du los“.", "Pünktlich, ohne selbst auf die Uhr zu schauen.", 2, "kostenlos", "Apple Kalender (schon verbunden) mit Ort im Termin", "Friday, wann muss ich los?", "losfahren.js", /\b(wann muss ich los|muss ich los|losfahren|rechtzeitig los|pünktlich|puenktlich)\b/i),
   V("filmtipps", "medien", "Film- und Serien-Tipps", "Neue Filme und Serien (TMDB) mit Bewertung, Trailer und wo sie gerade laufen (Netflix, Prime, Disney+ …), passend zu deinem Geschmack.", "Abends nicht mehr 20 Minuten durchscrollen.", 1, "kostenlos", "kostenloser TMDB-Schlüssel", "Friday, was soll ich heute schauen?", "filmtipps.js", /\b(film|serie|was soll ich schauen|was läuft|was laeuft|netflix|prime video|disney)\b/i),
   V("gratisspiele", "medien", "Gratis-Spiele der Woche", "Welche Spiele gibt es gerade kostenlos (Epic Games, Prime Gaming) und welche sind stark reduziert (CheapShark)? Friday meldet es jeden Donnerstag.", "Spiele behalten, ohne etwas zu bezahlen.", 1, "kostenlos", "nichts", "Friday, welche Spiele gibt es gerade gratis?", "gratisspiele.js", /\b(spiele|gratis spiel|gratisspiel|epic|steam|zocken|gaming|playstation)\b/i),
   V("stimmgeraet", "medien", "Stimmgerät und Metronom", "Gitarre, Ukulele oder Geige über das Mikrofon stimmen, Metronom per Sprache („Takt 90“), alles direkt im Browser.", "Kein extra Gerät für die Musik.", 1, "kostenlos", "Mikrofon (Mac oder iPhone)", "Friday, stimm meine Gitarre.", "stimmgeraet.js", /\b(gitarre|stimmen|stimmgerät|stimmgeraet|metronom|ukulele|klavier|takt)\b/i),
@@ -120,6 +115,11 @@ export const EINGEBAUT = [
   E("fahrzeug", "organisation", "Auto-Logbuch", "fahrzeug.js"),
   E("gaeste", "friday", "Gäste-Modus", "gaeste.js"),
   E("briefing-audio", "friday", "Briefing zum Mitnehmen", "briefing-audio.js"),
+  E("muell", "alltag", "Müllabfuhr-Kalender", "muell.js"),
+  E("regenradar", "wetter", "Regen in den nächsten 2 Stunden", "regenradar.js"),
+  E("wetterfuehlig", "wetter", "Wetterfühligkeits-Warnung", "wetterfuehlig.js"),
+  E("offen", "alltag", "Was hat jetzt offen?", "offen.js"),
+  E("losfahren", "alltag", "Losfahr-Erinnerung", "losfahren.js"),
 ];
 
 // ---------- Automatischer Abgleich mit dem echten Funktionsumfang ----------

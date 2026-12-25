@@ -132,7 +132,7 @@ function ausschneiden(roh, von, tage) {
     const dauer = Math.max(0, e0 - s0);
     const starts = t.rrule ? vorkommen(s0, dauer, t.rrule, vonS, bisS) : s0 < bisS && e0 > vonS ? [s0] : [];
     for (const s of starts) {
-      liste.push({ titel: String(t.titel || "Termin").trim() || "Termin", start: abHeute(s), ende: abHeute(s + dauer), ganz: Boolean(t.ganz), kalender: t.kal });
+      liste.push({ titel: String(t.titel || "Termin").trim() || "Termin", start: abHeute(s), ende: abHeute(s + dauer), ganz: Boolean(t.ganz), kalender: t.kal, ...(t.ort ? { ort: String(t.ort).slice(0, 160) } : {}) });
     }
   }
   // Doppelte (gleicher Titel + Zeit in zwei Kalendern) nur einmal

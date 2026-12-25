@@ -60,6 +60,10 @@ const FAELLE = [
   // v13.4.0: Google-Kalender (ohne Mac → Schritte zum Einschalten)
   ["Ist mein Google Kalender verbunden?", /Internetaccounts/],
   ["verbinde meinen Google-Kalender", /Internetaccounts/],
+  // v13.5.0 Ideen-Tresor (ohne Netz in der Testumgebung → ehrliche Meldung, aber kein Claude)
+  ["Regnet es gleich?", /Regen|trocken|erreiche ich gerade nicht/],
+  ["Welche Tonne kommt morgen?", /Müllkalender/],
+  ["Wird morgen ein Kopfschmerz-Tag?", /Wetter/],
 ];
 
 for (const [satz, erwartet] of FAELLE) {

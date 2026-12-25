@@ -345,7 +345,7 @@ function run(argv) {
     var e = evs.objectAtIndex(i);
     var kal = ObjC.unwrap(e.calendar.title) || "";
     if (nurKal && kal !== nurKal) continue;
-    out.push({ titel: ObjC.unwrap(e.title) || "", s: Math.round(e.startDate.timeIntervalSince1970 - basis), e: Math.round(e.endDate.timeIntervalSince1970 - basis), ganz: !!e.allDay, kal: kal, rrule: "" });
+    out.push({ titel: ObjC.unwrap(e.title) || "", s: Math.round(e.startDate.timeIntervalSince1970 - basis), e: Math.round(e.endDate.timeIntervalSince1970 - basis), ganz: !!e.allDay, kal: kal, rrule: "", ort: ObjC.unwrap(e.location) || "" });
   }
   return JSON.stringify({ ok: true, termine: out });
 }`;
