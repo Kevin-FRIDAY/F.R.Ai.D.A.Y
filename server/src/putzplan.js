@@ -33,7 +33,7 @@ export async function quickCommand(t, roh = t, jetzt = new Date()) {
     d.aufgaben = set[1].split(/,|\bund\b/).map((x) => gross(x.trim())).filter((x) => x.length > 1).slice(0, 20);
     speichere(d);
     const v = verteilung(d.aufgaben, await personen(), woche(jetzt));
-    return { answer: `Putzplan steht: ${d.aufgaben.length} Aufgaben, jede Woche rückt jeder eins weiter. Diese Woche: ${listeText(v.map((x) => `${x.aufgabe} ${x.wer}`))}.`, actions: [] };
+    return { answer: `Putzplan steht: ${d.aufgaben.length} Aufgaben, jede Woche rückt jeder eins weiter. Diese Woche: ${listeText(v.map((x) => `${x.aufgabe}: ${x.wer}`))}.`, actions: [] };
   }
   const hatAufgabe = d.aufgaben.find((a) => t.includes(a.toLowerCase()));
   const w = woche(jetzt);
@@ -49,5 +49,5 @@ export async function quickCommand(t, roh = t, jetzt = new Date()) {
   const v = verteilung(d.aufgaben, await personen(), /n(ä|ae)chste woche/.test(t) ? woche(new Date(jetzt.getTime() + 7 * 864e5)) : w);
   const fertig = d.erledigt[wKey(w)] || [];
   if (hatAufgabe) { const x = v.find((y) => y.aufgabe === hatAufgabe); return { answer: `${x.aufgabe}: ${x.wer} ist dran${fertig.includes(x.aufgabe) ? " (schon erledigt)" : ""}.`, actions: [] }; }
-  return { answer: `${/n(ä|ae)chste woche/.test(t) ? "Nächste Woche" : "Diese Woche"}: ${listeText(v.map((x) => `${x.aufgabe} ${x.wer}${fertig.includes(x.aufgabe) ? " ✓" : ""}`))}.`, actions: [] };
+  return { answer: `${/n(ä|ae)chste woche/.test(t) ? "Nächste Woche" : "Diese Woche"}: ${listeText(v.map((x) => `${x.aufgabe}: ${x.wer}${fertig.includes(x.aufgabe) ? " ✓" : ""}`))}.`, actions: [] };
 }

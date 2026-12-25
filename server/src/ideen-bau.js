@@ -17,9 +17,16 @@ import * as steuermappe from "./steuermappe.js";
 import * as nachkauf from "./nachkauf.js";
 import * as pflanzen from "./pflanzen.js";
 import * as putzplan from "./putzplan.js";
+import * as fokus from "./fokus.js";
+import * as leseliste from "./leseliste.js";
+import * as spieleabend from "./spieleabend.js";
+import * as kochmodus from "./kochmodus.js";
+import * as essensplan from "./essensplan.js";
+import * as reise from "./reise.js";
+import * as ausfluege from "./ausfluege.js";
 
 // Reihenfolge: ausdrückliche Anfänge („Tagebuch: …“, „Zeitkapsel …“) zuerst, damit z. B. „Tagebuch: heute Müll rausgebracht“ nicht beim Müll landet.
-export const MODULE = [tagebuch, zeitkapsel, notfall, steuermappe, putzplan, losfahren, medikamente, ausweise, vertraege, zaehler, pflanzen, nachkauf, regenradar, wetterfuehlig, muell, offen];
+export const MODULE = [tagebuch, zeitkapsel, notfall, steuermappe, kochmodus, spieleabend, putzplan, fokus, leseliste, essensplan, reise, ausfluege, losfahren, medikamente, ausweise, vertraege, zaehler, pflanzen, nachkauf, regenradar, wetterfuehlig, muell, offen];
 
 export async function quickCommand(text) {
   const t = normalize(String(text || "")).replace(/[?!.]+$/g, "");

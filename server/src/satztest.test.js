@@ -70,6 +70,9 @@ const FAELLE = [
   ["Welche Verträge kann ich bald kündigen?", /Verträge/],
   ["Welche Pflanzen muss ich heute gießen?", /Gießplan/],
   ["Was ist in der Steuermappe?", /Steuermappe/],
+  ["Starte eine Fokus-Runde", /Fokus-Runde läuft/],
+  ["Ich fliege am 3. März nach Mallorca", /Reise gemerkt/],
+  ["Setz Der Marsianer auf meine Leseliste", /Leseliste/],
 ];
 
 for (const [satz, erwartet] of FAELLE) {

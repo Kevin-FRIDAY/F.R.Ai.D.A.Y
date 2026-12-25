@@ -54,14 +54,7 @@ export const KATALOG = [
   V("bildki", "ki", "Bilder malen auf dem Mac", "Lokale Bild-KI (Draw Things oder ComfyUI auf dem Apple-Chip): „Friday, mal mir …“ erzeugt Bilder ohne Internet und ohne Kosten.", "Eigene Bilder für Einladungen, Webseiten und Spaß.", 2, "kostenlos", "Draw Things oder ComfyUI auf dem Mac", "Friday, mal mir einen Drachen über Hamburg.", "bildki.js", /\b(mal mir|male|zeichne|bild erzeugen|bild generieren|bild malen)\b/i),
   V("mqtt", "ki", "Eigene Sensoren (MQTT)", "ESP32-Sensoren und Zigbee-Geräte über MQTT einbinden: Temperatur, Tür offen, Briefkasten, Bodenfeuchte – Friday zeigt und meldet alles.", "Eigenes Smart Home aus Bastel-Teilen für ein paar Euro.", 3, "Sensoren ab ca. 5 €", "MQTT-Broker (Mosquitto) auf dem Mac", "Friday, wie warm ist es im Keller?", "mqtt.js", /\b(sensor|esp32|zigbee|mqtt|keller|briefkasten)\b/i),
   // ---- Bauen ----
-  V("reise", "organisation", "Reise-Planer", "Ziel + Datum sagen: Packliste, Wetter am Ziel, Reisewarnung aus dem Lagezentrum, Countdown.", "Alles für die Reise an einem Ort.", 2, "kostenlos", "nichts", "Friday, ich fliege am 3. März nach Mallorca.", "reise.js", /\b(urlaub|reise|flug|koffer|packliste)/i),
-  V("essensplan", "organisation", "Wochen-Essensplan", "7 Gerichte aus Vorrat und Lieblingsrezepten, fehlende Zutaten direkt auf die Einkaufsliste.", "Nie mehr „Was essen wir heute?“.", 2, "kostenlos", "nichts", "Friday, plan das Essen für diese Woche.", "essensplan.js", /\b(essen|kochen|rezept|abendessen|mittag)/i),
-  V("pomodoro", "organisation", "Fokus-Timer mit Statistik", "25 Minuten Fokus, 5 Pause, Fokus-Sound automatisch an, Wochen-Statistik in der Datenbank.", "Konzentrierter lernen und arbeiten.", 1, "kostenlos", "nichts", "Friday, starte eine Fokus-Runde.", "fokus.js", /\b(fokus|konzentr\w*|pomodoro)/i),
-  V("kochmodus", "organisation", "Kochmodus mit Rezeptbuch", "Rezepte speichern, beim Kochen liest Friday Schritt für Schritt vor („weiter“, „nochmal“) und startet die Timer von selbst.", "Kochen mit dreckigen Händen, ohne aufs Handy zu tippen.", 2, "kostenlos", "nichts", "Friday, koch mit mir Lasagne.", "kochmodus.js", /\b(kochen|rezept|backen|lasagne|zutaten)\b/i),
   // ---- Neu nachgerückt (v1.171.0) ----
-  V("ausfluege", "organisation", "Ausflugs-Ideen fürs Wochenende", "Wetter am Wochenende plus Ziele aus OpenStreetMap (Seen, Burgen, Spielplätze, Wanderwege) in deiner Nähe, mit Fahrzeit.", "Spontan raus, ohne lange zu suchen.", 2, "kostenlos", "nichts", "Friday, was können wir am Sonntag machen?", "ausfluege.js", /\b(ausflug|wochenende|was können wir|was koennen wir|wandern|see|burg|spielplatz)\b/i),
-  V("leseliste", "persoenlich", "Bücherregal und Leseliste", "Bücher per Titel oder Barcode merken (Open Library), „gelesen / will lesen“, Lesefortschritt und eine Jahres-Statistik.", "Endlich wissen, was als Nächstes dran ist.", 1, "kostenlos", "nichts", "Friday, setz Der Marsianer auf meine Leseliste.", "leseliste.js", /\b(buch|bücher|buecher|lesen|leseliste|roman|gelesen)\b/i),
-  V("spieleabend", "persoenlich", "Punkte-Tafel für den Spieleabend", "Punkte per Sprache ansagen („Kevin plus 12“), Friday rechnet mit, zeigt die Tabelle groß auf dem Fernseher und merkt sich die ewige Bestenliste.", "Kein Zettel, kein Streit ums Kopfrechnen.", 1, "kostenlos", "nichts", "Friday, Carla plus 20 Punkte.", "spieleabend.js", /\b(punkte|spieleabend|kniffel|uno|wer führt|wer fuehrt|bestenliste)\b/i),
   V("sonnenlicht", "friday", "Licht folgt der Sonne", "Hue-Lampen passen Helligkeit und Farbe dem Sonnenstand an: morgens kühl und hell, abends warm und gedimmt, Sonnenuntergang schaltet das Licht an.", "Gemütlicher Abend, besserer Schlaf, ohne Schalter.", 1, "kostenlos", "Philips Hue (schon verbunden)", "Friday, Licht nach der Sonne an.", "sonnenlicht.js", /\b(sonnenuntergang|sonnenaufgang|abendlicht|gemütlich|gemuetlich|dimmen|licht nach der sonne)\b/i),
   V("wochenbericht", "friday", "Friday-Wochenbericht", "Sonntags ein schöner Rückblick als Karte aufs iPhone: Termine, erledigte Aufgaben, Schlaf, Gewohnheiten, Wetter der Woche und was nächste Woche wichtig wird.", "Die Woche sauber abschließen, die nächste im Blick.", 1, "kostenlos", "nichts", "Friday, wie war meine Woche?", "wochenbericht.js", /\b(meine woche|diese woche|wochenrückblick|wochenrueckblick|wochenbericht|letzte woche)\b/i),
 ];
@@ -120,6 +113,13 @@ export const EINGEBAUT = [
   E("nachkauf", "organisation", "Vorrats-Nachkauf", "nachkauf.js"),
   E("pflanzen", "organisation", "Pflanzen-Gießplan", "pflanzen.js"),
   E("putzplan", "organisation", "Familien-Putzplan", "putzplan.js"),
+  E("pomodoro", "organisation", "Fokus-Timer mit Statistik", "fokus.js"),
+  E("leseliste", "persoenlich", "Bücherregal und Leseliste", "leseliste.js"),
+  E("spieleabend", "persoenlich", "Punkte-Tafel für den Spieleabend", "spieleabend.js"),
+  E("kochmodus", "organisation", "Kochmodus mit Rezeptbuch", "kochmodus.js"),
+  E("essensplan", "organisation", "Wochen-Essensplan", "essensplan.js"),
+  E("reise", "organisation", "Reise-Planer", "reise.js"),
+  E("ausfluege", "organisation", "Ausflugs-Ideen fürs Wochenende", "ausfluege.js"),
 ];
 
 // ---------- Automatischer Abgleich mit dem echten Funktionsumfang ----------
