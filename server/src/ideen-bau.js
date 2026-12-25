@@ -6,8 +6,14 @@ import * as wetterfuehlig from "./wetterfuehlig.js";
 import * as muell from "./muell.js";
 import * as offen from "./offen.js";
 import * as losfahren from "./losfahren.js";
+import * as tagebuch from "./tagebuch.js";
+import * as medikamente from "./medikamente.js";
+import * as notfall from "./notfall.js";
+import * as zeitkapsel from "./zeitkapsel.js";
+import * as ausweise from "./ausweise.js";
 
-export const MODULE = [losfahren, regenradar, wetterfuehlig, muell, offen];
+// Reihenfolge: ausdrückliche Anfänge („Tagebuch: …“, „Zeitkapsel …“) zuerst, damit z. B. „Tagebuch: heute Müll rausgebracht“ nicht beim Müll landet.
+export const MODULE = [tagebuch, zeitkapsel, notfall, losfahren, medikamente, ausweise, regenradar, wetterfuehlig, muell, offen];
 
 export async function quickCommand(text) {
   const t = normalize(String(text || "")).replace(/[?!.]+$/g, "");
@@ -29,5 +35,8 @@ export async function ideenStart() {
       return { ok: true, text: `Stufe ${w.stufe}` };
     } });
     hz.aufgabeRegistrieren("losfahren", { name: "Losfahr-Erinnerung", text: "Schaut alle 5 Minuten auf den nächsten Termin mit Ort und meldet 10 Minuten vor der Losfahrzeit.", art: "intervall", minuten: 5, standardAn: true, lauf: () => losfahren.waechter() });
+    hz.aufgabeRegistrieren("medikamente", { name: "Medikamenten-Wecker", text: "Erinnert alle 5 Minuten geprüft an fällige Medikamente, bis du „genommen“ sagst (nur einmal je Einnahme).", art: "intervall", minuten: 5, standardAn: true, lauf: () => medikamente.waechter() });
+    hz.aufgabeRegistrieren("zeitkapsel", { name: "Zeitkapseln", text: "Meldet morgens, wenn sich heute eine Zeitkapsel öffnet.", art: "taeglich", zeit: "09:00", standardAn: true, lauf: () => zeitkapsel.morgens() });
+    hz.aufgabeRegistrieren("ausweise", { name: "Ausweis-Wächter", text: "Erinnert ein halbes Jahr und einen Monat bevor ein Ausweis, Pass oder Führerschein abläuft.", art: "taeglich", zeit: "10:00", standardAn: true, lauf: () => ausweise.waechter() });
   } catch { /* Herzschlag nicht da – egal */ }
 }

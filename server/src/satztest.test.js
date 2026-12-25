@@ -64,6 +64,9 @@ const FAELLE = [
   ["Regnet es gleich?", /Regen|trocken|erreiche ich gerade nicht/],
   ["Welche Tonne kommt morgen?", /Müllkalender/],
   ["Wird morgen ein Kopfschmerz-Tag?", /Wetter/],
+  ["Wann läuft mein Reisepass ab?", /Reisepass/],
+  ["Öffne meine Zeitkapsel", /Zeitkapsel/],
+  ["Lies meine Notfall-Mappe vor", /Notfall-Mappe/],
 ];
 
 for (const [satz, erwartet] of FAELLE) {
