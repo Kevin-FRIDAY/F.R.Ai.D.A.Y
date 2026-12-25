@@ -16,7 +16,9 @@ import path from "node:path";
 import { normalize } from "./offline.js";
 import { overpass, hole } from "./dossier/netz.js";
 import { ortFinden } from "./welt3d.js";
-import { ortAusText, ortVomMac, fridayNachVorne, macOnline } from "./kartenlink.js";
+import { heimOrt } from "./routen.js";
+import { COUNTRIES } from "./lagezentrum.js";
+import { ortAusText, ortVomMac, fridayNachVorne, macOnline, unlesbarerBrowser } from "./kartenlink.js";
 import { letzterTipp } from "./steckbrief.js";
 import { statikHochhaus } from "./statik-hochhaus.js";
 import { pfeilerBemessen, ueberbauBemessen, brueckenNachweise } from "./statik-tal.js";
@@ -1771,6 +1773,21 @@ export function starte(wunsch, ort, text = "") {
 }
 
 const MAPS_NICHT_GEFUNDEN = "Ich finde in deinem Browser keinen Google-Maps-Tab mit einem Marker. Setz den Marker mit einem Klick auf die Stelle, so dass links die Stelle aufgeht, und sag es nochmal. Fragt dein Mac, ob Friday Safari oder Chrome steuern darf, tipp auf Erlauben. Sonst: Systemeinstellungen, Datenschutz und Sicherheit, Automation.";
+/** v13.3.0: „Achtung, der Marker liegt 1.050 km von dir weg, bei Vereinigtes Königreich.“ – leer, wenn nah oder unbekannt. */
+export async function weitWeg(ort, heimFn) {
+  const h = await (heimFn || heimOrt)();
+  if (!h || !Number.isFinite(+h.lat) || !Number.isFinite(+ort?.lat)) return "";
+  const rad = Math.PI / 180, dLat = (ort.lat - h.lat) * rad, dLon = (ort.lon - h.lon) * rad;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(h.lat * rad) * Math.cos(ort.lat * rad) * Math.sin(dLon / 2) ** 2;
+  const km = 6371 * 2 * Math.asin(Math.sqrt(a));
+  if (km < 300) return "";
+  let land = null, best = Infinity;
+  const k = Math.cos(ort.lat * rad);
+  for (const c of COUNTRIES) { const d = Math.hypot((c.lon - ort.lon) * k, c.lat - ort.lat); if (d < best) { best = d; land = c; } }
+  const wo = land && best < 9 ? `, bei ${land.name}` : "";
+  return `Achtung: Der Marker liegt rund ${Math.round(km / 10) * 10 >= 1000 ? (Math.round(km / 10) * 10).toLocaleString("de-DE") : Math.round(km / 10) * 10} Kilometer von dir weg${wo}. Ist das ein alter Marker, setz einfach einen neuen und sag es nochmal. `;
+}
+
 const OHNE_ORT = "Wo genau? Markier die Stelle in Google Maps, oder öffne die 3D-Karte und flieg hin. Du kannst auch den Ort sagen, zum Beispiel: „Friday, bau mir eine Brücke über den Retsee in Hönow.“";
 
 /**
@@ -1810,7 +1827,10 @@ export async function quickCommand(text, opts = {}) {
   // „bau mir eine Brücke“ ohne Ortsangabe, aber in Google Maps ist eine Stelle markiert → die nehmen
   if (!w && !opts.karte) {
     const w2 = erkenne(text, { karteOffen: true });
-    if (w2 && w2.art !== "abriss") { mac = await macOrt({ nurGenau: true }).catch(() => null); if (mac) w = w2; }
+    // v13.3.0: Spricht Kevin von Google Maps/Marker, bleibt der Auftrag hier – auch ohne gefundenen Pin (dann sagt Friday, warum),
+    // statt still in der 3D-Werkstatt eine Brücke ohne Ort zu bauen.
+    const google = R_GOOGLE.test(t);
+    if (w2 && w2.art !== "abriss") { mac = await macOrt({ nurGenau: !google }).catch(() => null); if (mac || google) w = w2; }
   }
   if (!w) return null;
   let ort = null;
@@ -1828,6 +1848,8 @@ export async function quickCommand(text, opts = {}) {
   }
   if (!ort) {
     // v11.9.1: Kevin spricht von Google Maps, aber Friday findet keinen Marker → sagen, woran es liegt
+    const ub = (opts.unlesbar || unlesbarerBrowser)();
+    if (R_GOOGLE.test(t) && ub) return { answer: `Google Maps ist bei dir in ${ub} offen, da kann ich nicht hineinschauen. Öffne die Karte in Safari oder Chrome, oder klick in Google Maps mit Rechtsklick auf den Punkt und dann auf die Koordinaten, dann sag es nochmal.`, actions: [] };
     if (R_GOOGLE.test(t)) return { answer: (opts.agentOnline ?? macOnline)() ? MAPS_NICHT_GEFUNDEN : "Ich komme gerade nicht an deinen Mac, darum sehe ich Google Maps nicht. Läuft der Mac-Agent? Bis dahin: sag mir den Ort, oder öffne die 3D-Karte.", actions: [] };
     return { answer: OHNE_ORT, actions: ["welt3d"] };
   }
@@ -1837,6 +1859,8 @@ export async function quickCommand(text, opts = {}) {
   const woher = ausText ? "Ich nehme deine Koordinaten. " : !mac && !opts.karte && tipp && ort.lat === tipp.lat ? "Ich nehme die Stelle, die du im Weltgeschehen angetippt hast. " : mac ? (mac.genau === false
       ? `In ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")} sehe ich keinen Pin, darum nehme ich die Mitte der Karte. Für die genaue Stelle: Rechtsklick auf den Punkt und auf die Koordinaten klicken. `
       : `Ich nehme die Stelle aus ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")}${mac.name ? `: ${mac.name}` : ""}. `) : "";
+  // v13.3.0: Marker weit weg von zu Hause (z. B. alter Google-Maps-Tab in Schottland) → laut sagen, wo das ist.
+  const weit = mac ? await weitWeg(ort, opts.heim).catch(() => "") : "";
   const satz = w.art === "bruecke" ? "Ich schaue mir die Stelle an: Wasser, Ufer und Schifffahrt." : w.art === "abriss" ? "Ich schaue, was da steht." : "Ich schaue mir das Grundstück an.";
-  return { answer: woher + satz, actions: ["welt3d", `geobau:${job.id}`] };
+  return { answer: woher + weit + satz, actions: ["welt3d", `geobau:${job.id}`] };
 }

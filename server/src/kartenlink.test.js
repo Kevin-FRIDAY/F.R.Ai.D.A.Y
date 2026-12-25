@@ -58,3 +58,27 @@ test("v11.9.3: Tab mit Pin schlägt alten Tab, der nur einen Ausschnitt zeigt", 
   assert.ok(z.genau && Math.abs(z.lat - 52.37765) < 1e-6); assert.match(z.quelle, /Zwischenablage/);
   _setzeHub(null);
 });
+
+test("v13.3.0: Vorne Firefox mit Google Maps → kein alter Safari-Tab (Schottland), sondern ehrlicher Hinweis", async () => {
+  const { unlesbarerBrowser } = await import("./kartenlink.js");
+  const tabs = [{ browser: "Safari", url: "https://www.google.com/maps/place/56%C2%B034'37.0%22N+4%C2%B028'49.0%22W/@56.57,-4.48,15z", titel: "Google Maps", vorne: true }];
+  _setzeHub({ isAgentOnline: () => true, sendToAgent: async (a) => (a === "karten_tabs" ? { ok: true, tabs, erster: "Firefox", ersterTitel: "Google Maps — Mozilla Firefox" } : { ok: true, text: "" }) });
+  assert.equal(await ortVomMac(), null);
+  assert.equal(unlesbarerBrowser(), "Firefox");
+  // Firefox vorne, aber mit etwas anderem: Safari-Karte bleibt gültig
+  _setzeHub({ isAgentOnline: () => true, sendToAgent: async (a) => (a === "karten_tabs" ? { ok: true, tabs, erster: "Firefox", ersterTitel: "YouTube — Mozilla Firefox" } : { ok: true, text: "" }) });
+  const o = await ortVomMac();
+  assert.ok(o && Math.abs(o.lat - 56.5769) < 1e-3); assert.equal(unlesbarerBrowser(), "");
+  _setzeHub(null);
+});
+
+test("v13.3.0: Tab im vordersten Browser schlägt Tab in einem anderen Browser", async () => {
+  const tabs = [
+    { browser: "Safari", url: "https://www.google.com/maps/place/A/@56.5,-4.4,15z/data=!3d56.5!4d-4.4", titel: "A", vorne: true },
+    { browser: "Google Chrome", url: "https://www.google.com/maps/place/Retsee/@52.55,13.62,15z/data=!3d52.554284!4d13.629089", titel: "Retsee", vorne: true },
+  ];
+  _setzeHub({ isAgentOnline: () => true, sendToAgent: async (a) => (a === "karten_tabs" ? { ok: true, tabs, erster: "Google Chrome" } : { ok: true, text: "" }) });
+  const o = await ortVomMac();
+  assert.equal(o.lat, 52.554284);
+  _setzeHub(null);
+});

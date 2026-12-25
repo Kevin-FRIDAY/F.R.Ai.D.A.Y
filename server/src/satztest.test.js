@@ -47,6 +47,12 @@ const FAELLE = [
   ["Was steht auf der Einkaufsliste?", /Milch/i],
   ["Stell einen Timer auf 5 Minuten", "offline"],
   ["Was hältst du von moderner Kunst", CLAUDE],
+  // v13.3.0 Gesamt-Check (echte Sätze vom 24.12.)
+  ["Schließüberwachung", "fokus:aus"],
+  ["Zeig mir den Globus mit Relief", "globus_ansicht:relief:1"],
+  ["Zeige mir den Trading Markt", "traden"],
+  ["Was habe ich heute für Termine", /Kalender sehe ich gerade nicht/],
+  ["Google Maps Marker gesetzt, momentabete eine Brücke", /Google Maps|Mac/],
 ];
 
 for (const [satz, erwartet] of FAELLE) {

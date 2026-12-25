@@ -387,6 +387,10 @@ export async function quick(t, roh = t) {
     || has(/^(welche|meine|zeig|zeig mir|lies|lies mir)( meine| die)? ?termine\b/)
     || has(/^(habe|hab) ich (heute|morgen|übermorgen|uebermorgen|am \w+|diese woche)( noch)? (termine|was vor|etwas vor|was|zeit)$/)
     || has(/^termine?( heute| morgen| übermorgen| uebermorgen| diese woche| am \w+)?$/)
+    // v13.3.0: „Was habe ich heute für Termine“, „Welche Termine habe ich morgen“, „Habe ich heute Termine“
+    || has(/^(was|welche) (habe|hab) ich( denn)?( heute| morgen| übermorgen| uebermorgen| diese woche| am \w+)? (für |an )?termine?( heute| morgen| übermorgen| uebermorgen| diese woche)?$/)
+    || has(/^welche termine (habe|hab) ich( heute| morgen| übermorgen| uebermorgen| diese woche| am \w+)?$/)
+    || has(/^(habe|hab) ich (heute|morgen|übermorgen|uebermorgen|diese woche|am \w+) (noch )?termine$/)
     || has(/^(kalender|mein kalender|mein tag|mein tag heute|tagesplan|wie sieht mein tag aus|wie sieht (mein|der) (tag|morgen) aus)$/)
     || has(/^was steht (heute|morgen|übermorgen|uebermorgen|diese woche|am \w+)? ?(im|in meinem) kalender$/);
   if (frage) {

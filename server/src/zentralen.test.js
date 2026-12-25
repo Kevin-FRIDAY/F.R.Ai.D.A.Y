@@ -36,3 +36,10 @@ test("Andere Befehle bleiben bei ihren Modulen", () => {
 test("Telegram/Siri: kein Fenster, also kein Treffer", () => {
   assert.equal(quickCommand("öffne die Kamera-Zentrale", "telegram"), null);
 });
+
+test("v13.3.0: Werkstatt schließen auch mit „Okay danke …“ und „… ist noch offen, schließt …“", () => {
+  for (const s of ["Okay danke Werkstatt schließen", "die Werkstatt ist noch offen schließt die Werkstatt", "schließt die Werkstatt"]) {
+    const r = quickCommand(s, "web");
+    assert.ok(r && r.actions.includes("werkstatt_zu"), s);
+  }
+});

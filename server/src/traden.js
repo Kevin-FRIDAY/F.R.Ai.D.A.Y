@@ -9,7 +9,7 @@ export function quickCommand(text) {
   if (new RegExp(`^${auf}(?:handels ?budget|budget fürs traden|trading budget)${ende}`).test(t) || /^(?:handels ?budget)$/.test(t)) {
     return { answer: "Hier ist dein Handelsbudget, Boss.", actions: ["handelsbudget"] };
   }
-  if (new RegExp(`^${auf}(?:traden|trading|markt|markt radar|marktradar|markt ansicht|krypto handel)${ende}`).test(t) || /^(?:traden|trading)$/.test(t)) {
+  if (new RegExp(`^${auf}(?:traden|trading|trading markt|trading bot|handels markt|krypto markt|markt|markt radar|marktradar|markt ansicht|krypto handel)${ende}`).test(t) || /^(?:traden|trading)$/.test(t)) {
     return { answer: "Hier ist Traden, Boss.", actions: ["traden"] };
   }
   return null;

@@ -244,10 +244,12 @@
 
   // ---------- Runde ----------
   function rundeAus() { clearTimeout(rundeTimer); rundeTimer = 0; rundeListe = []; }
-  async function rundeStart() {
+  async function rundeStart(ids = null) {
     rundeAus();
     await einblenden();
-    try { rundeListe = (await (await api("/api/livecams/runde")).json()).kameras || []; } catch { rundeListe = []; }
+    // v13.3.0: feste Liste (z. B. „alle 30 Kameras in Los Angeles nacheinander“), sonst eine Welt-Runde vom Server
+    if (ids && ids.length) rundeListe = ids.map((id) => ({ id }));
+    else try { rundeListe = (await (await api("/api/livecams/runde")).json()).kameras || []; } catch { rundeListe = []; }
     rundeI = 0;
     schritt();
   }
@@ -269,7 +271,9 @@
     const kam = acts.find((a) => a.startsWith("livecam:"));
     // Die Antwort liest Friday selbst vor – darum hier nicht nochmal sprechen.
     setTimeout(() => {
-      if (acts.includes("livecam_runde")) rundeStart();
+      const feste = acts.find((a) => a.startsWith("livecam_runde:"));
+      if (feste) rundeStart(feste.slice(14).split(",").filter(Boolean));
+      else if (acts.includes("livecam_runde")) rundeStart();
       else if (kam) {
         zeigeKamera(kam.slice(8));
         // „nächste Kamera“ während der Runde: springen und die Runde läuft von hier weiter

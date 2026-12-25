@@ -425,7 +425,10 @@ async function offlineAnswerIntern(text, { notfall = false } = {}) {
   }
   if (has(U(/\b(welche|meine|zeig|lies|alle|habe ich|hab ich)\b.*\b(erinnerungen|termine)\b|^(erinnerungen|termine)$/))) {
     const offen = store.getReminders().filter((r) => !r.done).sort((a, b) => new Date(a.due) - new Date(b.due));
-    if (!offen.length) return ok("Du hast keine offenen Erinnerungen.");
+    // v13.3.0: Nach Terminen gefragt, aber der Mac (Kalender) ist nicht da → das sagen, statt nur „keine Erinnerungen“.
+    const kal = /termin/.test(t) ? "Deinen Kalender sehe ich gerade nicht, weil der Mac nicht verbunden ist. " : "";
+    if (!offen.length) return ok(`${kal}Du hast keine offenen Erinnerungen.`);
+    if (kal) return ok(`${kal}${offen.length === 1 ? "Eine Erinnerung" : `${offen.length} Erinnerungen`} von mir: ${offen.slice(0, 5).map((r) => `${gross1(tagText(new Date(r.due)))} um ${uhrzeitText(new Date(r.due))}: ${r.text}`).join(". ")}.`);
     const liste = offen.slice(0, 5).map((r) => `${gross1(tagText(new Date(r.due)))} um ${uhrzeitText(new Date(r.due))}: ${r.text}`).join(". ");
     return ok(`${offen.length === 1 ? "Eine Erinnerung" : `${offen.length} Erinnerungen`}. ${liste}.`);
   }

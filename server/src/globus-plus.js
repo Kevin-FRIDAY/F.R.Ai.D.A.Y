@@ -327,7 +327,9 @@ const ANSICHT = [
   ["relief", /\b(relief|meerestiefen?|wassertiefen?|tiefenstufen|gebirge plastisch)\b/, "das Relief und die Meerestiefen"],
 ];
 function ansicht(t) {
-  const an = new RegExp(`(^| )${AN}$`).test(t) || /^(zeig|zeige|mach|schalt|schalte|blend)( mir| uns)?( die| den| das)? .* an$/.test(t);
+  const an = new RegExp(`(^| )${AN}$`).test(t) || /^(zeig|zeige|mach|schalt|schalte|blend)( mir| uns)?( die| den| das)? .* an$/.test(t)
+    // v13.3.0: „Zeig mir den Globus mit Relief“, „Zeig mir die Erde mit Wolken“
+    || /^(zeig|zeige|mach|öffne|oeffne)( mir| uns)?( mal)? (den |die |das )?(globus|erde|weltkugel|weltgeschehen) mit (dem |den |der |die )?\S+( und \S+)?$/.test(t);
   const aus = new RegExp(`(^| )${AUS}$`).test(t) || /^(versteck|verstecke|blend|blende) /.test(t) && / aus$/.test(t);
   if (!an && !aus) return null;
   if (t.split(" ").length > 8) return null;

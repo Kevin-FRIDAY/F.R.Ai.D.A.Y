@@ -49,7 +49,7 @@ const pick = (l) => l[Math.floor(Math.random() * l.length)];
 const ZIEL = "(?:das |den |die |dieses |diesen |diese |mal |bitte )*(?:ganze |ganzes |gebaute |gebautes )?(teil|bauteil|modell|werkst(?:ü|ue)ck|objekt|teile)";
 const FARBE_WORT = { rot: "rot", rote: "rot", blau: "blau", blaue: "blau", gelb: "gelb", gruen: "gruen", grün: "gruen", orange: "orange", lila: "lila", violett: "lila", weiss: "weiss", weiß: "weiss", grau: "grau", schwarz: "schwarz", silber: "chrom", chrom: "chrom", tuerkis: "cyan", türkis: "cyan", glas: "glas" };
 const WERKZEUG_BEFEHLE = [
-  { re: /^((schlie(ß|ss)e?|mach|beende|verlass(e)?)( die| mal die| bitte die)? werkstatt( wieder)?( zu| aus| bitte)*|werkstatt( wieder)? (zu|schlie(ß|ss)en|beenden|aus|zumachen))$/, aktion: () => "werkstatt_zu", sag: ["Werkstatt ist zu, Boss.", "Ich räume die Werkstatt auf, Boss."] },
+  { re: /^((schlie(ß|ss)(e|t)?|mach|beende|verlass(e)?)( die| mal die| bitte die)? werkstatt( wieder)?( zu| aus| bitte)*|werkstatt( wieder)? (zu|schlie(ß|ss)en|beenden|aus|zumachen))$/, aktion: () => "werkstatt_zu", sag: ["Werkstatt ist zu, Boss.", "Ich räume die Werkstatt auf, Boss."] },
   { re: new RegExp(`^(dreh|drehe|rotier|rotiere)( mir)? ${ZIEL}( um (\\d{1,3}) ?(grad|°))?( nach (links|rechts))?( bitte)?$`), aktion: (m) => `werkstatt_werkzeug:drehen:${m.input.match(/(\d{1,3}) ?(grad|°)/)?.[1] || "15"}`, sag: ["Gedreht, Boss.", "Einmal gedreht."] },
   { re: new RegExp(`^(mach|skalier|skaliere)( mir)? ${ZIEL} (gr(ö|oe)(ß|ss)er|kleiner)( bitte)?$`), aktion: (m) => (/kleiner/.test(m.input) ? "werkstatt_werkzeug:kleiner" : "werkstatt_werkzeug:groesser"), sag: ["Erledigt, Boss."] },
   { re: new RegExp(`^(f(ä|ae)rb|f(ä|ae)rbe|lackier|lackiere|streich|streiche|mach)( mir)? ${ZIEL}( in)? (\\p{L}+)( an| ein)?( bitte)?$`, "u"), aktion: (m) => { const f = FARBE_WORT[m.input.split(" ").reverse().find((w) => FARBE_WORT[w]) || ""]; return f ? `werkstatt_werkzeug:farbe:${f}` : null; }, sag: ["Frisch lackiert, Boss.", "Neue Farbe ist drauf."] },
@@ -62,7 +62,9 @@ const WERKZEUG_BEFEHLE = [
   { re: /^((mach (das|es) )?r(ü|ue)ckg(ä|ae)ngig( machen)?|einen schritt zur(ü|ue)ck|undo)( bitte)?$/, aktion: () => "werkstatt_werkzeug:zurueck", sag: ["Zurückgenommen, Boss."] },
   { re: new RegExp(`^((setz|setze|stell|stelle)( mir)? ${ZIEL} zur(ü|ue)ck|alle (ä|ae)nderungen (zur(ü|ue)ck|verwerfen|weg)|alles zur(ü|ue)ck( setzen)?)( bitte)?$`), aktion: () => "werkstatt_werkzeug:reset", sag: ["Alles wieder wie gebaut, Boss."] },
 ];
-function werkzeugBefehl(t) {
+function werkzeugBefehl(t0) {
+  // v13.3.0: „Okay danke Werkstatt schließen“, „die Werkstatt ist noch offen schließt die Werkstatt“
+  const t = String(t0).replace(/^(?:(?:okay|ok|danke|gut|so|jetzt|und|friday|alles klar)[ ,]+)+/, "").replace(/^die werkstatt ist (?:noch |immer noch )?(?:offen|auf) /, "");
   for (const b of WERKZEUG_BEFEHLE) {
     const m = t.match(b.re);
     if (!m) continue;
