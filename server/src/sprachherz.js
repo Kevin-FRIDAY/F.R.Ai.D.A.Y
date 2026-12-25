@@ -59,6 +59,20 @@ const KORREKTUREN = [
   [U(/\b(?:3|drei)[ -]?d\b/gi), "3D"],
   [U(/\bwelt ?geschehen\b/gi), "Weltgeschehen"],
   [U(/\bgoogle ?maps?\b/gi), "Google Maps"],
+  // v14.0.0: Wörter aus Markt, Werkstatt und Welt, die die Erkennung oft zerlegt oder verhört
+  [U(/\bmarkt ?radar\b/gi), "Markt-Radar"],
+  [U(/\bwerk ?statt\b/gi), "Werkstatt"],
+  [U(/\b(?:revolution|revolt|revolut) ?(?:x|ex|iks)\b/gi), "Revolut X"],
+  [U(/\bbit ?(?:coin|corn|cohen|koin)s?\b/gi), "Bitcoin"],
+  [U(/\b(?:ätherium|aetherium|etherium|ethereum|ether rium)\b/gi), "Ethereum"],
+  [U(/\b(?:solaner|solarna|so lana)\b/gi), "Solana"],
+  [U(/\b(?:gold ?preis|goldpreise)\b/gi), "Goldpreis"],
+  [U(/\bspiel ?geld\b/gi), "Spielgeld"],
+  [U(/\b(?:welt ?runde|weltrunde|welt runden)\b/gi), "Weltrunde"],
+  [U(/\b(?:welt ?lage|weltlager)\b/gi), "Weltlage"],
+  [U(/\b(?:blender|blend er|blända)\b/gi), "Blender"],
+  [U(/\b(?:bau ?plan|baupläne|bau pläne)\b/gi), (m) => (/pl[äa]ne/i.test(m) ? "Baupläne" : "Bauplan")],
+  [U(/\b(?:brief ?ing|brie fing|briefink)\b/gi), "Briefing"],
 ];
 
 /** Gleiche Sätze/Wortgruppen hintereinander nur einmal („Wann ist die? Wann ist die?“, „erzähl mir erzähl mir …“). */

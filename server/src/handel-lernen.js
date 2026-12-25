@@ -202,6 +202,79 @@ export function zuruecksetzen(zustand, now = Date.now()) {
     protokoll: [...z.protokoll, { zeit: new Date(now).toISOString(), bereich: "alle", feld: "reset", grund: "Gelerntes zurückgesetzt: wieder die festen Grundregeln." }].slice(-MAX_PROTOKOLL) };
 }
 
+// v14.0.0 Feinschliff: genauer Lern-Bericht – NUR Auswertung, ändert keine Regel und keinen Auftrag.
+// Zeigt, woraus Friday lernt: Ergebnis je Ausstiegsgrund, Gewinn-/Verlustgröße, Gewinnfaktor, Erwartungswert,
+// Haltedauer, Tageszeit, stärkste/schwächste Münze, und wie belastbar das alles schon ist.
+const TAGESZEITEN = [["Nacht", 0, 6], ["Morgen", 6, 12], ["Nachmittag", 12, 18], ["Abend", 18, 24]];
+function stundeBerlin(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const h = parseInt(new Intl.DateTimeFormat("de-DE", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Berlin" }).format(d), 10); // „17 Uhr“
+  return Number.isFinite(h) ? h % 24 : null;
+}
+const schnitt = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
+const pzText = (x) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2).replace(".", ",")} %`;
+
+export function lernBericht(verlauf = []) {
+  const liste = (Array.isArray(verlauf) ? verlauf : []).filter((t) => t && Number.isFinite(Number(t.pnlNetto)));
+  const n = liste.length;
+  const leer = { n, sicherheit: "keine", erkenntnisse: [n ? "" : "Noch kein Verkauf – Friday sammelt erst Erfahrung."].filter(Boolean) };
+  if (!n) return leer;
+  const gew = liste.filter((t) => t.pnlNetto > 0), verl = liste.filter((t) => t.pnlNetto <= 0);
+  const summeGew = gew.reduce((s, t) => s + t.pnlNetto, 0), summeVerl = Math.abs(verl.reduce((s, t) => s + t.pnlNetto, 0));
+  const r = (a) => schnitt(a.map((t) => Number(t.rendite) || 0));
+  const ausstiege = {};
+  for (const t of liste) {
+    const g = ["Stop-Loss", "Gewinnziel", "Zeitlimit"].includes(t.grund) ? t.grund : "Sonstiges";
+    (ausstiege[g] ||= []).push(t);
+  }
+  const ausstiegTabelle = Object.entries(ausstiege).map(([grund, a]) => ({ grund, n: a.length, anteil: a.length / n, schnittRendite: r(a), summe: a.reduce((s, t) => s + t.pnlNetto, 0) }))
+    .sort((a, b) => b.n - a.n);
+  const tageszeit = TAGESZEITEN.map(([name, von, bis]) => {
+    const a = liste.filter((t) => { const h = stundeBerlin(t.zeit); return h != null && h >= von && h < bis; });
+    return { name, n: a.length, trefferquote: a.length ? a.filter((t) => t.pnlNetto > 0).length / a.length : null, schnittRendite: r(a) };
+  });
+  const proMuenze = {};
+  for (const t of liste) (proMuenze[t.symbol] ||= []).push(t);
+  const muenzen = Object.entries(proMuenze).filter(([, a]) => a.length >= 2)
+    .map(([symbol, a]) => ({ symbol, n: a.length, summe: a.reduce((s, t) => s + t.pnlNetto, 0), schnittRendite: r(a) }))
+    .sort((a, b) => b.summe - a.summe);
+  const halteG = schnitt(gew.map((t) => t.haltedauerMin).filter((x) => Number.isFinite(x)));
+  const halteV = schnitt(verl.map((t) => t.haltedauerMin).filter((x) => Number.isFinite(x)));
+  const bericht = {
+    n,
+    sicherheit: n < 10 ? "gering" : n < 30 ? "mittel" : "solide",
+    trefferquote: gew.length / n,
+    schnittGewinn: gew.length ? r(gew) : null,
+    schnittVerlust: verl.length ? r(verl) : null,
+    gewinnFaktor: summeVerl > 0 ? summeGew / summeVerl : (summeGew > 0 ? null : 0),
+    erwartung: r(liste),
+    summe: liste.reduce((s, t) => s + t.pnlNetto, 0),
+    haltedauer: { gewinnMin: halteG != null ? Math.round(halteG) : null, verlustMin: halteV != null ? Math.round(halteV) : null },
+    ausstiege: ausstiegTabelle, tageszeit,
+    beste: muenzen[0] && muenzen[0].summe > 0 ? muenzen[0] : null,
+    schwaechste: muenzen.length && muenzen.at(-1).summe < 0 ? muenzen.at(-1) : null,
+  };
+  const e = [];
+  e.push(`${n} Verkäufe ausgewertet, ${Math.round(bericht.trefferquote * 100)} % davon mit Gewinn. Im Schnitt ${pzText(bericht.erwartung)} je Trade.`);
+  if (bericht.schnittGewinn != null && bericht.schnittVerlust != null) {
+    const verh = Math.abs(bericht.schnittGewinn / (bericht.schnittVerlust || -1e-9));
+    e.push(`Gewinner bringen im Schnitt ${pzText(bericht.schnittGewinn)}, Verlierer kosten ${pzText(bericht.schnittVerlust)} – ${verh >= 1 ? `Gewinne sind ${verh.toFixed(1).replace(".", ",")}-mal so groß wie Verluste` : `Verluste sind größer als Gewinne (Verhältnis ${verh.toFixed(2).replace(".", ",")})`}.`);
+  }
+  if (bericht.gewinnFaktor != null && verl.length && gew.length) e.push(`Gewinnfaktor ${bericht.gewinnFaktor.toFixed(2).replace(".", ",")} (über 1 heißt: unterm Strich mehr gewonnen als verloren).`);
+  const haupt = ausstiegTabelle[0];
+  if (haupt && haupt.n >= 2) e.push(`Häufigster Ausstieg: ${haupt.grund} (${Math.round(haupt.anteil * 100)} %, im Schnitt ${pzText(haupt.schnittRendite || 0)}).`);
+  if (halteG != null && halteV != null && Math.abs(halteG - halteV) >= 30) e.push(`Gewinner hält Friday im Schnitt ${Math.round(halteG)} Minuten, Verlierer ${Math.round(halteV)} Minuten.`);
+  const zeiten = tageszeit.filter((z) => z.n >= 3).sort((a, b) => (b.schnittRendite ?? 0) - (a.schnittRendite ?? 0));
+  if (zeiten.length >= 2 && (zeiten[0].schnittRendite ?? 0) - (zeiten.at(-1).schnittRendite ?? 0) > 0.003)
+    e.push(`Beste Tageszeit bisher: ${zeiten[0].name} (${pzText(zeiten[0].schnittRendite)}), schwächste: ${zeiten.at(-1).name} (${pzText(zeiten.at(-1).schnittRendite)}).`);
+  if (bericht.beste) e.push(`Stärkste Münze: ${bericht.beste.symbol.split("-")[0]} (${bericht.beste.n} Trades, ${bericht.beste.summe >= 0 ? "+" : ""}${bericht.beste.summe.toFixed(2).replace(".", ",")} €).`);
+  if (bericht.schwaechste) e.push(`Schwächste Münze: ${bericht.schwaechste.symbol.split("-")[0]} (${bericht.schwaechste.n} Trades, −${Math.abs(bericht.schwaechste.summe).toFixed(2).replace(".", ",")} €).`);
+  e.push(bericht.sicherheit === "gering" ? "Ehrlich: Unter 10 Verkäufen ist das noch viel Zufall." : bericht.sicherheit === "mittel" ? "Die Zahlen werden langsam belastbar, sind aber noch kein Beweis." : "Genug Verkäufe für eine belastbare Tendenz – trotzdem kein Gewinnversprechen.");
+  bericht.erkenntnisse = e;
+  return bericht;
+}
+
 // Übersicht fürs Handels-Fenster.
 export function lernUebersicht(zustand, now = Date.now()) {
   const z = normalisiere(zustand);
@@ -216,6 +289,7 @@ export function lernUebersicht(zustand, now = Date.now()) {
   return {
     an: z.an, trades: z.verlauf.length, fenster: s, global: g, paare, abweichend, globalGeaendert,
     protokoll: z.protokoll.slice(-40).reverse(), zurueckgesetzt: z.zurueckgesetzt,
+    bericht: lernBericht(z.verlauf),
     mindestTrades: { gesamt: MIN_TRADES_GESAMT, paar: MIN_TRADES_PAAR }, grenzen: LERN_GRENZEN,
     phase: z.verlauf.length < MIN_TRADES_GESAMT ? `sammelt noch (${z.verlauf.length} von ${MIN_TRADES_GESAMT} Verkäufen)` : "lernt mit jedem Verkauf",
   };

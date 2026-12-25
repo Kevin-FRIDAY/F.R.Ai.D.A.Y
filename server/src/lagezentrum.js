@@ -8,6 +8,7 @@ import { config, ROOT, DATA_DIR } from "./config.js";
 import { getPopulation, getAirQuality } from "./extras.js";
 import { recordUsage, isCreditError, markEmpty } from "./energie.js";
 import { entdoppeln } from "./quellen.js";
+import { anreichern, promptZeile } from "./meldung-detail.js";
 
 const client = kiClient();
 
@@ -67,7 +68,8 @@ export async function getCountryNews(country) {
     if (!res.ok) throw new Error(`Google News antwortet mit ${res.status}`);
     // v1.181.0: gleiche Meldung von mehreren Quellen nur einmal, mit Quellen-Bewertung und Zahl der Bestätigungen.
     const roh = parseRss(await res.text());
-    const items = entdoppeln(roh);
+    // v14.0.0: jede Meldung mit Thema; Meldungen, die das Land wirklich nennen, zuerst (Italien → keine Wien-Meldung vorn).
+    const items = anreichern(entdoppeln(roh), country);
     const entry = { at: Date.now(), geladen: new Date().toISOString(), stale: false, items, roh: roh.length, quelle: "Google News RSS" };
     newsCache.set(country.id, entry);
     newsErrors.delete(country.id);
@@ -623,7 +625,11 @@ const RATING_TOOL = {
     type: "object",
     properties: {
       bewertung: { type: "string", enum: ["gut", "schlecht", "gemischt"], description: "Grundstimmung der Nachrichtenlage" },
-      zusammenfassung: { type: "string", description: "Zwei bis vier Sätze auf Deutsch, nur gestützt auf die Meldungen." },
+      // v14.0.0: genauer – konkrete Fakten statt Allgemeinplätze
+      zusammenfassung: { type: "string", description: "Drei bis fünf gesprochene Sätze auf Deutsch, nur gestützt auf die Meldungen. Nenne konkret, was passiert ist: wer, wo, wie viele, seit wann – mit Namen, Orten und Zahlen aus den Schlagzeilen. Das Wichtigste zuerst. Keine Floskeln wie 'die Lage ist angespannt' ohne Begründung." },
+      kernpunkte: { type: "array", items: { type: "string" }, description: "Zwei bis fünf Kernpunkte, je ein kurzer Satz mit dem konkreten Ereignis und in Klammern der Quelle, z. B. 'Regierung in Rom verliert Vertrauensabstimmung (Reuters, 4 Quellen)'." },
+      trend: { type: "string", enum: ["verschaerft", "stabil", "entspannt", "unklar"], description: "Richtung der Lage laut den Meldungen" },
+      ausblick: { type: "string", description: "Ein Satz: worauf man in den nächsten Tagen achten sollte, nur wenn die Meldungen das hergeben, sonst leer." },
     },
     required: ["bewertung", "zusammenfassung"],
   },
@@ -635,16 +641,17 @@ export async function getSummary(country) {
   if (cached && cached.newsAt === news.at) return cached;
   if (!news.items.length) return { bewertung: "gemischt", zusammenfassung: `Zu ${country.name} gibt es in den letzten 24 Stunden keine Meldungen.` };
 
-  const headlines = news.items.slice(0, 25).map((n, i) => `${i + 1}. ${n.title} (${n.source})`).join("\n");
+  const jetzt = Date.now();
+  const headlines = news.items.slice(0, 25).map((n, i) => promptZeile(n, i, jetzt)).join("\n");
   let response;
   try {
     response = await client.messages.create({
       model: config.model,
-      max_tokens: 1500,
+      max_tokens: 2000,
       output_config: { effort: "low" }, // kurze Zusammenfassung: wenig Nachdenken, schnelle Antwort
       tool_choice: { type: "auto" }, // Opus 5.5 erlaubt kein erzwungenes Werkzeug
       tools: [RATING_TOOL],
-      system: "Du bist F.R.Ai.D.A.Y und erstellst kurze Lageberichte. Stütze dich ausschließlich auf die gelieferten Schlagzeilen, erfinde nichts dazu. Sachlich, ohne Markdown. Antworte immer, indem du das Werkzeug lagebericht genau einmal aufrufst.",
+      system: "Du bist F.R.Ai.D.A.Y und erstellst präzise Lageberichte. Stütze dich ausschließlich auf die gelieferten Schlagzeilen, erfinde nichts dazu. In eckigen Klammern stehen Alter, Quelle, Zahl der unabhängigen Quellen und Thema. Meldungen mit mehreren Quellen und neue Meldungen wiegen mehr; mit 'evtl. anderes Land' markierte Meldungen betreffen vielleicht ein Nachbarland, nimm sie nur, wenn sie klar zum Land gehören. Sachlich, konkret (Namen, Orte, Zahlen), ohne Markdown. Antworte immer, indem du das Werkzeug lagebericht genau einmal aufrufst.",
       messages: [{ role: "user", content: `Schlagzeilen der letzten 24 Stunden zu ${country.name}:\n${headlines}\n\nWie ist die Lage?` }],
     });
   } catch (err) {
@@ -657,6 +664,10 @@ export async function getSummary(country) {
   const result = {
     bewertung: ["gut", "schlecht", "gemischt"].includes(tool.input.bewertung) ? tool.input.bewertung : "gemischt",
     zusammenfassung: String(tool.input.zusammenfassung || "").slice(0, 1500),
+    kernpunkte: (Array.isArray(tool.input.kernpunkte) ? tool.input.kernpunkte : []).map((k) => String(k || "").trim()).filter(Boolean).slice(0, 5).map((k) => k.slice(0, 240)),
+    trend: ["verschaerft", "stabil", "entspannt", "unklar"].includes(tool.input.trend) ? tool.input.trend : "unklar",
+    ausblick: String(tool.input.ausblick || "").trim().slice(0, 300),
+    meldungen: news.items.length, stand: new Date(news.at).toISOString(),
   };
   summaryCache.set(country.id, { ...result, at: Date.now(), newsAt: news.at });
   return result;
