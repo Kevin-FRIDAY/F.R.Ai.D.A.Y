@@ -67,6 +67,9 @@ const FAELLE = [
   ["Wann läuft mein Reisepass ab?", /Reisepass/],
   ["Öffne meine Zeitkapsel", /Zeitkapsel/],
   ["Lies meine Notfall-Mappe vor", /Notfall-Mappe/],
+  ["Welche Verträge kann ich bald kündigen?", /Verträge/],
+  ["Welche Pflanzen muss ich heute gießen?", /Gießplan/],
+  ["Was ist in der Steuermappe?", /Steuermappe/],
 ];
 
 for (const [satz, erwartet] of FAELLE) {

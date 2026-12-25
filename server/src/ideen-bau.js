@@ -11,9 +11,15 @@ import * as medikamente from "./medikamente.js";
 import * as notfall from "./notfall.js";
 import * as zeitkapsel from "./zeitkapsel.js";
 import * as ausweise from "./ausweise.js";
+import * as vertraege from "./vertraege.js";
+import * as zaehler from "./zaehler.js";
+import * as steuermappe from "./steuermappe.js";
+import * as nachkauf from "./nachkauf.js";
+import * as pflanzen from "./pflanzen.js";
+import * as putzplan from "./putzplan.js";
 
 // Reihenfolge: ausdrückliche Anfänge („Tagebuch: …“, „Zeitkapsel …“) zuerst, damit z. B. „Tagebuch: heute Müll rausgebracht“ nicht beim Müll landet.
-export const MODULE = [tagebuch, zeitkapsel, notfall, losfahren, medikamente, ausweise, regenradar, wetterfuehlig, muell, offen];
+export const MODULE = [tagebuch, zeitkapsel, notfall, steuermappe, putzplan, losfahren, medikamente, ausweise, vertraege, zaehler, pflanzen, nachkauf, regenradar, wetterfuehlig, muell, offen];
 
 export async function quickCommand(text) {
   const t = normalize(String(text || "")).replace(/[?!.]+$/g, "");
@@ -38,5 +44,8 @@ export async function ideenStart() {
     hz.aufgabeRegistrieren("medikamente", { name: "Medikamenten-Wecker", text: "Erinnert alle 5 Minuten geprüft an fällige Medikamente, bis du „genommen“ sagst (nur einmal je Einnahme).", art: "intervall", minuten: 5, standardAn: true, lauf: () => medikamente.waechter() });
     hz.aufgabeRegistrieren("zeitkapsel", { name: "Zeitkapseln", text: "Meldet morgens, wenn sich heute eine Zeitkapsel öffnet.", art: "taeglich", zeit: "09:00", standardAn: true, lauf: () => zeitkapsel.morgens() });
     hz.aufgabeRegistrieren("ausweise", { name: "Ausweis-Wächter", text: "Erinnert ein halbes Jahr und einen Monat bevor ein Ausweis, Pass oder Führerschein abläuft.", art: "taeglich", zeit: "10:00", standardAn: true, lauf: () => ausweise.waechter() });
+    hz.aufgabeRegistrieren("vertraege", { name: "Kündigungs-Wecker", text: "Erinnert 4 Wochen vor dem letzten Kündigungstag eines Vertrags.", art: "taeglich", zeit: "10:05", standardAn: true, lauf: () => vertraege.waechter() });
+    hz.aufgabeRegistrieren("nachkauf", { name: "Vorrats-Nachkauf", text: "Setzt morgens auf die Einkaufsliste, was nach deinem Kauf-Rhythmus bald leer ist.", art: "taeglich", zeit: "08:00", standardAn: true, lauf: () => nachkauf.morgens() });
+    hz.aufgabeRegistrieren("pflanzen", { name: "Gießplan", text: "Meldet morgens, welche Pflanzen heute dran sind (draußen zählt Regen mit).", art: "taeglich", zeit: "08:30", standardAn: true, lauf: () => pflanzen.morgens() });
   } catch { /* Herzschlag nicht da – egal */ }
 }

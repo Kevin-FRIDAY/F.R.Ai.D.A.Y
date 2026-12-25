@@ -592,7 +592,7 @@ export function quickCommand(text) {
   const oeffnen = /\b(zeig|zeige|offne|oeffne|öffne)\b.*\b(konten|konto|kontostand|finanzen|umsatze|umsaetze|umsätze|kontoauszug|banking)\b/.test(t);
   const stand = /\b(kontostand|wie viel geld (hab|habe|ist)|wieviel geld (hab|habe|ist)|was ist auf meinem konto|was hab ich auf dem konto|wie viel ist auf|wie steht mein konto|wie sieht mein konto aus)\b/.test(t);
   const ausgaben = /\b(ausgegeben|ausgaben|verbraucht)\b/.test(t) || (/\b(bezahlt|gezahlt)\b/.test(t) && /\b(wie viel|wieviel|was)\b/.test(t) && /\b(ich|monat)\b/.test(t));
-  const aboFrage = /\b(abos|abonnements|fixkosten|vertrage|vertraege|daueraufträge|dauerauftrage|regelmassige zahlungen|regelmaessige zahlungen)\b/.test(t) && /\b(welche|zeig|meine|was|wie viel|wieviel|liste)\b/.test(t);
+  const aboFrage = /\b(abos|abonnements|fixkosten|vertrage|vertraege|daueraufträge|dauerauftrage|regelmassige zahlungen|regelmaessige zahlungen)\b/.test(t) && /\b(welche|zeig|meine|was|wie viel|wieviel|liste)\b/.test(t) && !/k(u|ü|ue)ndig/.test(t); // v13.7.0: „Welche Verträge kann ich kündigen?“ → Vertrags-Ordner
   const einnahmen = /\b(eingenommen|einnahmen|bekommen|gehalt (kam|da|eingegangen))\b/.test(t) && (kontoWort || /\bmonat\b/.test(t));
   if (!oeffnen && !stand && !ausgaben && !aboFrage && !einnahmen) return null;
   if (ausgaben && !kontoWort && !/\b(ich|monat|woche|diesen|letzten|fur|für)\b/.test(t)) return null;
