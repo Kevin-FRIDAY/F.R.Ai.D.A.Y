@@ -53,6 +53,13 @@ const FAELLE = [
   ["Zeige mir den Trading Markt", "traden"],
   ["Was habe ich heute für Termine", /Kalender sehe ich gerade nicht/],
   ["Google Maps Marker gesetzt, momentabete eine Brücke", /Google Maps|Mac/],
+  // v13.4.0 Friday 10x Stufe 4: Bauvideo per Sprache
+  ["Zeig mir das Bauvideo", /kein fertiges Bauvideo/],
+  ["Mach ein Zeitraffer Video vom Bau", /kein fertiges Bauvideo/],
+  ["spiel das Blender Video ab", /kein fertiges Bauvideo/],
+  // v13.4.0: Google-Kalender (ohne Mac → Schritte zum Einschalten)
+  ["Ist mein Google Kalender verbunden?", /Internetaccounts/],
+  ["verbinde meinen Google-Kalender", /Internetaccounts/],
 ];
 
 for (const [satz, erwartet] of FAELLE) {

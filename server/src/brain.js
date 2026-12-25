@@ -17,10 +17,10 @@ import { quickCommand as beamerQuick, merkeKontext as beamerMerke, letzterOrt as
 import { quickCommand as welt3dQuick } from "./welt3d.js";
 import { quickCommand as windparkQuick } from "./windpark.js";
 import { quickCommand as windradQuick } from "./windrad.js";
-import { quickCommand as geobauQuick, setzeWerkstatt as geobauWerkstatt } from "./geobau.js";
+import { quickCommand as geobauQuick, setzeWerkstatt as geobauWerkstatt, geobauFertig } from "./geobau.js";
 import { quickCommand as dienstQuick, dienstKurzinfo } from "./dienste.js";
-import { offlineAnswer, notfallText } from "./offline.js";
-import { quickCommand as hausQuick, getLatestBuild as letzterBau, zeigePlan as werkstattZeigePlan } from "./werkstatt.js";
+import { offlineAnswer, notfallText, normalize } from "./offline.js";
+import { quickCommand as hausQuick, getLatestBuild as letzterBau, zeigePlan as werkstattZeigePlan, bauvideoBefehl } from "./werkstatt.js";
 geobauWerkstatt(werkstattZeigePlan);
 import { quickCommand as engine3dQuick } from "./engine3d.js";
 import { quickCommand as zerlegeQuick } from "./teilebank.js";
@@ -561,6 +561,9 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   // Vor der 3D-Welt und weit vor der Werkstatt („bau mir eine Brücke“ ohne Ort/Karte bleibt bei der Werkstatt).
   if (mode !== "translate" && !image && text) {
     try {
+      // v13.4.0: „Zeig mir das Bauvideo“ (Blender) / „mach ein Zeitraffer-Video vom Bau“ – ohne Karten-Bau nimmt die Werkstatt es
+      const bv = bauvideoBefehl(normalize(text), { mitKarte: geobauFertig() });
+      if (bv) { actions.push(...bv.actions); return finish(bv.answer); }
       const gb = await geobauQuick(text, { karte });
       if (gb) { actions.push(...gb.actions); return finish(gb.answer); }
     } catch (err) {

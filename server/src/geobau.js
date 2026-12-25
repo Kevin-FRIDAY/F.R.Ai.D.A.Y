@@ -45,7 +45,7 @@ const R_GOOGLE = /google|maps|marker|markierung|markiert|(?:^|\s)pin(?:\s|$)|ste
 const R_DORT = /(?:^|\s)(?:dort|dorthin|da|dahin)(?:\s|$)/;
 const R_WEG = /^(?:friday )?(?:entfern|entferne|l(?:ö|oe)sch|l(?:ö|oe)sche|nimm|mach)(?: mal)? (?:die |das |den )?(?:neue |gebaute |geplante )?(?:br(?:ü|ue)cke|hochhaus|bau|modell|geb(?:ä|ae)ude|turm)(?: wieder)?(?: weg| raus| aus)?$/;
 const R_PLANER = /^(?:friday )?(?:(?:öffne|oeffne|starte|zeig|zeige|mach)(?: mir)? (?:den |die |das )?)(?:bau-?planer|geo-?bau|bau-?karte|karte zum bauen|karten-?bau|stadtplaner|stadt-?planer)(?: auf| an)?$/;
-const R_VIDEO = /^(?:friday )?(?:mach|mache|erstell|erstelle|nimm|dreh|drehe)(?: mir| mal| bitte)* (?:ein(?:en)? )?(?:zeitraffer|video|film|zeitraffer-?video)(?: davon| vom bau| von der br(?:ü|ue)cke| vom hochhaus| von dem bau)?(?: auf)?$|^(?:friday )?(?:(?:zeig|zeige)(?: mir)? )?(?:den bau|die br(?:ü|ue)cke|das hochhaus|das) (?:im|als) zeitraffer$/;
+const R_VIDEO = /^(?:friday )?(?:mach|mache|erstell|erstelle|nimm|dreh|drehe)(?: mir| mal| bitte)* (?:ein(?:en)? )?(?:zeitraffer|video|film|zeitraffer[- ]?video|zeitraffer[- ]?film)(?: davon| vom bau| von der br(?:ü|ue)cke| vom hochhaus| von dem bau)?(?: auf)?$|^(?:friday )?(?:(?:zeig|zeige)(?: mir)? )?(?:den bau|die br(?:ü|ue)cke|das hochhaus|das) (?:im|als) zeitraffer$/;
 // v12.9.0 Bogen-Talbrücke: Bauherrenmodus (Blick vom Talgrund), Planmappe zeigen, Planmappe fürs Straßenbauamt fertig machen
 const R_BAUHERR = /bauherr(?:en)?-? ?modus|(?:zeig|zeige)(?: mir)? (?:die br(?:ü|ue)cke|das|sie) (?:von unten|vom tal(?:grund)?)|(?:aus|von) (?:der )?sicht (?:vom|des|der) (?:tal|talgrund|bauherr(?:en)?)|^(?:die br(?:ü|ue)cke|sie|das) (?:von unten|vom tal(?:grund)?)$/;
 const R_PLAENE = /^(?:friday )?(?:(?:zeig|zeige|öffne|oeffne|mach)(?: mir)?(?: noch ?mal)? )?(?:die |den |das )?(?:planmappe|pl(?:ä|ae)ne|bauplan|baupl(?:ä|ae)ne|planbl(?:ä|ae)tter|plan-?bl(?:ä|ae)tter)(?: auf)?$/;
@@ -1787,6 +1787,10 @@ export async function weitWeg(ort, heimFn) {
   const wo = land && best < 9 ? `, bei ${land.name}` : "";
   return `Achtung: Der Marker liegt rund ${Math.round(km / 10) * 10 >= 1000 ? (Math.round(km / 10) * 10).toLocaleString("de-DE") : Math.round(km / 10) * 10} Kilometer von dir weg${wo}. Ist das ein alter Marker, setz einfach einen neuen und sag es nochmal. `;
 }
+
+/** v13.4.0: Gibt es einen fertigen Bau auf der Karte (für „mach ein Zeitraffer-Video vom Bau“)? */
+export function geobauFertig() { const lj = letzterJob(); return Boolean(lj?.status === "fertig" && lj.ergebnis?.art !== "abriss"); }
+export const R_BAUVIDEO = R_VIDEO;
 
 const OHNE_ORT = "Wo genau? Markier die Stelle in Google Maps, oder öffne die 3D-Karte und flieg hin. Du kannst auch den Ort sagen, zum Beispiel: „Friday, bau mir eine Brücke über den Retsee in Hönow.“";
 

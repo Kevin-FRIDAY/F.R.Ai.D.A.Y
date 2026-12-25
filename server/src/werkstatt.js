@@ -13,6 +13,9 @@ import { findeAuto, istStudioBefehl, studioPlan } from "./autostudio.js";
 import { erfindeAuto, plan as erfinderPlan, speichere as erfinderSpeichern, nenntEchteMarke } from "./autoerfinder.js";
 import { planKonstruktion } from "./konstruktion.js";
 import { sendToAgent, isAgentOnline } from "./agent-hub.js";
+import { notifyAll } from "./notify.js";
+import os from "node:os";
+import path from "node:path";
 import { innenAntwort } from "./innen.js";
 
 const client = kiClient();
@@ -244,9 +247,43 @@ async function bauvideo(job, ordner) {
     }
     job.blender.video = { status: "fertig", da: Boolean(v.video_b64), datei: v.datei, sekunden: v.sekunden, mb: v.mb, dauer_s: v.dauer_s };
     eintragen({ bereich: "werkstatt", titel: `Bauvideo fertig: ${job.plan.titel || job.wunsch}`, details: `${v.sekunden ?? "?"} s Video · ${v.mb ?? "?"} MB · gerendert in ${v.dauer_s ?? "?"} s · ${ordner}` });
+    // v13.4.0: Bauvideo auch ins Video-Studio (~/Friday-Video/Fertig → „Alle Videos“, Archiv) und Kevin Bescheid sagen –
+    // vorher lag es nur im Blender-Ordner, und niemand wusste, dass es fertig ist.
+    job.blender.video.kopie = bauvideoKopieren(job, ordner, v);
+    const titel = job.plan.titel || job.wunsch || "dein Bau";
+    notifyAll("Friday: Bauvideo fertig", `Das Bauvideo von „${titel}“ ist fertig (${v.sekunden ?? "?"} s). Sag „Friday, zeig mir das Bauvideo“.`, { art: "werkstatt" }).catch(() => {});
   } catch (err) {
     job.blender.video = { status: "fehler", grund: String(err?.message || err).slice(0, 200) };
   }
+}
+
+const VIDEO_FERTIG = () => process.env.FRIDAY_VIDEO_FERTIG || path.join(os.homedir(), "Friday-Video", "Fertig");
+export function bauvideoKopieren(job, ordner, v) {
+  try {
+    const quelle = ordner && v?.datei ? path.join(ordner, path.basename(v.datei)) : "";
+    const ziel = VIDEO_FERTIG();
+    const name = `Bauvideo ${String(job.plan?.titel || job.wunsch || "Bau").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60)} ${new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", "-")}.mp4`;
+    fs.mkdirSync(ziel, { recursive: true });
+    if (quelle && fs.existsSync(quelle)) fs.copyFileSync(quelle, path.join(ziel, name));
+    else if (blenderVideos.get(job.id)) fs.writeFileSync(path.join(ziel, name), blenderVideos.get(job.id));
+    else return "";
+    return path.join(ziel, name);
+  } catch { return ""; }
+}
+
+/** v13.4.0: „Zeig mir das Bauvideo“, „spiel das Blender-Video ab“ → das letzte Bauvideo der Werkstatt abspielen. */
+const R_ZEIG_VIDEO = /^(?:friday )?(?:(?:zeig|zeige|spiel|spiele|öffne|oeffne|starte?)(?: mir| uns)?(?: mal| bitte)* )?(?:das |dein |mein |den )?(?:letzte |neue )?(?:bau ?video|bau ?film|blender ?video|blender ?film|video vom bau|video von der br(?:ü|ue)cke|zeitraffer vom bau)(?: ab| an)?(?: bitte)?$/;
+export function bauvideoBefehl(t, { mitKarte = false } = {}) {
+  const j = latest ? jobs.get(latest.id) || latest : null;
+  const v = j?.blender?.video;
+  const zeigen = R_ZEIG_VIDEO.test(t);
+  const machen = /^(?:friday )?(?:mach|mache|erstell|erstelle|nimm|dreh|drehe)(?: mir| mal| bitte)* (?:ein(?:en)? )?(?:zeitraffer|video|film|zeitraffer[- ]?video)(?: davon| vom bau| von der br(?:ü|ue)cke| vom hochhaus| von dem bau)?$/.test(t);
+  if (!zeigen && !(machen && /bau|br(?:ü|ue)cke|hochhaus|zeitraffer/.test(t))) return null;
+  if (machen && mitKarte) return null; // Bau auf der Karte: geobau nimmt den Zeitraffer der 3D-Karte auf
+  if (v?.status === "fertig" && v.da) return { answer: `Hier ist das Bauvideo von ${j.plan?.titel || "deinem Bau"}, Teil für Teil in Blender gebaut.`, actions: ["werkstatt_reiter:bau3d", `werkstatt_bauvideo:${j.id}`] };
+  if (v?.status === "baut") return { answer: `Blender rendert das Bauvideo noch, seit ${Math.max(1, Math.round((Date.now() - v.seit) / 60000))} Minuten. Meist dauert es fünf bis sieben Minuten. Ich sage Bescheid, wenn es fertig ist.`, actions: [] };
+  if (v?.status === "fehler") return { answer: `Das Bauvideo hat nicht geklappt: ${v.grund}.`, actions: [] };
+  return { answer: "Ich habe gerade kein fertiges Bauvideo. Sag zum Beispiel: Friday, bau mir eine Brücke über den Retsee. Danach baut Blender alles Teil für Teil und macht das Video.", actions: [] };
 }
 
 async function cadExport(job) {
