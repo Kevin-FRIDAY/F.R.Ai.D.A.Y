@@ -75,6 +75,9 @@ function faellig(d, id, jetzt) {
   return uhr >= p.zeit && (!letzte || lokal(new Date(letzte)).slice(0, 10) !== heute);
 }
 
+const OFFLINE = /nicht erreichbar \(Internet\?\)|fetch failed|ENOTFOUND|EAI_AGAIN|ECONNRESET|ETIMEDOUT|ENETUNREACH|getaddrinfo/i;
+export const istOffline = (err) => Boolean(err?.offline || OFFLINE.test(String(err?.message || "")) || OFFLINE.test(String(err?.cause?.code || err?.cause?.message || "")));
+
 const laufend = new Set();
 async function ausfuehren(id, wie = "takt") {
   if (laufend.has(id)) return { error: "Läuft gerade schon." };
@@ -86,8 +89,13 @@ async function ausfuehren(id, wie = "takt") {
     erg = await AUFGABEN[id].lauf(d.zustand);
     erg.ok = true;
   } catch (err) {
-    erg = { ok: false, text: err.message };
-    eintragen({ bereich: "system", titel: `Herzschlag-Aufgabe fehlgeschlagen: ${AUFGABEN[id].name}`, details: err.message, ok: false });
+    // v13.3.0: Kein Internet (Mac schläft, WLAN weg) ist kein Fehler der Aufgabe – nur überspringen, beim nächsten Mal klappt es.
+    // Vorher zählte der Friday-Doktor das als „15× Fehler: Wissens-Wachstum“.
+    if (istOffline(err)) erg = { ok: true, text: "übersprungen: gerade kein Internet", offline: true };
+    else {
+      erg = { ok: false, text: err.message };
+      eintragen({ bereich: "system", titel: `Herzschlag-Aufgabe fehlgeschlagen: ${AUFGABEN[id].name}`, details: err.message, ok: false });
+    }
   } finally {
     laufend.delete(id);
   }

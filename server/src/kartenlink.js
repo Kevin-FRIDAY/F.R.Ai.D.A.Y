@@ -86,14 +86,23 @@ export async function fridayNachVorne() {
   try { const r = await hub.sendToAgent("friday_vorne", { value: "{}" }, 6000); return Boolean(r?.ok); } catch { return false; }
 }
 
+// v13.3.0: Liegt vorne ein Browser, in den Friday nicht hineinschauen kann (Firefox …), und zeigt er eine Karte,
+// merkt sich Friday den Namen – geobau sagt dann, woran es liegt, statt einen alten Safari-Tab zu nehmen.
+let unlesbar = "";
+export const unlesbarerBrowser = () => unlesbar;
+const KARTEN_TITEL = /google maps|karten|maps|openstreetmap/i;
+
 export async function ortVomMac({ nurGenau = false } = {}) {
+  unlesbar = "";
   if (!hub.isAgentOnline() || gaesteAktiv()) return null; // Gäste-Modus: keine Tabs/Zwischenablage lesen
   let ausschnitt = null; // Tab ohne Pin – erst nehmen, wenn auch die Zwischenablage nichts Genaues hat
   try {
     const r = await hub.sendToAgent("karten_tabs", { value: "{}" }, 8000);
-    const tabs = Array.isArray(r?.tabs) ? r.tabs : [];
-    // vorne liegende Tabs zuerst, dann der zuletzt geöffnete (letzter in der Liste)
-    const reihe = [...tabs.filter((x) => x.vorne), ...tabs.filter((x) => !x.vorne).reverse()];
+    let tabs = Array.isArray(r?.tabs) ? r.tabs : [];
+    if (r?.erster && !tabs.some((x) => x.browser === r.erster) && KARTEN_TITEL.test(String(r.ersterTitel || ""))) { unlesbar = String(r.erster); tabs = []; }
+    // vorne liegende Tabs zuerst (im vordersten Browser zuerst), dann der zuletzt geöffnete (letzter in der Liste)
+    const vorn = (x) => (r?.erster && x.browser === r.erster ? 0 : 1);
+    const reihe = [...tabs.filter((x) => x.vorne).sort((a, b) => vorn(a) - vorn(b)), ...tabs.filter((x) => !x.vorne).reverse()];
     // v11.9.3: Ein Tab mit echtem Pin schlägt jeden Tab, der nur einen Kartenausschnitt zeigt (auch einen alten Tab weiter vorne).
     const treffer = [];
     for (const tab of reihe) {

@@ -47,6 +47,37 @@ const FAELLE = [
   ["Was steht auf der Einkaufsliste?", /Milch/i],
   ["Stell einen Timer auf 5 Minuten", "offline"],
   ["Was hältst du von moderner Kunst", CLAUDE],
+  // v13.3.0 Gesamt-Check (echte Sätze vom 24.12.)
+  ["Schließüberwachung", "fokus:aus"],
+  ["Zeig mir den Globus mit Relief", "globus_ansicht:relief:1"],
+  ["Zeige mir den Trading Markt", "traden"],
+  ["Was habe ich heute für Termine", /Kalender sehe ich gerade nicht/],
+  ["Google Maps Marker gesetzt, momentabete eine Brücke", /Google Maps|Mac/],
+  // v13.4.0 Friday 10x Stufe 4: Bauvideo per Sprache
+  ["Zeig mir das Bauvideo", /kein fertiges Bauvideo/],
+  ["Mach ein Zeitraffer Video vom Bau", /kein fertiges Bauvideo/],
+  ["spiel das Blender Video ab", /kein fertiges Bauvideo/],
+  // v13.4.0: Google-Kalender (ohne Mac → Schritte zum Einschalten)
+  ["Ist mein Google Kalender verbunden?", /Internetaccounts/],
+  ["verbinde meinen Google-Kalender", /Internetaccounts/],
+  // v13.5.0 Ideen-Tresor (ohne Netz in der Testumgebung → ehrliche Meldung, aber kein Claude)
+  ["Regnet es gleich?", /Regen|trocken|erreiche ich gerade nicht/],
+  ["Welche Tonne kommt morgen?", /Müllkalender/],
+  ["Wird morgen ein Kopfschmerz-Tag?", /Wetter/],
+  ["Wann läuft mein Reisepass ab?", /Reisepass/],
+  ["Öffne meine Zeitkapsel", /Zeitkapsel/],
+  ["Lies meine Notfall-Mappe vor", /Notfall-Mappe/],
+  ["Welche Verträge kann ich bald kündigen?", /Verträge/],
+  ["Welche Pflanzen muss ich heute gießen?", /Gießplan/],
+  ["Was ist in der Steuermappe?", /Steuermappe/],
+  ["Starte eine Fokus-Runde", /Fokus-Runde läuft/],
+  ["Ich fliege am 3. März nach Mallorca", /Reise gemerkt/],
+  ["Setz Der Marsianer auf meine Leseliste", /Leseliste/],
+  ["Welche Spiele gibt es gerade gratis?", /Epic|Spiele-Angebote/],
+  ["Metronom 120", /Metronom läuft mit 120/],
+  ["Wie war meine Woche?", /Deine Woche/],
+  ["Welche Fristen habe ich?", /Frist/],
+  ["Zeig mir die Stromfresser", /Shelly/],
 ];
 
 for (const [satz, erwartet] of FAELLE) {

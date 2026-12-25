@@ -345,9 +345,24 @@ function run(argv) {
     var e = evs.objectAtIndex(i);
     var kal = ObjC.unwrap(e.calendar.title) || "";
     if (nurKal && kal !== nurKal) continue;
-    out.push({ titel: ObjC.unwrap(e.title) || "", s: Math.round(e.startDate.timeIntervalSince1970 - basis), e: Math.round(e.endDate.timeIntervalSince1970 - basis), ganz: !!e.allDay, kal: kal, rrule: "" });
+    out.push({ titel: ObjC.unwrap(e.title) || "", s: Math.round(e.startDate.timeIntervalSince1970 - basis), e: Math.round(e.endDate.timeIntervalSince1970 - basis), ganz: !!e.allDay, kal: kal, rrule: "", ort: ObjC.unwrap(e.location) || "" });
   }
   return JSON.stringify({ ok: true, termine: out });
+}`;
+// v13.4.0: Alle Kalender mit ihrem Konto (z. B. "Google", "iCloud"), damit Friday sieht, ob ein Google-Kalender da ist.
+// EKSourceType: 0 lokal, 1 Exchange, 2 CalDAV (Google/iCloud …), 3 MobileMe/iCloud, 4 abonniert, 5 Geburtstage.
+const KALENDER_KONTEN = `
+ObjC.import("EventKit");
+function run() {
+  var st = $.EKEventStore.authorizationStatusForEntityType(0);
+  if (Number(st) !== 3) return JSON.stringify({ ok: false, status: Number(st) });
+  var store = $.EKEventStore.alloc.init;
+  var ks = store.calendarsForEntityType(0), out = [];
+  for (var i = 0; i < ks.count; i++) {
+    var c = ks.objectAtIndex(i), q = c.source;
+    out.push({ name: ObjC.unwrap(c.title) || "", konto: q ? (ObjC.unwrap(q.title) || "") : "", typ: q ? Number(q.sourceType) : -1, schreibbar: !!c.allowsContentModifications });
+  }
+  return JSON.stringify({ ok: true, kalender: out });
 }`;
 let eventkitAus = 0;
 async function kalenderSchnell(v) {
@@ -889,6 +904,14 @@ end try`, value, Math.round(b.x), Math.round(b.y), Math.round(b.x + b.w), Math.r
   async kalender_namen() {
     const out = await osaFile(KALENDER_NAMEN, [], 20000);
     return { kalender: zeilen(out).map((z) => z[0]) };
+  },
+  async kalender_konten() {
+    const out = await run("osascript", ["-l", "JavaScript", "-e", KALENDER_KONTEN], 15000).catch(() => "");
+    const j = (() => { try { return JSON.parse(out); } catch { return null; } })();
+    if (j?.ok) return { kalender: j.kalender, weg: "eventkit" };
+    // Ohne vollen Kalender-Zugriff: nur die Namen (Konto unbekannt)
+    const namen = await osaFile(KALENDER_NAMEN, [], 20000);
+    return { kalender: zeilen(namen).map((z) => ({ name: z[0], konto: "", typ: -1, schreibbar: true })), weg: "applescript" };
   },
   async erinnerungen_liste() {
     const out = await osaFile(ERINNERUNGEN_LISTE, [], 45000);

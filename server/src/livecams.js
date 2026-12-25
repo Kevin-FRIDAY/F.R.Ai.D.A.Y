@@ -474,6 +474,11 @@ export async function quickCommand(text, channel = "web") {
     if (!cam) return null;
     return { answer: ansage(cam, "Weiter geht's mit"), actions: ["weltgeschehen", "livecams", `livecam:${cam.id}`] };
   }
+  // v13.3.0: „Zeig mir alle nach und nach“, „öffne alle 30 Kameras“ – die Kameras von eben der Reihe nach durchgehen
+  if (imGespraech && k.ids.length > 1 && /^((zeig|zeige|öffne|oeffne|spiel|geh|gehe)( mir| uns)?( mal)? )?(sie |die )?alle( \d+)?( (kameras?|cams|webcams))?( (nach und nach|der reihe nach|nacheinander|hintereinander|durch))?( bitte)?$/.test(t) && /\balle\b/.test(t)) {
+    k.bis = Date.now() + KONTEXT_MS;
+    return { answer: `Okay Boss, ich zeige dir alle ${k.ids.length} Kameras nacheinander. Sag „nächste Kamera“ zum Weiterspringen oder „Live-Kameras aus“ zum Beenden.`, actions: ["weltgeschehen", "livecams", `livecam_runde:${k.ids.slice(0, 40).join(",")}`] };
+  }
   if (!hatLive) return null;
 
   // aus

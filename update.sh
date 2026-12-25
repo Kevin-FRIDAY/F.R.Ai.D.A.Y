@@ -107,6 +107,14 @@ rsync -a --exclude node_modules --exclude .venv --exclude kronos "$DEST/" "$BACK
 # 3. Neue Version einspielen
 status laeuft "Installiere Version $VERSION..." installieren 55
 rsync -a "${KEEP[@]}" "$NEW/" "$DEST/" || fail "Kopieren hat nicht geklappt."
+# v13.3.0: Programm-Dateien, die es in der neuen Version nicht mehr gibt (z. B. die alten eve-*.js), entfernen.
+# Nur Code in server/src (keine Daten); die Notfall-Kopie oben hat sie noch, ein Rollback holt sie zurück.
+if [ -d "$NEW/server/src" ] && [ -d "$DEST/server/src" ]; then
+  for f in "$DEST"/server/src/*.js; do
+    [ -e "$f" ] || continue
+    [ -e "$NEW/server/src/$(basename "$f")" ] || rm -f "$f"
+  done
+fi
 chmod +x "$DEST"/*.command "$DEST"/*.sh 2>/dev/null
 status laeuft "Installiere die Bausteine..." installieren 68
 if ! install_packages; then

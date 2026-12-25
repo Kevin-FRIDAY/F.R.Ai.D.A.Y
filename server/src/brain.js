@@ -17,10 +17,10 @@ import { quickCommand as beamerQuick, merkeKontext as beamerMerke, letzterOrt as
 import { quickCommand as welt3dQuick } from "./welt3d.js";
 import { quickCommand as windparkQuick } from "./windpark.js";
 import { quickCommand as windradQuick } from "./windrad.js";
-import { quickCommand as geobauQuick, setzeWerkstatt as geobauWerkstatt } from "./geobau.js";
+import { quickCommand as geobauQuick, setzeWerkstatt as geobauWerkstatt, geobauFertig } from "./geobau.js";
 import { quickCommand as dienstQuick, dienstKurzinfo } from "./dienste.js";
-import { offlineAnswer, notfallText } from "./offline.js";
-import { quickCommand as hausQuick, getLatestBuild as letzterBau, zeigePlan as werkstattZeigePlan } from "./werkstatt.js";
+import { offlineAnswer, notfallText, normalize } from "./offline.js";
+import { quickCommand as hausQuick, getLatestBuild as letzterBau, zeigePlan as werkstattZeigePlan, bauvideoBefehl } from "./werkstatt.js";
 geobauWerkstatt(werkstattZeigePlan);
 import { quickCommand as engine3dQuick } from "./engine3d.js";
 import { quickCommand as zerlegeQuick } from "./teilebank.js";
@@ -41,6 +41,7 @@ import { quickCommand as flugQuick } from "./flugzeuge.js";
 import { quickCommand as klimaQuick } from "./klima.js";
 import { quickCommand as tourQuick } from "./welttour.js";
 import { quickCommand as anlagenQuick } from "./anlagenplaner.js";
+import { quickCommand as ideenQuick, bildBefehl as ideenBild } from "./ideen-bau.js";
 import { quickCommand as livecamQuick } from "./livecams.js";
 import { brainModel, SPAR_MODELL, recordUsage, isCreditError, markEmpty } from "./energie.js";
 import { getSettings } from "./einstellungen.js";
@@ -499,6 +500,15 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     const ft = fotoQuick(text, channel);
     if (ft) { actions.push(...ft.actions); return finish(ft.answer); }
   }
+  // v13.10.0 Ideen-Tresor Brief-Scanner: Foto + „Scan den Brief“ → Frist, Betrag, Archiv, Erinnerung.
+  if (mode !== "translate" && image && text && !gastModus) {
+    try {
+      const bs = await ideenBild(text, image);
+      if (bs) { claudeGefragt = true; actions.push(...bs.actions); return finish(bs.answer); }
+    } catch (err) {
+      console.error("Brief-Scanner:", err.message);
+    }
+  }
   // v13.0.0 Higgsfield KI-Videos: „mach mit Higgsfield ein Video von …“ → Preis nennen + fragen; „ja“/„nein“ auf die Rückfrage.
   // Früh, damit das „ja“ nicht bei einem anderen Befehl landet (greift nur, solange eine Rückfrage offen ist).
   if (mode !== "translate" && !image && text && !gastModus) {
@@ -561,6 +571,9 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   // Vor der 3D-Welt und weit vor der Werkstatt („bau mir eine Brücke“ ohne Ort/Karte bleibt bei der Werkstatt).
   if (mode !== "translate" && !image && text) {
     try {
+      // v13.4.0: „Zeig mir das Bauvideo“ (Blender) / „mach ein Zeitraffer-Video vom Bau“ – ohne Karten-Bau nimmt die Werkstatt es
+      const bv = bauvideoBefehl(normalize(text), { mitKarte: geobauFertig() });
+      if (bv) { actions.push(...bv.actions); return finish(bv.answer); }
       const gb = await geobauQuick(text, { karte });
       if (gb) { actions.push(...gb.actions); return finish(gb.answer); }
     } catch (err) {
@@ -810,6 +823,16 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (tvAnswer) { actions.push("fernseher"); return finish(tvAnswer); }
     } catch (err) {
       console.error("Fernseher-Schnellbefehl:", err.message);
+    }
+  }
+
+  // v13.5.0 Ideen-Tresor: Regenradar, Wetterfühligkeit, Müllkalender, „Was hat offen?“, „Wann muss ich los?“ – ohne Claude.
+  if (mode !== "translate" && !image && text && !gastModus) {
+    try {
+      const ib = await ideenQuick(text);
+      if (ib) { actions.push(...ib.actions); return finish(ib.answer); }
+    } catch (err) {
+      console.error("Ideen-Tresor:", err.message);
     }
   }
 

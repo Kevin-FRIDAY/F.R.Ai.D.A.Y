@@ -132,7 +132,7 @@ function ausschneiden(roh, von, tage) {
     const dauer = Math.max(0, e0 - s0);
     const starts = t.rrule ? vorkommen(s0, dauer, t.rrule, vonS, bisS) : s0 < bisS && e0 > vonS ? [s0] : [];
     for (const s of starts) {
-      liste.push({ titel: String(t.titel || "Termin").trim() || "Termin", start: abHeute(s), ende: abHeute(s + dauer), ganz: Boolean(t.ganz), kalender: t.kal });
+      liste.push({ titel: String(t.titel || "Termin").trim() || "Termin", start: abHeute(s), ende: abHeute(s + dauer), ganz: Boolean(t.ganz), kalender: t.kal, ...(t.ort ? { ort: String(t.ort).slice(0, 160) } : {}) });
     }
   }
   // Doppelte (gleicher Titel + Zeit in zwei Kalendern) nur einmal
@@ -250,15 +250,55 @@ export async function erinnerungErledigt(wunsch) {
 }
 
 // ---------- Fenster "Verbindungen" ----------
+// ---------- v13.4.0: Google-Kalender über das macOS-Kalenderkonto ----------
+// Friday braucht dafür keinen eigenen Google-Schlüssel: Sobald Google in den Mac-Internetaccounts
+// mit "Kalender" an ist, liefert der Mac-Agent diese Kalender wie alle anderen mit.
+export const GOOGLE_SCHRITTE = [
+  "Öffne am Mac die Systemeinstellungen.",
+  "Klicke links auf „Internetaccounts“.",
+  "Klicke auf „Account hinzufügen“ und dann auf „Google“.",
+  "Melde dich im Fenster mit deinem Google-Konto an und erlaube den Zugriff.",
+  "Schalte bei dem Konto „Kalender“ an (Mail und Kontakte kannst du aus lassen).",
+  "Öffne die Kalender-App einmal, damit die Google-Termine laden.",
+  "Tippe in Friday unter Verbindungen beim Kalender auf „Zugriff testen“.",
+];
+const istGoogle = (k) => /google|gmail|googlemail/i.test(`${k?.konto || ""} ${k?.name || ""}`);
+export function kontenAuswerten(liste = []) {
+  const alle = (Array.isArray(liste) ? liste : []).filter((k) => k && k.name);
+  const google = alle.filter(istGoogle);
+  const icloud = alle.filter((k) => !istGoogle(k) && /icloud/i.test(k.konto || ""));
+  const kontoBekannt = alle.some((k) => k.konto);
+  return { alle, google, icloud, kontoBekannt };
+}
+export function googleSatz(liste) {
+  const { alle, google, kontoBekannt } = kontenAuswerten(liste);
+  if (google.length) return `Dein Google-Kalender ist da: ${google.slice(0, 4).map((k) => k.name).join(", ")}${google.length > 4 ? ` und ${google.length - 4} weitere` : ""}. Die Termine daraus lese ich mit vor.`;
+  if (!alle.length) return "Ich sehe am Mac noch gar keinen Kalender.";
+  if (!kontoBekannt) return `Ich sehe ${alle.length} Kalender, kann aber nicht erkennen, welches Konto dahinter steckt. Erlaube Friday in Systemeinstellungen → Datenschutz & Sicherheit → Kalender den vollen Zugriff, dann sehe ich es.`;
+  return `Ein Google-Kalender ist noch nicht dabei. So schaltest du ihn ein: ${GOOGLE_SCHRITTE.slice(0, 5).map((x, i) => `${i + 1}. ${x}`).join(" ")}`;
+}
+async function kontenHolen() {
+  const k = await agent("kalender_konten", {}, 40000);
+  if (!k.ok) return k;
+  const liste = (k.kalender || []).slice(0, 60).map((x) => ({ name: String(x.name || "").slice(0, 80), konto: String(x.konto || "").slice(0, 80), typ: Number(x.typ), schreibbar: x.schreibbar !== false }));
+  V.set("kalender", { konten: liste });
+  return { ok: true, kalender: liste };
+}
+
 export const info = { id: "kalender", name: "Apple Kalender & Erinnerungen", emoji: "📅", kurz: "Termine und Erinnerungen von deinem Mac und iPhone (iCloud)." };
 
+function googleKurz(konten) {
+  if (!Array.isArray(konten)) return "";
+  const g = kontenAuswerten(konten).google.length;
+  return g ? ` · Google: ${g} Kalender` : " · Google: noch nicht eingeschaltet";
+}
 export async function status() {
   const x = d();
   const online = isAgentOnline();
   return {
     ...info,
     eingerichtet: online && x.aus !== true,
-    text: !online ? "Wartet auf den Mac – der Kalender läuft über den Mac-Agenten." : x.aus ? "Ausgeschaltet." : `Bereit${x.kalender ? ` · neue Termine in „${x.kalender}“` : ""}${x.geprueft ? "" : " · tipp einmal auf „Zugriff testen“"}`,
+    text: !online ? "Wartet auf den Mac – der Kalender läuft über den Mac-Agenten." : x.aus ? "Ausgeschaltet." : `Bereit${x.kalender ? ` · neue Termine in „${x.kalender}“` : ""}${x.geprueft ? "" : " · tipp einmal auf „Zugriff testen“"}${googleKurz(x.konten)}`,
     felder: [],
     auswahl: online
       ? [
@@ -266,7 +306,7 @@ export async function status() {
           { name: "aus", label: "Kalender benutzen", wert: x.aus ? "aus" : "an", optionen: [{ wert: "an", text: "An" }, { wert: "aus", text: "Aus" }] },
         ]
       : [],
-    aktionen: online ? [{ action: "testen", text: "🔐 Zugriff testen" }, { action: "heute", text: "📅 Heute" }] : [],
+    aktionen: online ? [{ action: "testen", text: "🔐 Zugriff testen" }, { action: "heute", text: "📅 Heute" }, { action: "google", text: "🟢 Google-Kalender" }] : [],
     ohneSchluessel: true,
   };
 }
@@ -292,8 +332,15 @@ export async function command({ action, value, tag, uhrzeit, dauer, ganztag, ort
       if (!k.ok) return { ok: false, error: macFehler(k) };
       const e = await agent("erinnerungen_liste", {}, 60000);
       V.set("kalender", { kalenderListe: (k.kalender || []).slice(0, 40), geprueft: new Date().toISOString() });
+      await kontenHolen().catch(() => null); // Google-Erkennung; alter Mac-Agent kennt das evtl. noch nicht
       if (!e.ok) return { ok: true, text: `Kalender klappt (${(k.kalender || []).length} Kalender). Erinnerungen noch nicht: ${macFehler(e)}` };
       return { ok: true, text: `Alles klappt: ${(k.kalender || []).length} Kalender und ${(e.erinnerungen || []).length} offene Erinnerungen gefunden.` };
+    }
+    case "google": {
+      if (!isAgentOnline()) return { ok: false, error: macFehler({ error: "nicht verbunden" }) };
+      const r = await kontenHolen();
+      if (!r.ok) return { ok: false, error: macFehler(r) };
+      return { ok: true, text: googleSatz(r.kalender), google: kontenAuswerten(r.kalender).google.map((k) => k.name), schritte: GOOGLE_SCHRITTE };
     }
     case "heute":
     case "termine": {
@@ -361,6 +408,14 @@ export async function quick(t, roh = t) {
   const has = (re) => U(re).test(t);
   const online = isAgentOnline();
 
+  // v13.4.0: "Ist mein Google-Kalender verbunden?", "Verbinde meinen Google Kalender"
+  if (has(/\bgoogle[ -]?kalender\b/) && has(/verbunden|verbinde|verbinden|einrichten|einschalten|anschlie(ß|ss)en|da\b|drin|sehen|siehst|hinzuf(ü|ue)gen/)) {
+    if (!online) return `Den Google-Kalender holt Friday über den Mac, ${name()}, und der ist gerade nicht verbunden. So schaltest du ihn ein: ${GOOGLE_SCHRITTE.slice(0, 5).map((x, i) => `${i + 1}. ${x}`).join(" ")}`;
+    const r = await kontenHolen().catch((e) => ({ ok: false, error: e.message }));
+    if (!r.ok) return macFehler(r);
+    return googleSatz(r.kalender);
+  }
+
   // Termine eintragen: "Trag Zahnarzt am Freitag um 10 ein", "Neuer Termin: Friseur morgen um 14 Uhr", "Termin morgen um 9 Meeting"
   const eintragen = t.match(U(/^(?:trag|trage)(?: mir| bitte)? (.+?) (?:in (?:den|meinen) kalender )?ein$/))
     || t.match(U(/^(?:neuer termin|neuen termin|termin eintragen|kalender eintrag|kalendereintrag|termin)[: ]+(.+)$/))
@@ -387,6 +442,10 @@ export async function quick(t, roh = t) {
     || has(/^(welche|meine|zeig|zeig mir|lies|lies mir)( meine| die)? ?termine\b/)
     || has(/^(habe|hab) ich (heute|morgen|übermorgen|uebermorgen|am \w+|diese woche)( noch)? (termine|was vor|etwas vor|was|zeit)$/)
     || has(/^termine?( heute| morgen| übermorgen| uebermorgen| diese woche| am \w+)?$/)
+    // v13.3.0: „Was habe ich heute für Termine“, „Welche Termine habe ich morgen“, „Habe ich heute Termine“
+    || has(/^(was|welche) (habe|hab) ich( denn)?( heute| morgen| übermorgen| uebermorgen| diese woche| am \w+)? (für |an )?termine?( heute| morgen| übermorgen| uebermorgen| diese woche)?$/)
+    || has(/^welche termine (habe|hab) ich( heute| morgen| übermorgen| uebermorgen| diese woche| am \w+)?$/)
+    || has(/^(habe|hab) ich (heute|morgen|übermorgen|uebermorgen|diese woche|am \w+) (noch )?termine$/)
     || has(/^(kalender|mein kalender|mein tag|mein tag heute|tagesplan|wie sieht mein tag aus|wie sieht (mein|der) (tag|morgen) aus)$/)
     || has(/^was steht (heute|morgen|übermorgen|uebermorgen|diese woche|am \w+)? ?(im|in meinem) kalender$/);
   if (frage) {

@@ -904,6 +904,18 @@
     blLeiste.querySelectorAll(".ws-bl-kachel").forEach((k) => k.classList.toggle("an", k.dataset.nr === "freecad"));
   }
   videoKnopf.addEventListener("click", () => { blenderAuf(); blFolgen = false; zeigeVideo(); });
+  // v13.4.0: „Friday, zeig mir das Bauvideo“ → Aktion werkstatt_bauvideo:<job-id> (auch nach einem Neuladen des Dashboards)
+  addEventListener("friday-aktionen", (e) => {
+    const a = (e.detail?.actions || []).find((x) => typeof x === "string" && x.startsWith("werkstatt_bauvideo:"));
+    if (!a) return;
+    const id = a.split(":")[1];
+    setTimeout(async () => {
+      if (String(blenderStand?.jobId) !== String(id)) {
+        try { const st = await (await api(`/api/werkstatt/job/${id}/blender`)).json(); if (st && !st.error) { blenderNeu(); blenderZeige({ ...st, jobId: st.jobId ?? id }); } } catch { /* Mac kurz weg */ }
+      }
+      blenderAuf(); blFolgen = false; zeigeVideo();
+    }, 400);
+  });
   blenderKnopf.addEventListener("click", () => { if (!blenderKnopf.disabled) blenderAuf(); });
   function blenderZeige(st) {
     blenderStand = st;

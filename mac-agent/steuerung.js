@@ -313,6 +313,13 @@ export function macheSteuerung({ run, osa }) {
       const reihe = await appReihe();
       const apps = [...new Set([...reihe, ...laufend])].filter((a) => BROWSER_APPS.has(a) && laufend.includes(a));
       const tabs = [];
+      // v13.3.0: Welcher Browser liegt ganz vorne? Ist das einer ohne Tab-Zugriff (z. B. Firefox) und zeigt er eine Karte,
+      // dann ist ein Google-Maps-Tab in Safari meist ein alter (Kevin bekam so immer wieder eine Stelle in Schottland).
+      const erster = reihe.find((a) => BROWSER_APPS.has(a) && laufend.includes(a)) || "";
+      let ersterTitel = "";
+      if (erster && erster !== "Safari" && !CHROME_ARTIG.has(erster)) {
+        try { ersterTitel = String(await sys(`name of front window of application process "${erster.replace(/"/g, "")}"`)).slice(0, 200); } catch { /* ohne Titel */ }
+      }
       for (const app of apps) {
         let roh = "";
         try {
@@ -324,7 +331,7 @@ export function macheSteuerung({ run, osa }) {
           if (KARTE.test(url.trim())) tabs.push({ browser: app, url: url.trim().slice(0, 2000), titel: titel.slice(0, 200), vorne: vorne.trim() === "true" });
         }
       }
-      return { tabs: tabs.slice(0, 20) };
+      return { tabs: tabs.slice(0, 20), erster, ersterTitel };
     },
 
     // v11.8.0: Zurück zu Friday – den Browser-Tab mit dem Friday-Dashboard nach vorne holen (z. B. nach Google Maps)

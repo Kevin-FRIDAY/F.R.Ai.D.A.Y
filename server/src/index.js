@@ -127,6 +127,7 @@ import { umgebungRouten, umgebungStart } from "./umgebung.js";
 import { sicherheitRouten, sicherheitStart, anmeldung as sicherheitAnmeldung } from "./sicherheit.js";
 import { arztRouten, arztStart, messer as leistungsMesser } from "./systemarzt.js";
 import { vorausRouten, vorausStart } from "./vorausschau.js";
+import { ideenStart } from "./ideen-bau.js";
 import { kontextRouten, kontextStart, lageErkennen } from "./kontext.js";
 import { selbstlernenRouten, selbstlernenStart } from "./selbstlernen.js";
 import { wissensagentenRouten, wissensagentenStart } from "./wissensagenten.js";
@@ -1109,6 +1110,7 @@ arztStart().catch(() => {});
 nachtStart().catch((err) => console.error("Nacht-Check:", err.message)); // v10.0.0
 gewohnheitsStart().catch((err) => console.error("Gewohnheits-Vorschläge:", err.message)); // v10.0.0
 vorausStart().catch(() => {});
+ideenStart().catch(() => {});
 kontextStart().catch(() => {});
 selbstlernenStart().catch(() => {});
 wissensagentenStart().catch(() => {});
