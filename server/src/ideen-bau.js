@@ -29,9 +29,14 @@ import * as filmtipps from "./filmtipps.js";
 import * as sonnenlicht from "./sonnenlicht.js";
 import * as wochenbericht from "./wochenbericht.js";
 import * as stimmgeraet from "./stimmgeraet.js";
+import * as shelly from "./shelly.js";
+import * as mqtt from "./mqtt.js";
+import * as paperless from "./paperless.js";
+import * as bildki from "./bildki.js";
+import * as briefscanner from "./briefscanner.js";
 
 // Reihenfolge: ausdrückliche Anfänge („Tagebuch: …“, „Zeitkapsel …“) zuerst, damit z. B. „Tagebuch: heute Müll rausgebracht“ nicht beim Müll landet.
-export const MODULE = [tagebuch, zeitkapsel, notfall, steuermappe, kochmodus, spieleabend, putzplan, fokus, leseliste, essensplan, reise, ausfluege, losfahren, medikamente, ausweise, vertraege, zaehler, pflanzen, nachkauf, regenradar, wetterfuehlig, muell, offen, gratisspiele, filmtipps, sonnenlicht, wochenbericht, stimmgeraet];
+export const MODULE = [tagebuch, zeitkapsel, notfall, steuermappe, kochmodus, spieleabend, putzplan, fokus, leseliste, essensplan, reise, ausfluege, losfahren, medikamente, ausweise, vertraege, zaehler, pflanzen, nachkauf, regenradar, wetterfuehlig, muell, offen, gratisspiele, filmtipps, sonnenlicht, wochenbericht, stimmgeraet, briefscanner, paperless, bildki, shelly, mqtt];
 
 export async function quickCommand(text) {
   const t = normalize(String(text || "")).replace(/[?!.]+$/g, "");
@@ -43,7 +48,16 @@ export async function quickCommand(text) {
   return null;
 }
 
+/** Foto mit „Scan den Brief“ → Brief-Scanner (braucht Claude zum Lesen). */
+export async function bildBefehl(text, image) {
+  const t = normalize(String(text || ""));
+  if (!image?.data || !briefscanner.R_BRIEF.test(t)) return null;
+  const r = await briefscanner.scannen(image);
+  return { answer: r.ok ? r.text : r.error, actions: [], claude: true };
+}
+
 export async function ideenStart() {
+  try { mqtt.starten(); } catch { /* kein Broker – egal */ }
   try {
     const hz = await import("./herzschlag.js");
     hz.aufgabeRegistrieren("muell-vorabend", { name: "Müll am Vorabend", text: "Schaut um 18 Uhr in den Müllkalender und erinnert, wenn morgen eine Tonne abgeholt wird.", art: "taeglich", zeit: "18:00", standardAn: true, lauf: () => muell.vorabend() });

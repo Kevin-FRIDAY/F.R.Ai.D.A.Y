@@ -76,6 +76,8 @@ const FAELLE = [
   ["Welche Spiele gibt es gerade gratis?", /Epic|Spiele-Angebote/],
   ["Metronom 120", /Metronom läuft mit 120/],
   ["Wie war meine Woche?", /Deine Woche/],
+  ["Welche Fristen habe ich?", /Frist/],
+  ["Zeig mir die Stromfresser", /Shelly/],
 ];
 
 for (const [satz, erwartet] of FAELLE) {
