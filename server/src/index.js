@@ -1,7 +1,7 @@
 // F.R.Ai.D.A.Y Server - startet alles.
 import { hochladen as dokwissenHochladen } from "./dokwissen.js";
 import { gaeste } from "./sternideen.js";
-import { holeJob as holeGeobau, videoSpeichern as geobauVideoSpeichern } from "./geobau.js";
+import { holeJob as holeGeobau, videoSpeichern as geobauVideoSpeichern, gueltigePunkte } from "./geobau.js";
 import { ortFinden as geobauOrt } from "./welt3d.js";
 import { fotosFuer as autoFotos, bild as autoBild } from "./autofotos.js";
 import { textur as texturFoto } from "./texturen.js";
@@ -368,10 +368,10 @@ const validImage = (img) =>
     : undefined;
 
 app.post("/api/chat", asyncRoute(async (req, res) => {
-  const { text = "", image, mode, targetLang, standort, karte } = req.body || {};
+  const { text = "", image, mode, targetLang, standort, karte, lage } = req.body || {};
   if (!text.trim() && !validImage(image)) return res.status(400).json({ error: "Keine Nachricht" });
   // v10.3.0 Geo-Bau: Mitte der offenen 3D-Karte („bau mir hier eine Brücke“)
-  const kartenBlick = karte && Number.isFinite(+karte.lat) && Number.isFinite(+karte.lon) && Math.abs(+karte.lat) <= 85 && Math.abs(+karte.lon) <= 180 ? { lat: +karte.lat, lon: +karte.lon, hoehe: Number(karte.hoehe) || null } : null;
+  const kartenBlick = karte && Number.isFinite(+karte.lat) && Number.isFinite(+karte.lon) && Math.abs(+karte.lat) <= 85 && Math.abs(+karte.lon) <= 180 ? { lat: +karte.lat, lon: +karte.lon, hoehe: Number(karte.hoehe) || null, punkte: gueltigePunkte(karte.punkte) } : null;
   const st = gueltigerStandort(standort);
   if (st) standortMerken({ ...st, quelle: "app" });
   // v12.1.0: Ein geschicktes PDF kommt zusätzlich ins Dokumenten-Wissen (~/Friday-Wissen), damit spätere Fragen es finden.
@@ -388,6 +388,7 @@ app.post("/api/chat", asyncRoute(async (req, res) => {
     channel: "web",
     standort: st,
     karte: kartenBlick,
+    lageOffen: lage === true, // v14.1.0: Lagezentrum ist offen → „zeig mir in den USA den Canyon“ fliegt in echtem 3D hin
   });
   res.json(result);
 }));

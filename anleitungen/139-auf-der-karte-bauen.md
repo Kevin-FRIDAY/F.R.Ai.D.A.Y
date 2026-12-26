@@ -162,3 +162,22 @@ Mit „Gebäude fotorealistisch“ siehst du die Stadt in Google-3D – abgeriss
 
 - Wenn Friday mit dem Bau anfängt, schaltet sie die echte Foto-3D-Ansicht ein. Deren Bilder brauchen ein paar Sekunden. Bisher war es so lange schwarz und man sah nur die orangen Linien.
 - Jetzt bleibt so lange die normale Erde mit Satellitenbild sichtbar. Sobald die Foto-Kacheln da sind, wechselt Friday auf die Foto-Ansicht. Beim Weiterfliegen zu einer neuen Stelle passiert das genauso.
+
+## Neu in 14.7.0: Bauen direkt im Lagezentrum
+
+Du brauchst Google Maps zum Bauen nicht mehr. Alles passiert im Lagezentrum in der echten 3D-Welt.
+
+1. Sag „Friday, öffne das Lagezentrum“.
+2. Sag zum Beispiel „Zeig mir in den USA den Canyon“. Friday fliegt in 3D hin, mit echten Bergen und Häusern. Du kannst nah ranzoomen, bis du einzelne Laternen und Bäume siehst.
+3. Tippe auf zwei Stellen, zum Beispiel zwei Berge. Friday setzt dort die orangen Punkte A und B und zeigt dir den Abstand und den Höhenunterschied. Ein dritter Tipp fängt neu an. „✕ Punkte“ oben oder „lösch die Punkte“ räumt sie weg.
+4. Sag „Spann hier eine Brücke drüber“ oder „Bau eine Gondel dazwischen“.
+
+Was Friday dann baut:
+
+- Kleines Tal: eine Talbrücke mit Pfeilern.
+- Tiefe, breite Schlucht wie der Grand Canyon: eine Hängebrücke mit hohen Türmen und Tragseilen.
+- Wasser zwischen den Punkten: eine normale Brücke über das Wasser.
+- Seilbahn oder Gondel: Talstation unten, Bergstation oben, Stützen, Seil und Kabinen. Dazu Fahrzeit, wie viele Leute pro Stunde, Kosten, Bauzeit und eine grobe Seil-Prüfung.
+- Sind die Punkte zu weit auseinander für eine Brücke, sagt Friday das. Mit „… oder eine Gondel“ im Satz baut sie dann gleich die Seilbahn.
+
+Friday baut die Brücke so, dass beide Enden genau auf dem echten Boden an deinen Punkten sitzen. Die Zahlen sind ein grober Entwurf, kein echter Bauplan.

@@ -30,7 +30,10 @@ const de = (v, d = 0) => fmt(v, d);
 const RAD = Math.PI / 180;
 
 // ---------- Verstehen ----------
-const BAU_VERB = /(?:^|\s)(bau|baue|bauen|errichte|errichten|stell|stelle|setz|setze|plan|plane|planen|entwirf|entwerfe|mach|mache|konstruier|konstruiere|zeichne)(?:\s|$)/;
+const BAU_VERB = /(?:^|\s)(bau|baue|bauen|errichte|errichten|stell|stelle|setz|setze|plan|plane|planen|entwirf|entwerfe|mach|mache|konstruier|konstruiere|zeichne|spann|spanne|spannen|zieh|ziehe|leg|lege)(?:\s|$)/;
+// v14.1.0: Seilbahn/Gondel zwischen zwei Punkten („spann mir hier eine Gondel drüber“)
+const R_SEILBAHN = /(?<![a-zäöüß])(?:(pendel|sessel|kabinen|dreiseil|3s|umlauf)-?)?(?:seilbahn|seil-bahn|gondel(?:bahn|lift|zug)?|gondeln|kabinenbahn|pendelbahn|sessellift|sesselbahn|luftseilbahn|cable car)(?![a-zäöüß])/;
+const SEIL_TYP = { pendel: "pendel", sessel: "sessel", kabinen: "umlauf", umlauf: "umlauf", dreiseil: "dreiseil", "3s": "dreiseil" };
 const R_BRUECKE = /(?<![a-zäöüß])(?:(fu(?:ß|ss)g(?:ä|ae)nger|fu(?:ß|ss)|rad|radweg|eisenbahn|bahn|s-bahn|u-bahn|zug|stra(?:ß|ss)en|auto|autobahn|h(?:ä|ae)nge|schr(?:ä|ae)gseil|bogen|stabbogen|fachwerk|balken|holz|rahmen|tal|talbogen|bogental)-?)?br(?:ü|ue)cke(?![a-zäöüß])/;
 // v11.9.4: Zahlwörter („zehn Etagen“) und Mehrfamilienhaus/Wohnhaus/Bürogebäude zählen auch
 const ZAHLWORT = { zwei: 2, drei: 3, vier: 4, "fünf": 5, fuenf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, "zwölf": 12, zwoelf: 12, dreizehn: 13, vierzehn: 14, "fünfzehn": 15, fuenfzehn: 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19, zwanzig: 20, "dreißig": 30, dreissig: 30, vierzig: 40, "fünfzig": 50, fuenfzig: 50 };
@@ -38,7 +41,7 @@ const R_ZAHLWORT = new RegExp(`(?:^|\\s)(${Object.keys(ZAHLWORT).join("|")})(?=\
 const R_WOHNBAU = /mehrfamilienhaus|wohnhaus|wohnblock|wohngeb(?:ä|ae)ude|plattenbau|b(?:ü|ue)rogeb(?:ä|ae)ude|b(?:ü|ue)rohaus|hotel(?:geb(?:ä|ae)ude)?(?![a-zäöüß])/;
 const R_HOCH = /mehrfamilienhaus|wohnhaus|wohnblock|wohngeb(?:ä|ae)ude|plattenbau|b(?:ü|ue)rogeb(?:ä|ae)ude|b(?:ü|ue)rohaus|hochhaus|wolkenkratzer|skyscraper|tower|turm(?:haus)?(?![a-zäöüß])|b(?:ü|ue)rohochhaus|wohnturm|(\d{1,3})\s*-?\s*(?:etagen|etagig|stockwerke?|st(?:ö|oe)ckig|geschosse?|geschossig)/;
 const R_ABRISS = /(?:^|\s)(rei(?:ß|ss)|reiss|rei(?:ß|ss)t|abrei(?:ß|ss)en|abreissen|abriss|weg ?rei(?:ß|ss)en|entfern|entferne|platt ?machen|plattmachen|sprengen|spreng|abtragen)(?:\s|$)|(?:^|\s)(weg|abrei(?:ß|ss)en)(?:\s|$)/;
-const R_HIER = /(?:^|\s)(hier|hierhin|hierher|da|dahin|dort|dorthin|an diese stelle|an dieser stelle|an der stelle|auf die karte|in der karte|auf der karte|mitte der karte|(?:auf|an|bei) (?:dem|den|diesem|diesen|meinem|meinen) (?:punkt|pin|marker|ort)|am punkt|am pin|am marker|beim marker|an der markierung|an die markierung|wo (?:der|mein) (?:punkt|pin|marker)|markierte(?:n|m)? (?:stelle|ort|punkt)|in google maps|auf google maps|bei google maps|in maps|in google)(?:\s|$)/;
+const R_HIER = /(?:^|\s)(hier|hierhin|hierher|da|dahin|dort|dorthin|an diese stelle|an dieser stelle|an der stelle|auf die karte|in der karte|auf der karte|mitte der karte|(?:auf|an|bei) (?:dem|den|diesem|diesen|meinem|meinen) (?:punkt|pin|marker|ort)|dr(?:ü|ue)ber|hier ?r(?:ü|ue)ber|dar(?:ü|ue)ber|dazwischen|zwischen (?:den|die|meinen|beiden|zwei) (?:beiden |zwei )?(?:punkte|punkten|bergen|berge|gipfeln|stellen|h(?:ä|ae)ngen)|von (?:punkt )?a (?:nach|zu|bis) (?:punkt )?b|am punkt|am pin|am marker|beim marker|an der markierung|an die markierung|wo (?:der|mein) (?:punkt|pin|marker)|markierte(?:n|m)? (?:stelle|ort|punkt)|in google maps|auf google maps|bei google maps|in maps|in google)(?:\s|$)/;
 // v10.7.1: „ich habe Google offen und einen Marker gesetzt“ → zuerst den Pin aus Google Maps nehmen, nicht die Mitte der 3D-Karte
 const R_GOOGLE = /google|maps|marker|markierung|markiert|(?:^|\s)pin(?:\s|$)|stecknadel|punkt gesetzt|punkt markiert|(?:^|\s)(?:einen|ein|den) punkt(?:\s|$)/;
 // v11.9.1: „bau mir dort/da eine Brücke“ zeigt meist auf Google Maps (nicht auf die 3D-Karte, das wäre „hier“)
@@ -76,6 +79,13 @@ export function erkenne(text, { karteOffen = false } = {}) {
   const flussName = fluss && !/^(den fluss|die straße|die strasse|das tal|das wasser|den kanal|die bahn)$/.test(fluss[1]) ? fluss[1].replace(/ (in|bei)$/, "") : "";
   const ortsangabe = Boolean(hier || ortText || flussName || karteOffen);
 
+  const sb = t.match(R_SEILBAHN);
+  // „spann eine Brücke oder so einen Gondelzug drüber“ → erst die Brücke, ist es dafür zu weit, die Seilbahn
+  if (sb && bruecke && bauen && ortsangabe && b.index < sb.index) return { ...erkenne(t.replace(R_SEILBAHN, " "), { karteOffen }), oderSeilbahn: true };
+  if (sb && bauen && ortsangabe) {
+    const typ = SEIL_TYP[sb[1]] || (/sessel/.test(sb[0]) ? "sessel" : /pendel|luftseilbahn/.test(sb[0]) ? "pendel" : null);
+    return { art: "seilbahn", hier, ortText, typ, nutzung: "fuss" };
+  }
   if (bruecke && bauen && ortsangabe) {
     const wort = (b[1] || "").replace(/-$/, "");
     const typ = TYP_AUS_WORT[wort] || null;
@@ -1668,6 +1678,338 @@ async function analyseTalBogen(job, wunsch, ort, tal, daten, fluss, b0, bg, ufer
 }
 
 /** v10.5.0 Ansage in drei Teilen: vor dem Scan, je Bauschritt (sagen im Plan), am Ende alle Zahlen. */
+// ---------- v14.1.0 Zwischen zwei Punkten bauen (Kevin, 26.12.2026) ----------
+// Im Lagezentrum (3D-Welt) tippt Kevin zwei Stellen an – zum Beispiel zwei Bergkanten am Grand Canyon – und sagt:
+//   „Friday, spann mir hier eine Brücke drüber“  → Brücke genau von Punkt A nach Punkt B (Talbrücke, Bogen oder Hängebrücke)
+//   „bau mir eine Gondel / Seilbahn dazwischen“  → Seilbahn mit Tal- und Bergstation, Stützen nach dem echten Geländeprofil
+// Höhen: Copernicus-Höhenmodell (Open-Meteo) entlang der Linie A→B. Die Karte passt Anfang und Ende im Dashboard
+// zusätzlich an die echte 3D-Oberfläche an (karte.anker).
+
+/** Entfernung (m) und Kompass-Richtung (°) von a nach b. */
+export function strecke(a, b) {
+  const m = { lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 };
+  const pr = projektion(m.lat, m.lon), pa = pr.zu(a.lat, a.lon), pb = pr.zu(b.lat, b.lon);
+  const d = sub(pb, pa), L = len(d);
+  return { L, richtung: ((Math.atan2(d[0], d[1]) / RAD) + 360) % 360, mitte: m, pr, pa, pb };
+}
+/** Höhenprofil von a nach b: [{x, z}] mit x von -L/2 bis +L/2 (Meter), z in m NN. */
+async function profilZwischen(a, b, schritt = 20, minN = 21, maxN = 141) {
+  const l = strecke(a, b), n = Math.max(minN, Math.min(maxN, Math.ceil(l.L / schritt) + 1));
+  const punkte = Array.from({ length: n }, (_, i) => { const f = i / (n - 1); return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f }; });
+  const z = await hoehenViele(punkte);
+  if (z.length !== n || z.filter(Number.isFinite).length < n * 0.8) throw Object.assign(new Error("Das Höhenmodell antwortet gerade nicht. Versuch es gleich nochmal."), { nett: true });
+  // Lücken (null) aus den Nachbarn füllen
+  for (let i = 0; i < n; i++) if (!Number.isFinite(z[i])) { let j = i; while (j < n && !Number.isFinite(z[j])) j++; z[i] = Number.isFinite(z[j]) ? z[j] : z[i - 1] ?? 0; }
+  return { ...l, profil: z.map((v, i) => ({ x: -l.L / 2 + (i * l.L) / (n - 1), z: v })) };
+}
+const hoeheBei = (profil, x) => talHoehe({ profil }, x);
+const runde = (v, d = 1) => Math.round(v * 10 ** d) / 10 ** d;
+
+/**
+ * Aus dem Profil A→B ein „Tal“ wie bei talSuchen machen: Fahrbahn auf Höhe der niedrigeren Kante,
+ * auf der höheren Seite endet die Brücke dort, wo der Hang die Fahrbahn erreicht.
+ */
+export function talZwischen(p) {
+  const prof = p.profil, n = prof.length, zA = prof[0].z, zB = prof[n - 1].z;
+  const deckZ = Math.min(zA, zB);
+  // v14.1.0: Auf beiden Seiten dort anfangen, wo das Gelände unter die Fahrbahn fällt (Punkte dürfen weiter hinten auf der Hochfläche liegen)
+  let xl = prof[0].x, xr = prof[n - 1].x;
+  const schnitt = (i, j) => { const t = (deckZ - prof[i].z) / ((prof[j].z - prof[i].z) || 1e-6); return prof[i].x + Math.max(0, Math.min(1, t)) * (prof[j].x - prof[i].x); };
+  for (let i = 1; i < n; i++) if (prof[i].z < deckZ - 0.5) { xl = schnitt(i - 1, i); break; }
+  for (let i = n - 2; i >= 0; i--) if (prof[i].z < deckZ - 0.5) { xr = schnitt(i + 1, i); break; }
+  if (xr <= xl) { xl = prof[0].x; xr = prof[n - 1].x; }
+  const innen = prof.filter((q) => q.x > xl && q.x < xr);
+  const zmin = Math.min(deckZ, ...innen.map((q) => q.z));
+  const xm = (xl + xr) / 2, L = xr - xl;
+  const tief = innen.reduce((a, q) => (q.z < a.z ? q : a), innen[0] || { x: xm, z: zmin });
+  const profil = [{ x: -L / 2, z: deckZ }, ...innen.map((q) => ({ x: q.x - xm, z: q.z })), { x: L / 2, z: deckZ }];
+  return { achse: p.richtung, richtung: p.richtung, dl: L / 2, dr: L / 2, laenge: Math.round(L), deckZ, z0: hoeheBei(profil, 0), zmin, xTief: tief.x - xm, tiefe: Math.round(deckZ - zmin), profil, verschub: xm, hangA: zA - deckZ, hangB: zB - deckZ };
+}
+
+/** Alle Teile eines Plans um dy nach oben schieben (Plan-Nullpunkt = Boden in der Mitte). */
+function verschiebeY(steps, dy) {
+  const y = (p) => {
+    if (p.form === "rohr") return { ...p, punkte: p.punkte.map(([a, b, c]) => [a, r3(b + dy), c]) };
+    if (p.form === "profil") return { ...p, punkte2d: p.punkte2d.map(([a, b]) => [a, r3(b + dy)]) };
+    return { ...p, pos: [p.pos[0], r3(p.pos[1] + dy), p.pos[2]] };
+  };
+  return steps.map((s) => ({ ...s, teile: s.teile.map(y) }));
+}
+
+async function analysePunktBruecke(job, wunsch, A, B) {
+  const l0 = strecke(A, B);
+  schritt(job, `Punkt A und B: ${de(l0.L)} m auseinander`);
+  if (l0.L < 12) throw Object.assign(new Error(`Die beiden Punkte liegen nur ${de(l0.L)} Meter auseinander. Tipp zwei Stellen an, zwischen denen ein Tal, ein Fluss oder eine Schlucht liegt.`), { nett: true });
+  if (l0.L > 12000) throw Object.assign(new Error(`Zwischen den Punkten liegen ${de(l0.L / 1000, 1)} Kilometer. Tipp die beiden Kanten näher an der Stelle an, die überbrückt werden soll.`), { nett: true });
+  schritt(job, "Vermesse das Gelände zwischen den Punkten");
+  const p = await profilZwischen(A, B, 20, 21, 241);
+  const tal = talZwischen(p);
+  if (tal.laenge > 2100 && wunsch.oderSeilbahn) { schritt(job, "Zu weit für eine Brücke – ich baue die Seilbahn"); return analyseSeilbahn(job, { ...wunsch, art: "seilbahn", typ: null }, A, B); }
+  if (tal.laenge > 2100) throw Object.assign(new Error(`Von Kante zu Kante sind es ${de(tal.laenge / 1000, 1)} Kilometer. So weit trägt keine Brücke der Welt, die längste Hängebrücke schafft 2.023 Meter. Sag: „Friday, spann eine Seilbahn drüber“, die schafft das.`), { nett: true });
+  const M = p.pr.von(...add(mul(sub(p.pb, p.pa), 0.5 + tal.verschub / Math.max(1, p.L)), p.pa));
+  const ort = { lat: M.lat, lon: M.lon };
+  // Kaum Tal dazwischen (flacher Fluss, See): die bekannte Wasser-Analyse an der Mitte
+  if (tal.tiefe < 10) {
+    schritt(job, "Kein tiefes Tal – ich schaue nach Wasser zwischen den Punkten");
+    return analyseBruecke(job, { ...wunsch, hier: true }, { lat: (A.lat + B.lat) / 2, lon: (A.lon + B.lon) / 2 });
+  }
+  const anker = (e) => {
+    const pr = projektion(ort.lat, ort.lon), r = [Math.sin(tal.richtung * RAD), Math.cos(tal.richtung * RAD)];
+    return [-tal.dl, tal.dr].map((x) => ({ x: runde(x), y: runde(tal.deckZ - tal.z0 - (e || 0)), ...pr.von(r[0] * x, r[1] * x) }));
+  };
+  if (tal.laenge <= 1200 && tal.tiefe <= 260) {
+    schritt(job, `Tal zwischen A und B: ${de(tal.tiefe)} m tief, ${de(tal.laenge)} m breit`);
+    const e = await analyseTal(job, wunsch, ort, tal, null);
+    e.karte.anker = anker(0);
+    e.karte.punkte = [A, B];
+    e.punkteText = `Gebaut von Punkt A nach Punkt B${Math.abs(tal.hangA - tal.hangB) > 3 ? `. Die Fahrbahn liegt auf Höhe der niedrigeren Kante, auf der höheren Seite endet sie am Hang` : ""}.`;
+    return e;
+  }
+  return analyseHaengeTal(job, wunsch, ort, tal, { A, B, anker: anker(0) });
+}
+
+/** Schlucht, die zu tief oder zu breit für Pfeiler ist (Grand Canyon): Hängebrücke von Kante zu Kante. */
+async function analyseHaengeTal(job, wunsch, ort, tal, { A, B, anker }) {
+  const fuss = wunsch.nutzung === "fuss";
+  const L = tal.laenge, Bq = fuss ? 7 : wunsch.nutzung === "bahn" ? 16 : 24, D = 6;
+  schritt(job, `Schlucht: ${de(tal.tiefe)} m tief, ${de(L)} m von Kante zu Kante – das geht nur als Hängebrücke`);
+  const roh = BRUECKEN.haengebruecke({ spannweite: L, breite: Bq, deck: D });
+  let steps = roh.schritte.filter((s) => !/Fluss und Ufer/.test(s.status));
+  steps = verschiebeY(steps, tal.deckZ - D - tal.z0);
+  const top = Math.max(40, L * 0.22), f = top - 3; // Turmhöhe über Fahrbahn, Seildurchhang
+  // Überschlag: Eigengewicht + Verkehr je Meter, Seilkraft H = q·L²/(8f), Seilstahl 1.770 N/mm², Sicherheit 2,2
+  const gT = fuss ? 3.2 : 13 + Bq * 0.25, qT = fuss ? 5 * Bq / 9.81 : 9 * 3 * 2 / 9.81 + 2.5 * (Bq - 6) / 9.81 + 1.2;
+  const q = (gT + qT) * 9.81; // kN/m
+  const H = (q * L * L) / (8 * f), T = H * Math.sqrt(1 + (4 * f / L) ** 2); // kN, beide Seile zusammen
+  const flaeche = (T * 1000 * 2.2) / 1770e6 / 2; // m² je Seil
+  const dSeil = Math.sqrt((4 * flaeche) / Math.PI) / 0.78; // Füllgrad Paralleldrahtbündel ~ 78 %
+  const seilT = flaeche * 2 * 7850 * (L + 2 * L * 0.38) / 1000;
+  const stahl = Math.round(seilT + L * (fuss ? 1.6 : 9) + 2 * (top + D) * (fuss ? 6 : 40));
+  const kosten = Math.round((L * Bq * 9500 + 2 * 25e6) / 1e5) / 10, bauzeit = Math.round(Math.min(84, 30 + L / 40));
+  const ueberGrund = Math.round(tal.deckZ - tal.zmin);
+  const werte = { typ: "haengebruecke", typName: "Hängebrücke", nutzung: wunsch.nutzung, spannweite: L, breite: Bq, deck: runde(tal.deckZ - tal.z0), bauhoehe: 3.3, turm: Math.round(top), tiefe: tal.tiefe, stahl, kosten, bauzeit, durchfahrt: ueberGrund };
+  const plan = ergebnis("Hängebrücke", "Hängebrücke", steps, { Spannweite: L, Breite: Bq, "Turmhöhe über Fahrbahn": top }, "Zwei Tragseile über zwei Türme tragen die Fahrbahn über die Schlucht.");
+  plan.titel = "Hängebrücke über die Schlucht"; plan.einleitung = "Ich spanne die Hängebrücke von Kante zu Kante.";
+  plan.kennzahlen = [
+    ["Schlucht", `${de(tal.tiefe)} m tief, ${de(L)} m breit`], ["Brückenart", "Hängebrücke (keine Pfeiler in der Schlucht)"],
+    ["Nutzung", fuss ? "Fuß- und Radweg" : wunsch.nutzung === "bahn" ? "2 Gleise" : "4 Fahrspuren mit Gehwegen"],
+    ["Spannweite", `${de(L)} m`], ["Türme", `${de(top)} m über der Fahrbahn`], ["Unter der Brücke", `${de(ueberGrund)} m bis zum Grund`],
+    ["Tragseile", `2 × Ø ${de(dSeil * 100)} cm`], ["Seilkraft", `${de(T / 1000, 1)} MN zusammen`],
+    ["Stahl", `ca. ${de(stahl)} t`], ["Baukosten", `ca. ${de(kosten, 1)} Mio. €`], ["Bauzeit", `ca. ${de(bauzeit)} Monate`],
+  ].map(([label, wert]) => ({ label, wert }));
+  plan.statik = [{ titel: "Tragseil (Überschlag)", zeilen: [
+    { label: "Last je Meter", wert: `${de(gT, 1)} t Eigengewicht + ${de(qT, 1)} t Verkehr` },
+    { label: "Durchhang", wert: `${de(f)} m (1/${de(L / f)} der Spannweite)` },
+    { label: "Horizontalzug", wert: `H = q·L²/(8·f) = ${de(H / 1000, 1)} MN` },
+    { label: "Größte Seilkraft", wert: `${de(T / 1000, 1)} MN am Turm` },
+    { label: "Seilquerschnitt", wert: `${de(flaeche * 1e4)} cm² je Seil, Stahl 1.770 N/mm², Sicherheit 2,2` },
+    { label: "Ankerblöcke", wert: "je Seite ein Felsanker, zieht mit der Seilkraft schräg nach unten" },
+  ] }, { titel: "Hinweis", zeilen: [{ label: "Genauigkeit", wert: "Vorbemessung von Friday – eine echte Brücke dieser Größe rechnet ein Ingenieurbüro mit Windkanal" }] }];
+  plan.fazit = "Fertig, Chef. Die Hängebrücke spannt über die Schlucht.";
+  const ortName = await ortsname(ort.lat, ort.lon).catch(() => "");
+  const ansage = {
+    start: `Ich lege ein Raster über die Schlucht und vermesse sie zwischen deinen Punkten. Sie ist ${de(tal.tiefe)} Meter tief und ${de(L)} Meter breit. Pfeiler gehen da nicht, darum spanne ich eine Hängebrücke von Kante zu Kante.`,
+    ende: `Fertig. Die Hängebrücke ist ${de(L)} Meter lang, die Türme ragen ${de(top)} Meter über die Fahrbahn. Unter dir geht es ${de(ueberGrund)} Meter runter. Zwei Tragseile mit je ${de(dSeil * 100)} Zentimetern Durchmesser halten zusammen ${de(T / 1000, 1)} Meganewton.`,
+  };
+  const pr = projektion(ort.lat, ort.lon), r = [Math.sin(tal.richtung * RAD), Math.cos(tal.richtung * RAD)];
+  return {
+    art: "bruecke", titel: plan.titel, ort: { name: ortName, lat: ort.lat, lon: ort.lon },
+    karte: { lat: ort.lat, lon: ort.lon, achse: tal.achse, wasserHoehe: tal.z0, ufer: [pr.von(-r[0] * tal.dl, -r[1] * tal.dl), pr.von(r[0] * tal.dr, r[1] * tal.dr)], abriss: [], radius: Math.max(400, L * 1.2), anker, punkte: [A, B] },
+    lage: { tal: { tiefe: tal.tiefe, laenge: L } }, werte, kennzahlen: plan.kennzahlen, statik: plan.statik, plan, skizze: null, sprechen: ansage.start, ansage,
+    quellen: ["Copernicus-Höhenmodell (Open-Meteo), Profil zwischen deinen Punkten"],
+  };
+}
+
+// ---------- Seilbahn ----------
+const SEILBAHN = {
+  umlauf: { name: "Kabinenbahn (Einseil-Umlaufbahn)", kurz: "10er-Kabinen", v: 6, kabine: 10, leistung: 2400, spur: 3.2, sag: 0.035, abstand: 140, euroKm: 4.5e6, station: 9e6 },
+  dreiseil: { name: "3S-Bahn (Dreiseil-Umlaufbahn)", kurz: "32er-Kabinen", v: 7.5, kabine: 32, leistung: 3000, spur: 4.5, sag: 0.02, abstand: 450, euroKm: 14e6, station: 18e6 },
+  pendel: { name: "Pendelbahn", kurz: "2 Großkabinen", v: 10, kabine: 120, leistung: 0, spur: 6, sag: 0.03, abstand: 0, euroKm: 9e6, station: 16e6 },
+  sessel: { name: "Sesselbahn (6er-Sessel)", kurz: "6er-Sessel", v: 5, kabine: 6, leistung: 3000, spur: 3, sag: 0.04, abstand: 40, euroKm: 3e6, station: 5e6 },
+};
+const SEIL_HOCH = 9; // Seil an der Station über dem Boden (m)
+const FREI = 14; // Mindestabstand Seil ↔ Gelände (Kabine hängt ~5 m darunter)
+
+/** Seil zwischen zwei Stützpunkten mit Durchhang (Parabel). */
+function seilY(a, b, x, sag) { const t = (x - a.x) / ((b.x - a.x) || 1); return a.y + t * (b.y - a.y) - 4 * sag * (b.x - a.x) * t * (1 - t); }
+
+/** Stützen setzen: wo das Seil dem Gelände zu nah kommt, kommt eine Stütze hin (höchstens 24). */
+export function stuetzenSetzen(profil, { sag = 0.035, frei = FREI, hoch = SEIL_HOCH, maxStuetzen = 24 } = {}) {
+  const n = profil.length;
+  const pkt = [{ x: profil[0].x, y: profil[0].z + hoch, station: true }, { x: profil[n - 1].x, y: profil[n - 1].z + hoch, station: true }];
+  for (let runde = 0; runde < maxStuetzen; runde++) {
+    let schlimm = null;
+    for (let i = 0; i < pkt.length - 1; i++) {
+      const a = pkt[i], b = pkt[i + 1];
+      for (const q of profil) {
+        if (q.x <= a.x + 15 || q.x >= b.x - 15) continue;
+        const luft = seilY(a, b, q.x, sag) - q.z;
+        if (luft < frei && (!schlimm || luft < schlimm.luft)) schlimm = { luft, x: q.x, z: q.z, i };
+      }
+    }
+    if (!schlimm) break;
+    // Stütze so hoch, dass das Seil auch über ein langes Feld frei bleibt (übliche Stützen 20–50 m)
+    const H = Math.min(60, Math.max(18, frei + 24));
+    pkt.splice(schlimm.i + 1, 0, { x: schlimm.x, y: schlimm.z + H, z: schlimm.z, H });
+  }
+  return pkt;
+}
+
+export function seilbahnArt(wunschTyp, felder, L) {
+  if (wunschTyp && SEILBAHN[wunschTyp]) return wunschTyp;
+  const groesstes = Math.max(...felder);
+  if (groesstes > 1500 || L > 7000) return "dreiseil";
+  return "umlauf";
+}
+
+async function analyseSeilbahn(job, wunsch, A, B, ortName0 = "") {
+  const l0 = strecke(A, B);
+  schritt(job, `Tal- und Bergstation: ${de(l0.L)} m auseinander`);
+  if (l0.L < 80) throw Object.assign(new Error(`Die Punkte liegen nur ${de(l0.L)} Meter auseinander. Für eine Seilbahn tipp eine Stelle unten und eine weiter oben an.`), { nett: true });
+  if (l0.L > 9000) throw Object.assign(new Error(`Zwischen den Punkten liegen ${de(l0.L / 1000, 1)} Kilometer. Die längsten Seilbahnen in einem Stück schaffen etwa 7 Kilometer. Setz die Punkte näher zusammen.`), { nett: true });
+  schritt(job, "Vermesse das Gelände entlang der Seillinie");
+  const p = await profilZwischen(A, B, 20, 30, 301);
+  // Talstation ist immer der niedrigere Punkt (x läuft von Tal nach Berg)
+  let prof = p.profil, richtung = p.richtung, tal = A, berg = B;
+  if (prof[0].z > prof[prof.length - 1].z) { prof = prof.map((q) => ({ x: -q.x, z: q.z })).reverse(); richtung = (richtung + 180) % 360; tal = B; berg = A; }
+  const zM = hoeheBei(prof, 0), ort = { lat: p.mitte.lat, lon: p.mitte.lon };
+  let art = wunsch.typ && SEILBAHN[wunsch.typ] ? wunsch.typ : "umlauf";
+  let pkt = stuetzenSetzen(prof, { sag: SEILBAHN[art].sag });
+  const felderVon = (q) => q.slice(1).map((s, i) => s.x - q[i].x);
+  let neu = seilbahnArt(wunsch.typ, felderVon(pkt), p.L);
+  if (neu === "pendel" && pkt.length > 5) neu = "dreiseil"; // Pendelbahnen haben nur wenige Stützen
+  if (neu !== art) { art = neu; pkt = stuetzenSetzen(prof, { sag: SEILBAHN[art].sag }); }
+  const S = SEILBAHN[art], felder = felderVon(pkt), stuetzen = pkt.filter((q) => !q.station);
+  schritt(job, `${S.name}: ${stuetzen.length} Stützen, größtes Feld ${de(Math.max(...felder))} m`);
+  const dz = prof[prof.length - 1].z - prof[0].z, schraeg = Math.hypot(p.L, dz);
+  const fahrzeit = schraeg / S.v + 40; // + Ein-/Ausfahrt
+  const kabinen = art === "pendel" ? 2 : Math.max(2, Math.round((2 * schraeg) / Math.max(60, S.abstand)));
+  const leistung = art === "pendel" ? Math.round((S.kabine * 3600) / (fahrzeit + 120)) : S.leistung;
+  // höchster Abstand Seil ↔ Boden
+  let hoechst = 0;
+  for (let i = 0; i < pkt.length - 1; i++) for (const q of prof) if (q.x > pkt[i].x && q.x < pkt[i + 1].x) hoechst = Math.max(hoechst, seilY(pkt[i], pkt[i + 1], q.x, S.sag) - q.z);
+  // Seil (Überschlag): Seilgewicht + Kabinen, Zugkraft H = q·l²/(8f) im größten Feld, Bruchsicherheit 4,5 (EN 12927)
+  const lmax = Math.max(...felder), f = S.sag * lmax;
+  const dSeil = art === "dreiseil" ? 0.058 : art === "pendel" ? 0.07 : art === "sessel" ? 0.05 : 0.054;
+  const seilKg = Math.PI * (dSeil / 2) ** 2 * 7850 * 0.8; // kg/m (Füllgrad 80 %)
+  const kabKg = art === "pendel" ? 0 : (S.kabine * 80 + S.kabine * 60) / Math.max(40, S.abstand);
+  const q = (seilKg + kabKg) * 9.81 / 1000; // kN/m
+  const Hz = (q * lmax * lmax) / (8 * Math.max(1, f)) + (art === "pendel" ? (S.kabine * 80 + 14000) * 9.81 / 1000 * lmax / (4 * Math.max(1, f)) : 0);
+  const bruch = (dSeil * 1000) ** 2 * 0.53; // kN, grob für Litzenseile (≈ 0,53·d² mit d in mm)
+  const sicherheit = bruch / Math.max(1, Hz);
+  const antrieb = Math.round(((leistung / 3600) * 80 * 9.81 * Math.max(0, dz)) / 0.82 / 1000 * 1.25 + schraeg * 0.06);
+  const kosten = Math.round((S.station * 2 + S.euroKm * schraeg / 1000 + stuetzen.length * 0.6e6) / 1e5) / 10;
+  const bauzeit = Math.round(Math.min(48, 12 + schraeg / 500 + stuetzen.length * 0.6));
+  const hoechsteStuetze = stuetzen.reduce((a, s) => Math.max(a, s.H), 0);
+
+  // ---------- Bauteile (x = Seilachse von Tal nach Berg, y = oben relativ zur Mitte, z = quer) ----------
+  const y0 = (z) => z - zM, spur = S.spur;
+  const steps = [];
+  const station = (x, z, seite, name, berg) => {
+    const yb = y0(z), sx = berg ? 1 : -1, lang = art === "pendel" ? 34 : 30, breit = art === "pendel" ? 22 : 16;
+    const xm = x - sx * (lang / 2 - 6);
+    return [
+      box(`${name} Fundament ${seite}`, [xm, yb - 1.2, 0], [lang + 2, 3, breit + 2], "grau", "beton"),
+      box(`${name} Halle ${seite}`, [xm, yb + 5, 0], [lang, 10, breit], "grau", "beton_hell"),
+      box(`${name} Glasfront ${seite}`, [xm - sx * (lang / 2 - 0.2), yb + 5, 0], [0.4, 8, breit - 2], "glas", null),
+      box(`${name} Dach ${seite}`, [xm, yb + 10.6, 0], [lang + 3, 1.2, breit + 3], "orange", "stahl_rot"),
+      box(`${name} Bahnsteig ${seite}`, [xm, yb + SEIL_HOCH - 4.4, 0], [lang - 4, 0.4, breit - 3], "grau", "beton"),
+      zyl(`${name} Seilscheibe ${seite}`, [x + sx * 3, yb + SEIL_HOCH, 0], spur + 0.8, 0.6, "y", "grau", "stahl_grau"),
+      box(`${name} Schriftzug ${seite}`, [xm, yb + 12.2, 0], [lang * 0.5, 1.8, 0.4], "orange", "licht"),
+    ];
+  };
+  steps.push({ status: "Stationen", sagen: `Zuerst die Talstation auf ${de(prof[0].z)} Metern und die Bergstation auf ${de(prof[prof.length - 1].z)} Metern, ${de(dz)} Meter höher.`, teile: [
+    ...station(prof[0].x, prof[0].z, "West", "Talstation", false), ...station(prof[prof.length - 1].x, prof[prof.length - 1].z, "Ost", "Bergstation", true)] });
+  const st = [];
+  stuetzen.forEach((s, i) => {
+    const yb = y0(s.z), nm = `Stütze ${i + 1}`;
+    st.push(box(`${nm} Fundament`, [s.x, yb - 0.5, 0], [7, 2, 7], "grau", "beton"));
+    st.push(zyl(nm, [s.x, yb + s.H / 2, 0], Math.max(0.9, s.H / 34), s.H, "y", "grau", "stahl_grau", { radius2: 0.75 }));
+    st.push(box(`${nm} Joch`, [s.x, yb + s.H + 0.4, 0], [1.6, 1.2, 2 * spur + 3], "grau", "stahl_grau"));
+    for (const sz of [-1, 1]) st.push(box(`${nm} Rollenbatterie`, [s.x, yb + s.H + 1.4, sz * spur], [8, 0.8, 0.8], "gelb", null));
+    st.push(box(`${nm} Wartungsbühne`, [s.x, yb + s.H - 1.2, 0], [3, 0.2, 2 * spur + 4], "grau", "stahl_grau"));
+  });
+  if (st.length) steps.push({ status: "Stützen", sagen: `${stuetzen.length} ${stuetzen.length === 1 ? "Stütze steht" : "Stützen stehen"} genau da, wo das Gelände dem Seil zu nah kommt. Die höchste ist ${de(hoechsteStuetze)} Meter hoch.`, teile: st });
+  // Seile: Linie je Fahrbahn (bergauf / bergab), bei 3S zusätzlich zwei Tragseile
+  const seilPunkte = (z, dy = 0) => {
+    const out = [[prof[0].x + 3, y0(pkt[0].y - SEIL_HOCH) + SEIL_HOCH + dy, z]];
+    for (let i = 0; i < pkt.length - 1; i++) {
+      const a = pkt[i], b = pkt[i + 1], n = Math.max(2, Math.min(24, Math.ceil((b.x - a.x) / 60)));
+      for (let k = 1; k <= n; k++) { const x = a.x + ((b.x - a.x) * k) / n; out.push([r3(x), r3(y0(seilY(a, b, x, S.sag)) + dy + (a.station && k === 0 ? 0 : 0)), z]); }
+    }
+    return out;
+  };
+  const seile = [];
+  for (const sz of [-1, 1]) {
+    seile.push(rohr(art === "dreiseil" ? "Zugseil" : art === "pendel" ? "Tragseil" : "Förderseil", seilPunkte(sz * spur), dSeil * 2.2, "chrom", "seil"));
+    if (art === "dreiseil" || art === "pendel") seile.push(rohr(art === "pendel" ? "Zugseil" : "Tragseil", seilPunkte(sz * spur, art === "dreiseil" ? 0.9 : -1.2), dSeil * 2.2, "chrom", "seil"));
+  }
+  steps.push({ status: "Seile", sagen: `Jetzt die Seile: ${art === "dreiseil" ? "je Fahrbahn zwei Tragseile und ein Zugseil" : art === "pendel" ? "Tragseile und Zugseil" : "ein umlaufendes Förderseil"}, ${de(dSeil * 1000)} Millimeter dick. Das größte Spannfeld ist ${de(lmax)} Meter lang.`, teile: seile });
+  // Kabinen
+  const kab = [];
+  const seilBei = (x) => { for (let i = 0; i < pkt.length - 1; i++) if (x >= pkt[i].x && x <= pkt[i + 1].x) return y0(seilY(pkt[i], pkt[i + 1], x, S.sag)); return y0(pkt[0].y); };
+  const x0 = prof[0].x + 20, x1 = prof[prof.length - 1].x - 20;
+  const proSeite = art === "pendel" ? 1 : Math.min(14, Math.max(1, Math.round(kabinen / 2)));
+  const gr = art === "pendel" ? [9, 3.2, 4.4] : art === "dreiseil" ? [4.4, 2.6, 3] : art === "sessel" ? [1.2, 0.9, 3] : [2.4, 2.3, 2.1];
+  for (const sz of [-1, 1]) for (let k = 0; k < proSeite; k++) {
+    const f = proSeite === 1 ? (sz < 0 ? 0.32 : 0.68) : (k + (sz < 0 ? 0.25 : 0.75)) / proSeite;
+    const x = x0 + f * (x1 - x0), ys = seilBei(x), z = sz * spur, hg = art === "pendel" ? 3.5 : 2.2;
+    kab.push(rohr("Gehänge", [[x, ys, z], [x, ys - hg, z]], 0.12, "grau", "stahl_grau"));
+    kab.push(box("Kabine", [x, ys - hg - gr[1] / 2, z], gr, "orange", "autolack"));
+    kab.push(box("Kabinenfenster", [x, ys - hg - gr[1] * 0.4, z], [gr[0] + 0.04, gr[1] * 0.4, gr[2] + 0.04], "glas", null));
+  }
+  steps.push({ status: "Kabinen", sagen: art === "pendel" ? `Zum Schluss die beiden Großkabinen für je ${S.kabine} Personen.` : `Zum Schluss die ${S.kurz}. Sie fahren mit ${de(S.v, 1)} Metern pro Sekunde.`, teile: kab });
+
+  const ortName = ortName0 || await ortsname(ort.lat, ort.lon).catch(() => "");
+  const name = art === "pendel" ? "Pendelbahn" : art === "sessel" ? "Sesselbahn" : "Seilbahn";
+  const plan = ergebnis(name, S.name, steps, { Länge: schraeg, Höhenunterschied: dz }, `${S.name} von der Tal- zur Bergstation.`);
+  plan.titel = `${name}${ortName ? ` bei ${ortName}` : ""}`; plan.einleitung = `Ich baue die ${name} zwischen deinen Punkten.`;
+  plan.kennzahlen = [
+    ["Bahn", S.name], ["Länge", `${de(schraeg)} m am Seil (${de(p.L)} m Luftlinie)`], ["Höhenunterschied", `${de(dz)} m`],
+    ["Stützen", stuetzen.length ? `${stuetzen.length}, die höchste ${de(hoechsteStuetze)} m` : "keine – freies Spannfeld"],
+    ["Größtes Spannfeld", `${de(lmax)} m`], ["Höchster Punkt über Grund", `${de(hoechst)} m`],
+    ["Fahrzeit", `${de(Math.floor(fahrzeit / 60))}:${String(Math.round(fahrzeit % 60)).padStart(2, "0")} Minuten`], ["Förderleistung", `${de(leistung)} Personen pro Stunde`],
+    ["Kabinen", art === "pendel" ? `2 × ${S.kabine} Personen` : `${kabinen} ${S.kurz}`], ["Antrieb", `ca. ${de(antrieb)} kW`],
+    ["Baukosten", `ca. ${de(kosten, 1)} Mio. €`], ["Bauzeit", `ca. ${de(bauzeit)} Monate`],
+  ].map(([label, wert]) => ({ label, wert }));
+  plan.statik = [
+    { titel: "Seil (Überschlag nach EN 12927)", zeilen: [
+      { label: "Seil", wert: `Ø ${de(dSeil * 1000)} mm, ${de(seilKg, 1)} kg pro Meter` },
+      { label: "Durchhang größtes Feld", wert: `${de(f)} m auf ${de(lmax)} m` },
+      { label: "Seilzug", wert: `ca. ${de(Hz)} kN` },
+      { label: "Bruchkraft", wert: `ca. ${de(bruch)} kN` },
+      { label: "Sicherheit", wert: `${de(sicherheit, 1)}-fach (nötig: 4,5)${sicherheit < 4.5 ? " – Seil muss dicker werden" : " – hält"}` },
+    ] },
+    ...(stuetzen.length ? [{ titel: "Stützen einzeln", zeilen: stuetzen.map((s, i) => ({ label: `Stütze ${i + 1}`, wert: `${de(s.H)} m hoch, bei ${de(s.x - prof[0].x)} m, Boden ${de(s.z)} m NN` })) }] : []),
+    { titel: "Hinweis", zeilen: [{ label: "Genauigkeit", wert: "Vorplanung von Friday aus dem Höhenmodell – eine echte Seilbahn plant ein Seilbahn-Ingenieur mit Vermessung vor Ort" }] },
+  ];
+  plan.fazit = `Fertig, Chef. Die ${name} steht.`;
+  const ansage = {
+    start: `Ich lege ein Raster über die Strecke und vermesse das Gelände zwischen deinen Punkten. Unten die Talstation, oben die Bergstation, ${de(dz)} Meter höher. Ich baue eine ${S.name}.`,
+    ende: `Fertig. Die ${name} ist ${de(schraeg)} Meter lang und überwindet ${de(dz)} Höhenmeter. ${stuetzen.length ? `Sie hat ${stuetzen.length} ${stuetzen.length === 1 ? "Stütze" : "Stützen"}, die höchste ist ${de(hoechsteStuetze)} Meter hoch.` : "Sie spannt ohne eine einzige Stütze."} An der höchsten Stelle schwebst du ${de(hoechst)} Meter über dem Boden. Eine Fahrt dauert ${de(Math.round(fahrzeit / 60))} Minuten.`,
+  };
+  const pr = projektion(ort.lat, ort.lon), r = [Math.sin(richtung * RAD), Math.cos(richtung * RAD)];
+  const xl = prof[0].x, xr = prof[prof.length - 1].x;
+  const anker = [[xl, prof[0].z], [xr, prof[prof.length - 1].z]].map(([x, z]) => ({ x: runde(x), y: runde(z - zM), ...pr.von(r[0] * x, r[1] * x) }));
+  const werte = { typ: art, typName: S.name, spannweite: Math.round(p.L), laenge: Math.round(schraeg), hoehe: Math.round(dz), deck: Math.round(Math.max(SEIL_HOCH, hoechst / 2)), stuetzen: stuetzen.length, kosten, bauzeit };
+  return {
+    art: "seilbahn", titel: plan.titel, ort: { name: ortName, lat: ort.lat, lon: ort.lon },
+    karte: { lat: ort.lat, lon: ort.lon, achse: richtung, wasserHoehe: zM, ufer: [tal, berg].map((q) => ({ lat: q.lat, lon: q.lon })), abriss: [], radius: Math.max(300, p.L * 0.75), anker, punkte: [A, B],
+      seillinie: [-1, 1].map((sz) => seilPunkte(sz * spur)) },
+    lage: {}, werte, kennzahlen: plan.kennzahlen, statik: plan.statik, plan, skizze: null, sprechen: ansage.start, ansage,
+    quellen: ["Copernicus-Höhenmodell (Open-Meteo), Profil zwischen deinen Punkten"],
+  };
+}
+
+/** Seilbahn ohne zwei Punkte: an einer Stelle mit Tal die beiden Hänge als Stationen nehmen. */
+async function seilbahnAmOrt(job, wunsch, ort) {
+  schritt(job, "Suche die Talhänge rundherum");
+  const tal = await talSuchen(ort.lat, ort.lon).catch(() => null);
+  if (!tal) throw Object.assign(new Error("Für die Seilbahn brauche ich zwei Punkte. Tipp in der 3D-Karte die Talstation und die Bergstation an, dann sag: „Friday, bau mir hier eine Seilbahn.“"), { nett: true });
+  const pr = projektion(ort.lat, ort.lon), r = [Math.sin(tal.richtung * RAD), Math.cos(tal.richtung * RAD)];
+  return analyseSeilbahn(job, wunsch, pr.von(-r[0] * tal.dl, -r[1] * tal.dl), pr.von(r[0] * tal.dr, r[1] * tal.dr));
+}
+
 function ansageBruecke(lage, b, statik) {
   const g = lage.gewaesser, n = g.name ? mitArtikel(g.name).replace(/^./, (c) => c.toUpperCase()) : "Das Gewässer";
   const la = (statik || []).find((x) => x.werte)?.werte;
@@ -1760,7 +2102,10 @@ export function starte(wunsch, ort, text = "") {
   jobs.set(seq, job);
   for (const id of jobs.keys()) if (id < seq - 8) jobs.delete(id);
   (async () => {
-    const ergebnisRoh = wunsch.art === "bruecke" ? await analyseBruecke(job, wunsch, ort) : await analyseHochhaus(job, wunsch, ort);
+    const [A, B] = (wunsch.punkte || []).slice(-2);
+    const ergebnisRoh = wunsch.art === "seilbahn" ? await (B ? analyseSeilbahn(job, wunsch, A, B) : seilbahnAmOrt(job, wunsch, ort))
+      : wunsch.art === "bruecke" && B ? await analysePunktBruecke(job, wunsch, A, B)
+        : wunsch.art === "bruecke" ? await analyseBruecke(job, wunsch, ort) : await analyseHochhaus(job, wunsch, ort);
     if (ergebnisRoh.plan && werkstattZeigen) {
       try { ergebnisRoh.werkstattId = werkstattZeigen(text || ergebnisRoh.titel, ergebnisRoh.plan); } catch (err) { console.error("Geo-Bau → Werkstatt:", err.message); }
     }
@@ -1791,6 +2136,13 @@ export async function weitWeg(ort, heimFn) {
 /** v13.4.0: Gibt es einen fertigen Bau auf der Karte (für „mach ein Zeitraffer-Video vom Bau“)? */
 export function geobauFertig() { const lj = letzterJob(); return Boolean(lj?.status === "fertig" && lj.ergebnis?.art !== "abriss"); }
 export const R_BAUVIDEO = R_VIDEO;
+
+/** Punkte aus dem Dashboard prüfen: höchstens 4, jeweils lat/lon im gültigen Bereich. */
+export function gueltigePunkte(liste) {
+  if (!Array.isArray(liste)) return [];
+  return liste.slice(-4).map((p) => ({ lat: Number(p?.lat), lon: Number(p?.lon), hoehe: Number.isFinite(Number(p?.hoehe)) ? Number(p.hoehe) : null }))
+    .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon) && Math.abs(p.lat) <= 85 && Math.abs(p.lon) <= 180);
+}
 
 const OHNE_ORT = "Wo genau? Markier die Stelle in Google Maps, oder öffne die 3D-Karte und flieg hin. Du kannst auch den Ort sagen, zum Beispiel: „Friday, bau mir eine Brücke über den Retsee in Hönow.“";
 
@@ -1826,7 +2178,9 @@ export async function quickCommand(text, opts = {}) {
   const tipp = opts.karte ? null : "tipp" in opts ? opts.tipp : letzterTipp(); // v10.5.1: angetippte Stelle im Weltgeschehen
   let w = erkenne(text, { karteOffen: Boolean(opts.karte || karteFrisch || ausText || tipp) });
   let mac = null;
-  if (w && !ausText && !w.ortText && R_GOOGLE.test(t)) mac = await macOrt({ nurGenau: false }).catch(() => null);
+  // v14.1.0: In der 3D-Karte angetippte Punkte (A, B) gehen vor Kartenmitte und Google Maps
+  const punkte = gueltigePunkte(opts.karte?.punkte);
+  if (w && punkte.length) { /* keine Google-Maps-Suche nötig */ } else if (w && !ausText && !w.ortText && R_GOOGLE.test(t)) mac = await macOrt({ nurGenau: false }).catch(() => null);
   else if (w && !ausText && !w.ortText && R_DORT.test(t)) mac = await macOrt({ nurGenau: true }).catch(() => null);
   // „bau mir eine Brücke“ ohne Ortsangabe, aber in Google Maps ist eine Stelle markiert → die nehmen
   if (!w && !opts.karte) {
@@ -1838,7 +2192,14 @@ export async function quickCommand(text, opts = {}) {
   }
   if (!w) return null;
   let ort = null;
-  if (ausText) ort = { lat: ausText.lat, lon: ausText.lon, name: ausText.name || "" };
+  const mitPunkten = !ausText && !w.ortText && punkte.length > 0 && w.art !== "abriss";
+  if (mitPunkten && punkte.length >= 2 && (w.art === "bruecke" || w.art === "seilbahn")) {
+    const [A, B] = punkte.slice(-2);
+    w = { ...w, punkte: [A, B] };
+    ort = { lat: (A.lat + B.lat) / 2, lon: (A.lon + B.lon) / 2, name: "" };
+    mac = null;
+  } else if (mitPunkten) { const P = punkte[punkte.length - 1]; ort = { lat: P.lat, lon: P.lon, name: "" }; mac = null; }
+  if (ort) { /* schon gesetzt */ } else if (ausText) ort = { lat: ausText.lat, lon: ausText.lon, name: ausText.name || "" };
   else if (w.ortText || (w.flussName && !w.hier && !opts.karte)) {
     try { ort = await (opts.finden || ortFinden)(w.ortText || w.flussName); } catch (err) { return { answer: err.message || "Der Kartendienst ist gerade nicht erreichbar.", actions: [] }; }
     if (!ort) return { answer: `„${w.ortText || w.flussName}“ finde ich auf der Karte nicht.`, actions: [] };
@@ -1865,6 +2226,11 @@ export async function quickCommand(text, opts = {}) {
       : `Ich nehme die Stelle aus ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")}${mac.name ? `: ${mac.name}` : ""}. `) : "";
   // v13.3.0: Marker weit weg von zu Hause (z. B. alter Google-Maps-Tab in Schottland) → laut sagen, wo das ist.
   const weit = mac ? await weitWeg(ort, opts.heim).catch(() => "") : "";
-  const satz = w.art === "bruecke" ? "Ich schaue mir die Stelle an: Wasser, Ufer und Schifffahrt." : w.art === "abriss" ? "Ich schaue, was da steht." : "Ich schaue mir das Grundstück an.";
+  if (mitPunkten) {
+    const job2 = starte(w, ort, text);
+    const satz2 = w.punkte ? (w.art === "seilbahn" ? "Ich nehme deine Punkte A und B und vermesse das Gelände dazwischen für die Seilbahn." : "Ich nehme deine Punkte A und B und vermesse, was dazwischen liegt.") : "Ich nehme deinen Punkt und schaue mir die Stelle an.";
+    return { answer: satz2, actions: ["welt3d", `geobau:${job2.id}`, "welt3d_punkte_aus"] };
+  }
+  const satz = w.art === "seilbahn" ? "Ich suche die Talhänge für die Seilbahn." : w.art === "bruecke" ? "Ich schaue mir die Stelle an: Wasser, Ufer und Schifffahrt." : w.art === "abriss" ? "Ich schaue, was da steht." : "Ich schaue mir das Grundstück an.";
   return { answer: woher + weit + satz, actions: ["welt3d", `geobau:${job.id}`] };
 }

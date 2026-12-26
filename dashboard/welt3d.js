@@ -24,7 +24,8 @@
   #welt3d .w3-zu:hover { box-shadow: 0 0 14px var(--cyan, #ff8a1e); }
   #welt3d .w3-hinweis { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: min(440px, calc(100vw - 40px)); text-align: center; font: 15px/1.45 system-ui, sans-serif; padding: 16px 20px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 45%, transparent); background: rgba(10, 6, 3, .72); }
   #welt3d .w3-hinweis:empty { display: none; }
-  #welt3d .w3-hinweis button { margin-top: 12px; }
+  #welt3d .w3-hinweis button { margin-top: 12px; pointer-events: auto; }
+  #welt3d .w3-hinweis { pointer-events: none; } /* v14.1.0: Hinweise blockieren das Antippen von Punkten nicht */
   #welt3d .w3-quelle { position: absolute; left: 10px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 20px); font: 10px/1.3 system-ui, sans-serif; opacity: .65; }
   #welt3d .w3-quelle img { max-height: 14px; vertical-align: middle; }
   #welt3d .w3-quelle a { color: inherit; }
@@ -34,6 +35,12 @@
   #welt3d .w3-tipp { position: absolute; left: 50%; bottom: calc(34px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); text-align: center; font: 14px/1.4 system-ui, sans-serif; padding: 10px 16px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 45%, transparent); background: rgba(10, 6, 3, .7); pointer-events: none; }
   #welt3d .w3-tipp:empty { display: none; }
   html.geobau-werkstatt #welt3d { visibility: hidden; }
+  /* v14.1.0 Punkte antippen (A/B) zum Bauen dazwischen */
+  #welt3d .w3-punkte { pointer-events: auto; height: 34px; border-radius: 17px; border: 1px solid color-mix(in srgb, var(--cyan, #ff8a1e) 55%, transparent); background: rgba(10, 6, 3, .6); color: #f3ece4; padding: 0 12px; font: 600 13px system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+  #welt3d .w3-punkte[hidden] { display: none; }
+  #welt3d .w3-punkte:hover { box-shadow: 0 0 12px var(--cyan, #ff8a1e); }
+  #welt3d.lage .w3-titel::after { content: " · LAGEZENTRUM"; }
+  @media (max-width: 900px) { #welt3d .w3-suche { width: min(170px, 34vw); } #welt3d .w3-titel { display: none; } }
   `;
   function bauen() {
     if (document.getElementById("welt3d")) return document.getElementById("welt3d");
@@ -41,12 +48,13 @@
     const box = document.createElement("div");
     box.id = "welt3d"; box.className = "hidden"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "3D-Welt");
     box.innerHTML = `<div id="welt3d-karte"></div>
-      <div class="w3-kopf"><span class="w3-titel">◆ 3D-WELT</span><span class="w3-ort"></span><input class="w3-suche" type="search" enterkeyhint="go" placeholder="Ort suchen …" aria-label="Ort suchen"><button class="w3-zu" type="button" aria-label="3D-Welt schließen">✕</button></div>
+      <div class="w3-kopf"><span class="w3-titel">◆ 3D-WELT</span><span class="w3-ort"></span><input class="w3-suche" type="search" enterkeyhint="go" placeholder="Ort suchen …" aria-label="Ort suchen"><button class="w3-punkte" type="button" hidden aria-label="Punkte löschen">✕ Punkte</button><button class="w3-zu" type="button" aria-label="3D-Welt schließen">✕</button></div>
       <div class="w3-tipp"></div>
       <div class="w3-hinweis"></div>
       <div class="w3-quelle"></div>`;
     document.body.append(box);
     box.querySelector(".w3-zu").addEventListener("click", close);
+    box.querySelector(".w3-punkte").addEventListener("click", () => punkteLoeschen());
     // v10.3.0: Ort suchen und hinfliegen (ohne dass Friday etwas sagt)
     const su = box.querySelector(".w3-suche");
     su.addEventListener("keydown", async (e) => {
@@ -94,6 +102,8 @@
 
   // ---------- Zustand ----------
   let viewer = null, start = null, offen = false, gebaeude = null, gebaeudeArt = "", wahl = "osm", holo = false, rundflug = null, warteFlug = null;
+  // v14.1.0: Lagezentrum-Modus (echtes Foto-3D bis auf die Straße) und angetippte Punkte A/B
+  let lageModus = false, punkte = [], punktEnts = [], tippHandler = null;
 
   async function schluessel() {
     const api = F().api;
@@ -150,6 +160,78 @@
     } catch { return null; }
   }
   const tipp = (t) => { const e = $(".w3-tipp"); if (e) e.textContent = t || ""; };
+
+  // ---------- v14.1.0 Punkte antippen ----------
+  const PUNKT_NAME = ["A", "B"];
+  const fmtM = (m) => (m >= 1000 ? `${(m / 1000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} km` : `${Math.round(m).toLocaleString("de-DE")} m`);
+  function abstand(a, b) {
+    const k = Math.cos(((a.lat + b.lat) / 2) * Math.PI / 180);
+    return Math.hypot((b.lon - a.lon) * 111320 * k, (b.lat - a.lat) * 110540);
+  }
+  function punkteZeichnen() {
+    const C = window.Cesium;
+    for (const e of punktEnts) try { viewer?.entities.remove(e); } catch { /* egal */ }
+    punktEnts = [];
+    const knopf = $(".w3-punkte"); if (knopf) knopf.hidden = !punkte.length;
+    if (!viewer || !C) return;
+    const farbe = C.Color.fromCssColorString(themaFarbe());
+    punkte.forEach((p, i) => {
+      const pos = C.Cartesian3.fromDegrees(p.lon, p.lat, (p.h ?? 0) + 1.5);
+      punktEnts.push(viewer.entities.add({ position: pos,
+        point: { pixelSize: 15, color: farbe, outlineColor: C.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+        label: { text: PUNKT_NAME[i], font: "700 16px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(0, -22), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
+    });
+    if (punkte.length === 2) {
+      const [a, b] = punkte, ha = (a.h ?? 0) + 1.5, hb = (b.h ?? 0) + 1.5;
+      punktEnts.push(viewer.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArrayHeights([a.lon, a.lat, ha, b.lon, b.lat, hb]), width: 3, material: new C.PolylineDashMaterialProperty({ color: farbe, dashLength: 18 }), depthFailMaterial: new C.PolylineDashMaterialProperty({ color: farbe.withAlpha(0.5), dashLength: 18 }) } }));
+      const dh = Number.isFinite(a.h) && Number.isFinite(b.h) ? Math.round(Math.abs(b.h - a.h)) : null;
+      punktEnts.push(viewer.entities.add({ position: C.Cartesian3.fromDegrees((a.lon + b.lon) / 2, (a.lat + b.lat) / 2, Math.max(ha, hb) + 8),
+        label: { text: `${fmtM(abstand(a, b))}${dh != null ? ` · ${dh.toLocaleString("de-DE")} m Höhenunterschied` : ""}`, font: "600 14px system-ui", fillColor: C.Color.WHITE, showBackground: true, backgroundColor: C.Color.fromCssColorString("rgba(20,10,2,0.75)"), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
+    }
+    viewer.scene.requestRender();
+  }
+  function stelleBei(pos) {
+    const C = window.Cesium, sc = viewer.scene;
+    const alsOrt = (p) => {
+      const c = p ? C.Cartographic.fromCartesian(p) : null;
+      if (!c || !Number.isFinite(c.latitude) || !Number.isFinite(c.height) || Math.abs(c.height) > 12000) return null;
+      return { lat: +C.Math.toDegrees(c.latitude).toFixed(6), lon: +C.Math.toDegrees(c.longitude).toFixed(6), h: Math.round(c.height * 10) / 10 };
+    };
+    // 1. echte 3D-Oberfläche (Foto-3D, Gebäude), 2. Gelände, 3. Ellipsoid (Gelände lädt noch)
+    let o = null;
+    try { if (sc.pickPositionSupported) o = alsOrt(sc.pickPosition(pos)); } catch { o = null; }
+    if (!o) { try { const ray = viewer.camera.getPickRay(pos); o = alsOrt(ray ? sc.globe.pick(ray, sc) : null); } catch { o = null; } }
+    if (!o) o = alsOrt(viewer.camera.pickEllipsoid(pos));
+    return o;
+  }
+  function punktSetzen(p) {
+    if (!p) return;
+    if (punkte.length >= 2) punkte = [];
+    punkte.push(p);
+    punkteZeichnen();
+    if (punkte.length === 1) tipp("Punkt A gesetzt. Tipp jetzt den zweiten Punkt an.");
+    else tipp(`A – B: ${fmtM(abstand(punkte[0], punkte[1]))}. Sag: „Friday, spann hier eine Brücke drüber“ oder „bau eine Seilbahn dazwischen“.`);
+    clearTimeout(punktSetzen.t); punktSetzen.t = setTimeout(() => tipp(""), 14000);
+  }
+  function punkteLoeschen() { punkte = []; punkteZeichnen(); tipp(""); }
+  function tippenAn() {
+    const C = window.Cesium;
+    if (!viewer || !C || tippHandler) return;
+    tippHandler = new C.ScreenSpaceEventHandler(viewer.scene.canvas);
+    tippHandler.setInputAction((e) => {
+      if (!offen || window.FridayGeobau?.laeuft?.()) return;
+      // ein Tipp auf einen gebauten Teil oder Punkt zählt nicht als neuer Punkt
+      try { const g = viewer.scene.pick(e.position); if (g?.id && punktEnts.includes(g.id)) return; } catch { /* egal */ }
+      punktSetzen(stelleBei(e.position));
+    }, C.ScreenSpaceEventType.LEFT_CLICK);
+  }
+  // „Friday, setz hier einen Punkt“ → Bildmitte
+  function punktMitte() {
+    if (!viewer) return false;
+    const cv = viewer.canvas;
+    punktSetzen(stelleBei(new window.Cesium.Cartesian2(cv.clientWidth / 2, cv.clientHeight / 2)));
+    return true;
+  }
 
   let bodenTimer = null;
   function fotoBodenSteuern(ts) {
@@ -257,6 +339,9 @@
       sc.globe.enableLighting = false;
       sc.fog.enabled = true;
       if (h) { viewer.resolutionScale = 0.85; sc.globe.maximumScreenSpaceError = 2.5; }
+      // v14.1.0: ganz nah ran (bis zur Straßenlaterne) und Punkte antippen
+      sc.screenSpaceCameraController.minimumZoomDistance = 2;
+      tippenAn();
       // Jede Berührung beendet den Rundflug.
       const stopp = () => rundflugStopp();
       viewer.canvas.addEventListener("pointerdown", stopp, { passive: true });
@@ -265,7 +350,8 @@
       // Startblick: Europa von weit oben.
       viewer.camera.setView({ destination: C.Cartesian3.fromDegrees(10.5, 46, 9000000) });
       hinweis("");
-      gebaeudeSetzen(wahl);
+      // v14.1.0: Im Lagezentrum gleich das echte Foto-3D (wie Google Earth) – fällt bei Fehler selbst auf OpenStreetMap zurück
+      gebaeudeSetzen(lageModus && wahl !== "aus" ? "google" : wahl);
       return true;
     })();
     const ok = await start;
@@ -276,6 +362,8 @@
   function abbauen() {
     rundflugStopp();
     try { viewer?.destroy(); } catch { /* egal */ }
+    try { tippHandler?.destroy(); } catch { /* egal */ }
+    tippHandler = null; punktEnts = [];
     viewer = null; gebaeude = null; gebaeudeArt = "";
     const k = document.getElementById("welt3d-karte"); if (k) k.innerHTML = "";
     const q = $(".w3-quelle"); if (q) q.innerHTML = "";
@@ -341,12 +429,17 @@
     box.classList.remove("hidden");
     document.documentElement.classList.add("welt3d-offen");
     if (ziel) warteFlug = ziel;
+    if (ziel?.lage) lageModus = true;
+    box.classList.toggle("lage", lageModus);
     const ok = await aufbauen();
     if (!ok || !offen) return;
     if (warteFlug) { const z = warteFlug; warteFlug = null; fliege(z); }
+    punkteZeichnen();
+    if (lageModus && gebaeudeArt !== "google" && wahl !== "aus") gebaeudeSetzen("google");
+    if (lageModus && !punkte.length) { tipp("Zum Bauen: tipp zwei Stellen an (A und B), dann sag zum Beispiel „Friday, spann hier eine Brücke drüber“ oder „bau eine Gondel dazwischen“."); setTimeout(() => tipp(""), 16000); }
   }
   function close() {
-    offen = false; warteFlug = null; versteckt = { ids: [], polygone: [] };
+    offen = false; warteFlug = null; versteckt = { ids: [], polygone: [] }; lageModus = false; punkte = [];
     try { window.FridayGeobau?.weg?.({ still: true }); } catch { /* egal */ }
     document.getElementById("welt3d")?.classList.add("hidden");
     document.documentElement.classList.remove("welt3d-offen");
@@ -365,6 +458,10 @@
     const a = (liste || []).filter((x) => typeof x === "string");
     if (a.includes("verbindungen")) window.openDienste?.();
     if (a.includes("welt3d_aus")) { if (offen) close(); return; }
+    // v14.1.0: aus dem Lagezentrum heraus (bleibt darunter offen, ✕ führt zurück zum Globus)
+    if (a.includes("welt3d_lage")) { lageModus = true; try { if (!window.FridayLage?.offen?.()) window.FridayLage?.open?.(); } catch { /* egal */ } }
+    if (a.includes("welt3d_punkte_aus")) { punkte = []; punkteZeichnen(); }
+    if (a.includes("welt3d_punkt") && offen) punktMitte();
     const ort = a.find((x) => x.startsWith("welt3d_ort:"));
     if (ort) {
       const [lat, lon, radius, ...name] = ort.slice(11).split("|");
@@ -380,5 +477,5 @@
     if (e.key === "Escape" && offen) { e.stopImmediatePropagation(); e.preventDefault(); close(); }
   }, true);
 
-  window.FridayWelt3d = { open: (z) => open(z && typeof z === "object" ? z : undefined), close, offen: () => offen, fliege: (z) => open(z), aktionen, gebaeude: gebaeudeBefehl, _viewer: () => viewer, blick, verstecke, tipp, rundflugStopp, fotoWelt, fotoHoehe, _gebaeudeArt: () => gebaeudeArt };
+  window.FridayWelt3d = { open: (z) => open(z && typeof z === "object" ? z : undefined), close, punkte: () => punkte.map(({ lat, lon, h }) => ({ lat, lon, hoehe: h })), punktSetzen: (p) => punktSetzen(p && { lat: +p.lat, lon: +p.lon, h: Number.isFinite(+p.h) ? +p.h : null }), punkteLoeschen, lage: () => lageModus, offen: () => offen, fliege: (z) => open(z), aktionen, gebaeude: gebaeudeBefehl, _viewer: () => viewer, blick, verstecke, tipp, rundflugStopp, fotoWelt, fotoHoehe, _gebaeudeArt: () => gebaeudeArt };
 })();

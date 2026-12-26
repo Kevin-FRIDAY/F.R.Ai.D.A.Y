@@ -468,7 +468,7 @@ async function askVerstandenKern(opts) {
   return fertig(await askIntern({ ...opts, satzstueck: verstehen.istSatzstueck(text) }));
 }
 
-async function askIntern({ text, channel = "web", image, mode = "normal", targetLang, keepHistory = true, standort, karte = null, nurSchnell = false, verlaufLesen = false, satzstueck = false }) {
+async function askIntern({ text, channel = "web", image, mode = "normal", targetLang, keepHistory = true, standort, karte = null, lageOffen = false, nurSchnell = false, verlaufLesen = false, satzstueck = false }) {
   // Gäste-Modus (v1.169.0): Besuch bekommt keinen privaten Gesprächsverlauf zu sehen, und nichts davon wird gespeichert.
   const gastModus = mode !== "translate" && gaeste.aktiv();
   if (gastModus) { keepHistory = false; verlaufLesen = false; }
@@ -599,7 +599,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   // Werkstatt-Wünsche („einen Ferrari in 3D“) und „das in 3D“ ohne gezeigten Ort bleiben bei Werkstatt/Beamer.
   if (mode !== "translate" && !image && text) {
     try {
-      const w3 = await welt3dQuick(text, { letzterOrt: beamerLetzterOrt, karteOffen: Boolean(karte), verlauf: () => store.getHistory(channel) });
+      const w3 = await welt3dQuick(text, { letzterOrt: beamerLetzterOrt, karteOffen: Boolean(karte), lageOffen, verlauf: () => store.getHistory(channel) });
       if (w3) { actions.push(...w3.actions); return finish(w3.answer); }
     } catch (err) {
       console.error("3D-Welt:", err.message);
