@@ -1399,7 +1399,7 @@
     const r = projection.rotate(), lat = -r[1], lon = ((-r[0] + 540) % 360) - 180;
     const halbBreitePx = W / 2, km = (halbBreitePx / projection.scale()) * 6371;
     const radius = Math.max(400, Math.min(20000, Math.round(km * 1000 * 0.6)));
-    window.FridayWelt3d.open({ lat, lon, radius, name: "" });
+    window.FridayWelt3d.open({ lat, lon, radius, name: "", lage: true }); // v14.1.0: echtes 3D als Teil des Lagezentrums
     return true;
   }
   function zoomBy(factor, sofort = false) {

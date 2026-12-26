@@ -7,6 +7,7 @@ import { normalize } from "./offline.js";
 import { cesiumBereit } from "./cesium.js";
 import { holeJson } from "./verbindungen.js";
 import { finde as routenFinde, heimOrt, schoen } from "./routen.js";
+import { findCountry } from "./lagezentrum.js";
 
 const DREI_D = "(?:3 ?-?d|drei ?-?d(?:e|ee)?)";
 const R_OEFFNEN = new RegExp(`^(?:öffne |oeffne |starte |zeig |mach )?(?:mir )?(?:den |die |das )?(?:${DREI_D}[ -]?(?:globus|welt|weltkarte|karte|erde|ansicht|modus|stadt|städte)|cesium(?: welt| globus)?)(?: an| auf| öffnen| starten)?$`);
@@ -56,6 +57,51 @@ function gebaeudeWunsch(t) {
   return null;
 }
 
+// ---------- v14.1.0 Lagezentrum in echtem 3D ----------
+// Kevin: „Öffne mir das Lagezentrum. Zeig mir in den USA den Canyon.“ → Friday fliegt in der echten 3D-Welt (Cesium, Foto-3D)
+// hin, nah genug bis zur Straßenlaterne. Dort tippt er zwei Punkte an und sagt „spann hier eine Brücke drüber“ (geobau.js).
+// „Öffne Google Maps“ bleibt auch in Friday (die 3D-Karte im Lagezentrum), außer Kevin sagt ausdrücklich „im Browser“.
+// Bekannte Naturwunder und Wahrzeichen mit festen Aussichtspunkten (Photon findet „den Canyon“ sonst als Dorf „Canyon“).
+const WAHRZEICHEN = [
+  { re: /^(?:grand )?canyon$|^gro(?:ß|ss)e(?:r|n)? canyon$/, land: ["840", null], name: "Grand Canyon", lat: 36.0800, lon: -112.1250, radius: 6000 },
+  { re: /^antelope canyon$/, name: "Antelope Canyon", lat: 36.8619, lon: -111.3743, radius: 600 },
+  { re: /^(?:mount )?everest$/, name: "Mount Everest", lat: 27.9881, lon: 86.9250, radius: 7000 },
+  { re: /^matterhorn$/, name: "Matterhorn", lat: 45.9763, lon: 7.6586, radius: 4000 },
+  { re: /^zugspitze$/, name: "Zugspitze", lat: 47.4211, lon: 10.9853, radius: 3000 },
+  { re: /^kilimandscharo$|^kilimanjaro$/, name: "Kilimandscharo", lat: -3.0674, lon: 37.3556, radius: 9000 },
+  { re: /^niagara ?f(?:ä|ae)lle$|^niagara$/, name: "Niagarafälle", lat: 43.0799, lon: -79.0747, radius: 1500 },
+  { re: /^yosemite(?: tal| valley| nationalpark)?$/, name: "Yosemite Valley", lat: 37.7300, lon: -119.5800, radius: 5000 },
+  { re: /^monument valley$/, name: "Monument Valley", lat: 36.9980, lon: -110.0985, radius: 6000 },
+  { re: /^golden gate(?: br(?:ü|ue)cke| bridge)?$/, name: "Golden Gate Bridge", lat: 37.8199, lon: -122.4783, radius: 1800 },
+  { re: /^freiheitsstatue$/, name: "Freiheitsstatue", lat: 40.6892, lon: -74.0445, radius: 500 },
+  { re: /^uluru$|^ayers rock$/, name: "Uluru", lat: -25.3444, lon: 131.0369, radius: 4000 },
+  { re: /^(?:der )?fjord$|^geirangerfjord$/, land: ["578", null], name: "Geirangerfjord", lat: 62.1049, lon: 7.0950, radius: 5000 },
+  { re: /^(?:die )?(?:verdon ?schlucht|gorges du verdon)$/, name: "Verdonschlucht", lat: 43.7600, lon: 6.3500, radius: 4000 },
+  { re: /^(?:der )?(?:königssee|koenigssee)$/, name: "Königssee", lat: 47.5560, lon: 12.9790, radius: 3000 },
+  { re: /^(?:die )?(?:sächsische schweiz|saechsische schweiz|bastei)$/, name: "Bastei, Sächsische Schweiz", lat: 50.9620, lon: 14.0730, radius: 1800 },
+];
+const ARTIKEL = /^(?:der|die|das|den|dem|des) /;
+/** „in den USA den Canyon“ → { was: "canyon", land: USA }, „den Canyon in den USA“ → dito, „Berlin“ → { was: "berlin" } */
+export function zerlegeOrt(text) {
+  let t = String(text || "").trim().replace(/^(?:mir |mal |bitte |jetzt )+/, "");
+  let land = null, was = t;
+  const vorn = t.match(/^(?:in|im|bei) (?:den |der |dem )?([a-zäöüß .-]{2,40}?) (?:(?:den|die|das|der|dem|einen|eine|ein) )(.{2,60})$/);
+  const hinten = t.match(/^(.{2,60}?) (?:in|im) (?:den |der |dem )?([a-zäöüß .-]{2,40})$/);
+  if (vorn && findCountry(vorn[1].trim())) { land = findCountry(vorn[1].trim()); was = vorn[2]; }
+  else if (hinten && findCountry(hinten[2].trim())) { land = findCountry(hinten[2].trim()); was = hinten[1]; }
+  was = was.replace(ARTIKEL, "").trim();
+  return { was, land };
+}
+/** Bekanntes Naturwunder/Wahrzeichen → fester Blick, sonst null. */
+export function wahrzeichen(was, land, { nurMehrdeutig = false } = {}) {
+  const w = String(was || "").toLowerCase().trim();
+  const z = WAHRZEICHEN.find((x) => x.re.test(w) && (!x.land || !land || x.land.includes(land.id)) && (!nurMehrdeutig || x.land));
+  return z ? { name: z.name, lat: z.lat, lon: z.lon, radius: z.radius } : null;
+}
+// „öffne Google Maps / Google Earth / die Karte“ → Friday-eigene 3D-Karte im Lagezentrum
+const R_GOOGLE_MAPS = /^(?:öffne|oeffne|starte|zeig|mach|geh auf|gehe auf)(?: mir| mal| bitte)* (?:die |den |das )?(?:google ?maps|google ?earth|google ?karte|google ?karten|karten ?app|maps|apple ?karten)(?: an| auf)?$/;
+const R_IM_BROWSER = /(?:im|in|mit) (?:dem )?(?:browser|safari|chrome|firefox|tab)|auf dem (?:mac|iphone|handy)/;
+
 const OHNE_SCHLUESSEL = "Für die 3D-Welt brauche ich deinen Cesium-Schlüssel. Öffne Verbindungen, Karte „Cesium 3D-Welt“, und füg ihn dort ein. Bitte nicht in den Chat schreiben.";
 
 // Wie groß ist das Gebiet? Aus Photon-Ausdehnung (extent) oder Ortsart einen Blick-Radius in Metern.
@@ -102,11 +148,20 @@ export async function quickCommand(text, opts = {}) {
   const finden = opts.finden || ortFinden;
 
   if (R_AUS.test(t)) return { answer: "3D-Welt ist zu.", actions: ["welt3d_aus"] };
+  // v14.1.0: Punkte per Sprache (bei offener 3D-Karte): „setz hier einen Punkt“, „lösch die Punkte“
+  if (opts.karteOffen && /^(?:setz|setze|mach|markier|markiere)(?: mir| mal| bitte)* (?:hier |da |dort )?(?:einen |den |noch einen |den zweiten |den ersten )?(?:punkt|marker|markierung)(?: [ab])?(?: hier| da| dort)?(?: hin)?$/.test(t)) return { answer: "Punkt gesetzt.", actions: ["welt3d_punkt"] };
+  if (opts.karteOffen && /^(?:lösch|lösche|loesch|loesche|entfern|entferne|nimm)(?: mir| mal| bitte)* (?:die |alle |beide )?(?:punkte|marker|markierungen)(?: weg)?$|^punkte (?:weg|löschen|loeschen)$/.test(t)) return { answer: "Punkte sind weg.", actions: ["welt3d_punkte_aus"] };
 
   const g = gebaeudeWunsch(t);
   if (g) {
     const satz = { holo: "Gebäude leuchten jetzt als Hologramm.", echt: "Gebäude sind wieder normal.", google: "Ich zeige die Städte fotorealistisch.", aus: "Gebäude sind aus.", osm: "Gebäude sind an." }[g];
     return { answer: satz, actions: [`welt3d_gebaeude:${g}`] };
+  }
+
+  // v14.1.0 „Öffne Google Maps“ → die echte 3D-Karte im Lagezentrum (nicht extern), außer ausdrücklich im Browser
+  if (R_GOOGLE_MAPS.test(t) && !R_IM_BROWSER.test(t)) {
+    if (!cesiumBereit()) return { answer: OHNE_SCHLUESSEL, actions: ["verbindungen"] };
+    return { answer: "Hier ist die 3D-Karte im Lagezentrum, mit echten 3D-Städten und Bergen. Sag mir einen Ort. Zum Bauen tippst du zwei Punkte an und sagst: Friday, spann hier eine Brücke drüber.", actions: ["welt3d_lage", "welt3d"] };
   }
 
   if (R_OEFFNEN.test(t)) {
@@ -115,6 +170,30 @@ export async function quickCommand(text, opts = {}) {
   }
 
   let m = t.match(R_ORT);
+  // v14.1.0: Im Lagezentrum fliegt „zeig mir in den USA den Canyon“ direkt in die echte 3D-Welt.
+  // Ein Land allein („zeig mir Japan“) bleibt beim Globus des Lagezentrums.
+  if (!m && (opts.lageOffen || opts.karteOffen)) {
+    const r = roh(text), z = r.match(R_ZEIG);
+    if (z && !R_WERKSTATT.test(z[1]) && !R_NICHT_ORT.test(z[1]) && !/^(?:das |die |den )?(?:lagezentrum|weltgeschehen|globus|welt|nachrichten|lage)\b/.test(z[1])) {
+      const { was, land } = zerlegeOrt(z[1]);
+      const nurLand = !was || findCountry(was) || (land && !was);
+      const fest = nurLand ? null : wahrzeichen(was, land);
+      // Bei offener 3D-Welt (ohne Lagezentrum) nur „in <Land> <Ort>“ und bekannte Wahrzeichen – der Rest geht den bisherigen Weg
+      const lage = opts.lageOffen ? ["welt3d_lage"] : [];
+      if (!nurLand && cesiumBereit() && (opts.lageOffen || land || fest)) {
+        if (fest) return { answer: `${fest.name} in echtem 3D. Zoom ganz nah ran. Zum Bauen tipp zwei Punkte an und sag: Friday, spann hier eine Brücke drüber.`, actions: [...lage, "welt3d", ortAktion(fest)] };
+        let o = null;
+        try {
+          for (const q of [...new Set([land ? `${was} ${land.en}` : null, land ? `${was} ${land.name}` : null, was].filter(Boolean))]) {
+            o = await finden(q);
+            if (o && Number.isFinite(+o.lat)) break;
+            o = null;
+          }
+        } catch (err) { return { answer: err.message || "Der Kartendienst ist gerade nicht erreichbar.", actions: [] }; }
+        if (o) return { answer: `${o.name || schoen(was)} in echtem 3D. Zum Bauen tipp zwei Punkte an und sag: Friday, spann hier eine Brücke drüber.`, actions: [...lage, "welt3d", ortAktion({ ...o, radius: Math.min(o.radius || 1500, 12000) })] };
+      }
+    }
+  }
   // v11.9.2: Ist die 3D-Welt schon offen, reicht „zeig mir das IKEA in Berlin-Lichtenberg“ / „wo ist …“ / „flieg zu …“
   if (!m && opts.karteOffen) {
     const r = roh(text), z = r.match(R_ZEIG);
@@ -164,6 +243,10 @@ export async function quickCommand(text, opts = {}) {
     // v11.9.3: „das IKEA in 3D“ nach „zeig mir in Berlin Lichtenberg das IKEA“ → die genauere Frage von eben nehmen.
     const genauer = genauereFrage(ohne, opts.verlauf, t);
     if (genauer) versuche.unshift(genauer);
+    // v14.1.0: „den Canyon in den USA in 3D“ → fester Aussichtspunkt
+    const zo = zerlegeOrt(ohne), fest = wahrzeichen(zo.was, zo.land, { nurMehrdeutig: true });
+    if (fest) return { answer: `${fest.name} in 3D. Zum Drehen ziehen, zum Zoomen zwei Finger oder Mausrad.`, actions: ["welt3d", ortAktion(fest)] };
+    if (zo.land && zo.was) versuche.push(`${zo.was} ${zo.land.en}`);
     try {
       for (const q of versuche) {
         ort = await finden(q);
