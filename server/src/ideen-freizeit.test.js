@@ -80,6 +80,7 @@ test("Ausflüge: Tag erkennen, Auswahl, Fahrzeit, Overpass-Ersatz", async () => 
   assert.equal(AU.fahrzeit(20000), "34 Min.");
   H.setzeFetch(async (url) => (/overpass/.test(url) ? { elements: [{ lat: 52.4, lon: 13.2, tags: { natural: "water", name: "Wannsee" } }] } : { daily: { temperature_2m_max: [21], precipitation_probability_max: [10] } }));
   const r = await frag("Was können wir am Sonntag machen?");
-  assert.match(r.answer, /Am Sonntag 21 Grad.*gutes Ausflugswetter.*Wannsee \(See/);
+  // Ansage hängt vom heutigen Tag ab: samstags heißt Sonntag „Morgen“, sonntags „Heute“
+  assert.match(r.answer, /(Am Sonntag|Morgen|Heute) 21 Grad.*gutes Ausflugswetter.*Wannsee \(See/);
   H.setzeFetch(async () => { throw new Error("kein Netz im Test"); });
 });
