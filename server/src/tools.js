@@ -168,7 +168,7 @@ export const toolDefinitions = [
   ORTE_WERKZEUG, // v11.9.0 mehrere Orte auf dem Globus markieren + Info-Fenster je Ort
   {
     name: "route_planen",
-    description: "Routen & Verbindungen: rechnet aus, wie lange man mit Auto, Fahrrad und zu Fuß wohin braucht, und sucht Bahn- und Busverbindungen mit Abfahrtszeiten, Gleis und Umstiegen. Ohne 'von' startet die Route zu Hause (im Routen-Fenster hinterlegt). Kostenlos, nimm es für jede Frage nach Weg, Fahrzeit, Entfernung oder Zug/Bus. Das Dashboard zeigt danach die Karte.",
+    description: "Routen & Verbindungen: rechnet aus, wie lange man mit Auto, Fahrrad und zu Fuß wohin braucht (Auto mit Autobahnen und Staus/Baustellen auf der Strecke, Fahrrad mit Höhenmetern und Wetter), und sucht Bahn- und Busverbindungen mit Abfahrtszeiten, Gleis und Umstiegen. Ohne 'von' startet die Route zu Hause (im Routen-Fenster hinterlegt). Kostenlos, nimm es für jede Frage nach Weg, Fahrzeit, Entfernung oder Zug/Bus. Das Dashboard zeigt danach die Karte.",
     input_schema: {
       type: "object",
       properties: {
@@ -177,6 +177,12 @@ export const toolDefinitions = [
         modus: { type: "string", enum: ["auto", "rad", "fuss", "oepnv"], description: "Welches Verkehrsmittel im Vordergrund steht (optional)" },
         zeit: { type: "string", description: "Optionale Abfahrtszeit als ISO-Zeit (Ortszeit), z. B. 2026-11-20T08:00" },
         ankunft: { type: "boolean", description: "true = 'zeit' ist die gewünschte Ankunftszeit" },
+        ohne_autobahn: { type: "boolean", description: "Auto-Strecke ohne Autobahn (über Land)" },
+        ohne_maut: { type: "boolean", description: "Auto-Strecke ohne Mautstraßen" },
+        ohne_faehre: { type: "boolean", description: "Strecke ohne Fähre" },
+        rad_typ: { type: "string", enum: ["stadt", "trekking", "rennrad", "mtb", "ebike"], description: "Fahrrad-Typ (ändert Tempo und Wege)" },
+        ruhige_wege: { type: "boolean", description: "Fahrrad: ruhige Wege mit wenig Autoverkehr" },
+        flach: { type: "boolean", description: "Fahrrad: möglichst wenig Steigung" },
       },
       required: ["nach"],
     },
