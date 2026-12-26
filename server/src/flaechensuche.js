@@ -237,7 +237,8 @@ export async function freieFlaeche(mw, deps) {
   return {
     id: name, mw, stand: "frei", poly: [[la0, lo0], [la0, lo1], [la1, lo1], [la1, lo0]],
     suche: {
-      zaehl, rechtecke, zellen: zellen.map((z) => [Number(z.lat.toFixed(3)), Number(z.lon.toFixed(3)), z.grund || "frei"]),
+      zaehl, rechtecke, anlagenGezaehlt: aus.anlagen.length, parksGezaehlt: aus.parks.length,
+      raster: { la0: 53.8, la1: 56.0, lo0: 3.3, lo1: 8.0, dLat, dLon }, zellen: zellen.map((z) => [Number(z.lat.toFixed(3)), Number(z.lon.toFixed(3)), z.grund || "frei"]),
       wind: mittel("wind"), tiefe: mittel("tiefe"), kueste: mittel("kueste"), ct: best.ct, km2: gew.length * zelleKm2,
       quellen: { ausschluss: aus.quelle, wind: wind.quelle, tiefe: tiefeEcht ? "AWS Terrain Tiles (GEBCO/ETOPO)" : "Ersatz" },
       linien: [...aus.schifffahrt.filter((s) => s.linie).map((s) => s.linie), ...aus.schifffahrt.filter((s) => s.poly).map((s) => s.poly)].slice(0, 80).map((l) => l.filter((_, i) => i % Math.max(1, Math.floor(l.length / 40)) === 0)),

@@ -11,6 +11,7 @@
 // Rechnet ohne Claude. Wassertiefen aus den freien Höhen-/Tiefenkacheln (AWS Terrain Tiles, GEBCO/ETOPO).
 import zlib from "node:zlib";
 import { freieFlaeche } from "./flaechensuche.js";
+import { ANLAGE_LAND, leistung, pruefeGebiet, regionenAusSatz, regionInfo, region as regionVon } from "./windsuche.js";
 
 const UA = { "User-Agent": "F.R.Ai.D.A.Y/1.0 (privater Assistent)" };
 let holen = (...a) => fetch(...a);
@@ -44,18 +45,13 @@ export const IN_BETRIEB = [
 
 // ---------------------------------------------------------------- Anlage (15-MW-Klasse)
 export const ANLAGE = { mw: 15, rotor: 236, nabe: 150, blatt: 115.5, ct: 0.78, schnitt: 3, nenn: 10.8, ab: 30 };
-function leistungMW(v) {
-  const A = ANLAGE;
-  if (v < A.schnitt || v >= A.ab) return 0;
-  if (v >= A.nenn) return A.mw;
-  return A.mw * ((v ** 3 - A.schnitt ** 3) / (A.nenn ** 3 - A.schnitt ** 3));
-}
+const leistungMW = (v, A = ANLAGE) => leistung(v, A);
 
 // ---------------------------------------------------------------- Erkennen
 export function erkenne(text) {
   const t = norm(text);
-  if (!/\bwind ?parks?\b|\boffshore ?(wind)?park\b/.test(t)) return null;
-  if (!/\b(bau|baue|bauen|plan|plane|planen|errichte|stell|stelle|leg|lege|mach|mache|zeig|zeige|wo)\b/.test(t)) return null;
+  if (!/\bwind ?parks?\b|\boffshore ?(wind)?park\b|\bwind ?(kraft|energie) ?parks?\b|\bwindfarm\b/.test(t)) return null;
+  if (!/\b(bau|baue|bauen|plan|plane|planen|errichte|errichten|stell|stelle|leg|lege|mach|mache|machen|zeig|zeige|wo)\b/.test(t)) return null;
   if (/\b(einzeln\w*|ein windrad|einen windrad|eine windkraftanlage)\b/.test(t) && !/\bpark\b/.test(t)) return null;
   return { ok: true };
 }
@@ -158,27 +154,27 @@ async function bestand() {
 // ---------------------------------------------------------------- Windjahr (Open-Meteo ERA5, 100 m)
 // Windrose der Deutschen Bucht (12 Sektoren ab Nord, Anteil) – nur wenn das Windjahr nicht zu holen ist.
 const ROSE = [0.06, 0.05, 0.05, 0.06, 0.06, 0.06, 0.08, 0.11, 0.14, 0.13, 0.10, 0.10];
-async function windjahr(lat, lon) {
+async function windjahr(lat, lon, A = ANLAGE, land = false) {
   try {
     const u = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&start_date=2024-01-01&end_date=2024-12-31&hourly=wind_speed_100m,wind_direction_100m&wind_speed_unit=ms`;
     const r = await holen(u, { headers: UA, signal: AbortSignal.timeout(15000) });
     const j = await r.json();
     const v = j?.hourly?.wind_speed_100m, d = j?.hourly?.wind_direction_100m;
     if (Array.isArray(v) && v.length > 8000) {
-      const hoch = (ANLAGE.nabe / 100) ** 0.11; // auf Nabenhöhe (Potenzgesetz, über See α ≈ 0,11)
+      const hoch = (A.nabe / 100) ** (land ? 0.2 : 0.11); // auf Nabenhöhe (Potenzgesetz, über See α ≈ 0,11, über Land ≈ 0,2)
       const stunden = [];
       for (let i = 0; i < v.length; i++) if (Number.isFinite(v[i]) && Number.isFinite(d[i])) stunden.push([v[i] * hoch, d[i]]);
-      return { stunden, quelle: "Open-Meteo (ERA5), Windjahr 2024, auf 150 m Nabenhöhe hochgerechnet" };
+      return { stunden, quelle: `Open-Meteo (ERA5), Windjahr 2024, auf ${A.nabe} m Nabenhöhe hochgerechnet` };
     }
   } catch { /* ohne Netz: Weibull */ }
   // Ersatz: Weibull (A = 10,6 m/s, k = 2,2 in 150 m) × Windrose
   const stunden = [], rnd = zufall(7);
   for (let i = 0; i < 8760; i++) {
-    const u = rnd(), sp = 10.6 * (-Math.log(1 - u)) ** (1 / 2.2);
+    const u = rnd(), sp = (land ? 7.9 : 10.6) * (-Math.log(1 - u)) ** (1 / 2.2);
     let s = rnd(), sek = 0; while (sek < 11 && (s -= ROSE[sek]) > 0) sek++;
     stunden.push([sp, sek * 30 + rnd() * 30 - 15]);
   }
-  return { stunden, quelle: "Weibull-Verteilung der Deutschen Bucht (A 10,6 m/s, k 2,2)" };
+  return { stunden, quelle: land ? "Weibull-Verteilung Norddeutschland an Land (A 7,9 m/s, k 2,2)" : "Weibull-Verteilung der Deutschen Bucht (A 10,6 m/s, k 2,2)" };
 }
 
 // Größter Stundenwind je Monat (Nabenhöhe) – daraus rechnet das Windrad den 50-Jahres-Sturm (Gumbel)
@@ -206,8 +202,8 @@ function rasterAufstellung(P, winkel, a, b, versatz, sx, sy, rand) {
   return punkte;
 }
 // Nachlauf-Faktoren je Sektor (Jensen/Park-Modell, k = 0,04 über See, Überlagerung als Wurzel der Quadratsumme)
-function nachlauf(pkt) {
-  const D = ANLAGE.rotor, k = 0.04, tief = 1 - Math.sqrt(1 - ANLAGE.ct), n = pkt.length;
+function nachlauf(pkt, A = ANLAGE) {
+  const D = A.rotor, k = A.land ? 0.075 : 0.04, tief = 1 - Math.sqrt(1 - A.ct), n = pkt.length;
   const fak = [];
   for (let sek = 0; sek < 12; sek++) {
     const w = (sek * 30) * RAD; // Wind KOMMT aus dieser Richtung → weht nach (−sin, −cos)
@@ -231,7 +227,7 @@ function nachlauf(pkt) {
   }
   return fak;
 }
-function jahresErtrag(pkt, wind, fak) {
+function jahresErtrag(pkt, wind, fak, A = ANLAGE) {
   let brutto = 0, netto = 0;
   const stunden = wind.stunden, schritt = Math.max(1, Math.floor(stunden.length / 2200)); // 2.200 Stunden reichen zum Vergleichen
   let gez = 0;
@@ -239,22 +235,22 @@ function jahresErtrag(pkt, wind, fak) {
     const [v, dir] = stunden[h];
     const sek = Math.round((((dir % 360) + 360) % 360) / 30) % 12;
     const f = fak[sek];
-    brutto += leistungMW(v) * pkt.length;
-    for (let i = 0; i < pkt.length; i++) netto += leistungMW(v * f[i]);
+    brutto += leistungMW(v, A) * pkt.length;
+    for (let i = 0; i < pkt.length; i++) netto += leistungMW(v * f[i], A);
     gez++;
   }
   const hFaktor = 8760 / gez;
   return { bruttoMWh: brutto * hFaktor, nettoMWh: netto * hFaktor };
 }
-function suchen(P, anzahl, wind, rnd) {
-  const D = ANLAGE.rotor;
+function suchen(P, anzahl, wind, rnd, A = ANLAGE) {
+  const D = A.rotor, rand = A.land ? 120 : 250;
   const kandidaten = [];
   let gerechnet = 0;
   // 36 Drehungen × 9 Abstände in der Reihe × 9 Reihenabstände × 2 Versatz × 2 Verschiebungen ≈ 11.664 Varianten
   for (let wi = 0; wi < 36; wi++) for (let ai = 0; ai < 9; ai++) for (let bi = 0; bi < 9; bi++) for (const vs of [0, 0.5]) for (const sh of [0.15, 0.6]) {
     gerechnet++;
-    const a = D * (4 + ai * 0.5), b = D * (5 + bi * 0.75);
-    const pkt = rasterAufstellung(P, wi * 5 * RAD, a, b, vs, sh, 1 - sh, 250);
+    const a = D * ((A.land ? 3 : 4) + ai * 0.5), b = D * ((A.land ? 4.5 : 5) + bi * 0.75);
+    const pkt = rasterAufstellung(P, wi * 5 * RAD, a, b, vs, sh, 1 - sh, rand);
     if (pkt.length < anzahl) continue;
     kandidaten.push({ wi, a, b, vs, sh, n: pkt.length, flaeche: a * b, pkt });
   }
@@ -266,8 +262,8 @@ function suchen(P, anzahl, wind, rnd) {
     // Übrige Plätze: die innersten zuerst streichen (außen weniger Nachlauf)
     const cx = k.pkt.reduce((s, p) => s + p[0], 0) / k.pkt.length, cy = k.pkt.reduce((s, p) => s + p[1], 0) / k.pkt.length;
     const pkt = k.pkt.map((p) => [p[0], p[1], Math.hypot(p[0] - cx, p[1] - cy)]).sort((x, y) => y[2] - x[2]).slice(0, anzahl).map(([x, y]) => [x, y]);
-    const fak = nachlauf(pkt);
-    const e = jahresErtrag(pkt, wind, fak);
+    const fak = nachlauf(pkt, A);
+    const e = jahresErtrag(pkt, wind, fak, A);
     if (!best || e.nettoMWh > best.e.nettoMWh) best = { ...k, pkt, e, fak };
   }
   void rnd;
@@ -295,29 +291,47 @@ const SCHICHTEN = [
   { name: "Geschiebemergel (Elster)", farbe: "#7d6a55", von: 54, bis: 80 },
 ];
 
+// Norddeutsches Tiefland an Land (typischer Aufbau aus der Eiszeit), Bohrungen bis 40 m
+const SCHICHTEN_LAND = [
+  { name: "Mutterboden", farbe: "#5a4630", von: 0, bis: 1 },
+  { name: "Geschiebelehm", farbe: "#a8875a", von: 1, bis: 7 },
+  { name: "Schmelzwassersand", farbe: "#dcc27a", von: 7, bis: 19 },
+  { name: "Geschiebemergel (Weichsel)", farbe: "#7d6a55", von: 19, bis: 31 },
+  { name: "Beckenton", farbe: "#8a7a9a", von: 31, bis: 40 },
+];
+
 // ---------------------------------------------------------------- Plan
 const plaene = new Map();
 export function holePlan(id) { return plaene.get(String(id)) || null; }
 /** Letzter geplanter Park (für das einzelne Windrad: Wassertiefe, Boden, Anzahl). */
-export function letzterPlan() { let p = null; for (const v of plaene.values()) p = v; return p; }
+export function letzterPlan() { let p = null; for (const v of plaene.values()) if (!v.land) p = v; return p; } // nur See: das Einzel-Windrad ist eine Offshore-Anlage
 
-export async function planen(gebietId = "suche", mwWunsch = 2000) {
-  // v13.0.0: Standard ist die eigene Suche nach freiem Platz (flaechensuche.js); eine genannte FEP-Fläche geht weiter
-  let g = FLAECHEN.find((f) => f.id === gebietId);
+export async function planen(gebietId = "suche", mwWunsch = 2000, { flaeche = null } = {}) {
+  // v13.0.0: Standard ist die eigene Suche nach freiem Platz (flaechensuche.js); eine genannte FEP-Fläche geht weiter.
+  // v15.6.0: Der Suchlauf (mehrere Gebiete) gibt die gewählte Fläche fertig mit (flaeche), inkl. Gebiet See/Land.
+  let g = flaeche || FLAECHEN.find((f) => f.id === gebietId);
   if (!g) {
     try {
       g = await freieFlaeche(mwWunsch, { holen, UA, hoehe, leistungMW, anlage: ANLAGE, vergeben: FLAECHEN.filter((f) => f.stand !== "frei"), inBetrieb: IN_BETRIEB });
     } catch { g = FLAECHEN[0]; }
   }
+  const reg = g.region || regionInfo(regionVon("nordsee"));
+  const land = reg.typ === "land";
+  const A = land ? ANLAGE_LAND : ANLAGE;
   const L = lokal(g.poly), P = g.poly.map(L.hin);
   const rnd = zufall(g.id.split("").reduce((s, c) => s * 31 + c.charCodeAt(0), 7));
-  const anzahl = Math.floor((g.suche ? mwWunsch : g.mw) / ANLAGE.mw);
-  const [bst, wind] = await Promise.all([bestand(), windjahr(L.lat0, L.lon0)]);
+  const anzahl = Math.max(3, Math.floor((g.suche ? mwWunsch : g.mw) / A.mw));
+  const [bst, wind] = await Promise.all([reg.id === "nordsee" ? bestand() : Promise.resolve(null), windjahr(L.lat0, L.lon0, A, land)]);
+  const bestandGebiet = reg.id === "nordsee" ? bst : { gesamt: g.suche?.anlagenGezaehlt || 0, gebiet: true, quelle: g.suche?.quellen?.ausschluss || "OpenStreetMap" };
 
-  // Vermessung: Fächerlot deckt etwa 3,5 × Wassertiefe ab, mit 20 % Überlappung
-  let tiefeMitte = 40;
-  try { tiefeMitte = Math.max(15, -(await hoehe(L.lat0, L.lon0))); } catch { /* Ersatzwert */ }
-  const breiteFaecher = tiefeMitte * 3.5 * 0.8;
+  // Höhe an einem Punkt: See → Wassertiefe (positiv), Land → Geländehöhe über dem Meer
+  const messe = async (lat, lon, ersatz) => {
+    try { const h = await hoehe(lat, lon, land ? 12 : 10); return land ? Math.round(h) : Math.max(10, Math.round(-h)); } catch { return ersatz; }
+  };
+  // Vermessung: See → Fächerlot (Streifen ≈ 3,5 × Wassertiefe, 20 % Überlappung); Land → Drohne mit Laserscanner (Lidar), Bahnen 150 m
+  const tiefeMitte = land ? 0 : Math.max(15, await messe(L.lat0, L.lon0, 40));
+  const hoeheMitte = land ? await messe(L.lat0, L.lon0, 40) : 0;
+  const breiteFaecher = land ? 150 : tiefeMitte * 3.5 * 0.8;
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   for (const [x, y] of P) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
   const linien = [];
@@ -333,53 +347,64 @@ export async function planen(gebietId = "suche", mwWunsch = 2000) {
   }
   const linienKm = linien.reduce((s, [a, b]) => s + Math.hypot((a[0] - b[0]) * 110.574, (a[1] - b[1]) * 111.32 * Math.cos(L.lat0 * RAD)), 0);
 
-  // Bohrungen: Raster mit ~2,4 km Abstand
+  // Bohrungen: Raster über die Fläche (See bis 80 m unter Meeresgrund, Land bis 40 m)
+  const bohrTiefe = land ? 40 : 80, SCH = land ? SCHICHTEN_LAND : SCHICHTEN;
   const bohr = [];
-  const abst = Math.sqrt(flaecheM2(P) / 36);
+  const abst = Math.sqrt(flaecheM2(P) / (land ? 16 : 36));
   for (let y = minY + abst / 2; y < maxY; y += abst) for (let x = minX + abst / 2; x < maxX; x += abst) {
     const p = [x + (rnd() - 0.5) * abst * 0.3, y + (rnd() - 0.5) * abst * 0.3];
-    if (innen(p, P) && randAbstand(p, P) > 300) bohr.push(p);
+    if (innen(p, P) && randAbstand(p, P) > (land ? 100 : 300)) bohr.push(p);
   }
   const bohrungen = [];
   for (const p of bohr) {
     const [lat, lon] = L.zurueck(p);
-    let t = tiefeMitte;
-    try { t = Math.max(10, -(await hoehe(lat, lon))); } catch { /* Ersatz */ }
+    const t = await messe(lat, lon, land ? hoeheMitte : tiefeMitte);
     const j = (rnd() - 0.5) * 2;
-    bohrungen.push({ lat, lon, wasser: Math.round(t), schichten: SCHICHTEN.map((s, i) => ({ ...s, von: i ? Math.round(s.von + j * 2) : 0, bis: i === SCHICHTEN.length - 1 ? 80 : Math.round(s.bis + j * 2) })) });
+    bohrungen.push({ lat, lon, wasser: land ? 0 : t, gelaende: land ? t : null, tiefe: bohrTiefe,
+      schichten: SCH.map((s, i) => ({ ...s, von: i ? Math.round(s.von + j * (land ? 1 : 2)) : 0, bis: i === SCH.length - 1 ? bohrTiefe : Math.round(s.bis + j * (land ? 1 : 2)) })) });
   }
 
-  // Aufstellung
-  const s = suchen(P, anzahl, wind, rnd);
+  // Aufstellung: tausende Varianten simulieren, Rotoren berühren sich nie (Mindestabstand 3–4 Rotordurchmesser)
+  const s = suchen(P, anzahl, wind, rnd, A);
   if (!s.best) throw new Error("Die Fläche ist zu klein für die Anlagen.");
   const b = s.best;
   const anlagen = [];
   for (const p of b.pkt) {
     const [lat, lon] = L.zurueck(p);
-    let t = tiefeMitte;
-    try { t = Math.max(10, -(await hoehe(lat, lon))); } catch { /* Ersatz */ }
-    anlagen.push({ lat, lon, tiefe: Math.round(t) });
+    const t = await messe(lat, lon, land ? hoeheMitte : tiefeMitte);
+    anlagen.push(land ? { lat, lon, hoehe: t } : { lat, lon, tiefe: t });
   }
+  let minAbstand = Infinity;
+  for (let i = 0; i < b.pkt.length; i++) for (let j = i + 1; j < b.pkt.length; j++) minAbstand = Math.min(minAbstand, Math.hypot(b.pkt[i][0] - b.pkt[j][0], b.pkt[i][1] - b.pkt[j][1]));
   const cx = b.pkt.reduce((q, p) => q + p[0], 0) / b.pkt.length, cy = b.pkt.reduce((q, p) => q + p[1], 0) / b.pkt.length;
   const kabel = kabelnetz(b.pkt, [cx, cy]);
   const umspann = L.zurueck([cx, cy]);
-  const mittelTiefe = anlagen.reduce((q, a) => q + a.tiefe, 0) / anlagen.length;
+  const mittelTiefe = land ? 0 : anlagen.reduce((q, a) => q + a.tiefe, 0) / anlagen.length;
+  const spanne = land ? [Math.min(...anlagen.map((a) => a.hoehe)), Math.max(...anlagen.map((a) => a.hoehe))] : [Math.min(...anlagen.map((a) => a.tiefe)), Math.max(...anlagen.map((a) => a.tiefe))];
 
-  // Kosten (Mio. €) – Richtwerte deutscher Offshore-Projekte 2024/25
-  const mw = anzahl * ANLAGE.mw;
-  const kosten = {
+  // Kosten (Mio. €) – Richtwerte 2024/25: Offshore (deutsche Projekte), an Land (Fachagentur Wind an Land, Kostenstudien)
+  const mw = anzahl * A.mw;
+  const netzKm = g.suche?.kueste || 0;
+  const kosten = land ? {
+    anlagen: mw * 1.05,
+    fundamente: mw * 0.11,
+    installation: mw * 0.07,
+    kabel: (kabel.laenge / 1000) * 0.12 + netzKm * 0.35,
+    umspannwerk: 6 + mw * 0.03,
+    planung: mw * 0.12,
+  } : {
     anlagen: mw * 1.3,
     fundamente: mw * (0.52 + 0.006 * Math.max(0, mittelTiefe - 30)),
     installation: mw * 0.42,
     kabel: (kabel.laenge / 1000) * 0.65,
-    umspannwerk: 380,
+    umspannwerk: Math.min(380, 60 + mw * 0.17),
     planung: mw * 0.3,
   };
   const invest = Object.values(kosten).reduce((q, x) => q + x, 0);
-  const verluste = 0.12; // Verfügbarkeit (95 %), Leitungen/Umspannung (3 %), Abregelung und Vereisung (4 %)
+  const verluste = 0.12; // Verfügbarkeit, Leitungen/Umspannung, Abregelung und Vereisung
   const ertragMWh = b.e.nettoMWh * (1 - verluste);
-  const wacc = 0.06, jahre = 25, ann = (wacc * (1 + wacc) ** jahre) / ((1 + wacc) ** jahre - 1);
-  const betrieb = mw * 0.075; // Mio. €/Jahr (75 €/kW)
+  const wacc = land ? 0.05 : 0.06, jahre = land ? 20 : 25, ann = (wacc * (1 + wacc) ** jahre) / ((1 + wacc) ** jahre - 1);
+  const betrieb = mw * (land ? 0.045 : 0.075); // Mio. €/Jahr
   const ctKWh = ((invest * ann + betrieb) * 1e6) / (ertragMWh * 1000) * 100;
   const haushalte = (ertragMWh * 1000) / 3500;
   const nachlaufVerlust = 1 - b.e.nettoMWh / b.e.bruttoMWh;
@@ -388,12 +413,15 @@ export async function planen(gebietId = "suche", mwWunsch = 2000) {
 
   const id = Math.random().toString(36).slice(2, 10);
   const plan = {
-    id, gebiet: g.id, mw, mwFlaeche: g.mw, anzahl, anlage: ANLAGE, flaeche: { poly: g.poly, km2: flaecheM2(P) / 1e6 },
-    andere: FLAECHEN.filter((f) => f.id !== g.id).map((f) => ({ id: f.id, stand: f.stand, mw: f.mw, poly: f.poly })),
-    betrieb: IN_BETRIEB.map(([name, lat, lon]) => ({ name, lat, lon })),
-    bestand: bst, vermessung: { linien, anzahl: linien.length, km: linienKm, faecher: breiteFaecher, tiefe: Math.round(tiefeMitte) },
-    bohrungen, suche: { gerechnet: s.gerechnet, passend: s.passend, bewertet: s.bewertet, winkel: b.wi * 5, abstandReihe: Math.round(b.a), abstandReihen: Math.round(b.b) },
-    anlagen, umspann, kabel: { km: kabel.laenge / 1000, kanten: kabel.kanten },
+    id, gebiet: g.id, mw, mwFlaeche: g.mw, anzahl, anlage: A, flaeche: { poly: g.poly, km2: flaecheM2(P) / 1e6 },
+    region: reg, land,
+    andere: reg.id === "nordsee" ? FLAECHEN.filter((f) => f.id !== g.id).map((f) => ({ id: f.id, stand: f.stand, mw: f.mw, poly: f.poly }))
+      : (regionVon(reg.id)?.vergeben || []).map((f) => ({ id: f.id, stand: "vergeben", poly: f.poly })),
+    betrieb: (reg.id === "nordsee" ? IN_BETRIEB : regionVon(reg.id)?.inBetrieb || []).map(([name, lat, lon]) => ({ name, lat, lon })),
+    bestand: bestandGebiet, vermessung: { linien, anzahl: linien.length, km: linienKm, faecher: breiteFaecher, tiefe: Math.round(tiefeMitte), hoehe: hoeheMitte, art: land ? "drohne" : "schiff" },
+    bohrungen, bohrTiefe,
+    suche: { gerechnet: s.gerechnet, passend: s.passend, bewertet: s.bewertet, winkel: b.wi * 5, abstandReihe: Math.round(b.a), abstandReihen: Math.round(b.b), minAbstand: Math.round(minAbstand), minAbstandD: minAbstand / A.rotor },
+    anlagen, spanne, umspann, kabel: { km: kabel.laenge / 1000, kanten: kabel.kanten }, netzKm,
     wind: { mittel: windMittel, quelle: wind.quelle, monatsMax: monatsMaxima(wind.stunden), mitte: [L.lat0, L.lon0] },
     ertrag: { twh: ertragMWh / 1e6, nachlauf: nachlaufVerlust, auslastung },
     kosten: { teile: kosten, gesamt: invest, jeAnlage: invest / anzahl, ct: ctKWh, betrieb, wacc, jahre }, haushalte,
@@ -404,40 +432,140 @@ export async function planen(gebietId = "suche", mwWunsch = 2000) {
   return plan;
 }
 
+const zahlSprech = (n) => de(n >= 1000 ? Math.round(n / 100) * 100 : n >= 100 ? Math.round(n / 10) * 10 : n);
+const koord = (poly) => { const la = poly.reduce((s, p) => s + p[0], 0) / poly.length, lo = poly.reduce((s, p) => s + p[1], 0) / poly.length; return `${de(Math.abs(la), 1)} Grad ${la >= 0 ? "Nord" : "Süd"}, ${de(Math.abs(lo), 1)} Grad ${lo >= 0 ? "Ost" : "West"}`; };
+
 // Ansage in Schritten – jeder Satz gehört zu einem Bild im Dashboard (Schlüsselwort = Anfang des Satzes)
-export function ansage(p) {
+// suchlauf: true → Friday hat vorher schon erzählt, wo sie gesucht hat; dann ohne „Okay Boss“ und mit dem gewählten Gebiet.
+export function ansage(p, { suchlauf = false } = {}) {
   const mrd = p.kosten.gesamt / 1000;
+  const r = p.region || { id: "nordsee", wo: "in der Nordsee", name: "Nordsee" };
+  const land = p.land;
+  const geld = mrd >= 1 ? `${de(mrd, 1)} Milliarden Euro` : `${de(p.kosten.gesamt)} Millionen Euro`;
+  const bestandSatz = r.id === "nordsee" && p.bestand?.an_land != null
+    ? (suchlauf ? `Zur Einordnung: In Deutschland drehen sich schon rund ${de(Math.round(p.bestand.gesamt / 100) * 100)} Windräder, davon etwa ${de(Math.round(p.bestand.auf_see / 10) * 10)} auf See.`
+      : `Okay Boss. In Deutschland drehen sich schon rund ${de(Math.round(p.bestand.gesamt / 100) * 100)} Windräder, davon etwa ${de(Math.round(p.bestand.auf_see / 10) * 10)} auf See.`)
+    : p.bestand?.gesamt ? `${r.wo[0].toUpperCase()}${r.wo.slice(1)} stehen im Suchgebiet schon ${zahlSprech(p.bestand.gesamt)} Windräder, zu denen halte ich Abstand.` : `${r.wo[0].toUpperCase()}${r.wo.slice(1)} ist im Suchgebiet noch Platz, ich halte Abstand zu allem, was schon steht.`;
+  const fs = p.freisuche;
+  const flaecheSatz = suchlauf && fs
+    ? `Ich nehme das Feld bei ${koord(p.flaeche.poly)}: ${de(p.flaeche.km2)} Quadratkilometer, ${de(fs.wind, 1)} Meter pro Sekunde Wind, ${land ? `${de(fs.hoehe || 0)} Meter über dem Meer` : `${de(fs.tiefe || 0)} Meter Wasser`} und ${de(fs.kueste)} Kilometer bis zum Netz.`
+    : fs
+      ? `Ich habe die deutsche Nordsee in ${de(fs.zaehl.felder)} Felder geteilt und jedes geprüft: ${de(fs.zaehl.parks)} liegen in Windparks, ${de(fs.zaehl.schifffahrt)} in Schifffahrtswegen, ${de(fs.zaehl.schutz)} in Schutzgebieten, ${de(fs.zaehl.flach + fs.zaehl.tief)} sind zu flach oder zu tief. Frei sind ${de(fs.zaehl.frei)}. Am günstigsten ist ein Feld mit ${de(p.flaeche.km2)} Quadratkilometern, ${de(fs.wind, 1)} Meter pro Sekunde Wind und ${de(fs.kueste)} Kilometer bis zum Netzanschluss.`
+      : `In der Nordsee ist noch was frei: die Fläche ${p.gebiet.replace("-", " ").replace(".", " Punkt ")} mit ${de(p.flaeche.km2)} Quadratkilometern, vorgesehen für ${de(p.mwFlaeche)} Megawatt.`;
+  const vermessSatz = land
+    ? `Die Vermessungsdrohne fliegt ${de(p.vermessung.anzahl)} Bahnen mit dem Laserscanner ab, ${de(p.vermessung.km)} Kilometer. Das Gelände liegt zwischen ${de(p.spanne[0])} und ${de(p.spanne[1])} Metern über dem Meer.`
+    : `Das Vermessungsschiff fährt ${de(p.vermessung.anzahl)} Linien ab, ${de(p.vermessung.km)} Kilometer, das Wasser ist dort rund ${p.vermessung.tiefe} Meter tief.`;
+  const bohrSatz = land
+    ? `An ${p.bohrungen.length} Stellen wird bis ${p.bohrTiefe} Meter tief gebohrt: oben Lehm, darunter Sand, unten fester Geschiebemergel.`
+    : `An ${p.bohrungen.length} Stellen wird bis 80 Meter tief gebohrt: oben Sand, darunter eine Tonschicht, unten fester Geschiebemergel.`;
   const schritte = [
-    ["bestand", `Okay Boss. In Deutschland drehen sich schon rund ${de(Math.round(p.bestand.gesamt / 100) * 100)} Windräder, davon etwa ${de(Math.round(p.bestand.auf_see / 10) * 10)} auf See.`],
-    p.freisuche
-      ? ["flaeche", `Ich habe die deutsche Nordsee in ${de(p.freisuche.zaehl.felder)} Felder geteilt und jedes geprüft: ${de(p.freisuche.zaehl.parks)} liegen in Windparks, ${de(p.freisuche.zaehl.schifffahrt)} in Schifffahrtswegen, ${de(p.freisuche.zaehl.schutz)} in Schutzgebieten, ${de(p.freisuche.zaehl.flach + p.freisuche.zaehl.tief)} sind zu flach oder zu tief. Frei sind ${de(p.freisuche.zaehl.frei)}. Am günstigsten ist ein Feld mit ${de(p.flaeche.km2)} Quadratkilometern, ${de(p.freisuche.wind, 1)} Meter pro Sekunde Wind und ${de(p.freisuche.kueste)} Kilometer bis zum Netzanschluss.`]
-      : ["flaeche", `In der Nordsee ist noch was frei: die Fläche ${p.gebiet.replace("-", " ").replace(".", " Punkt ")} mit ${de(p.flaeche.km2)} Quadratkilometern, vorgesehen für ${de(p.mwFlaeche)} Megawatt.`],
-    ["vermessung", `Das Vermessungsschiff fährt ${de(p.vermessung.anzahl)} Linien ab, ${de(p.vermessung.km)} Kilometer, das Wasser ist dort rund ${p.vermessung.tiefe} Meter tief.`],
-    ["bohrung", `An ${p.bohrungen.length} Stellen wird bis 80 Meter tief gebohrt: oben Sand, darunter eine Tonschicht, unten fester Geschiebemergel.`],
-    ["suche", `Ich rechne ${de(p.suche.gerechnet)} Aufstellungen durch und bewerte die besten ${p.suche.bewertet} mit einem ganzen Windjahr und dem Windschatten der Anlagen.`],
-    ["anlagen", `Am besten passen ${p.anzahl} Anlagen mit je ${p.anlage.mw} Megawatt, ${de(p.suche.abstandReihe)} Meter Abstand in der Reihe. Der Windschatten kostet nur ${de(p.ertrag.nachlauf * 100, 1)} Prozent.`],
-    ["kosten", `Das kostet ${de(mrd, 1)} Milliarden Euro, ${de(p.kosten.jeAnlage)} Millionen pro Anlage. Der Strom kostet knapp ${de(p.kosten.ct, 1)} Cent pro Kilowattstunde.`],
-    ["ertrag", `Der Park liefert ${de(p.ertrag.twh, 1)} Terawattstunden im Jahr, Strom für ${de(p.haushalte / 1e6, 1)} Millionen Haushalte.`],
+    ["bestand", bestandSatz],
+    ["flaeche", flaecheSatz],
+    ["vermessung", vermessSatz],
+    ["bohrung", bohrSatz],
+    ["suche", `Jetzt simuliere ich ${de(p.suche.gerechnet)} Aufstellungen und bewerte die besten ${p.suche.bewertet} mit einem ganzen Windjahr und dem Windschatten der Anlagen.`],
+    ["anlagen", `Am besten passen ${p.anzahl} Anlagen mit je ${p.anlage.mw} Megawatt. Keine berührt eine andere: der kleinste Abstand ist ${de(p.suche.minAbstand)} Meter, das sind ${de(p.suche.minAbstandD, 1)} Rotordurchmesser. Ich baue los, ${land ? `die Fundamente stehen auf ${de(p.spanne[0])} bis ${de(p.spanne[1])} Metern Höhe` : `die Monopiles stehen in ${de(p.spanne[0])} bis ${de(p.spanne[1])} Metern Wasser`}. Der Windschatten kostet nur ${de(p.ertrag.nachlauf * 100, 1)} Prozent.`],
+    ["kosten", `Das kostet ${geld}, ${de(p.kosten.jeAnlage, 1)} Millionen pro Anlage. Der Strom kostet knapp ${de(p.kosten.ct, 1)} Cent pro Kilowattstunde.`],
+    ["ertrag", p.haushalte >= 1e6 ? `Der Park liefert ${de(p.ertrag.twh, 1)} Terawattstunden im Jahr, Strom für ${de(p.haushalte / 1e6, 1)} Millionen Haushalte.` : `Der Park liefert ${de(p.ertrag.twh * 1000)} Gigawattstunden im Jahr, Strom für ${zahlSprech(p.haushalte)} Haushalte.`],
   ];
   return { text: schritte.map((s) => s[1]).join(" "), schritte: schritte.map(([art, satz]) => ({ art, start: satz.slice(0, 24) })) };
 }
 
-/** Schnellbefehl ohne Claude: „bau mir in Deutschland einen Windpark“. */
+// ---------------------------------------------------------------- Suchlauf über mehrere Gebiete (v15.6.0)
+const suchen_ = new Map();
+export function holeSuche(id) {
+  const j = suchen_.get(String(id));
+  if (!j) return null;
+  return { id: j.id, status: j.status, meldungen: j.meldungen, plan: j.planId, fehler: j.fehler, gebiete: j.gebiete };
+}
+
+function gebietSatz(R, e) {
+  const s = e.suche, z = s.zaehl;
+  const steht = s.anlagenGezaehlt ? `stehen schon ${zahlSprech(s.anlagenGezaehlt)} Windräder` : s.parksGezaehlt ? `gibt es schon ${s.parksGezaehlt} Windparks` : "steht noch kaum etwas";
+  const raus = R.typ === "land"
+    ? `${de(z.wohn)} liegen zu nah an Häusern, ${de(z.wald + z.wasser)} in Wald oder Wasser, ${de(z.schutz)} in Schutzgebieten`
+    : `${de(z.schifffahrt)} liegen in Schifffahrtswegen, ${de(z.schutz)} in Schutzgebieten, ${de((z.flach || 0) + (z.tief || 0))} sind zu flach oder zu tief`;
+  const wo = `${R.wo[0].toUpperCase()}${R.wo.slice(1)}`;
+  if (!e.frei) return `${wo} ${steht}. Von ${de(z.felder)} Feldern ist kein Stück mehr groß genug frei.`;
+  return `${wo} ${steht}. Ich habe ${de(z.felder)} Felder geprüft: ${raus}. ${de(z.frei)} sind noch frei, der Strom käme dort auf etwa ${de(s.ct, 1)} Cent.`;
+}
+
+/** Startet den Suchlauf und kommt sofort zurück; das Dashboard holt die Meldungen über GET /api/windpark/suche/:id. */
+export function starteSuchlauf(text) {
+  const t = norm(text);
+  const ids = regionenAusSatz(t);
+  const mwT = t.match(/\b(\d[\d.]*)\s*(megawatt|mw)\b/), anzT = t.match(/\b(\d{1,3})\s*(anlagen|windr(ä|ae)der|windkraftanlagen)\b/), gwT = t.match(/\b(\d+(?:[.,]\d)?)\s*(gigawatt|gw)\b/);
+  const id = Math.random().toString(36).slice(2, 10);
+  const job = { id, status: "sucht", meldungen: [], planId: null, fehler: null, gebiete: ids.map((g) => regionInfo(regionVon(g))) };
+  suchen_.set(id, job);
+  if (suchen_.size > 6) suchen_.delete(suchen_.keys().next().value);
+  const melde = (art, text, daten = null) => job.meldungen.push({ nr: job.meldungen.length + 1, art, text, ...(daten ? { daten } : {}) });
+  (async () => {
+    const ergebnisse = [];
+    for (const gid of ids) {
+      const R = regionVon(gid);
+      const Aw = R.typ === "land" ? ANLAGE_LAND : ANLAGE;
+      let mw = R.mwStandard || 1000;
+      if (mwT) mw = Number(mwT[1].replace(/\./g, "")); else if (gwT) mw = Number(gwT[1].replace(",", ".")) * 1000; else if (anzT) mw = Number(anzT[1]) * Aw.mw;
+      mw = R.typ === "land" ? Math.max(30, Math.min(400, mw)) : Math.max(300, Math.min(4000, mw));
+      melde("gebiet_start", "", { region: regionInfo(R) });
+      let e;
+      try {
+        if (gid === "nordsee") {
+          const g = await freieFlaeche(mw, { holen, UA, hoehe, leistungMW, anlage: ANLAGE, vergeben: FLAECHEN.filter((f) => f.stand !== "frei"), inBetrieb: IN_BETRIEB });
+          e = { frei: true, region: regionInfo(R), ...g, suche: { ...g.suche, region: regionInfo(R), anlage: ANLAGE } };
+        } else e = await pruefeGebiet(R, mw, { holen, UA, hoehe, anlageSee: ANLAGE });
+      } catch (err) {
+        e = { frei: false, region: regionInfo(R), suche: { zaehl: { felder: 0 }, zellen: [] }, fehler: String(err?.message || err) };
+      }
+      e.mwWunsch = mw;
+      ergebnisse.push(e);
+      melde("gebiet", e.fehler ? `${R.wo[0].toUpperCase()}${R.wo.slice(1)} komme ich gerade nicht an die Daten.` : gebietSatz(R, e), {
+        region: regionInfo(R), frei: e.frei, poly: e.poly || null, ct: e.suche?.ct ?? null, zaehl: e.suche?.zaehl || null,
+        zellen: e.suche?.zellen || [], raster: e.suche?.raster || null,
+      });
+    }
+    const frei = ergebnisse.filter((e) => e.frei).sort((a, b) => a.suche.ct - b.suche.ct);
+    if (!frei.length) { job.status = "fertig"; job.fehler = "nichts frei"; melde("vergleich", "Leider ist in keinem der Gebiete mehr genug Platz frei, Boss."); return; }
+    const best = frei[0];
+    const nennen = frei.map((e) => `${e.region.wo} für ${de(e.suche.ct, 1)} Cent`);
+    const vergleich = frei.length === 1
+      ? `Frei ist nur noch etwas ${best.region.wo}. Da baue ich.`
+      : `Noch frei wäre etwas ${nennen.slice(0, -1).join(", ")} oder ${nennen[nennen.length - 1]}. Am günstigsten ist es ${best.region.wo}, da baue ich.`;
+    melde("vergleich", vergleich, { gewaehlt: best.region.id, regionen: frei.map((e) => ({ region: e.region, ct: e.suche.ct, poly: e.poly })) });
+    try {
+      const p = await planen("suche", best.mwWunsch, { flaeche: best });
+      const a = ansage(p, { suchlauf: true });
+      p.schritte = a.schritte;
+      job.planId = p.id;
+      melde("plan", a.text, { plan: p.id });
+      job.status = "fertig";
+    } catch (err) {
+      job.status = "fertig"; job.fehler = String(err?.message || err);
+      melde("vergleich", `Beim Planen ${best.region.wo} hakt es gerade (${job.fehler}).`);
+    }
+  })().catch((err) => { job.status = "fertig"; job.fehler = String(err?.message || err); });
+  return job;
+}
+
+/** Schnellbefehl ohne Claude: „lass uns einen Windpark bauen“, „bau mir in der Ostsee einen Windpark“. */
 export async function quickCommand(text) {
   if (!erkenne(text)) return null;
   const t = norm(text);
   const gebiet = (t.match(/\bn ?(\d{1,2}) ?(\d)\b/) || [])[0];
-  const id = gebiet ? `N-${gebiet.replace(/\D/g, "").replace(/^(\d+)(\d)$/, "$1.$2")}` : "suche";
-  const mwT = t.match(/\b(\d[\d.]*)\s*(megawatt|mw)\b/), anzT = t.match(/\b(\d{2,3})\s*(anlagen|windr(ä|ae)der)\b/), gwT = t.match(/\b(\d+(?:[.,]\d)?)\s*(gigawatt|gw)\b/);
-  let mw = 2000;
-  if (mwT) mw = Number(mwT[1].replace(/\./g, "")); else if (gwT) mw = Number(gwT[1].replace(",", ".")) * 1000; else if (anzT) mw = Number(anzT[1]) * ANLAGE.mw;
-  mw = Math.max(300, Math.min(4000, mw));
-  try {
-    const p = await planen(id, mw);
-    const a = ansage(p);
-    p.schritte = a.schritte;
-    return { answer: a.text, actions: ["weltgeschehen", `windpark:${p.id}`] };
-  } catch (e) {
-    return { answer: `Den Windpark kann ich gerade nicht planen (${e.message}).`, actions: [] };
+  if (gebiet) {
+    // Eine genannte Fläche aus dem Flächenentwicklungsplan (z. B. N-10.1) wird wie bisher direkt geplant
+    const id = `N-${gebiet.replace(/\D/g, "").replace(/^(\d+)(\d)$/, "$1.$2")}`;
+    try {
+      const p = await planen(id, 2000);
+      const a = ansage(p);
+      p.schritte = a.schritte;
+      return { answer: a.text, actions: ["weltgeschehen", `windpark:${p.id}`] };
+    } catch (e) {
+      return { answer: `Den Windpark kann ich gerade nicht planen (${e.message}).`, actions: [] };
+    }
   }
+  const job = starteSuchlauf(text);
+  const eins = job.gebiete.length === 1 ? ` ${job.gebiete[0].wo[0].toUpperCase()}${job.gebiete[0].wo.slice(1)} schaue ich mal, wo noch was frei ist.` : " Ich schaue mal, wo noch was frei ist.";
+  return { answer: `Okay Boss, klingt gut, lass mich mal machen.${eins}`, actions: ["weltgeschehen", `windpark-suche:${job.id}`] };
 }

@@ -5337,6 +5337,10 @@ html.set-ohne-haken #sync-toast.ok, html.set-ohne-haken .fh-haken.fh-ok { displa
 }
 #lage-map .land.gp-wp { stroke: #fff !important; stroke-width: 1.8 !important; fill: rgba(255, 255, 255, .05); filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 7px rgba(255, 255, 255, .85)); }
 @media (max-width: 760px) { .wp-x { top: 14px; bottom: auto; } .wp-name { top: 22px; bottom: auto; } }
+/* v15.6.0: Schild beim Suchlauf („Prüfe Ostsee …“) */
+.wp-such-schild { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 31; padding: 7px 16px; border-radius: 999px; border: 1px solid rgba(255, 138, 31, .7);
+  background: rgba(10, 6, 2, .72); color: #ffd9b0; font: 700 12px system-ui, sans-serif; letter-spacing: 1.6px; text-transform: uppercase; box-shadow: 0 0 18px rgba(255, 138, 31, .35); pointer-events: none; }
+@media (max-width: 760px) { .wp-such-schild { top: 60px; font-size: 11px; } }
 
 /* ===================== v13.0.0 Einzelnes Windrad (Kevins Video, Teil 2) ===================== */
 .wr-sheet { z-index: 120; }

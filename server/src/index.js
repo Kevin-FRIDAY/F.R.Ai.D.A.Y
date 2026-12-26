@@ -95,7 +95,7 @@ import { amtsdokumenteRouten } from "./amtsdokumente.js";
 import { globusFokusRouten } from "./globus-fokus.js";
 import { steckbriefRouten } from "./steckbrief.js";
 import { globusPlusRouten, landPuls } from "./globus-plus.js";
-import { holePlan as windparkPlan } from "./windpark.js";
+import { holePlan as windparkPlan, holeSuche as windparkSuche } from "./windpark.js";
 import { holeWindrad } from "./windrad.js";
 import { beamerRouten, beamerAnmeldeRoute } from "./beamer.js";
 import { appsRouten } from "./appzentrale.js";
@@ -644,6 +644,7 @@ globusPlusRouten(app, asyncRoute);
 // v13.0.0 Einzelnes Windrad (3D-Werkstatt)
 app.get("/api/windrad/:id", (req, res) => { const r = holeWindrad(req.params.id); if (!r) return res.status(404).json({ error: "Windrad nicht gefunden." }); res.json(r); });
 // v12.10.0 Windpark-Planer: fertiger Plan zum Zeichnen im Dashboard
+app.get("/api/windpark/suche/:id", (req, res) => { const j = windparkSuche(req.params.id); if (!j) return res.status(404).json({ error: "Suchlauf nicht gefunden." }); res.json(j); });
 app.get("/api/windpark/:id", (req, res) => { const p = windparkPlan(req.params.id); if (!p) return res.status(404).json({ error: "Plan nicht gefunden." }); res.json(p); });
 beamerRouten(app, asyncRoute); // v6.9.0 Beamer-Modus (/beamer.html)
 starteDossierWache();
