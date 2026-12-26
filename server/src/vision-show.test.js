@@ -1,4 +1,4 @@
-// v14.6.0 Friday Vision Start-Show: Sprachbefehle, Rundflug-Daten und Markt-Kapitel (nur lesen).
+// v14.9.0 Friday Vision Start-Show: Sprachbefehle, Rundflug-Daten und Markt-Kapitel (nur lesen).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { quickCommand, istStart, lageDaten, marktKapitel, STATIONEN } from "./vision-show.js";

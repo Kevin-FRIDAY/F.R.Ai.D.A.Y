@@ -1,4 +1,4 @@
-# Friday Vision – die Start-Show (v14.6.0)
+# Friday Vision – die Start-Show (v14.9.0)
 
 Sag **„Friday, start Friday“** oder **„Friday, starte Friday Vision“** – oder einfach **„Start Friday“**.
 

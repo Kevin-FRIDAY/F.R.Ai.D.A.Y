@@ -1,7 +1,7 @@
 // F.R.Ai.D.A.Y Server - startet alles.
 import { hochladen as dokwissenHochladen } from "./dokwissen.js";
 import { gaeste } from "./sternideen.js";
-import { holeJob as holeGeobau, videoSpeichern as geobauVideoSpeichern } from "./geobau.js";
+import { holeJob as holeGeobau, videoSpeichern as geobauVideoSpeichern, gueltigePunkte } from "./geobau.js";
 import { ortFinden as geobauOrt } from "./welt3d.js";
 import { fotosFuer as autoFotos, bild as autoBild } from "./autofotos.js";
 import { textur as texturFoto } from "./texturen.js";
@@ -86,7 +86,7 @@ import { lageplusRouten, reisewarnungFuer, stabilitaetFuer } from "./lageplus.js
 import { satellitenRouten } from "./satelliten.js";
 import { flugzeugeRouten } from "./flugzeuge.js";
 import { welttourRouten } from "./welttour.js";
-import { visionShowRouten } from "./vision-show.js"; // v14.6.0 Friday Vision Start-Show
+import { visionShowRouten } from "./vision-show.js"; // v14.9.0 Friday Vision Start-Show
 import { livecamsRouten } from "./livecams.js";
 import { dossierRouten, starteDossierWache } from "./dossier.js";
 import { waybackRouten } from "./wayback.js";
@@ -368,10 +368,10 @@ const validImage = (img) =>
     : undefined;
 
 app.post("/api/chat", asyncRoute(async (req, res) => {
-  const { text = "", image, mode, targetLang, standort, karte } = req.body || {};
+  const { text = "", image, mode, targetLang, standort, karte, lage } = req.body || {};
   if (!text.trim() && !validImage(image)) return res.status(400).json({ error: "Keine Nachricht" });
   // v10.3.0 Geo-Bau: Mitte der offenen 3D-Karte („bau mir hier eine Brücke“)
-  const kartenBlick = karte && Number.isFinite(+karte.lat) && Number.isFinite(+karte.lon) && Math.abs(+karte.lat) <= 85 && Math.abs(+karte.lon) <= 180 ? { lat: +karte.lat, lon: +karte.lon, hoehe: Number(karte.hoehe) || null } : null;
+  const kartenBlick = karte && Number.isFinite(+karte.lat) && Number.isFinite(+karte.lon) && Math.abs(+karte.lat) <= 85 && Math.abs(+karte.lon) <= 180 ? { lat: +karte.lat, lon: +karte.lon, hoehe: Number(karte.hoehe) || null, punkte: gueltigePunkte(karte.punkte) } : null;
   const st = gueltigerStandort(standort);
   if (st) standortMerken({ ...st, quelle: "app" });
   // v12.1.0: Ein geschicktes PDF kommt zusätzlich ins Dokumenten-Wissen (~/Friday-Wissen), damit spätere Fragen es finden.
@@ -388,6 +388,7 @@ app.post("/api/chat", asyncRoute(async (req, res) => {
     channel: "web",
     standort: st,
     karte: kartenBlick,
+    lageOffen: lage === true, // v14.1.0: Lagezentrum ist offen → „zeig mir in den USA den Canyon“ fliegt in echtem 3D hin
   });
   res.json(result);
 }));
@@ -627,7 +628,7 @@ satellitenRouten(app, asyncRoute);
 schiffeRouten(app, asyncRoute);
 flugzeugeRouten(app, asyncRoute);
 welttourRouten(app, asyncRoute);
-// v14.6.0 Friday Vision: Rundflug Lagezentrum + Markt (nur lesen, nie Aufträge)
+// v14.9.0 Friday Vision: Rundflug Lagezentrum + Markt (nur lesen, nie Aufträge)
 visionShowRouten(app, asyncRoute, { marktStatus: async () => { await revxMarktBericht().catch(() => null); return revxBotStatus(); } });
 // v5.3.0: Live-Kameras auf dem Globus (öffentliche Verkehrskameras, signierter Stream-Durchreicher unter /livecam/stream)
 livecamsRouten(app, asyncRoute);

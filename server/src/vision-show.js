@@ -1,4 +1,4 @@
-// Friday Vision – die Start-Show (v14.6.0)
+// Friday Vision – die Start-Show (v14.9.0)
 // „Friday, start Friday“ / „Friday, starte Friday Vision“: Friday fliegt erst durchs Lagezentrum
 // (Top-Meldungen, Deutschland, USA, Ukraine, Russland, Nahost, China) und liest die wichtigsten
 // Meldungen vor. Danach öffnet sie Traden und erzählt, wie der Markt steht: Kontostand, Plus/Minus,

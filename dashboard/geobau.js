@@ -75,7 +75,7 @@
 
   function zeigeLaden(job) {
     bauen().classList.remove("hidden");
-    const art = job?.art === "bruecke" ? "BRÜCKE" : job?.art === "abriss" ? "ABRISS" : "HOCHHAUS";
+    const art = job?.art === "bruecke" ? "BRÜCKE" : job?.art === "seilbahn" ? "SEILBAHN" : job?.art === "abriss" ? "ABRISS" : "HOCHHAUS";
     const s = job?.schritte || [];
     box.innerHTML = `<div class="gb-mini">◆ FRIDAY BAUT HIER · ${art}</div>
       <div class="gb-kopf"><div class="gb-titel">Lage-Analyse</div><button class="gb-zu" type="button" aria-label="Schließen">✕</button></div>
@@ -174,7 +174,7 @@
   function zeigeErgebnis(job, skizze) {
     const e = job.ergebnis;
     bauen().classList.remove("hidden");
-    const art = e.art === "bruecke" ? "BRÜCKE" : e.art === "abriss" ? "ABRISS" : "HOCHHAUS";
+    const art = e.art === "bruecke" ? "BRÜCKE" : e.art === "seilbahn" ? "SEILBAHN" : e.art === "abriss" ? "ABRISS" : "HOCHHAUS";
     const lageZeilen = [];
     if (e.lage?.gewaesser) {
             if (e.lage.schiff) lageZeilen.push(["Schifffahrt", e.lage.schiff.klasse ? `Klasse ${e.lage.schiff.klasse} · ${e.lage.schiff.schiff}` : e.lage.schiff.schiff]);
@@ -539,6 +539,22 @@
     return { hub: Math.round(hub * 100) / 100, ohne };
   }
 
+  // v14.1.0: Plan-Höhen an zwei Ankern (Anfang/Ende) an die echte 3D-Oberfläche anpassen.
+  // y' = y + a + s·x (x entlang der Achse): eine Scherung, senkrechte Teile bleiben senkrecht. Begrenzt auf ±60 m und 4 %.
+  async function ankerAnpassen(v, k, h, mm) {
+    const C = window.Cesium;
+    const z = await hoehenEntlang(v, k, k.anker.map((a) => a.x));
+    if (!z.every(Number.isFinite)) return mm;
+    const [a0, a1] = k.anker, d0 = z[0] - h - a0.y, d1 = z[1] - h - a1.y;
+    const s = Math.max(-0.04, Math.min(0.04, (d1 - d0) / ((a1.x - a0.x) || 1)));
+    const a = Math.max(-60, Math.min(60, d0 - s * a0.x));
+    if (Math.abs(a) < 0.05 && Math.abs(s) < 1e-5) return mm;
+    const b = (k.achse || 0) * Math.PI / 180, sb = Math.sin(b), cb = Math.cos(b);
+    // lokale ENU-Matrix: oben += a + s·(Ost·sin + Nord·cos)
+    const scher = new C.Matrix4(1, 0, 0, 0, 0, 1, 0, 0, s * sb, s * cb, 1, a, 0, 0, 0, 1);
+    return C.Matrix4.multiply(mm, scher, new C.Matrix4());
+  }
+
   // Kamera nah an die Teile eines Bauschritts (lokale Koordinaten: x = Brückenachse, y = oben, z = quer)
   function zumBauteil(v, mm, teile, achse) {
     const C = window.Cesium;
@@ -597,27 +613,35 @@
     if (Number.isFinite(hFoto)) h = hFoto; // auf der echten Wasser-/Bodenfläche des Foto-3D aufsetzen
     if (nr !== lauf) return;
     let anpassung = { hub: 0, ohne: new Set() };
-    if (e.art === "bruecke" && e.werte) { try { anpassung = await anGelaendeAnpassen(v, k, h, e.werte); } catch (err) { console.warn("Geo-Bau Gelände:", err); } }
+    if (e.art === "bruecke" && e.werte && !k.anker) { try { anpassung = await anGelaendeAnpassen(v, k, h, e.werte); } catch (err) { console.warn("Geo-Bau Gelände:", err); } }
     if (anpassung.hub > 0.05) h += anpassung.hub; // ganze Brücke höher setzen, damit sie auf dem echten Ufer aufliegt
     if (nr !== lauf) return;
-    const mm = C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(k.lon, k.lat, h));
+    let mm = C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(k.lon, k.lat, h));
+    // v14.1.0: Bau zwischen zwei Punkten – Anfang und Ende genau auf die echte 3D-Oberfläche legen (leichte Scherung, Teile bleiben senkrecht)
+    if (k.anker?.length === 2) { try { mm = await ankerAnpassen(v, k, h, mm); } catch (err) { console.warn("Geo-Bau Anker:", err); } }
     licht(v, mm);
     // Überblick: Flussbreite / Abriss-Umrisse
     const ents = aktuell.entities;
     if (e.art === "bruecke" && k.ufer?.length === 2) {
       ents.push(v.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArrayHeights([k.ufer[0].lon, k.ufer[0].lat, h + 0.4, k.ufer[1].lon, k.ufer[1].lat, h + 0.4]), width: 3, material: new C.PolylineDashMaterialProperty({ color: C.Color.fromCssColorString("#4aa3ff") }) } }));
     }
+    // v14.1.0 Seilbahn: Seile zusätzlich als feine Linie, damit man sie auch von weit weg sieht
+    for (const linie of k.seillinie || []) {
+      const b = (k.achse || 0) * Math.PI / 180, sb = Math.sin(b), cb = Math.cos(b);
+      const pos = linie.map(([x, y, z]) => C.Matrix4.multiplyByPoint(mm, new C.Cartesian3(x * sb + z * cb, x * cb - z * sb, y), new C.Cartesian3()));
+      ents.push(v.entities.add({ polyline: { positions: pos, width: 1.6, material: C.Color.fromCssColorString("#d6dde6").withAlpha(0.9) } }));
+    }
     for (const g of k.abriss || []) {
       if (!g.polygon?.length) continue;
       ents.push(v.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArrayHeights([...g.polygon, g.polygon[0]].flatMap(([la, lo]) => [lo, la, h + 0.6])), width: 2.5, material: C.Color.fromCssColorString("#ff5a4a") } }));
     }
-    const titelHoehe = e.art === "hochhaus" ? (e.werte?.hoehe || 60) + 12 : e.art === "bruecke" ? (e.werte?.deck || 8) + 30 : 25;
-    ents.push(v.entities.add({ position: C.Cartesian3.fromDegrees(k.lon, k.lat, h + titelHoehe), label: { text: e.art === "bruecke" ? `${e.werte.typName} · ${e.werte.spannweite} m` : e.art === "hochhaus" ? `${e.werte.etagen} Etagen · ${String(e.werte.hoehe).replace(".", ",")} m` : "Abriss", font: "600 15px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true, backgroundColor: C.Color.fromCssColorString("rgba(20,10,2,0.7)"), pixelOffset: new C.Cartesian2(0, -10), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
+    const titelHoehe = e.art === "hochhaus" ? (e.werte?.hoehe || 60) + 12 : e.art === "bruecke" || e.art === "seilbahn" ? (e.werte?.deck || 8) + 30 : 25;
+    ents.push(v.entities.add({ position: C.Cartesian3.fromDegrees(k.lon, k.lat, h + titelHoehe), label: { text: e.art === "seilbahn" ? `${e.werte.typName} · ${Number(e.werte.laenge).toLocaleString("de-DE")} m · ${Number(e.werte.hoehe).toLocaleString("de-DE")} Hm` : e.art === "bruecke" ? `${e.werte.typName} · ${e.werte.spannweite} m` : e.art === "hochhaus" ? `${e.werte.etagen} Etagen · ${String(e.werte.hoehe).replace(".", ",")} m` : "Abriss", font: "600 15px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true, backgroundColor: C.Color.fromCssColorString("rgba(20,10,2,0.7)"), pixelOffset: new C.Cartesian2(0, -10), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
     v.scene.requestRender();
     // v10.6.0: vor dem Scan nah an den Bauplatz (Kevin: „nicht aus 20 Kilometer Entfernung“)
     try {
-      const lang = e.art === "bruecke" ? (e.werte?.spannweite || 40) + Math.max(0, ...(e.werte?.rampen || [0])) : Math.max(40, (e.werte?.hoehe || 60));
-      const nahMitte = C.Cartesian3.fromDegrees(k.lon, k.lat, h + (e.art === "bruecke" ? (e.werte?.deck || 4) / 2 : (e.werte?.hoehe || 40) / 3));
+      const lang = e.art === "seilbahn" ? Math.min(2500, e.werte?.spannweite || 600) : e.art === "bruecke" ? (e.werte?.spannweite || 40) + Math.max(0, ...(e.werte?.rampen || [0])) : Math.max(40, (e.werte?.hoehe || 60));
+      const nahMitte = C.Cartesian3.fromDegrees(k.lon, k.lat, h + (e.art === "bruecke" || e.art === "seilbahn" ? (e.werte?.deck || 4) / 2 : (e.werte?.hoehe || 40) / 3));
       W3()?.rundflugStopp?.();
       await flug(v, new C.BoundingSphere(nahMitte, lang / 2), (k.achse || 0) + 40, -24, Math.min(900, Math.max(55, lang * 1.4 + 30)), 2.6);
     } catch { /* egal */ }
@@ -646,12 +670,12 @@
       const seite = (p) => { if (/West\b/.test(p.name)) return -1; if (/Ost\b/.test(p.name)) return 1; const x = teilX(p); return x < -L / 2 + 1 ? -1 : x > L / 2 - 1 ? 1 : 0; };
       const w = s.teile.filter((p) => seite(p) < 0), o = s.teile.filter((p) => seite(p) > 0), m = s.teile.filter((p) => seite(p) === 0);
       if (w.length && o.length && m.length <= s.teile.length * 0.2) {
-        folge.push({ ...s, teile: [...w, ...m] }, { ...s, teile: o, sagen: "Jetzt das andere Ufer." });
+        folge.push({ ...s, teile: [...w, ...m] }, { ...s, teile: o, sagen: e.art === "seilbahn" ? (/Station/.test(s.status) ? "Jetzt die Bergstation." : "") : "Jetzt das andere Ufer." });
       } else folge.push(s);
     }
     for (const s of folge) {
       if (nr !== lauf || !W3()?.offen?.()) return;
-      if (e.art === "bruecke") { try { await zumBauteil(v, mm, s.teile, k.achse || 0); } catch (err) { console.warn("Geo-Bau Kamera:", err); } }
+      if (e.art === "bruecke" || e.art === "seilbahn") { try { await zumBauteil(v, mm, s.teile, k.achse || 0); } catch (err) { console.warn("Geo-Bau Kamera:", err); } }
       if (nr !== lauf) return;
       const daten = glb(s.teile, k.achse);
       if (!daten) continue;
@@ -669,8 +693,8 @@
     // Zum Schluss nah ranfliegen, damit man die Details sieht
     if (nr !== lauf || v.isDestroyed()) return;
     try {
-      const gr = e.art === "bruecke" ? (e.werte?.spannweite || 60) : Math.max(40, (e.werte?.hoehe || 60) * 0.8);
-      const mitte = C.Cartesian3.fromDegrees(k.lon, k.lat, h + (e.art === "bruecke" ? (e.werte?.deck || 8) : (e.werte?.hoehe || 60) / 2));
+      const gr = e.art === "bruecke" || e.art === "seilbahn" ? (e.werte?.spannweite || 60) : Math.max(40, (e.werte?.hoehe || 60) * 0.8);
+      const mitte = C.Cartesian3.fromDegrees(k.lon, k.lat, h + (e.art === "bruecke" || e.art === "seilbahn" ? (e.werte?.deck || 8) : (e.werte?.hoehe || 60) / 2));
       W3()?.rundflugStopp?.();
       if (ras) ras.weg();
       if (aktuell) aktuell.blick = { mitte, gr, achse: k.achse || 0, schritte: folge.length }; // v12.5.0 für den Zeitraffer
@@ -720,7 +744,7 @@
     aktuell.skizze = skizze;
     if (e.blaetter?.length) aktuell.blaetter = await blattUrls(id, e.blaetter.length);
     zeigeErgebnis(job, skizze);
-    if (e.art !== "bruecke") hinfliegen(e); // Brücke: aufbauen fliegt selbst nah ran
+    if (e.art !== "bruecke" && e.art !== "seilbahn") hinfliegen(e); // Brücke/Seilbahn: aufbauen fliegt selbst nah ran
     aufbauen(e, nr).catch((err) => console.warn("Geo-Bau:", err));
     if (e.sprechen && !e.ansage) F().say?.(e.sprechen); // Brücke: Friday erzählt beim Bauen (aufbauen)
   }

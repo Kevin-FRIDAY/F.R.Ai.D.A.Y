@@ -134,7 +134,7 @@
       return;
     }
     let befehl = (m ? text.slice(m.ende) : text).replace(/^[\s,.!?]+/, "").replace(/[.!?]+$/, "").trim();
-    // v14.6.0: „Start Friday“ / „Starte Friday Vision“ – das Wort vor „Friday“ gehört zum Befehl.
+    // v14.9.0: „Start Friday“ / „Starte Friday Vision“ – das Wort vor „Friday“ gehört zum Befehl.
     const vorne = m && f.startVorWeckwort?.(text.slice(0, m.index), befehl);
     if (vorne) befehl = vorne;
     live("👂 " + text.slice(0, 60), "wort");

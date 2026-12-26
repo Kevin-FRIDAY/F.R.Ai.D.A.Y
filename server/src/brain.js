@@ -357,7 +357,7 @@ async function askVerstandenKern(opts) {
   const text = String(opts.text || "");
   // v1.177.0 Großauftrag ("Drehbuch schreiben, Film drehen, Webseite und Auto bauen") – vor dem Zerlegen in
   // Einzelbefehle, sonst würde jeder Teil einzeln (und ohne gemeinsames Drehbuch) laufen.
-  // v14.6.0 Friday Vision Start-Show („start Friday“, „starte Friday Vision“) – ganz vorne, damit „Vision“ nicht
+  // v14.9.0 Friday Vision Start-Show („start Friday“, „starte Friday Vision“) – ganz vorne, damit „Vision“ nicht
   // bei der Kamera landet und „weiter“/„stopp“ während der Show hier ankommen.
   if (opts.mode !== "translate" && !opts.image && text) {
     try {
@@ -479,7 +479,7 @@ async function askVerstandenKern(opts) {
   return fertig(await askIntern({ ...opts, satzstueck: verstehen.istSatzstueck(text) }));
 }
 
-async function askIntern({ text, channel = "web", image, mode = "normal", targetLang, keepHistory = true, standort, karte = null, nurSchnell = false, verlaufLesen = false, satzstueck = false }) {
+async function askIntern({ text, channel = "web", image, mode = "normal", targetLang, keepHistory = true, standort, karte = null, lageOffen = false, nurSchnell = false, verlaufLesen = false, satzstueck = false }) {
   // Gäste-Modus (v1.169.0): Besuch bekommt keinen privaten Gesprächsverlauf zu sehen, und nichts davon wird gespeichert.
   const gastModus = mode !== "translate" && gaeste.aktiv();
   if (gastModus) { keepHistory = false; verlaufLesen = false; }
@@ -610,7 +610,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   // Werkstatt-Wünsche („einen Ferrari in 3D“) und „das in 3D“ ohne gezeigten Ort bleiben bei Werkstatt/Beamer.
   if (mode !== "translate" && !image && text) {
     try {
-      const w3 = await welt3dQuick(text, { letzterOrt: beamerLetzterOrt, karteOffen: Boolean(karte), verlauf: () => store.getHistory(channel) });
+      const w3 = await welt3dQuick(text, { letzterOrt: beamerLetzterOrt, karteOffen: Boolean(karte), lageOffen, verlauf: () => store.getHistory(channel) });
       if (w3) { actions.push(...w3.actions); return finish(w3.answer); }
     } catch (err) {
       console.error("3D-Welt:", err.message);

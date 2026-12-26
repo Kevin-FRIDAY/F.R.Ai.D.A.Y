@@ -766,7 +766,10 @@
     if (standort) body.standort = standort;
     // Geo-Bau (v10.3.0): bei offener 3D-Karte die Mitte mitschicken („bau mir hier eine Brücke“).
     const karte = window.FridayWelt3d?.blick?.();
-    if (karte) body.karte = karte;
+    // v14.1.0: angetippte Punkte A/B mitschicken („spann hier eine Brücke drüber“) und ob das Lagezentrum offen ist
+    const punkte = window.FridayWelt3d?.offen?.() ? window.FridayWelt3d.punkte?.() || [] : [];
+    if (karte || punkte.length) body.karte = { ...(karte || { lat: punkte[punkte.length - 1].lat, lon: punkte[punkte.length - 1].lon }), punkte };
+    if (window.FridayLage?.offen?.()) body.lage = true;
     if ($("translate-toggle").checked) {
       body.mode = "translate";
       body.targetLang = $("translate-lang").value;
@@ -860,7 +863,7 @@
         if (hat("klimazonen")) window.FridayKlima?.an();
         if (hat("klimazonen_aus")) window.FridayKlima?.aus();
         // Welt-Runde (v1.116.0): "Zeig mir, was in der Welt passiert" – seit v4.1.2 als schwebende Welt-Ansicht.
-        // v14.6.0 Friday Vision Start-Show: „start Friday“ / „starte Friday Vision“ (Rundflug Lagezentrum + Markt).
+        // v14.9.0 Friday Vision Start-Show: „start Friday“ / „starte Friday Vision“ (Rundflug Lagezentrum + Markt).
         if (hat("vision_show")) window.FridayVisionShow?.start();
         if (hat("vision_show_weiter")) window.FridayVisionShow?.weiter();
         if (hat("vision_show_markt")) window.FridayVisionShow?.zumMarkt();
@@ -2406,7 +2409,7 @@
     bargeZeit = Date.now();
   }
 
-  // v14.6.0 Friday Vision: „Start Friday“ → „Start Friday“, „Starte Friday Vision“ → „Starte Friday Vision“.
+  // v14.9.0 Friday Vision: „Start Friday“ → „Start Friday“, „Starte Friday Vision“ → „Starte Friday Vision“.
   function startVorWeckwort(vor, rest) {
     const v = String(vor || "").replace(/[,.!?]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
     if (!/^(?:(?:hey|ok|okay|bitte) )?(?:start|starte|startet|starten)(?: mal| bitte| jetzt)?$/.test(v)) return "";
@@ -2419,7 +2422,7 @@
   // Text nach dem Weckwort; "Friday, Friday, stopp" → "stopp".
   function nachWeckwort(said, m) {
     let rest = said.slice(m.index + m[0].length).replace(/^[,.!?\s]+/, "");
-    // v14.6.0: „Start Friday“ / „Starte Friday Vision“ – das Wort vor dem Weckwort gehört zum Befehl.
+    // v14.9.0: „Start Friday“ / „Starte Friday Vision“ – das Wort vor dem Weckwort gehört zum Befehl.
     const vorne = startVorWeckwort(said.slice(0, m.index), rest);
     if (vorne) return vorne;
     for (let k = 0; k < 3; k++) {

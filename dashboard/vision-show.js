@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Friday Vision – die Start-Show (v14.6.0)
+// F.R.Ai.D.A.Y Friday Vision – die Start-Show (v14.9.0)
 // „Friday, start Friday“ / „Friday, starte Friday Vision“:
 //   1. Intro „FRIDAY VISION“
 //   2. Rundflug im Lagezentrum: Top-Meldungen (ganze Welt), Deutschland, USA, Ukraine, Russland, Nahost, China –
