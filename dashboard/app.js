@@ -556,7 +556,11 @@
     const mikroWarAn = ohrVorStimme(nr);
     try {
       // iPhone: Das Mikrofon braucht einen Moment, bis es wirklich aus ist. Sonst bleibt die Stimme stumm.
-      if (mikroWarAn) await new Promise((r) => setTimeout(r, 600));
+      // v14.1.1 (Kevin: „Kamera hat gescannt, dann zu, dann nichts gehört, obwohl ‚Friday spricht‘ dastand“):
+      // Auch das Whisper-Ohr sofort ausschalten (statt bis zu 250 ms später) und nach einer gerade
+      // beendeten Kamera warten, bis iOS den Ton wieder auf den Lautsprecher gibt.
+      const warten = iosStimmeWarten(mikroWarAn);
+      if (warten > 0) { diag.schritt(`Stimme wartet ${warten} ms (Mikro/Kamera gibt den Ton frei)`); await new Promise((r) => setTimeout(r, warten)); }
       if (nr !== sprechNr) return;
       if ("speechSynthesis" in window) {
         // v1.191.1: Das iPhone lässt die Stimme nach Hintergrund/Auto-Update manchmal "hängen":
@@ -2071,6 +2075,33 @@
   // "Friday, stopp" & Co.: sofort still sein, nichts an den Server schicken.
   const NUR_STOPP = /^(?:(?:bitte|jetzt|mal)\s+)?(?:stopp?|halt|ruhe|still|sei still|sei ruhig|schluss|aus|hör auf|hoer auf|aufhören|aufhoeren|warte|moment|danke|ok(?:ay)?|genug|pause|das reicht|reicht|es reicht)(?:\s+(?:bitte|jetzt|friday|boss))*[ .!]*$/i;
   const IST_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  // v14.1.1 iPhone: Solange iOS Kamera oder Mikrofon aufnimmt, steht der Ton im Aufnahme-Modus. Spricht Friday
+  // in diesem Moment (z. B. gleich nach „Friday, was siehst du?“ in Fridays Auge), meldet Safari „spricht“,
+  // aber man hört nichts. Darum merken wir uns, wann zuletzt eine Kamera ausging (alle Kamera-Fenster:
+  // Fridays Auge, Vision, Fotograf, Lernecke), und lassen der Stimme danach einen Moment Zeit.
+  let kameraAusUm = 0;
+  if (IST_IOS && window.MediaStreamTrack?.prototype?.stop && !MediaStreamTrack.prototype.stop.__friday) {
+    const stopAlt = MediaStreamTrack.prototype.stop;
+    const stopNeu = function () {
+      try { if (this.kind === "video" && this.readyState === "live") kameraAusUm = Date.now(); } catch { /* egal */ }
+      return stopAlt.apply(this, arguments);
+    };
+    stopNeu.__friday = true;
+    MediaStreamTrack.prototype.stop = stopNeu;
+  }
+  const KAMERA_RUHE_MS = 1500;
+  /** Wie lange die Stimme auf dem iPhone noch warten soll (ms). Schaltet dabei das Whisper-Ohr sofort aus. */
+  function iosStimmeWarten(mikroWarAn) {
+    if (!IST_IOS) return 0;
+    let ms = mikroWarAn ? 600 : 0;
+    try { if (window.FridayWhisperOhr?.pause?.()) ms = Math.max(ms, 600); } catch { /* egal */ }
+    try {
+      const seitKamera = Date.now() - kameraAusUm;
+      if (seitKamera < KAMERA_RUHE_MS) ms = Math.max(ms, KAMERA_RUHE_MS - seitKamera);
+    } catch { /* egal */ }
+    return ms;
+  }
 
   const ohr = {
     rec: null,          // das eine Mikrofon
