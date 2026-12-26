@@ -177,7 +177,7 @@ html[data-design="atelier"] body::before { background: radial-gradient(ellipse a
   function karteHtml(d) {
     const [bg, ak, tx] = d.farben;
     return `<button type="button" class="dz-karte" data-design="${d.id}" data-kein-haken style="--dz-bg:${bg};--dz-ak:${ak};--dz-tx:${tx}" aria-pressed="false">
-      <span class="dz-bild dz-bild-${d.id}" aria-hidden="true">
+      <span class="dz-bild dz-bild-${d.id}${d.atelier ? "" : " dz-foto"}" aria-hidden="true">
         <i class="dz-side"><i></i><i></i><i></i><i></i></i>
         <i class="dz-mitte"><i class="dz-kreis"></i><i class="dz-reihe"><i></i><i></i><i></i></i></i>
         <i class="dz-rechts"><i></i><i></i><i></i></i>

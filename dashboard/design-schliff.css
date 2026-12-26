@@ -1,0 +1,67 @@
+/* v14.1.0 Design-Schliff – gilt für alle Designs (01 Neon-Orange … 07 Crimson) und lädt nach einheit.css.
+   Was hier steht, wurde bei der Durchsicht aller Designs auf Mac und iPhone gefunden:
+   1. Leere Kacheln (Welt live, Markt) zeigten nackten Text, auf dem iPhone ein Wort pro Zeile.
+   2. Diagnose-Einträge: die abgeschnittene zweite Textzeile schaute unter dem Eintrag hervor.
+   3. Command Center: das Eingabefeld rechts war gequetscht („Schreibe oder spric“).
+   4. Feiertags-Gruß auf dem iPhone blieb beim Scrollen stehen und lag über den Karten.
+   5. Design-Auswahl: echte Vorschaubilder statt gleicher Platzhalter-Kästchen. */
+
+/* ---------- 1. Leer-Zustand der Startseiten-Kacheln ---------- */
+.ka-ruhe {
+  display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; padding: 12px 14px;
+  border-radius: 14px; border: 1px dashed rgba(var(--akzent-rgb), .38);
+  background: linear-gradient(135deg, rgba(var(--akzent-rgb), .07), rgba(var(--glas-rgb), .45));
+  font-family: var(--font-ui, var(--font)); text-align: left;
+}
+.ka-ruhe-ico {
+  flex: 0 0 auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; font-size: 18px;
+  background: rgba(var(--akzent-rgb), .12); border: 1px solid rgba(var(--akzent-rgb), .35);
+  box-shadow: 0 0 14px -4px rgba(var(--akzent-rgb), .7);
+}
+.ka-ruhe-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ka-ruhe-txt b { font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--text); white-space: normal; text-shadow: none; letter-spacing: 0; text-transform: none; }
+.ka-ruhe-txt small { font-size: 11px; color: var(--muted); }
+/* Die Welt-Reihe ist ein Raster mit 6 Spalten (iPhone: Spalten zu je 30 %) – der Hinweis braucht die ganze Breite */
+.ka-modell-reihe:has(> .ka-ruhe) { display: block !important; overflow: visible !important; }
+#ka-welt.ka-modelle:has(.ka-ruhe) { padding: 0 !important; }
+.ka-kurse td:has(> .ka-ruhe) { padding: 0 !important; }
+html[data-design="crimson"] .ka-ruhe, html[data-design="crimson"] .ka-ruhe-ico { border-radius: 0; }
+
+/* ---------- 2. Diagnose: Uhrzeit oben, Text eine saubere Zeile mit „…“ ---------- */
+#side-diag-panel #diag > div:not(.diag-leer) { display: block; -webkit-line-clamp: unset; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+#side-diag-panel #diag > div > b { white-space: nowrap; }
+#side-diag-panel #diag.gross > div { white-space: normal; text-overflow: clip; }
+
+/* ---------- 3. Command Center: Eingabe rechts als echtes Chat-Feld ---------- */
+#cc-assist .hero-input { flex-wrap: wrap; align-items: center !important; row-gap: 8px; }
+#cc-assist .hero-input input#text { order: -1; flex: 1 1 100%; width: 100%; min-width: 0; align-self: stretch; text-align: left; padding: 4px 2px; }
+#cc-assist .hero-input #camera-btn { margin-right: auto; }
+
+/* ---------- 4. Feiertags-Gruß / Countdown auf dem iPhone: scrollt mit, statt über den Karten zu stehen ---------- */
+@media (max-width: 900px) {
+  #fx-gruss, #fx-countdown { position: absolute; }
+}
+
+/* ---------- 5. Design-Auswahl: echte Vorschaubilder ---------- */
+.dz-bild.dz-foto { display: block; padding: 0; background-color: var(--dz-bg); background-size: cover; background-position: center top; background-repeat: no-repeat; }
+.dz-bild.dz-foto > i { display: none; }
+.dz-bild.dz-foto::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, .35)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+.dz-karte:hover .dz-bild.dz-foto, .dz-karte[aria-pressed="true"] .dz-bild.dz-foto { box-shadow: 0 0 18px -4px var(--dz-ak); }
+.dz-bild-standard.dz-foto { background: url("designs/vorschau-standard.jpg") center top / cover no-repeat, var(--dz-bg) !important; }
+.dz-bild-royal.dz-foto { background: url("designs/vorschau-royal.jpg") center top / cover no-repeat, var(--dz-bg) !important; }
+.dz-bild-platinum.dz-foto { background: url("designs/vorschau-platinum.jpg") center top / cover no-repeat, var(--dz-bg) !important; }
+.dz-bild-kommando.dz-foto { background: url("designs/vorschau-kommando.jpg") center top / cover no-repeat, var(--dz-bg) !important; }
+.dz-bild-command.dz-foto { background: url("designs/vorschau-command.jpg") center top / cover no-repeat, var(--dz-bg) !important; }
+.dz-bild-crimson.dz-foto { background: url("designs/vorschau-crimson.jpg") center top / cover no-repeat, var(--dz-bg) !important; }
+@media (min-width: 901px) { .dz-bild.dz-foto { height: 104px; } }
+
+/* ---------- 6. iPhone: schwebender Stift (Bearbeiten) lag über ✕ und Suche von Menü und Fenstern ---------- */
+html:has(#menu-pop:not(.hidden)) #bm-knopf.bm-frei,
+html:has(.sheet:not(.hidden):not(.set-mini)) #bm-knopf.bm-frei { display: none !important; }
+
+/* ---------- 7. iPhone-Werkzeugmenü: Namen zweizeilig statt „Wächter & …“, einzelne Kachel volle Breite ---------- */
+@media (max-width: 900px) {
+  #app .menu-pop .wz-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; overflow-wrap: anywhere; }
+  .wz-gruppe > .menu-row:last-child:nth-child(even) { grid-column: 1 / -1; }
+}
