@@ -835,6 +835,7 @@ async function bauen(job, basis, bild = null) {
     const roh = block?.input && typeof block.input === "object" ? Object.keys(block.input).join(",") : "-";
     console.error(`Werkstatt: Bauplan ohne Teile (stop=${msg.stop_reason}, Felder=${roh}, Abschnitte=${job.plan.schritte.length})`);
     if (!basis && !bild && hausEinsetzen(job)) return;
+    if (!basis && !bild && konstruktionEinsetzen(job)) return;
     if (!basis && !bild && vorlageEinsetzen(job)) return;
     if (bild) throw new Error("Aus dem Kamerabild kam kein brauchbares 3D-Modell. Halt die Kamera noch einmal ruhig drauf und frag mich dann.");
     throw new Error(basis ? "Die Ergänzung kam ohne Bauteile zurück. Versuch es bitte noch einmal." : "Der Bauplan war leer. Sag mir genauer, was ich bauen soll (z. B. Auto, Flugzeug, Schiff).");
@@ -892,6 +893,20 @@ function hausEinsetzen(job) {
   job.planNr = (job.planNr || 1) + 1;
   job.ohneClaude = true;
   job.hinweis = "Claudes Entwurf kam ohne Bauteile – Friday hat die Wohnung mit dem eigenen Haus-Generator gebaut.";
+  job.status = "fertig";
+  return true;
+}
+
+// v15.3.0 Rettung: passt Fridays eigene Konstruktion (Windpark, Turbine, Brücke, Dach …) zu Wunsch oder Claudes Titel,
+// baut sie die statt "Der Bauplan war leer.".
+function konstruktionEinsetzen(job) {
+  const k = planKonstruktion(job.wunsch) || planKonstruktion(job.plan?.titel || "");
+  if (!k) return false;
+  job.plan = k;
+  job.planNr = (job.planNr || 1) + 1;
+  job.ohneClaude = true;
+  job.lokalKonstruiert = true;
+  job.hinweis = "Claudes Entwurf kam ohne Bauteile – Friday hat das Modell selbst konstruiert.";
   job.status = "fertig";
   return true;
 }

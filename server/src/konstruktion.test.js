@@ -31,3 +31,18 @@ test("Turbinenparameter werden auf sinnvolle Grenzen begrenzt", () => {
   assert.equal(plan.konstruktion.parameter.durchmesser, 8);
   assert.equal(plan.konstruktion.parameter.laenge, 18);
 });
+
+test("v15.3.0: Windkraftpark wird lokal gebaut statt leerem Bauplan", () => {
+  const p = planKonstruktion("Windkraftpark mit drei Windkraftanlagen");
+  assert.match(p.titel, /Windpark mit 3 Windkraftanlagen/);
+  const teile = p.schritte.flatMap((s) => s.teile);
+  assert.equal(teile.filter((t) => /^Maschinenhaus/.test(t.name)).length, 3);
+  assert.equal(teile.filter((t) => /^Rotorblatt \d \(Spitze\)/.test(t.name)).length, 9);
+  assert.ok(p.kennzahlen.some((k) => k.label === "Parkleistung"));
+  assert.equal(planKonstruktion("Baue 5 Windräder offshore in der Nordsee").konstruktion.parameter.anlagen, 5);
+  assert.match(planKonstruktion("bau mir eine Windkraftanlage").titel, /^Windkraftanlage$/);
+  assert.equal(planKonstruktion("Erkläre mir den Wind"), null);
+  // Blattspitze bleibt mindestens 30 m über dem Boden
+  const k = planKonstruktion("Baue eine Windkraftanlage mit 200 m Rotordurchmesser und 60 m Nabenhöhe").konstruktion.parameter;
+  assert.ok(k.nabenhoehe - k.rotordurchmesser / 2 >= 30);
+});
