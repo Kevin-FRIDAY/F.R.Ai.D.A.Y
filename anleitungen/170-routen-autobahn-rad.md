@@ -1,4 +1,4 @@
-# 169 · Routen mit Autobahn und Fahrrad (v14.2.0)
+# 170 · Routen mit Autobahn und Fahrrad (v14.2.0)
 
 Friday rechnet Wege jetzt genauer – alles kostenlos, ohne Claude-Guthaben und ohne neuen Schlüssel.
 
