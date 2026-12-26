@@ -556,11 +556,9 @@
     const mikroWarAn = ohrVorStimme(nr);
     try {
       // iPhone: Das Mikrofon braucht einen Moment, bis es wirklich aus ist. Sonst bleibt die Stimme stumm.
-      // v14.2.1 (Kevin: „Kamera hat gescannt, dann zu, dann nichts gehört, obwohl ‚Friday spricht‘ dastand“):
-      // Auch das Whisper-Ohr sofort ausschalten (statt bis zu 250 ms später) und nach einer gerade
-      // beendeten Kamera warten, bis iOS den Ton wieder auf den Lautsprecher gibt.
-      const warten = iosStimmeWarten(mikroWarAn);
-      if (warten > 0) { diag.schritt(`Stimme wartet ${warten} ms (Mikro/Kamera gibt den Ton frei)`); await new Promise((r) => setTimeout(r, warten)); }
+      // v15.0.0: Die Zusatz-Wartezeit aus v14.2.1 (Whisper-Mikro vorher aus, Ruhe nach der Kamera) ist wieder raus –
+      // damit blieb Friday auf dem iPhone ganz stumm. Wie vorher: nur warten, wenn Safaris Ohr lief.
+      if (mikroWarAn) await new Promise((r) => setTimeout(r, 600));
       if (nr !== sprechNr) return;
       if ("speechSynthesis" in window) {
         // v1.191.1: Das iPhone lässt die Stimme nach Hintergrund/Auto-Update manchmal "hängen":
@@ -629,6 +627,8 @@
             u.onerror = (e) => { fehler = e?.error || "fehler"; if (fehler !== "interrupted" && fehler !== "canceled") diag.schritt(`Stimme: Fehler „${fehler}“${fehler === "not-allowed" ? " – einmal tippen" : ""}`, "bad"); ende(); };
             speechSynthesis.speak(u);
           });
+          // v15.0.0: Fürs Geräte-Protokoll (iPhone): lief die Stimme wirklich und wie lange?
+          if (IST_IOS) diag.schritt(`Stimme ${gestartet ? "lief" : "startete nicht"} (${((Date.now() - t0) / 1000).toFixed(1).replace(".", ",")} s, ${teil.length} Zeichen${fehler ? ", " + fehler : ""})`, gestartet ? "info" : "warn");
           if (nr !== sprechNr) break planSchleife; // absichtlich gestoppt ("Friday", Stopp, Tippen)
           // v1.191.1: Stimme ist gar nicht erst angegangen (iPhone: Ton gesperrt oder Stimme hängt).
           // Einmal mit frischer Stimme neu versuchen, sonst ehrlich melden und beim nächsten Tippen nachholen.
@@ -1966,7 +1966,42 @@
   let camStream = null;
   let camFacing = "environment";
 
+  // v15.0.0 iPhone (Kevin, 2× getestet: „Kamera zu, ‚spricht‘ steht da, aber kein Wort zu hören“): Nach einer
+  // Live-Kamera im Browser (getUserMedia) bleibt der Ton auf dem iPhone stumm, auch mit Wartezeit. Darum nimmt
+  // Fridays Auge auf dem iPhone die eingebaute iPhone-Kamera (Foto-Aufnahme): kein Live-Bild im Browser,
+  // also bleibt der Lautsprecher frei. Mac/PC behalten die Live-Kamera.
+  const AUGE_NATIV = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let augeInput = null;
+  function augeFotoAufnehmen() {
+    if (!augeInput) {
+      augeInput = document.createElement("input");
+      augeInput.type = "file"; augeInput.accept = "image/*"; augeInput.setAttribute("capture", "environment");
+      augeInput.hidden = true; augeInput.id = "camera-nativ";
+      document.body.append(augeInput);
+      augeInput.addEventListener("change", async () => {
+        const file = augeInput.files?.[0];
+        augeInput.value = "";
+        if (!file) return;
+        try {
+          pendingImage = await shrinkImage(file);
+        } catch { $("camera-hint").textContent = "Das Foto ließ sich nicht lesen. Versuch es noch einmal."; return; }
+        closeCamera();
+        diag.schritt("Fridays Auge: Foto mit der iPhone-Kamera aufgenommen");
+        send("Was siehst du durch die Kamera?");
+      });
+    }
+    augeInput.click();
+  }
+
   async function startCamera() {
+    if (AUGE_NATIV) {
+      $("camera").classList.remove("hidden");
+      $("camera").classList.add("auge-nativ");
+      $("camera-video").classList.add("hidden");
+      $("camera-switch")?.classList.add("hidden");
+      $("camera-hint").textContent = "Tippe auf „Friday, was siehst du?“ – die iPhone-Kamera geht auf. Foto machen, „Foto verwenden“, dann antwortet Friday.";
+      return;
+    }
     if (!navigator.mediaDevices?.getUserMedia) {
       addMessage("friday", "Dieser Browser gibt mir keinen Kamerazugriff, Boss.");
       return;
@@ -2004,6 +2039,7 @@
   $("camera-x").addEventListener("click", closeCamera);
   $("camera-switch").addEventListener("click", () => { camFacing = camFacing === "environment" ? "user" : "environment"; startCamera(); });
   $("camera-shot").addEventListener("click", () => {
+    if (AUGE_NATIV) { augeFotoAufnehmen(); return; } // iPhone: eingebaute Kamera (Tipp = Geste, sonst öffnet iOS sie nicht)
     const frame = grabFrame();
     if (!frame) { $("camera-hint").textContent = "Die Kamera ist noch nicht bereit, einen Moment."; return; }
     pendingImage = frame;
@@ -2084,36 +2120,6 @@
   // "Friday, stopp" & Co.: sofort still sein, nichts an den Server schicken.
   const NUR_STOPP = /^(?:(?:bitte|jetzt|mal)\s+)?(?:stopp?|halt|ruhe|still|sei still|sei ruhig|schluss|aus|hör auf|hoer auf|aufhören|aufhoeren|warte|moment|danke|ok(?:ay)?|genug|pause|das reicht|reicht|es reicht)(?:\s+(?:bitte|jetzt|friday|boss))*[ .!]*$/i;
   const IST_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-
-  // v14.2.1 iPhone: Solange iOS Kamera oder Mikrofon aufnimmt, steht der Ton im Aufnahme-Modus. Spricht Friday
-  // in diesem Moment (z. B. gleich nach „Friday, was siehst du?“ in Fridays Auge), meldet Safari „spricht“,
-  // aber man hört nichts. Darum merken wir uns, wann zuletzt eine Kamera ausging (alle Kamera-Fenster:
-  // Fridays Auge, Vision, Fotograf, Lernecke), und lassen der Stimme danach einen Moment Zeit.
-  let kameraAusUm = 0;
-  if (IST_IOS && window.MediaStreamTrack?.prototype?.stop && !MediaStreamTrack.prototype.stop.__friday) {
-    const stopAlt = MediaStreamTrack.prototype.stop;
-    const stopNeu = function () {
-      try { if (this.kind === "video" && this.readyState === "live") kameraAusUm = Date.now(); } catch { /* egal */ }
-      return stopAlt.apply(this, arguments);
-    };
-    stopNeu.__friday = true;
-    MediaStreamTrack.prototype.stop = stopNeu;
-  }
-  const KAMERA_RUHE_MS = 1500;
-  /** Wie lange die Stimme auf dem iPhone noch warten soll (ms). Schaltet dabei das Whisper-Ohr sofort aus. */
-  function iosStimmeWarten(mikroWarAn) {
-    if (!IST_IOS) return 0;
-    let ms = mikroWarAn ? 600 : 0;
-    try { if (window.FridayWhisperOhr?.pause?.()) ms = Math.max(ms, 600); } catch { /* egal */ }
-    try {
-      // Kamera gerade erst aus (z. B. Fridays Auge schließt beim Fragen): mindestens 1,5 s nach dem
-      // Kamera-Aus UND nach dem Mikro-Aus noch 0,9 s Ruhe, damit iOS den Lautsprecher wieder freigibt.
-      const seitKamera = Date.now() - kameraAusUm;
-      if (seitKamera < KAMERA_RUHE_MS) ms = Math.max(ms, KAMERA_RUHE_MS - seitKamera);
-      if (seitKamera < 15000) ms = Math.max(ms, 900);
-    } catch { /* egal */ }
-    return ms;
-  }
 
   const ohr = {
     rec: null,          // das eine Mikrofon
