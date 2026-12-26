@@ -41,3 +41,14 @@ test("Kamera → 3D: quick startet die Werkstatt mit dem Bild", () => {
   const f = S.quick({ text: "zeig mir das in 3D" }, { startBuild: () => ({ ok: false, error: "Guthaben leer" }) });
   assert.equal(f.answer, "Guthaben leer");
 });
+
+test("Kamera → 3D: „von oben / hinten / links“ dreht die Werkstatt, nur kurz nach einem Bau", () => {
+  const bau = { start: Date.now() - 60000 };
+  assert.deepEqual(S.ansichtBefehl("von oben", bau).actions, ["werkstatt_ansicht:oben"]);
+  assert.deepEqual(S.ansichtBefehl("Friday, zeig es mir von hinten", bau).actions, ["werkstatt_ansicht:hinten"]);
+  assert.deepEqual(S.ansichtBefehl("dreh es nach links", bau).actions, ["werkstatt_ansicht:links"]);
+  assert.deepEqual(S.ansichtBefehl("von vorn", bau).actions, ["werkstatt_ansicht:vorne"]);
+  assert.equal(S.ansichtBefehl("von oben", { start: Date.now() - 31 * 60000 }), null);
+  assert.equal(S.ansichtBefehl("von oben", null), null);
+  assert.equal(S.ansichtBefehl("wie ist das Wetter oben in Hamburg", bau), null);
+});

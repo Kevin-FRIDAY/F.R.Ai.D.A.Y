@@ -1,4 +1,4 @@
-// v14.10.0 Kamera → 3D (Kevin: „alles, was sie scannt oder sieht, soll sie mir auch in 3D zeigen –
+// v15.1.0 Kamera → 3D (Kevin: „alles, was sie scannt oder sieht, soll sie mir auch in 3D zeigen –
 // ‚Friday, zeig mir das Brett in 3D‘, und ich kann es drehen, von oben, hinten, links, rechts“).
 // Friday merkt sich das letzte Kamerabild (Fridays Auge, Vision oder ein geschicktes Foto) samt ihrer Antwort.
 // Kommt danach „zeig mir das in 3D“ / „bau das Brett in 3D nach“, baut die 3D-Werkstatt aus genau diesem
@@ -44,9 +44,21 @@ export function wunschText(text, eintrag) {
     + (eintrag?.antwort ? ` Friday hat auf dem Bild gesehen: ${eintrag.antwort.slice(0, 600)}` : "");
 }
 
+// „von oben“, „zeig es mir von hinten“, „dreh es nach links“ – nur kurz nach einem Bau in der Werkstatt.
+const ANSICHT = /^(?:(?:hey|ok|okay)\s+)?(?:friday[,\s]+)?(?:bitte\s+)?(?:(?:zeig|zeige|dreh|drehe|schau|schaue|guck)\s+(?:(?:es|das|ihn|sie|mir|uns|mal|bitte|dir|das\s+modell|das\s+brett)\s+)*)?(?:(?:von|nach|ansicht\s+von)\s+)?(oben|hinten|vorne|vorn|links|rechts|unten|schräg|schraeg)(?:\s+(?:bitte|an|ansehen|zeigen))?[\s.!?]*$/i;
+export function ansichtBefehl(text, letzterBau, jetzt = Date.now()) {
+  const m = String(text || "").trim().match(ANSICHT);
+  if (!m || !letzterBau?.start || jetzt - letzterBau.start > 30 * 60 * 1000) return null;
+  const n = m[1].toLowerCase().replace("vorn", "vorne").replace("vornee", "vorne").replace("schräg", "schraeg");
+  const satz = { oben: "Von oben, Chef.", hinten: "Von hinten.", vorne: "Von vorne.", links: "Von links.", rechts: "Von rechts.", unten: "Von unten.", schraeg: "Schräg von oben." }[n];
+  return { answer: satz, actions: [`werkstatt_ansicht:${n}`] };
+}
+
 /** Schnellbefehl in brain.js ask(): startet den Bau und öffnet die Werkstatt. */
-export function quick(opts, { startBuild }) {
+export function quick(opts, { startBuild, letzterBau = null }) {
   if (!opts || opts.image || opts.mode === "translate") return null;
+  const blick = ansichtBefehl(opts.text, letzterBau);
+  if (blick) return blick;
   const eintrag = letztes();
   if (!meintKamerabild(opts.text, eintrag)) return null;
   const r = startBuild(wunschText(opts.text, eintrag), null, { bild: eintrag.bild });

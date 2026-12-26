@@ -1541,7 +1541,17 @@
   }
 
   // Wenn Friday im Chat etwas gebaut hat: Werkstatt öffnen und abspielen.
+  // v15.1.0 Kamera → 3D: „von oben / hinten / links / rechts / vorne“ per Sprache (Ziehen mit dem Finger geht immer).
+  const ANSICHTEN = { vorne: [0, 0.3], hinten: [Math.PI, 0.3], links: [Math.PI / 2, 0.3], rechts: [-Math.PI / 2, 0.3], oben: [-Math.PI / 2, 1.45], schraeg: [0.7, 0.42], unten: [0.7, 0.05] };
+  function ansicht(name) {
+    const a = ANSICHTEN[name];
+    if (!a || innen) return false;
+    autoSpin = false; yaw = a[0]; pitch = a[1];
+    return true;
+  }
+
   window.FridayWerkstatt = {
+    ansicht,
     zerlegen,
     zerlegenEnde,
     get zerlegt() { return Boolean(zerleger); },

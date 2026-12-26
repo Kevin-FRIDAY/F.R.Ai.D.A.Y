@@ -828,6 +828,9 @@
         const innenA = data.actions?.find((a) => typeof a === "string" && a.startsWith("werkstatt_innen:"));
         if (innenA) { try { window.FridayWerkstatt?.innen(JSON.parse(innenA.slice(16))); } catch { /* egal */ } }
         if (hat("werkstatt_aussen")) window.FridayWerkstatt?.aussen?.();
+        // v15.1.0: „von oben / hinten / links / rechts“ – Werkstatt-Ansicht drehen
+        const ansichtA = aktion("werkstatt_ansicht:");
+        if (ansichtA) window.FridayWerkstatt?.ansicht?.(ansichtA.slice(18));
         if (data.actions?.includes("engine3d")) window.FridayEngine3d?.open();
         const landAktion = data.actions?.find((a) => typeof a === "string" && a.startsWith("land:"));
         if (landAktion) window.FridayLand?.open(landAktion.slice(5));

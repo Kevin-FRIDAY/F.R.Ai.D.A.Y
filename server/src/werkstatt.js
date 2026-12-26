@@ -556,9 +556,11 @@ function uebernimm(job, roh, alles = false) {
  * Startet einen Bau und kommt SOFORT zurück. Das Dashboard holt die Abschnitte über
  * GET /api/werkstatt/job/:id, sobald Claude sie geschrieben hat (Streaming).
  */
-export function startBuild(wunsch, basis = null) {
+export function startBuild(wunsch, basis = null, { bild = null } = {}) {
   const text = String(wunsch || "").trim().slice(0, 1000);
   if (!text) return { ok: false, error: "Was soll ich bauen, Chef?" };
+  // v15.1.0 Kamera → 3D: mit Foto immer Claude (Vorlagen kennen das Brett vom Küchentisch nicht).
+  if (bild) return bauAusBild(text, bild);
   if (!basis && isHausWunsch(text)) return planHaus(text); // "Haus mit Satteldach" bleibt ein Haus
   if (!basis) {
     const konstruktion = planKonstruktion(text);
@@ -617,6 +619,32 @@ export function startBuild(wunsch, basis = null) {
   });
   return { ok: true, ...job };
 }
+
+// v15.1.0 Kamera → 3D: Claude baut aus dem Kamerabild ein drehbares Modell (szene3d.js).
+function bauAusBild(text, bild) {
+  if (!config.anthropicKey && !ersatzBereit()) return { ok: false, error: "Für 3D aus dem Kamerabild braucht die Werkstatt Claude, Chef." };
+  if (getEnergie().zustand === "leer") return { ok: false, error: "Dein Claude-Guthaben ist leer, Chef. Lade es auf console.anthropic.com auf, dann baue ich dir das in 3D." };
+  const job = neuerJob(text, false);
+  job.ausBild = true;
+  bauen(job, null, bild).catch((err) => {
+    job.status = "fehler";
+    job.error = String(err?.message || err).slice(0, 300);
+  }).finally(() => {
+    job.dauer_ms = Date.now() - job.start;
+    eintragen(job.status === "fertig"
+      ? { bereich: "werkstatt", titel: `Aus dem Kamerabild in 3D: ${job.plan.titel || "Szene"}`, details: `${Math.round(job.dauer_ms / 1000)} s`, claude: true, dauer_ms: job.dauer_ms }
+      : { bereich: "werkstatt", titel: "Kamerabild in 3D", details: job.error, ok: false });
+  });
+  return { ok: true, ...job };
+}
+
+const BILD_AUFTRAG = `Auf dem Foto ist das, was Kevins Kamera gerade sieht. Baue GENAU diese Dinge nach, so wie sie daliegen:
+- Maße aus dem Foto schätzen (Meter, echte Größe: Schneidebrett ca. 0.4 x 0.25 m, Tasse ca. 0.08 m hoch …). Lege den Ursprung in die Mitte der Szene, y=0 ist die Tischplatte oder der Boden.
+- Lage, Abstände und Drehung der Dinge wie auf dem Foto. Farbe aus der Liste, die am besten passt: Edelstahl/Metall chrom, weißes Brett/Teller weiss, Holz orange, Glas glas, dunkle Dinge schwarz oder grau.
+- Schüsseln/Tassen als zylinder (radius oben größer = radius2), Bretter/Teller als flache box oder zylinder, Messer als dünne box für die Klinge plus Griff.
+- Die Unterlage (Tisch, Arbeitsfläche) als große flache box darunter, damit man die Szene von allen Seiten sieht.
+- 20 bis 80 Teile. Keine Personen, keine Gesichter, keine Hände nachbauen – nur Gegenstände. Kein Text im Modell.
+- Steckbrief und Kennzahlen: was auf dem Bild liegt und wie groß es geschätzt ist (sag ehrlich „geschätzt“).`;
 
 // ---------- Echte Modelle ----------
 const INFO_TOOL = {
@@ -757,7 +785,7 @@ function planSketchfab(text, art, opt) {
   return { ok: true, ...job };
 }
 
-async function bauen(job, basis) {
+async function bauen(job, basis, bild = null) {
   let user = `Wunsch: ${job.wunsch}`;
   if (basis) {
     user = `Es gibt schon dieses Modell (Kurzfassung): ${compact(basis)}\n\nDie Teile davon bleiben stehen. Liefere NUR die neuen Bauabschnitte als Ergänzung (schritte), passend in dasselbe Koordinatensystem, und aktualisierte steckbrief und kennzahlen.\n\nWunsch: ${job.wunsch}`;
@@ -777,7 +805,9 @@ async function bauen(job, basis) {
       tools: [BAUPLAN_TOOL],
       tool_choice: { type: "auto" }, // Opus 5.5 erlaubt kein erzwungenes Werkzeug; der Auftrag steht im System-Prompt
       output_config: { effort: gruendlich && !sparen ? "medium" : "low" },
-      messages: [{ role: "user", content: user }],
+      messages: [{ role: "user", content: bild
+        ? [{ type: "image", source: { type: "base64", media_type: bild.mediaType, data: bild.data } }, { type: "text", text: `${BILD_AUFTRAG}\n\n${user}` }]
+        : user }],
     });
     stream.on("inputJson", (_teil, schnappschuss) => uebernimm(job, schnappschuss));
     msg = await stream.finalMessage();
@@ -785,13 +815,13 @@ async function bauen(job, basis) {
     const m = String(err?.message || err);
     if (isCreditError(err)) markEmpty();
     if (isCreditError(err) || /credit balance/i.test(m)) {
-      if (!basis && vorlageEinsetzen(job)) { job.hinweis = "Claude-Guthaben leer: Friday hat ihre Vorlage gebaut."; return; }
+      if (!basis && !bild && vorlageEinsetzen(job)) { job.hinweis = "Claude-Guthaben leer: Friday hat ihre Vorlage gebaut."; return; }
     }
     if (/credit balance/i.test(m)) throw new Error("Dein Claude-Guthaben ist leer, Chef. Lade es auf console.anthropic.com auf, dann baue ich wieder.");
     if (/authentication|api[_ -]?key|401/i.test(m)) throw new Error("Der Claude-Schlüssel wird nicht angenommen.");
     console.error("Werkstatt-Claude:", m.slice(0, 300));
     if (!basis && job.plan.schritte.some((s) => s.teile.length)) { job.status = "fertig"; return; } // Teilplan reicht
-    if (!basis && vorlageEinsetzen(job)) return;
+    if (!basis && !bild && vorlageEinsetzen(job)) return;
     throw new Error("Der Bauplan hat gerade nicht geklappt. Versuch es gleich noch einmal.");
   }
   recordUsage(msg.model || model, msg.usage, "werkstatt");
@@ -804,11 +834,12 @@ async function bauen(job, basis) {
     // die passende Vorlage – mit Claudes Titel, Steckbrief und den echten Maßen aus den Kennzahlen.
     const roh = block?.input && typeof block.input === "object" ? Object.keys(block.input).join(",") : "-";
     console.error(`Werkstatt: Bauplan ohne Teile (stop=${msg.stop_reason}, Felder=${roh}, Abschnitte=${job.plan.schritte.length})`);
-    if (!basis && hausEinsetzen(job)) return;
-    if (!basis && vorlageEinsetzen(job)) return;
+    if (!basis && !bild && hausEinsetzen(job)) return;
+    if (!basis && !bild && vorlageEinsetzen(job)) return;
+    if (bild) throw new Error("Aus dem Kamerabild kam kein brauchbares 3D-Modell. Halt die Kamera noch einmal ruhig drauf und frag mich dann.");
     throw new Error(basis ? "Die Ergänzung kam ohne Bauteile zurück. Versuch es bitte noch einmal." : "Der Bauplan war leer. Sag mir genauer, was ich bauen soll (z. B. Auto, Flugzeug, Schiff).");
   }
-  if (!basis) raederErgaenzen(job);
+  if (!basis && !bild) raederErgaenzen(job);
   job.status = "fertig";
 }
 

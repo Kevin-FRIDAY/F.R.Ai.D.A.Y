@@ -20,7 +20,8 @@ import { quickCommand as windradQuick } from "./windrad.js";
 import { quickCommand as geobauQuick, setzeWerkstatt as geobauWerkstatt, geobauFertig } from "./geobau.js";
 import { quickCommand as dienstQuick, dienstKurzinfo } from "./dienste.js";
 import { offlineAnswer, notfallText, normalize } from "./offline.js";
-import { quickCommand as hausQuick, getLatestBuild as letzterBau, zeigePlan as werkstattZeigePlan, bauvideoBefehl } from "./werkstatt.js";
+import { quickCommand as hausQuick, getLatestBuild as letzterBau, zeigePlan as werkstattZeigePlan, bauvideoBefehl, startBuild as werkstattStart } from "./werkstatt.js";
+import * as szene3d from "./szene3d.js";
 geobauWerkstatt(werkstattZeigePlan);
 import { quickCommand as engine3dQuick } from "./engine3d.js";
 import { quickCommand as zerlegeQuick } from "./teilebank.js";
@@ -257,7 +258,12 @@ export async function ask(opts) {
   if (fw.rufen) opts = { ...opts, text: fw.text };
   let res;
   try {
-    res = await askVerstanden(opts);
+    // v15.1.0 Kamera → 3D: „zeig mir das (Brett) in 3D“ nach einem Kamerabild – vor dem Sprach-Herz,
+    // das „das“ sonst auf einen Ort beziehen könnte (3D-Welt).
+    try { res = szene3d.quick(opts, { startBuild: werkstattStart, letzterBau: letzterBau() }); } catch (err) { console.error("Kamera-3D:", err.message); }
+    if (!res) res = await askVerstanden(opts);
+    // Kamerabild merken (Fridays Auge, Vision, Foto) – für ein späteres „zeig mir das in 3D“.
+    if (opts?.image && opts.mode !== "translate") { try { szene3d.merke(opts.image, opts.text, res?.answer); } catch { /* egal */ } }
     // v6.3.0 Persönlichkeit: sauberer Text für alle, Sprechtext + Stimmung fürs Vorlesen (ernste Lage → immer ernst).
     try { res = einfaerben(res, opts); } catch (err) { console.error("Persönlichkeit:", err.message); }
     // v11.2.0 Markt-Ansage: welcher Satz über welchen Markt spricht → Dashboard öffnet das passende Fenster beim Sprechen.
