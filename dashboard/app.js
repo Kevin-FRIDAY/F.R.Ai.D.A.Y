@@ -556,7 +556,7 @@
     const mikroWarAn = ohrVorStimme(nr);
     try {
       // iPhone: Das Mikrofon braucht einen Moment, bis es wirklich aus ist. Sonst bleibt die Stimme stumm.
-      // v14.1.1 (Kevin: „Kamera hat gescannt, dann zu, dann nichts gehört, obwohl ‚Friday spricht‘ dastand“):
+      // v14.2.1 (Kevin: „Kamera hat gescannt, dann zu, dann nichts gehört, obwohl ‚Friday spricht‘ dastand“):
       // Auch das Whisper-Ohr sofort ausschalten (statt bis zu 250 ms später) und nach einer gerade
       // beendeten Kamera warten, bis iOS den Ton wieder auf den Lautsprecher gibt.
       const warten = iosStimmeWarten(mikroWarAn);
@@ -2076,7 +2076,7 @@
   const NUR_STOPP = /^(?:(?:bitte|jetzt|mal)\s+)?(?:stopp?|halt|ruhe|still|sei still|sei ruhig|schluss|aus|hör auf|hoer auf|aufhören|aufhoeren|warte|moment|danke|ok(?:ay)?|genug|pause|das reicht|reicht|es reicht)(?:\s+(?:bitte|jetzt|friday|boss))*[ .!]*$/i;
   const IST_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
-  // v14.1.1 iPhone: Solange iOS Kamera oder Mikrofon aufnimmt, steht der Ton im Aufnahme-Modus. Spricht Friday
+  // v14.2.1 iPhone: Solange iOS Kamera oder Mikrofon aufnimmt, steht der Ton im Aufnahme-Modus. Spricht Friday
   // in diesem Moment (z. B. gleich nach „Friday, was siehst du?“ in Fridays Auge), meldet Safari „spricht“,
   // aber man hört nichts. Darum merken wir uns, wann zuletzt eine Kamera ausging (alle Kamera-Fenster:
   // Fridays Auge, Vision, Fotograf, Lernecke), und lassen der Stimme danach einen Moment Zeit.
