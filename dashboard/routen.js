@@ -546,7 +546,7 @@
     const L = window.L;
     if (!karte || basisArt === ansicht) return;
     basisArt = ansicht; basis.clearLayers();
-    // v15.2.1: CARTO verlangt seit Ende 2026 einen Schlüssel („API KEY REQUIRED“ auf jeder Kachel) →
+    // v15.3.1: CARTO verlangt seit Ende 2026 einen Schlüssel („API KEY REQUIRED“ auf jeder Kachel) →
     // dunkle Karte jetzt von Esri (Dark Gray Canvas), ohne Schlüssel.
     const esri = (pfad, opt = {}) => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${pfad}/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, ...opt });
     if (ansicht === "karte") {

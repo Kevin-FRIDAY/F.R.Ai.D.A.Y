@@ -1232,7 +1232,7 @@
     try { localStorage.setItem("friday_lage_detailstil", stil); } catch { /* egal */ }
     if (detailLayers) detailLayers.forEach((l) => detailMap.removeLayer(l));
     detailLayers = stil === "karte"
-      // v15.2.1: CARTO verlangt jetzt einen Schlüssel → dunkle Karte von Esri (ohne Schlüssel)
+      // v15.3.1: CARTO verlangt jetzt einen Schlüssel → dunkle Karte von Esri (ohne Schlüssel)
       ? [L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 16, attribution: "© Esri, HERE, Garmin, © OpenStreetMap" }),
         L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 16 })]
       : [

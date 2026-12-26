@@ -460,6 +460,8 @@
     if (a.includes("welt3d_aus")) { if (offen) close(); return; }
     // v14.1.0: aus dem Lagezentrum heraus (bleibt darunter offen, ✕ führt zurück zum Globus)
     if (a.includes("welt3d_lage")) { lageModus = true; try { if (!window.FridayLage?.offen?.()) window.FridayLage?.open?.(); } catch { /* egal */ } }
+    // v15.3.0: Bau-Befehl aus der Detailkarte des Lagezentrums → 3D-Welt gehört zum Lagezentrum
+    try { if (!offen && window.FridayLage?.offen?.()) lageModus = true; } catch { /* egal */ }
     if (a.includes("welt3d_punkte_aus")) { punkte = []; punkteZeichnen(); }
     if (a.includes("welt3d_punkt") && offen) punktMitte();
     const ort = a.find((x) => x.startsWith("welt3d_ort:"));
