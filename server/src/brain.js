@@ -40,6 +40,7 @@ import { quickCommand as schiffQuick } from "./ships.js";
 import { quickCommand as flugQuick } from "./flugzeuge.js";
 import { quickCommand as klimaQuick } from "./klima.js";
 import { quickCommand as tourQuick } from "./welttour.js";
+import { quickCommand as visionShowQuick } from "./vision-show.js";
 import { quickCommand as anlagenQuick } from "./anlagenplaner.js";
 import { quickCommand as ideenQuick, bildBefehl as ideenBild } from "./ideen-bau.js";
 import { quickCommand as livecamQuick } from "./livecams.js";
@@ -356,6 +357,16 @@ async function askVerstandenKern(opts) {
   const text = String(opts.text || "");
   // v1.177.0 Großauftrag ("Drehbuch schreiben, Film drehen, Webseite und Auto bauen") – vor dem Zerlegen in
   // Einzelbefehle, sonst würde jeder Teil einzeln (und ohne gemeinsames Drehbuch) laufen.
+  // v14.6.0 Friday Vision Start-Show („start Friday“, „starte Friday Vision“) – ganz vorne, damit „Vision“ nicht
+  // bei der Kamera landet und „weiter“/„stopp“ während der Show hier ankommen.
+  if (opts.mode !== "translate" && !opts.image && text) {
+    try {
+      const vs = visionShowQuick(text, kanal);
+      if (vs) return vs;
+    } catch (err) {
+      console.error("Friday Vision:", err.message);
+    }
+  }
   if (opts.mode !== "translate" && !opts.image && text && !sternVorrang() && !kennenlernen.laeuft()) {
     try {
       const ga = grossauftragQuick(text, kanal);
