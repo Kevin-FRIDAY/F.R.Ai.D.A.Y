@@ -541,7 +541,7 @@
   // zwischen den Sätzen aus, statt jedes Mal an- und auszugehen (das ließ die Stimme hängen/stottern).
   // v6.3.0 Persönlichkeit: stimmung = Grundstimmung vom Server; der Text darf Regie-Zeichen enthalten
   // ([witzig] … [lacht] … [ernst] …). sprechweise.js macht daraus Stücke mit eigenem Tempo, Tonhöhe und Pausen.
-  // v15.6.1 (Kevin, 26.12.: „Friday spricht“ stand da, aber nichts zu hören – das iPhone war auf stumm):
+  // v15.6.2 (Kevin, 26.12.: „Friday spricht“ stand da, aber nichts zu hören – das iPhone war auf stumm):
   // Safari spielt die Stimme im Stumm-Modus lautlos ab und merkt es nicht. Darum einmal am Tag beim ersten
   // Sprechen ein kurzer Hinweis unten am Bildschirm. Nur iPhone/iPad, ohne Ton und ohne Vorlesen.
   function stummHinweis() {
