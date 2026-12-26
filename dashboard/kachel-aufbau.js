@@ -137,7 +137,7 @@
     for (const rest of [k.zeile, k.alarm, k.beben]) while (reihe.length < 6 && rest.length) reihe.push(rest.shift());
     $("ka-welt-reihe").innerHTML = reihe.length ? reihe.join("") : leer("🌐", "Schlagzeilen, Welt-Alarm und Erdbeben gerade nicht erreichbar");
   }
-  // v14.1.0: einheitlicher Leer-Zustand (Symbol + Satz + „neuer Versuch“) statt nacktem Text, der auf dem iPhone Wort für Wort umbrach
+  // v14.4.0: einheitlicher Leer-Zustand (Symbol + Satz + „neuer Versuch“) statt nacktem Text, der auf dem iPhone Wort für Wort umbrach
   function leer(ico, txt) { return `<div class="ka-ruhe"><span class="ka-ruhe-ico" aria-hidden="true">${ico}</span><span class="ka-ruhe-txt"><b>${esc(txt)}</b><small>Neuer Versuch in ein paar Minuten</small></span></div>`; }
   async function aufgaben() {
     const t = await api("/api/tasks");

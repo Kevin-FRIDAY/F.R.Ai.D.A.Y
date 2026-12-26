@@ -1,4 +1,4 @@
-# Design-Schliff: alle sieben Designs aufgeräumt (v14.1.0)
+# Design-Schliff: alle sieben Designs aufgeräumt (v14.4.0)
 
 Alle Designs (01 Neon-Orange, 02 Royal Purple, 04 Platinum, 05 Kommandozentrale, 06 Command Center, 07 Crimson) wurden auf Mac und iPhone durchgesehen. Du musst nichts einstellen.
 
