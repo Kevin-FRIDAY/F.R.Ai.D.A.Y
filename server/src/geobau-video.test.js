@@ -7,6 +7,7 @@ import path from "node:path";
 
 process.env.FRIDAY_VIDEO_FERTIG = fs.mkdtempSync(path.join(os.tmpdir(), "friday-zeitraffer-"));
 const geobau = await import("./geobau.js");
+geobau.setzeStandortPruefung(false);
 
 test("Sprachbefehl Zeitraffer nur nach einem fertigen Bau", async () => {
   assert.equal(await geobau.quickCommand("Mach ein Zeitraffer-Video vom Bau"), null); // noch kein Bau
