@@ -10,8 +10,9 @@ import { findeTag, findeUhrzeit, ortszeit, teile, U } from "./datum.js";
 import * as google from "./googlemaps.js";
 import * as standortSpeicher from "./standort.js";
 import { laden as profilLaden } from "./profil.js";
+import * as plus from "./routen-plus.js";
 
-const UA = "F.R.Ai.D.A.Y-Assistent/1.103 (privater Sprachassistent)";
+const UA = "F.R.Ai.D.A.Y-Assistent/14.1 (privater Sprachassistent)";
 
 async function holeJson(url, ms = 12000) {
   const ctrl = new AbortController();
@@ -162,29 +163,98 @@ const PROFILE = {
   rad: ["https://routing.openstreetmap.de/routed-bike/route/v1/driving"],
   fuss: ["https://routing.openstreetmap.de/routed-foot/route/v1/driving"],
 };
-async function strasse(art, von, nach, zeit) {
+async function strasse(art, von, nach, zeit, vermeiden = null) {
   let googleFehler = "";
   if (google.googleBereit()) {
     try {
-      const g = await google.route(art, von, nach, { zeit });
-      if (!g.fehler) return g;
+      const g = await google.route(art, von, nach, { zeit, vermeiden });
+      if (!g.fehler) {
+        if (art === "auto") {
+          const ab = plus.autobahnenAusText(g.ueber, ...(g.schritte || []).map((x) => x.text));
+          return { ...g, autobahnen: ab, autobahnAnteil: vermeiden?.autobahn ? 0 : null, ...(vermeiden ? { vermeiden } : {}) };
+        }
+        return g;
+      }
       googleFehler = g.fehler;
     } catch (err) { googleFehler = err.message; }
   }
-  const osm = await strasseOsm(art, von, nach);
+  // Ohne Google: Wünsche wie "ohne Autobahn" kann nur Valhalla, OSRM nicht
+  const osm = art === "auto" && vermeiden ? await plus.autoValhalla(von, nach, vermeiden) : await strasseOsm(art, von, nach);
   return googleFehler ? { ...osm, googleFehler } : osm;
 }
 async function strasseOsm(art, von, nach) {
+  const voll = art === "auto"; // volle Linie fürs Auto: damit Staumeldungen genau auf der Strecke gefunden werden
   for (const basis of PROFILE[art]) {
     try {
-      const j = await holeJson(`${basis}/${von.lon},${von.lat};${nach.lon},${nach.lat}?overview=simplified&geometries=geojson&alternatives=false`, 14000);
+      const j = await holeJson(`${basis}/${von.lon},${von.lat};${nach.lon},${nach.lat}?overview=${voll ? "full" : "simplified"}&geometries=geojson&steps=true&alternatives=false`, 14000);
       const r = j.routes?.[0];
       if (j.code === "Ok" && r) {
-        return { art, dauer: Math.round(r.duration), distanz: Math.round(r.distance), linie: duenn((r.geometry?.coordinates || []).map(([lo, la]) => [la, lo])), quelle: "OpenStreetMap" };
+        const punkte = (r.geometry?.coordinates || []).map(([lo, la]) => [la, lo]);
+        const steps = (r.legs || []).flatMap((l) => l.steps || []);
+        let schritte = plus.osrmSchritte(steps);
+        if (art === "fuss") schritte = schritte.map((x) => ({ ...x, text: x.text.replace(/^Losfahren/, "Losgehen") }));
+        if (art === "rad") schritte = schritte.map((x) => ({ ...x, text: x.text.replace(/^Losfahren/, "Losradeln") }));
+        const out = { art, dauer: Math.round(r.duration), distanz: Math.round(r.distance), linie: duenn(punkte, voll ? 600 : 400), schritte, quelle: "OpenStreetMap" };
+        if (art === "auto") {
+          const ab = plus.autobahnenAusOsrm(steps, r.distance);
+          Object.assign(out, ab, { ueber: plus.ueberText(ab.autobahnen), _voll: punkte });
+        }
+        if (art === "rad") out.schieben = Math.round(steps.filter((x) => x.mode === "pushing bike").reduce((a, x) => a + (x.distance || 0), 0));
+        return out;
       }
     } catch { /* nächster Server */ }
   }
   return { art, fehler: "nicht erreichbar" };
+}
+
+// ---------- Auto: Autobahn-Infos, Vergleich ohne Autobahn ----------
+const ohneIntern = (r) => { if (!r) return r; const { _voll, ...x } = r; return x; };
+async function autoPlanen(von, nach, zeit, luft, vermeiden) {
+  const v = vermeiden && (vermeiden.autobahn || vermeiden.maut || vermeiden.faehre) ? vermeiden : null;
+  let auto, alternativen = [];
+  if (v) {
+    const [mit, normal] = await Promise.all([strasse("auto", von, nach, zeit, v), strasse("auto", von, nach, zeit)]);
+    if (mit.dauer) {
+      auto = mit;
+      if (normal.dauer) alternativen.push({ ...normal, name: "Schnellste Strecke", kurz: "schnellste" });
+    } else {
+      auto = { ...normal, vermeidenFehler: v.autobahn ? "Eine Strecke ohne Autobahn konnte ich gerade nicht berechnen." : "Diesen Wunsch konnte ich gerade nicht berechnen." };
+    }
+  } else {
+    const vergleich = luft >= 3000 && luft <= 250000;
+    const [normal, ohne] = await Promise.all([strasse("auto", von, nach, zeit), vergleich ? plus.autoValhalla(von, nach, { autobahn: true }) : Promise.resolve(null)]);
+    auto = normal;
+    const hatAutobahn = (normal.autobahnen || []).length > 0;
+    if (ohne?.dauer && hatAutobahn && normal.dauer) alternativen.push({ ...ohne, name: "Ohne Autobahn", kurz: "ohne_autobahn" });
+  }
+  // Staus, Sperrungen, Baustellen der Autobahn GmbH genau auf dieser Strecke
+  if (auto?.dauer && (auto.autobahnen || []).length) {
+    try {
+      const m = await plus.meldungenAufStrecke(auto.autobahnen, auto._voll || auto.linie || []);
+      auto.meldungen = m.meldungen;
+      auto.meldungVerz = m.verzoegerung;
+    } catch { auto.meldungen = []; }
+  }
+  return { auto: ohneIntern(auto), alternativen: alternativen.map(ohneIntern) };
+}
+
+// ---------- Fahrrad: Typ, ruhige Wege, Höhenmeter, Wetter ----------
+const OSRM_RAD_TEMPO = 15; // so schnell rechnet der OSRM-Fahrradserver ungefähr
+async function radPlanen(von, nach, zeit, radWunsch = {}) {
+  const opt = { ...plus.radStandard(), ...Object.fromEntries(Object.entries(radWunsch || {}).filter(([, x]) => x !== undefined && x !== "")) };
+  let rad = await plus.radValhalla(von, nach, opt);
+  if (!rad.dauer) {
+    const ersatz = await strasse("rad", von, nach, zeit);
+    if (ersatz.dauer) {
+      const t = plus.RADTYPEN[opt.typ] || plus.RADTYPEN.trekking;
+      rad = { ...ersatz, radTyp: opt.typ, radName: t.name, ruhig: opt.ruhig, flach: opt.flach };
+      if (ersatz.quelle === "OpenStreetMap") rad.dauer = Math.round((ersatz.dauer * OSRM_RAD_TEMPO) / t.tempo);
+    } else rad = ersatz;
+  }
+  if (rad.dauer && rad.dauer < 8 * 3600) {
+    try { rad.wetter = await plus.radWetter(von, nach, zeit ? new Date(zeit).getTime() : Date.now(), rad.dauer); } catch { /* ohne Wetter */ }
+  }
+  return rad;
 }
 
 // ---------- Bahn & Bus (Transitous) ----------
@@ -324,12 +394,13 @@ export async function plane(w) {
   if (luft < 30) throw new Error("Start und Ziel sind fast derselbe Ort.");
   const zeit = w.zeit ? new Date(w.zeit) : null;
   const jobs = [
-    strasse("auto", von, nach, zeit),
-    luft <= 300000 ? strasse("rad", von, nach, zeit) : Promise.resolve({ art: "rad", zuWeit: true }),
+    autoPlanen(von, nach, zeit, luft, w.vermeiden),
+    luft <= 300000 ? radPlanen(von, nach, zeit, w.rad) : Promise.resolve({ art: "rad", zuWeit: true }),
     luft <= 40000 ? strasse("fuss", von, nach, zeit) : Promise.resolve({ art: "fuss", zuWeit: true }),
     luft >= 400 ? oepnv(von, nach, zeit, w.ankunft) : Promise.resolve({ art: "oepnv", verbindungen: [], zuNah: true }),
   ];
-  const [auto, rad, fuss, bahn] = await Promise.all(jobs);
+  const [autoTeil, rad, fuss, bahn] = await Promise.all(jobs);
+  const { auto, alternativen } = autoTeil;
   const id = String(++zaehler);
   const e = {
     id, erstellt: new Date().toISOString(),
@@ -340,6 +411,9 @@ export async function plane(w) {
     modus: w.modus || "",
     luftlinie: Math.round(luft),
     auto, rad, fuss, oepnv: bahn,
+    autoAlternativen: alternativen,
+    vermeiden: { autobahn: Boolean(w.vermeiden?.autobahn), maut: Boolean(w.vermeiden?.maut), faehre: Boolean(w.vermeiden?.faehre) },
+    radStandard: plus.radStandard(),
     google: google.googleBereit(),
     googleKarte: google.karteAn(),
   };
@@ -381,6 +455,46 @@ function verbindungSatz(v, mitAlternative) {
   return s;
 }
 
+function radWie(r, gross_ = false) {
+  const t = plus.RADTYPEN[r?.radTyp];
+  const w = t && r.radTyp !== "trekking" ? t.wie : "mit dem Fahrrad";
+  return gross_ ? w.charAt(0).toUpperCase() + w.slice(1) : w;
+}
+function hoehenText(r) {
+  const h = r?.hoehe?.hoch;
+  return h >= 60 ? `, ${h} Höhenmeter bergauf` : "";
+}
+const minDiff = (a, b) => Math.round((a - b) / 60);
+/** Sätze fürs Auto: Dauer, Autobahnen, Staus der Autobahn GmbH, Vergleich ohne Autobahn */
+function autoSaetze(e, ziel, ausfuehrlich) {
+  const a = e.auto, out = [];
+  const stau = a.verkehr ? Math.round((a.dauer - (a.dauerOhneStau || a.dauer)) / 60) : 0;
+  const v = a.vermeiden || {};
+  const wunsch = [v.autobahn ? "ohne Autobahn" : "", v.maut ? "ohne Maut" : "", v.faehre ? "ohne Fähre" : ""].filter(Boolean).join(" und ");
+  const ueber = a.ueber ? `, über ${a.ueber}` : "";
+  // Ohne Live-Verkehr: gemeldete Staus der Autobahn GmbH auf die Fahrzeit rechnen
+  const plusMeldung = !a.verkehr && a.meldungVerz >= 3 ? a.meldungVerz * 60 : 0;
+  const dauer = a.dauer + plusMeldung;
+  out.push(`${ziel} brauchst du mit dem Auto${wunsch ? ` ${wunsch}` : ""} ${a.verkehr ? "gerade" : "etwa"} ${dauerText(dauer)} für ${kmText(a.distanz)}${ueber}.${stau >= 3 ? ` Davon sind ${stau} Minuten Verkehr.` : a.verkehr ? " Der Verkehr ist frei." : ""}${plusMeldung ? " Die gemeldeten Staus sind schon eingerechnet." : ""}`);
+  if (a.vermeidenFehler) out.push(a.vermeidenFehler);
+  if (Array.isArray(a.meldungen) && (a.autobahnen || []).length) {
+    const satz = plus.meldungSatz(a.meldungen, a.meldungVerz);
+    const wichtig = a.meldungen.some((x) => x.art !== "baustelle");
+    if (wichtig || ausfuehrlich) out.push(satz);
+  }
+  const alt = (e.autoAlternativen || [])[0];
+  if (alt?.dauer) {
+    const d = minDiff(alt.dauer, a.dauer);
+    if (alt.kurz === "schnellste" && d <= -3) out.push(`Mit Autobahn wärst du etwa ${-d} Minuten schneller.`);
+    else if (alt.kurz === "ohne_autobahn") {
+      if (d <= 0) out.push(`Ohne Autobahn bist du sogar gleich schnell oder schneller, nämlich ${dauerText(alt.dauer)}.`);
+      else if (d <= 10 || ausfuehrlich) out.push(`Ohne Autobahn wären es ${dauerText(alt.dauer)}, also ${d} ${d === 1 ? "Minute" : "Minuten"} länger.`);
+    }
+  }
+  if (a.maut && !v.maut) out.push("Achtung, auf der Strecke ist Maut fällig.");
+  return out;
+}
+
 export function sprechText(e) {
   const ziel = e.nach.art === "heim" ? "Nach Hause" : `Nach ${haltSprech(e.nach.name)}`;
   const teile_ = [];
@@ -392,21 +506,30 @@ export function sprechText(e) {
     if (v0) teile_.push(`${ziel} mit Bahn und Bus: ${verbindungSatz(v0, vs[1])}`);
     else teile_.push(`${ziel} habe ich gerade keine Bahn- oder Busverbindung gefunden.`);
     if (s(e.auto)) teile_.push(`Mit dem Auto wären es etwa ${dauerText(e.auto.dauer)}.`);
-  } else if (m === "rad" || m === "fuss") {
-    const r = e[m], wie = m === "rad" ? "mit dem Fahrrad" : "zu Fuß";
-    if (s(r)) teile_.push(`${ziel} brauchst du ${wie} etwa ${dauerText(r.dauer)}, das sind ${kmText(r.distanz)}.`);
-    else if (r?.zuWeit) teile_.push(`${ziel} ist es ${wie} zu weit, Luftlinie ${kmText(e.luftlinie)}.`);
+  } else if (m === "rad") {
+    const r = e.rad, wie = radWie(r);
+    if (s(r)) {
+      teile_.push(`${ziel} brauchst du ${wie} etwa ${dauerText(r.dauer)}, das sind ${kmText(r.distanz)}${hoehenText(r)}.`);
+      if (r.ruhig || r.flach) teile_.push(`Ich habe ${[r.ruhig ? "ruhige Wege mit wenig Autoverkehr" : "", r.flach ? "eine möglichst flache Strecke" : ""].filter(Boolean).join(" und ")} gewählt.`);
+      if (r.hoehe?.steil >= 6) teile_.push(`Das steilste Stück hat ${String(r.hoehe.steil).replace(".", ",")} Prozent, nach etwa ${kmText(r.hoehe.steilNachKm * 1000)}.`);
+      const wx = plus.wetterSatz(r.wetter, uhr);
+      if (wx) teile_.push(wx);
+    } else if (r?.zuWeit) teile_.push(`${ziel} ist es ${wie} zu weit, Luftlinie ${kmText(e.luftlinie)}.`);
     else teile_.push(`Die Strecke ${wie} konnte ich gerade nicht berechnen.`);
     if (s(e.auto)) teile_.push(`Mit dem Auto etwa ${dauerText(e.auto.dauer)}.`);
+  } else if (m === "fuss") {
+    const r = e.fuss;
+    if (s(r)) teile_.push(`${ziel} brauchst du zu Fuß etwa ${dauerText(r.dauer)}, das sind ${kmText(r.distanz)}.`);
+    else if (r?.zuWeit) teile_.push(`${ziel} ist es zu Fuß zu weit, Luftlinie ${kmText(e.luftlinie)}.`);
+    else teile_.push("Die Strecke zu Fuß konnte ich gerade nicht berechnen.");
+    if (s(e.auto)) teile_.push(`Mit dem Auto etwa ${dauerText(e.auto.dauer)}.`);
   } else {
-    if (s(e.auto)) {
-      const stau = e.auto.verkehr ? Math.round((e.auto.dauer - (e.auto.dauerOhneStau || e.auto.dauer)) / 60) : 0;
-      const ueber = e.auto.ueber ? `, über ${e.auto.ueber}` : "";
-      teile_.push(`${ziel} brauchst du mit dem Auto ${e.auto.verkehr ? "gerade" : "etwa"} ${dauerText(e.auto.dauer)} für ${kmText(e.auto.distanz)}${ueber}.${stau >= 3 ? ` Davon sind ${stau} Minuten Verkehr.` : e.auto.verkehr ? " Der Verkehr ist frei." : ""}`);
-    } else teile_.push(`${ziel} sind es Luftlinie ${kmText(e.luftlinie)}.`);
+    const nurAuto = m === "auto";
+    if (s(e.auto)) teile_.push(...autoSaetze(e, ziel, nurAuto));
+    else teile_.push(`${ziel} sind es Luftlinie ${kmText(e.luftlinie)}.`);
     if (v0) teile_.push(`Mit Bahn und Bus: ${verbindungSatz(v0)}`);
-    if (s(e.rad) && e.rad.dauer < 3 * 3600) teile_.push(`Mit dem Fahrrad ${dauerText(e.rad.dauer)}.`);
-    if (s(e.fuss) && e.fuss.dauer < 90 * 60) teile_.push(`Zu Fuß ${dauerText(e.fuss.dauer)}.`);
+    if (!nurAuto && s(e.rad) && e.rad.dauer < 3 * 3600) teile_.push(`${radWie(e.rad, true)} ${dauerText(e.rad.dauer)}${hoehenText(e.rad)}.`);
+    if (!nurAuto && s(e.fuss) && e.fuss.dauer < 90 * 60) teile_.push(`Zu Fuß ${dauerText(e.fuss.dauer)}.`);
   }
   if (e.hinweis) teile_.push("Ich rechne ab deiner Heimatstadt, die genaue Adresse kannst du im Routen-Fenster eintragen.");
   if (e.von.standortAlter) teile_.push(`Ich rechne ab deinem letzten Standort von ${standortSpeicher.alterText(e.von.standortAlter)}.`);
@@ -427,7 +550,7 @@ function vorbereiten(text) {
 
 const MODUS_WORT = [
   ["oepnv", /\b(mit )?(den |der |dem |die )?(öffis|oeffis|öffentlichen( verkehrsmitteln)?|oeffentlichen|öpnv|oepnv|bahn|zug|s-bahn|s bahn|u-bahn|u bahn|ubahn|sbahn|bus|tram|straßenbahn|strassenbahn|regionalbahn|ice|fernbus|nahverkehr)\b/],
-  ["rad", /\b(mit )?(dem |meinem )?(fahrrad|rad|bike|e-bike|ebike)\b|\bradeln\b|\bradfahren\b/],
+  ["rad", /\b(mit )?(dem |meinem |einem )?(fahrrad|rad|bike|e-bike|ebike|e bike|pedelec|rennrad|mountainbike|mtb|trekkingrad|stadtrad|citybike|lastenrad)\b|\bradeln\b|\bradfahren\b|\bmit dem (velo|drahtesel)\b/],
   ["fuss", /\b(zu fuß|zu fuss|zufuß|laufen|gehen|spazieren|fußweg|fussweg)\b/],
   ["auto", /\b(mit )?(dem |meinem )?(auto|wagen|pkw|karre)\b|\bfahren mit dem auto\b/],
 ];
@@ -436,12 +559,18 @@ const MODUS_WORT = [
 export function erkenneRoute(text) {
   const t0 = vorbereiten(text);
   if (!t0 || t0.length > 140) return null;
-  const AUSLOESER = U(/^(wie lange (brauche|brauch|bräuchte|braucht|fahre|fahr|dauert|geht)|wie lang (brauche|brauch|dauert)|wie komme ich|wie komm ich|wie kommen wir|wie weit ist es|wie weit ist|wie weit (bis|nach|zu|zum|zur)|wie viele kilometer|wieviele kilometer|wie viel kilometer|wann (fährt|faehrt|geht|kommt) (der|die|das|mein|meine)? ?(nächste|naechste)?|nächste (verbindung|bahn|zug|bus|s-bahn|u-bahn)|naechste (verbindung|bahn|zug|bus)|(eine |die |den )?(route|weg|strecke|verbindung|verbindungen|zugverbindung|zugverbindungen|busverbindung|bahnverbindung|fahrzeit|fahrtzeit|anfahrt|fahrplan)( berechnen| planen)? (nach|zu|zum|zur|bis|von|ins|in die|in den|an)|(berechne|plane|plan|such|suche|finde|zeig)( mir)? (die |eine |den )?(route|weg|verbindung|verbindungen|strecke|zugverbindung|fahrzeit)|navigier(e)?( mich)? (nach|zu|zum|zur)|bring mich (nach|zu|zum|zur))/);
+  const AUSLOESER = U(/^(wie lange (brauche|brauch|bräuchte|braucht|fahre|fahr|dauert|geht)|wie lang (brauche|brauch|dauert)|wie komme ich|wie komm ich|wie kommen wir|wie weit ist es|wie weit ist|wie weit (bis|nach|zu|zum|zur)|wie viele kilometer|wieviele kilometer|wie viel kilometer|wann (fährt|faehrt|geht|kommt) (der|die|das|mein|meine)? ?(nächste|naechste)?|nächste (verbindung|bahn|zug|bus|s-bahn|u-bahn)|naechste (verbindung|bahn|zug|bus)|(eine |die |den )?(route|weg|strecke|verbindung|verbindungen|zugverbindung|zugverbindungen|busverbindung|bahnverbindung|fahrzeit|fahrtzeit|anfahrt|fahrplan)( berechnen| planen)? (nach|zu|zum|zur|bis|von|ins|in die|in den|an)|(berechne|plane|plan|such|suche|finde|zeig)( mir)? (die |eine |den )?([\p{L}-]+ ){0,3}(route|weg|verbindung|verbindungen|strecke|zugverbindung|fahrzeit|radroute|fahrradroute|radtour|fahrradtour|radstrecke|autoroute)|navigier(e)?( mich)? (nach|zu|zum|zur)|bring mich (nach|zu|zum|zur)|(fahrradroute|radroute|radtour|fahrradtour|radweg|autoroute|fahrradstrecke|radstrecke)( planen| berechnen)? (nach|zu|zum|zur|bis)|(mit dem |dem )?(fahrrad|rad|e-bike|ebike|rennrad|mountainbike|auto) (nach|zum|zur)|(wie ist der |gibt es |gibts |habe ich )?(verkehr|stau|staus|baustellen)( auf (dem|meinem) weg| unterwegs)? (nach|zu|zum|zur|bis))/);
   if (!AUSLOESER.test(t0)) return null;
 
-  let t = t0;
+  // v14.1.0: Wünsche ("ohne Autobahn", "mit dem E-Bike", "ruhige Strecke", "flach") erkennen und aus dem Satz nehmen
+  const wunsch = plus.wuensche(t0);
+  let t = plus.wunschWeg(t0);
   let modus = "";
-  for (const [m, re] of MODUS_WORT) if (U(re).test(t)) { modus = m; break; }
+  for (const [m, re] of MODUS_WORT) if (U(re).test(t0)) { modus = m; break; }
+  if (!modus && (wunsch.ohneAutobahn || wunsch.ohneMaut || wunsch.ohneFaehre || /^(wie ist der |gibt es |gibts |habe ich )?(verkehr|stau|staus|baustellen)\b/.test(t0))) modus = "auto";
+  if (!modus && (wunsch.radTyp || wunsch.flach || wunsch.ruhig)) modus = "rad";
+  if (!modus && /\b(fahrrad|rad)(route|tour|strecke|weg)\b/.test(t0)) modus = "rad";
+  if (!modus && /\bautoroute\b/.test(t0)) modus = "auto";
 
   // Zeit: "morgen um 8", "um 17 uhr", "heute abend"; "ankunft um 9" / "bis 9 uhr da sein" = ankommen
   let zeit = null, ankunft = false;
@@ -461,7 +590,7 @@ export function erkenneRoute(text) {
   const putzen = (s) => {
     let x = " " + s + " ";
     for (const [, re] of MODUS_WORT) x = x.replace(new RegExp(U(re).source, "gu"), " ");
-    x = x.replace(U(/\b(am besten|am schnellsten|eigentlich|ungefähr|ungefaehr|ca|etwa|denn|noch|mal|bitte|jetzt|gerade|sofort|heute|von hier( aus)?|von zu ?hause( aus)?|aus|da sein|dort sein|ankommen|ankunft|spätestens|spaetestens|abends|morgens|früh|frueh|fahren|gehen|kommen|laufen|brauche|brauch|bräuchte|dauert|es|ich|wir|man|lange|mit|hin|dahin|dorthin|hin und zurück|in etwa)\b/g), " ");
+    x = x.replace(U(/\b(am besten|am schnellsten|eigentlich|ungefähr|ungefaehr|ca|etwa|denn|noch|mal|bitte|jetzt|gerade|sofort|heute|von hier( aus)?|von zu ?hause( aus)?|aus|da sein|dort sein|ankommen|ankunft|spätestens|spaetestens|abends|morgens|früh|frueh|fahren|gehen|kommen|laufen|brauche|brauch|bräuchte|dauert|es|ich|wir|man|lange|mit|hin|dahin|dorthin|hin und zurück|in etwa|unterwegs)\b/g), " ");
     return x.replace(/\s+/g, " ").trim();
   };
 
@@ -484,7 +613,9 @@ export function erkenneRoute(text) {
   if (/^(meiner |der )?arbeit$/.test(nach)) nach = "arbeit";
   if (!nach || nach.length < 2 || nach.length > 80) return null;
   if (U(/^(der timer|weihnachten|ostern|silvester|zum wochenende|wochenende|feierabend|zum urlaub)$/).test(nach)) return null;
-  return { nach, ...(von ? { von } : {}), ...(modus ? { modus } : {}), ...(zeit ? { zeit: zeit.toISOString() } : {}), ...(ankunft ? { ankunft } : {}) };
+  const vermeiden = wunsch.ohneAutobahn || wunsch.ohneMaut || wunsch.ohneFaehre ? { autobahn: Boolean(wunsch.ohneAutobahn), maut: Boolean(wunsch.ohneMaut), faehre: Boolean(wunsch.ohneFaehre) } : null;
+  const rad = wunsch.radTyp || wunsch.ruhig || wunsch.flach ? { ...(wunsch.radTyp ? { typ: wunsch.radTyp } : {}), ...(wunsch.ruhig ? { ruhig: true } : {}), ...(wunsch.flach ? { flach: true } : {}) } : null;
+  return { nach, ...(von ? { von } : {}), ...(modus ? { modus } : {}), ...(zeit ? { zeit: zeit.toISOString() } : {}), ...(ankunft ? { ankunft } : {}), ...(vermeiden ? { vermeiden } : {}), ...(rad ? { rad } : {}) };
 }
 
 const OEFFNEN = U(/^(öffne|oeffne|zeig|zeige|starte|start)( mir)?( das| den| die)? (routen|routenplaner|routen-werkzeug|routenwerkzeug|routen werkzeug|navigation|navi|verbindungen|fahrplan|fahrplanauskunft)( fenster| werkzeug)?$/);
@@ -505,12 +636,18 @@ export async function quickCommand(text, opts = {}) {
 
 // Für Claude (Werkzeug "route_planen")
 export async function routeFuerClaude(input = {}) {
-  const e = await plane({ nach: input.nach, von: input.von, modus: input.modus, zeit: input.zeit, ankunft: input.ankunft });
+  const vermeiden = input.ohne_autobahn || input.ohne_maut || input.ohne_faehre ? { autobahn: Boolean(input.ohne_autobahn), maut: Boolean(input.ohne_maut), faehre: Boolean(input.ohne_faehre) } : null;
+  const rad = input.rad_typ || input.ruhige_wege || input.flach ? { ...(plus.RADTYPEN[input.rad_typ] ? { typ: input.rad_typ } : {}), ...(input.ruhige_wege ? { ruhig: true } : {}), ...(input.flach ? { flach: true } : {}) } : null;
+  const e = await plane({ nach: input.nach, von: input.von, modus: input.modus, zeit: input.zeit, ankunft: input.ankunft, vermeiden, rad });
   const kurz = (r) => (r?.dauer ? { dauer: dauerText(r.dauer), strecke: kmText(r.distanz), ...(r.verkehr ? { mit_live_verkehr: true, davon_stau_minuten: Math.max(0, Math.round((r.dauer - (r.dauerOhneStau || r.dauer)) / 60)) } : {}), ...(r.ueber ? { ueber: r.ueber } : {}) } : r?.zuWeit ? "zu weit" : "nicht verfügbar");
   return {
     von: e.von.label, nach: e.nach.label,
     ...(e.von.standortAlter ? { hinweis_start: `Start ist Boss' letzter bekannter Standort von ${standortSpeicher.alterText(e.von.standortAlter)}` } : {}),
     auto: kurz(e.auto), fahrrad: kurz(e.rad), zu_fuss: kurz(e.fuss),
+    ...(e.auto?.autobahnen?.length ? { autobahnen: e.auto.autobahnen.map((a) => a.km ? `${a.ref} (${a.km} km)` : a.ref) } : {}),
+    ...(Array.isArray(e.auto?.meldungen) ? { autobahn_meldungen: e.auto.meldungen.filter((m) => m.art !== "baustelle").slice(0, 6).map((m) => `${m.stauArt || m.art} ${m.strasse} ${m.abschnitt}${m.verz ? ` +${m.verz} min` : ""}`.trim()), baustellen_auf_strecke: e.auto.meldungen.filter((m) => m.art === "baustelle").length } : {}),
+    ...(e.autoAlternativen?.[0]?.dauer ? { alternative: `${e.autoAlternativen[0].name}: ${dauerText(e.autoAlternativen[0].dauer)}, ${kmText(e.autoAlternativen[0].distanz)}` } : {}),
+    ...(e.rad?.dauer ? { fahrrad_details: { typ: e.rad.radName || "Fahrrad", hoehenmeter_bergauf: e.rad.hoehe?.hoch ?? null, steilstes_stueck_prozent: e.rad.hoehe?.steil ?? null, wetter: e.rad.wetter ? plus.wetterSatz(e.rad.wetter, uhr) : null } } : {}),
     bahn_und_bus: (e.oepnv.verbindungen || []).slice(0, 3).map((v) => ({
       ab: uhr(v.ab), an: uhr(v.an), dauer: dauerText(v.dauer), umstiege: v.umstiege,
       linien: v.abschnitte.filter((a) => !a.fuss).map((a) => `${a.linie}${a.richtung ? ` → ${a.richtung}` : ""} (${a.von} ${uhr(a.ab)}${a.gleisAb ? `, Gleis ${a.gleisAb}` : ""})`),

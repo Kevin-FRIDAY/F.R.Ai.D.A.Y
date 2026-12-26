@@ -85,7 +85,7 @@ const ICON = { TURN_LEFT: "↰", TURN_SLIGHT_LEFT: "↖", TURN_SHARP_LEFT: "↰"
  * Route über Google.
  * @returns {Promise<{art, dauer, dauerOhneStau, distanz, linie, schritte, verkehr, ueber, quelle:"Google"} | {art, fehler}>}
  */
-export async function route(art, von, nach, { zeit } = {}) {
+export async function route(art, von, nach, { zeit, vermeiden } = {}) {
   const key = d().key;
   if (!key) return { art, fehler: "kein Schlüssel" };
   if (!ART[art]) return { art, fehler: "nicht unterstützt" };
@@ -102,6 +102,10 @@ export async function route(art, von, nach, { zeit } = {}) {
     body.routingPreference = "TRAFFIC_AWARE";
     body.extraComputations = ["TRAFFIC_ON_POLYLINE"];
     if (zeit && new Date(zeit).getTime() > Date.now() + 60000) body.departureTime = new Date(zeit).toISOString();
+    // v14.1.0: "ohne Autobahn", "ohne Maut", "ohne Fähre"
+    if (vermeiden && (vermeiden.autobahn || vermeiden.maut || vermeiden.faehre)) {
+      body.routeModifiers = { avoidHighways: Boolean(vermeiden.autobahn), avoidTolls: Boolean(vermeiden.maut), avoidFerries: Boolean(vermeiden.faehre) };
+    }
   }
   const r = await rufe(body, FELDER, key);
   if (!r.ok) return { art, fehler: fehlerText(r.status, r.data), status: r.status };
