@@ -36,3 +36,18 @@ siehst du weiterhin live auf dem Globus im Lagezentrum.
 - Flüsse, Luft und Meer sind Messungen plus Modell (Copernicus) – sehr genau, aber keine amtliche Warnung.
   Für Warnungen in Deutschland gibt es NINA und die Pegel.
 - Keine Daten über einzelne Personen.
+
+## Standort-Prüfung beim Bauen (ab v15.7.0)
+
+Bevor Friday im Lagezentrum eine Brücke, Seilbahn oder ein Hochhaus baut, prüft sie die Stelle mit diesen Daten:
+
+- **Seltene Arten**: Gibt es an der Bauachse Funde von Arten auf der Roten Liste (z. B. eine bedrohte Fischart)?
+- **Boden**: Ist der Boden an den Fundamenten zu weich (Torf, Schlamm, weicher Ton)?
+- **Schutzgebiet**: Liegt die Stelle in einem Nationalpark oder Naturschutzgebiet?
+
+Ist die Stelle schlecht, sagt Friday zum Beispiel: „Boss, an der Stelle kann ich nicht bauen, weil dort eine seltene
+Fischart lebt. Ich gehe 100 Meter weiter nach Norden, da ist es besser.“ Sie probiert 100, 200 und 300 Meter zu beiden
+Seiten (bei einer Brücke am Ufer entlang) und baut an der ersten guten Stelle. Auf der Karte siehst du die alte Stelle
+rot mit dem Grund und einen grünen Pfeil zur neuen. Findet sie nichts Besseres, warnt sie und baut trotzdem zum Ansehen.
+
+Das ist eine Vorprüfung aus offenen Daten, kein Gutachten und keine Baugenehmigung.
