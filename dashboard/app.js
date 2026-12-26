@@ -762,7 +762,10 @@
     if (standort) body.standort = standort;
     // Geo-Bau (v10.3.0): bei offener 3D-Karte die Mitte mitschicken („bau mir hier eine Brücke“).
     const karte = window.FridayWelt3d?.blick?.();
-    if (karte) body.karte = karte;
+    // v14.1.0: angetippte Punkte A/B mitschicken („spann hier eine Brücke drüber“) und ob das Lagezentrum offen ist
+    const punkte = window.FridayWelt3d?.offen?.() ? window.FridayWelt3d.punkte?.() || [] : [];
+    if (karte || punkte.length) body.karte = { ...(karte || { lat: punkte[punkte.length - 1].lat, lon: punkte[punkte.length - 1].lon }), punkte };
+    if (window.FridayLage?.offen?.()) body.lage = true;
     if ($("translate-toggle").checked) {
       body.mode = "translate";
       body.targetLang = $("translate-lang").value;
