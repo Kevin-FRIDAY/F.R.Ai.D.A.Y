@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y – Öffentliche Daten (v1.167.0)
+// F.R.Ai.D.A.Y – Öffentliche Daten (v1.167.0, v15.6.0: Welt-Ämter mit Karte)
 // Kacheln für alle offenen Datenquellen (NINA, Pegel, Autobahn, Rückrufe, Strom, Ferien, Jobs, NASA, Wikipedia,
 // Eurostat, EZB …). Klick → Live-Abruf mit Ergebnis-Liste, Bild, Verlauf und Vorlesen.
 // Öffnen: Werkzeug-Menü → Welt → Öffentliche Daten, „Friday, öffne die öffentlichen Daten“, oder Aktionen
@@ -38,7 +38,7 @@
     aktiv = null;
     $("#od-detail").classList.add("hidden");
     $("#od-liste").classList.remove("hidden");
-    $("#od-unter").innerHTML = `${katalog.anzahl} offene Datenquellen von Ämtern, Bund, EU, NASA und Wikipedia – live, kostenlos, <b>ohne Guthaben</b>. Alles geht auch per Sprache, z. B. „Friday, wie hoch steht der Rhein?“`;
+    $("#od-unter").innerHTML = `${katalog.anzahl} offene Datenquellen von Ämtern weltweit, Bund, EU, NASA und Wikipedia – live, kostenlos, <b>ohne Guthaben</b>. Alles geht auch per Sprache, z. B. „Friday, wie hoch steht der Rhein?“`;
     const gr = ["Alle", ...katalog.gruppen];
     $("#od-gruppen").innerHTML = gr.map((g) => `<button type="button" class="hf-tab${g === gruppe ? " an" : ""}" data-g="${esc(g)}">${esc(g)}</button>`).join("");
     const l = katalog.quellen.filter((q) => gruppe === "Alle" || q.gruppe === gruppe);
@@ -113,10 +113,49 @@
     box.innerHTML = `
       <div class="od-satz"><p>${esc(r.text || "")}</p><button type="button" class="hf-mini" id="od-vorlesen" title="Vorlesen">🔊</button></div>
       ${url(r.bild) ? `<a href="${url(r.bildGross) || url(r.bild)}" target="_blank" rel="noopener"><img class="od-bild" src="${url(r.bild)}" alt="" referrerpolicy="no-referrer"></a>` : ""}
+      ${r.punkte?.length || r.mitte ? `<div class="od-karte" id="od-karte" aria-label="Karte mit Standorten"></div><p class="hf-hinweis od-karte-info">${r.punkte?.length ? `${r.punkte.length} Standorte` : "Ort"} auf der Karte · antippen für Details</p>` : ""}
       ${r.verlauf ? verlauf(r.verlauf) : ""}
       ${zeilen ? `<ul class="hf-liste od-liste">${zeilen}</ul>` : ""}
       <p class="hf-hinweis od-quelle">Quelle: <a href="${url(r.link) || "#"}" target="_blank" rel="noopener">${esc(r.quelle || "")}</a> · abgerufen ${new Date(r.abgerufen || Date.now()).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr</p>`;
     box.querySelector("#od-vorlesen").addEventListener("click", () => window.Friday?.say?.(r.text || ""));
+    if (r.punkte?.length || r.mitte) karteZeigen(r).catch((e) => { console.warn("od-karte", e);  const k = $("#od-karte"); if (k) k.innerHTML = `<p class="od-fehler">Karte lädt gerade nicht (Internet?).</p>`; });
+  }
+
+  // ---------- Karte mit Standorten (v15.6.0, Welt-Ämter) ----------
+  let karte = null, leafletLaden = null;
+  function ladeLeaflet() {
+    if (window.L?.map) return Promise.resolve();
+    leafletLaden ??= (async () => {
+      if (!document.getElementById("leaflet-css")) {
+        const l = document.createElement("link"); l.id = "leaflet-css"; l.rel = "stylesheet";
+        l.href = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"; document.head.append(l);
+      }
+      const m = await import("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js");
+      window.L = window.L?.map ? window.L : m;
+    })().catch((e) => { leafletLaden = null; throw e; });
+    return leafletLaden;
+  }
+  async function karteZeigen(r) {
+    await ladeLeaflet();
+    const el = $("#od-karte");
+    if (!el || !el.isConnected) return;
+    const L = window.L;
+    if (karte) { try { karte.remove(); } catch { /* egal */ } karte = null; }
+    karte = L.map(el, { zoomControl: true, attributionControl: true, preferCanvas: true });
+    const esri = (pfad, opt = {}) => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${pfad}/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: 16, ...opt });
+    esri("Canvas/World_Dark_Gray_Base", { attribution: "Karte © Esri, HERE, Garmin, © OpenStreetMap" }).addTo(karte);
+    esri("Canvas/World_Dark_Gray_Reference").addTo(karte);
+    const p = (r.punkte || []).filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lon));
+    const farbe = (c) => (/^#[0-9a-f]{3,8}$/i.test(String(c || "")) ? c : "#ff9a2a");
+    for (const x of p) {
+      L.circleMarker([x.lat, x.lon], { radius: p.length > 150 ? 4 : 6, color: farbe(x.farbe), weight: 1.5, fillColor: farbe(x.farbe), fillOpacity: 0.75 })
+        .bindTooltip(esc(x.titel || ""), { direction: "top" }).addTo(karte);
+    }
+    if (r.mitte) L.circleMarker([r.mitte.lat, r.mitte.lon], { radius: 8, color: "#fff", weight: 2, fill: false }).bindTooltip(esc(r.mitte.name || "Ort")).addTo(karte);
+    if (p.length > 1) karte.fitBounds(L.latLngBounds(p.map((x) => [x.lat, x.lon]).concat(r.mitte ? [[r.mitte.lat, r.mitte.lon]] : [])), { padding: [24, 24], maxZoom: 15 });
+    else if (r.mitte) karte.setView([r.mitte.lat, r.mitte.lon], r.mitte.zoom || 11);
+    else karte.setView([p[0].lat, p[0].lon], 11);
+    setTimeout(() => karte?.invalidateSize(), 120);
   }
 
   // ---------- Von außen (Sprache, Claude) ----------
@@ -166,6 +205,8 @@
 .od-wert { font-weight: 700; white-space: nowrap; color: var(--text); font-variant-numeric: tabular-nums; }
 .od-verlauf { width: 100%; height: 110px; display: block; background: rgba(0,0,0,.25); border: 1px solid var(--u-rand-soft, var(--line)); border-radius: 10px; }
 .od-achse { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin: 3px 2px 12px; }
+.od-karte { height: 340px; border-radius: 12px; border: 1px solid var(--u-rand-soft, var(--line)); margin: 0 0 4px; overflow: hidden; background: #0b0d12; }
+.od-karte-info { margin: 0 0 12px; font-size: 12px; }
 .od-quelle { margin-top: 12px; }
 .od-quelle a { color: var(--cyan); }
 .od-fehler { color: #ffb4a8; }
@@ -176,6 +217,7 @@
 @media (max-width: 900px) {
   .od-kacheln { grid-template-columns: 1fr; }
   .od-satz p { font-size: 16px; }
+  .od-karte { height: 260px; }
   .od-zeile .od-wert { margin-left: auto; }
 }`;
   document.head.appendChild(style);
