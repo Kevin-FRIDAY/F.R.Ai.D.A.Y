@@ -1,4 +1,4 @@
-// Routen Plus (v14.1.0): Autobahn und Fahrrad besser.
+// Routen Plus (v14.2.0): Autobahn und Fahrrad besser.
 // Auto:  welche Autobahnen (A 10, A 24 …) mit Kilometern und Anteil, Abbiege-Hinweise auf Deutsch auch ohne Google,
 //        Staus/Sperrungen/Baustellen der Autobahn GmbH GENAU auf der eigenen Strecke (richtige Fahrtrichtung),
 //        Strecke ohne Autobahn / ohne Maut / ohne Fähre (Valhalla) und Vergleich "ohne Autobahn x Minuten länger".
@@ -11,7 +11,7 @@
 import * as store from "./store.js";
 import { U } from "./datum.js";
 
-const UA = "F.R.Ai.D.A.Y-Assistent/14.1 (privater Sprachassistent)";
+const UA = "F.R.Ai.D.A.Y-Assistent/14.2 (privater Sprachassistent)";
 const VALHALLA = () => String(process.env.VALHALLA_URL || "https://valhalla1.openstreetmap.de/route");
 const AUTOBAHN = () => String(process.env.AUTOBAHN_URL || "https://verkehr.autobahn.de/o/autobahn");
 const WETTER = () => String(process.env.OPENMETEO_URL || "https://api.open-meteo.com/v1/forecast");

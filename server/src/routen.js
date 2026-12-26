@@ -12,7 +12,7 @@ import * as standortSpeicher from "./standort.js";
 import { laden as profilLaden } from "./profil.js";
 import * as plus from "./routen-plus.js";
 
-const UA = "F.R.Ai.D.A.Y-Assistent/14.1 (privater Sprachassistent)";
+const UA = "F.R.Ai.D.A.Y-Assistent/14.2 (privater Sprachassistent)";
 
 async function holeJson(url, ms = 12000) {
   const ctrl = new AbortController();
@@ -564,7 +564,7 @@ export function erkenneRoute(text) {
   const AUSLOESER = U(/^(wie lange (brauche|brauch|bräuchte|braucht|fahre|fahr|dauert|geht)|wie lang (brauche|brauch|dauert)|wie komme ich|wie komm ich|wie kommen wir|wie weit ist es|wie weit ist|wie weit (bis|nach|zu|zum|zur)|wie viele kilometer|wieviele kilometer|wie viel kilometer|wann (fährt|faehrt|geht|kommt) (der|die|das|mein|meine)? ?(nächste|naechste)?|nächste (verbindung|bahn|zug|bus|s-bahn|u-bahn)|naechste (verbindung|bahn|zug|bus)|(eine |die |den )?(route|weg|strecke|verbindung|verbindungen|zugverbindung|zugverbindungen|busverbindung|bahnverbindung|fahrzeit|fahrtzeit|anfahrt|fahrplan)( berechnen| planen)? (nach|zu|zum|zur|bis|von|ins|in die|in den|an)|(berechne|plane|plan|such|suche|finde|zeig)( mir)? (die |eine |den )?([\p{L}-]+ ){0,3}(route|weg|verbindung|verbindungen|strecke|zugverbindung|fahrzeit|radroute|fahrradroute|radtour|fahrradtour|radstrecke|autoroute)|navigier(e)?( mich)? (nach|zu|zum|zur)|bring mich (nach|zu|zum|zur)|(fahrradroute|radroute|radtour|fahrradtour|radweg|autoroute|fahrradstrecke|radstrecke)( planen| berechnen)? (nach|zu|zum|zur|bis)|(mit dem |dem )?(fahrrad|rad|e-bike|ebike|rennrad|mountainbike|auto) (nach|zum|zur)|(wie ist der |gibt es |gibts |habe ich )?(verkehr|stau|staus|baustellen)( auf (dem|meinem) weg| unterwegs)? (nach|zu|zum|zur|bis))/);
   if (!AUSLOESER.test(t0)) return null;
 
-  // v14.1.0: Wünsche ("ohne Autobahn", "mit dem E-Bike", "ruhige Strecke", "flach") erkennen und aus dem Satz nehmen
+  // v14.2.0: Wünsche ("ohne Autobahn", "mit dem E-Bike", "ruhige Strecke", "flach") erkennen und aus dem Satz nehmen
   const wunsch = plus.wuensche(t0);
   let t = plus.wunschWeg(t0);
   let modus = "";

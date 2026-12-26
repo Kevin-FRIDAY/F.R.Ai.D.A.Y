@@ -1,4 +1,4 @@
-// Tests für Routen Plus (v14.1.0): Autobahnen, Staumeldungen auf der Strecke, Rad-Typen, Höhen, Wetter, Sprache.
+// Tests für Routen Plus (v14.2.0): Autobahnen, Staumeldungen auf der Strecke, Rad-Typen, Höhen, Wetter, Sprache.
 // Läuft ohne Internet: fetch wird durch Probe-Antworten ersetzt.
 import { test } from "node:test";
 import assert from "node:assert/strict";

@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Routen & Verbindungen (v1.103.0, v1.157.0: Standort-Gedächtnis + Google Maps, v14.1.0: Autobahn & Fahrrad Plus)
+// F.R.Ai.D.A.Y Routen & Verbindungen (v1.103.0, v1.157.0: Standort-Gedächtnis + Google Maps, v14.2.0: Autobahn & Fahrrad Plus)
 // "Friday, wie lange brauche ich nach Hamburg?" → Fenster mit Karte, Fahrzeit für Auto, Fahrrad, zu Fuß
 // und Bahn-/Bus-Verbindungen mit Abfahrt, Gleis, Umstiegen und Verspätung. Alles kostenlos, ohne Claude.
 // Öffnen: Werkzeug-Menü → Routen & Verbindungen, oder per Sprache.
@@ -158,7 +158,7 @@
 .rt-sch i { font-style: normal; color: var(--cyan); text-align: center; font-size: 15px; }
 .rt-sch small { color: var(--muted); white-space: nowrap; }
 .rt-stau { color: #ff5a4a; font-weight: 600; }
-/* v14.1.0 Routen Plus: Autobahn + Fahrrad */
+/* v14.2.0 Routen Plus: Autobahn + Fahrrad */
 .rt-block { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,140,30,.12); }
 .rt-block h4 { margin: 0 0 8px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .rt-schilder { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -590,7 +590,7 @@
     </div>`;
   }
 
-  // ---------- v14.1.0: Autobahn ----------
+  // ---------- v14.2.0: Autobahn ----------
   function autoExtras(d, r) {
     const out = [];
     const ab = r.autobahnen || [];
@@ -629,7 +629,7 @@
     return out.join("");
   }
 
-  // ---------- v14.1.0: Fahrrad ----------
+  // ---------- v14.2.0: Fahrrad ----------
   const RADTYPEN = [["stadt", "🚲 Stadtrad"], ["trekking", "🚵 Trekking"], ["rennrad", "🏁 Rennrad"], ["mtb", "⛰ Mountainbike"], ["ebike", "⚡ E-Bike"]];
   function profilSvg(h) {
     const p = h?.profil || [];
