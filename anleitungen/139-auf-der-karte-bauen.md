@@ -181,3 +181,9 @@ Was Friday dann baut:
 - Sind die Punkte zu weit auseinander für eine Brücke, sagt Friday das. Mit „… oder eine Gondel“ im Satz baut sie dann gleich die Seilbahn.
 
 Friday baut die Brücke so, dass beide Enden genau auf dem echten Boden an deinen Punkten sitzen. Die Zahlen sind ein grober Entwurf, kein echter Bauplan.
+
+## Neu in 15.3.0: Punkte auch in der Lagezentrum-Karte, schärferes Bild
+
+- In der Detailkarte des Lagezentrums (Knopf „⛰ 3D“) kannst du jetzt auch zwei Stellen antippen. Dort erscheinen die orangen Punkte A und B mit dem Abstand. Dann sag „Friday, spann hier eine Brücke drüber“ oder „bau eine Gondel dazwischen“. Friday wechselt von selbst in die echte 3D-Welt und baut dort.
+- Neuer Knopf „🏗 Echt 3D“ oben in der Karte: Er öffnet an derselben Stelle die gestochen scharfe Foto-3D-Welt (Google-3D). Schon gesetzte Punkte nimmt er mit. Das geht auch am iPhone.
+- Die „⛰ 3D“-Karte selbst ist schärfer: doppelt so feine Satellitenbilder, feinere Höhen und weniger verzerrte Berge.
