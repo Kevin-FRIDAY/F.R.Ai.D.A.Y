@@ -68,6 +68,7 @@ import { COUNTRIES, findCountry, getOverview, getQuakes, getEonet, getSatellites
 import { getLandInfo, findeLand } from "./laenderinfo.js";
 import { plane, getOrte, setzeOrt, holeErgebnis, letzteRouteId } from "./routen.js";
 import { RADTYPEN, radMerken } from "./routen-plus.js";
+import * as googleOrte from "./google-orte.js";
 import { standortRouten, kurzbefehlRoute, merke as standortMerken, pruefe as standortPruefen, zahl as zahlMitKomma } from "./standort.js";
 import { karteSchluessel as googleKartenSchluessel, karteAn as googleKarteAn } from "./googlemaps.js";
 import { fuersDashboard as cesiumFuersDashboard } from "./cesium.js";
@@ -948,6 +949,17 @@ app.post("/api/routen/orte", asyncRoute(async (req, res) => {
   const { art, text } = req.body || {};
   try { res.json({ ok: true, ort: await setzeOrt(art, text), orte: getOrte() }); } catch (err) { res.status(400).json({ error: err.message }); }
 }));
+// v15.5.0: Gespeicherte/markierte Orte aus Google Maps (Google-Takeout-Datei hochladen)
+app.get("/api/routen/google-orte", (req, res) => res.json({ orte: googleOrte.alle() }));
+app.post("/api/routen/google-orte", express.raw({ type: () => true, limit: "200mb" }), (req, res) => {
+  const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  if (!buf.length) return res.status(400).json({ error: "Keine Datei angekommen." });
+  let orte;
+  try { orte = googleOrte.lese(String(req.query.name || ""), buf); } catch (err) { return res.status(400).json({ error: err.message }); }
+  if (!orte.length) return res.status(400).json({ error: "In der Datei habe ich keine Orte gefunden. Nimm die Google-Takeout-ZIP mit „Maps (Meine Orte)“ und „Gespeichert“ oder die Datei „Gespeicherte Orte.json“." });
+  res.json({ ok: true, gelesen: orte.length, ...googleOrte.uebernehmen(orte), orte: googleOrte.alle() });
+});
+app.delete("/api/routen/google-orte/:id", (req, res) => res.json({ ok: true, gesamt: googleOrte.loeschen(req.params.id === "alle" ? null : req.params.id) }));
 app.get("/api/routen/ergebnis/:id", (req, res) => {
   const e = req.params.id === "neuestes" ? holeErgebnis(letzteRouteId()) : holeErgebnis(req.params.id);
   if (!e) return res.status(404).json({ error: "Diese Route ist nicht mehr da. Bitte neu berechnen." });
