@@ -863,6 +863,12 @@
         if (hat("klimazonen")) window.FridayKlima?.an();
         if (hat("klimazonen_aus")) window.FridayKlima?.aus();
         // Welt-Runde (v1.116.0): "Zeig mir, was in der Welt passiert" – seit v4.1.2 als schwebende Welt-Ansicht.
+        // v14.9.0 Friday Vision Start-Show: „start Friday“ / „starte Friday Vision“ (Rundflug Lagezentrum + Markt).
+        if (hat("vision_show")) window.FridayVisionShow?.start();
+        if (hat("vision_show_weiter")) window.FridayVisionShow?.weiter();
+        if (hat("vision_show_markt")) window.FridayVisionShow?.zumMarkt();
+        if (hat("vision_show_fortsetzen")) window.FridayVisionShow?.fortsetzen();
+        if (hat("vision_show_stopp")) window.FridayVisionShow?.stopp();
         if (hat("welttour")) { if (window.FridayLageImmersiv?.aktiv) window.FridayLageImmersiv.an(); else window.FridayWelttour?.start(); }
         // v5.2.0: Die schwebende Welt-Runde (lage-immersiv) hört auf dieselben Sprachbefehle – ohne Knöpfe.
         const runde = window.FridayLageImmersiv?.aktiv?.() ? window.FridayLageImmersiv : null;
@@ -2403,9 +2409,22 @@
     bargeZeit = Date.now();
   }
 
+  // v14.9.0 Friday Vision: „Start Friday“ → „Start Friday“, „Starte Friday Vision“ → „Starte Friday Vision“.
+  function startVorWeckwort(vor, rest) {
+    const v = String(vor || "").replace(/[,.!?]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+    if (!/^(?:(?:hey|ok|okay|bitte) )?(?:start|starte|startet|starten)(?: mal| bitte| jetzt)?$/.test(v)) return "";
+    const r = String(rest || "").replace(/[.!?]+$/, "").trim();
+    if (r && !/^(?:vision|die vision|vision ?show)\b/i.test(r)) return "";
+    return `${v.replace(/^(?:hey|ok|okay|bitte) /, "")} Friday${r ? " " + r : ""}`;
+  }
+  window.Friday.startVorWeckwort = startVorWeckwort;
+
   // Text nach dem Weckwort; "Friday, Friday, stopp" → "stopp".
   function nachWeckwort(said, m) {
     let rest = said.slice(m.index + m[0].length).replace(/^[,.!?\s]+/, "");
+    // v14.9.0: „Start Friday“ / „Starte Friday Vision“ – das Wort vor dem Weckwort gehört zum Befehl.
+    const vorne = startVorWeckwort(said.slice(0, m.index), rest);
+    if (vorne) return vorne;
     for (let k = 0; k < 3; k++) {
       const w = wakeWort(rest);
       if (!w || w.index > 0) break;
@@ -2520,7 +2539,7 @@
       if (busy) { auftragNr++; window.FridayAuftrag?.ende(false); }
       ohr.wartend = "";
       window.FridayWelttour?.stopp?.();
-      try { window.dispatchEvent(new CustomEvent("friday-stopp")); } catch { /* egal */ }
+      try { window.dispatchEvent(new CustomEvent("friday-stopp", { detail: { cmd } })); } catch { /* egal */ }
       window.FridayRing?.melde?.("unterbrechen", null);
       befehlEnde();
       if (!busy) setState("Bereit, Boss.");
