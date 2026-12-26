@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Routen & Verbindungen (v1.103.0, v1.157.0: Standort-Gedächtnis + Google Maps)
+// F.R.Ai.D.A.Y Routen & Verbindungen (v1.103.0, v1.157.0: Standort-Gedächtnis + Google Maps, v14.2.0: Autobahn & Fahrrad Plus)
 // "Friday, wie lange brauche ich nach Hamburg?" → Fenster mit Karte, Fahrzeit für Auto, Fahrrad, zu Fuß
 // und Bahn-/Bus-Verbindungen mit Abfahrt, Gleis, Umstiegen und Verspätung. Alles kostenlos, ohne Claude.
 // Öffnen: Werkzeug-Menü → Routen & Verbindungen, oder per Sprache.
@@ -61,7 +61,7 @@
         <details class="rt-kb"><summary>Im Hintergrund orten (iPhone-Kurzbefehl)</summary>
           <p class="rt-klein">Eine Web-App darf den Standort nur orten, solange sie offen ist. Damit Friday es auch weiß, wenn sie zu ist, schickt ein Kurzbefehl den Standort: Kurzbefehle-App → <b>+</b> → „Aktuellen Standort abrufen“ → „Inhalte von URL abrufen“ an <code id="rt-kb-url">…/api/standort/kurzbefehl</code>, Methode POST, Header <code>Authorization</code> = <code>Bearer</code> + Kurzbefehl-Schlüssel, JSON <code>lat</code> = Breitengrad, <code>lon</code> = Längengrad. Dann unter Automation z. B. „Beim Verlassen von Arbeit“ oder stündlich ausführen. Genaue Schritte: Anleitung 52.</p>
         </details>
-        <p class="muted rt-klein" id="rt-quelle">Ohne Google: Fahrzeiten ohne Stau-Daten (OpenStreetMap). Mit Google Maps (Verbindungen) mit Live-Verkehr und Abbiege-Hinweisen. Verbindungen von Transitous, Karten © OpenStreetMap, CARTO. Orte und Standort bleiben auf deinem Mac – gespeichert wird nur der letzte Punkt.</p>
+        <p class="muted rt-klein" id="rt-quelle">Ohne Google: Fahrzeiten ohne Stau-Daten (OpenStreetMap). Mit Google Maps (Verbindungen) mit Live-Verkehr und Abbiege-Hinweisen. Fahrrad-Typen, Höhenmeter und Strecken ohne Autobahn von Valhalla (FOSSGIS), Staus und Baustellen von der Autobahn GmbH, Wetter von Open-Meteo, Verbindungen von Transitous, Karten © OpenStreetMap, CARTO. Orte und Standort bleiben auf deinem Mac – gespeichert wird nur der letzte Punkt.</p>
       </details>
     </div>`;
   ($("app") || document.body).appendChild(sheet);
@@ -158,6 +158,37 @@
 .rt-sch i { font-style: normal; color: var(--cyan); text-align: center; font-size: 15px; }
 .rt-sch small { color: var(--muted); white-space: nowrap; }
 .rt-stau { color: #ff5a4a; font-weight: 600; }
+/* v14.2.0 Routen Plus: Autobahn + Fahrrad */
+.rt-block { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,140,30,.12); }
+.rt-block h4 { margin: 0 0 8px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.rt-schilder { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rt-schild { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 9px; border-radius: 6px; background: #1d5fbf; border: 2px solid #fff; color: #fff; font: 700 13px/1.2 system-ui, sans-serif; letter-spacing: .02em; box-shadow: 0 0 10px rgba(29,95,191,.55); }
+.rt-schild small { font-weight: 500; font-size: 11px; opacity: .85; }
+.rt-anteil { margin-top: 8px; height: 6px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+.rt-anteil i { display: block; height: 100%; background: linear-gradient(90deg, #1d5fbf, #4f8fff); box-shadow: 0 0 10px #4f8fff; }
+.rt-anteil-txt { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.rt-meld { display: grid; grid-template-columns: 22px 1fr auto; gap: 2px 8px; padding: 7px 6px; border-radius: 8px; font-size: 13px; cursor: pointer; border-left: 3px solid var(--mc, #ff9a2a); background: rgba(255,140,30,.04); margin-bottom: 5px; }
+.rt-meld:hover { background: rgba(255,140,30,.1); }
+.rt-meld b { font-weight: 600; }
+.rt-meld small { grid-column: 2 / -1; color: var(--muted); font-size: 12px; }
+.rt-meld em { font-style: normal; color: #ff5a4a; font-weight: 700; white-space: nowrap; }
+.rt-meld.baustelle em { color: #ff9a2a; }
+.rt-meld-mehr { font-size: 12px; color: var(--muted); cursor: pointer; background: none; border: 0; padding: 2px 0; text-decoration: underline; }
+.rt-alt { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 10px; border: 1px solid var(--u-rand-soft, var(--line)); border-radius: 10px; margin-bottom: 6px; cursor: pointer; font-size: 13px; }
+.rt-alt.an { border-color: var(--m, var(--cyan)); box-shadow: 0 0 14px color-mix(in srgb, var(--m, var(--cyan)) 25%, transparent); }
+.rt-alt b { font-size: 15px; }
+.rt-alt small { grid-column: 1 / -1; color: var(--muted); }
+.rt-alt .plus { color: #ff9a2a; } .rt-alt .minus { color: #6ee7a0; }
+.rt-schalter { display: flex; flex-wrap: wrap; gap: 6px; }
+.rt-schalter button { border: 1px solid var(--u-rand-soft, var(--line)); background: transparent; color: var(--text); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 12px; cursor: pointer; }
+.rt-schalter button.an { border-color: var(--m, var(--cyan)); background: color-mix(in srgb, var(--m, var(--cyan)) 18%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--m, var(--cyan)) 35%, transparent); }
+.rt-profil { width: 100%; height: 86px; display: block; }
+.rt-hoehe-txt { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.rt-hoehe-txt b { color: var(--text); }
+.rt-wetter { display: flex; flex-wrap: wrap; gap: 6px; }
+.rt-wetter span { padding: 3px 9px; border-radius: 8px; background: rgba(255,255,255,.05); font-size: 12px; }
+.rt-wetter span.warn { background: rgba(255,90,74,.15); color: #ffb0a6; }
+.rt-wetter span.gut { background: rgba(110,231,160,.12); color: #a8f0c6; }
 .rt-frei { color: #6ee7a0; }
 .rt-hint { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 90; width: min(440px, calc(100% - 32px)); padding: 12px 14px; border-radius: 14px; border: 1px solid var(--u-rand, var(--cyan)); background: rgba(14,8,3,.95); box-shadow: 0 0 24px color-mix(in srgb, var(--cyan) 30%, transparent); font-size: 13px; display: grid; gap: 8px; }
 .rt-hint div { display: flex; gap: 8px; justify-content: flex-end; }
@@ -199,7 +230,7 @@
 
   const farbe = (f, std = "#ffc44d") => (/^#[0-9a-f]{6}$/i.test(f || "") ? f : std);
 
-  let aktuell = null, modus = "auto", gewaehlt = 0;
+  let aktuell = null, modus = "auto", gewaehlt = 0, autoVar = 0, alleMeldungen = false;
 
   // ---------- Standort ----------
   const gpsAn = () => ls.get("routen_gps") === "1";
@@ -380,6 +411,9 @@
       const r = d[modus];
       linie(r?.linie, m.farbe);
       for (const st of r?.stau || []) linie(r.linie.slice(st.von, st.bis + 1), st.tempo === "stau" ? "#ff3b30" : "#ffb020", 6);
+      if (modus === "auto") for (const x of r?.meldungen || []) {
+        if (Number.isFinite(x.lat)) gTeile.push(new g.Marker({ map: gKarte, position: { lat: x.lat, lng: x.lon }, title: `${x.strasse} ${x.art === "stau" ? x.stauArt : x.art}${x.verz ? ` +${x.verz} Min` : ""}`, icon: { path: g.SymbolPath.CIRCLE, scale: x.art === "baustelle" ? 5 : 7, fillColor: x.art === "baustelle" ? "#ff9a2a" : "#ff3b30", fillOpacity: 1, strokeColor: "#000", strokeWeight: 2 } }));
+      }
       gVerkehr.setMap(modus === "auto" ? gKarte : null);
     }
     const pin = (p, txt, hell) => gTeile.push(new g.Marker({ map: gKarte, position: { lat: p.lat, lng: p.lon }, title: p.label || p.name, label: { text: txt, color: "#120800", fontWeight: "700" }, icon: { path: g.SymbolPath.CIRCLE, scale: 13, fillColor: hell ? "#fff3e6" : "#ff8a2a", fillOpacity: 1, strokeColor: "#000", strokeWeight: 2 } }));
@@ -433,6 +467,14 @@
       }
     } else {
       const r = d[modus];
+      if (modus === "auto") {
+        for (const x of [d.autoHaupt, ...(d.autoAlternativen || [])]) if (x && x !== r && x.linie?.length) L.polyline(x.linie, { color: "#4f8fff", weight: 3, opacity: 0.55, dashArray: "6 8", interactive: false }).addTo(ebenen);
+        for (const x of r?.meldungen || []) {
+          if (!Number.isFinite(x.lat)) continue;
+          L.circleMarker([x.lat, x.lon], { radius: x.art === "baustelle" ? 5 : 7, color: "#0b0603", weight: 2, fillColor: x.art === "baustelle" ? "#ff9a2a" : "#ff3b30", fillOpacity: 1 })
+            .bindTooltip(`${x.icon} ${esc(x.strasse)} ${esc(x.art === "stau" ? x.stauArt : x.art)}${x.verz ? ` +${x.verz} Min` : ""}`).addTo(ebenen);
+        }
+      }
       linie(r?.linie, m.farbe);
       // Stau-Stellen (nur mit Google): rot = Stau, gelb = zäh
       for (const st of r?.stau || []) {
@@ -461,6 +503,12 @@
           zeit = dauer(r.dauer);
           const stau = r.verkehr ? Math.round((r.dauer - (r.dauerOhneStau || r.dauer)) / 60) : 0;
           sub = `${km(r.distanz)} · an ${uhr(Date.now() + r.dauer * 1000)}${stau >= 3 ? ` · +${stau} Stau` : r.verkehr ? " · frei" : ""}`;
+          if (m.id === "auto") {
+            const n = (r.meldungen || []).filter((x) => x.art !== "baustelle").length;
+            if (n) sub += ` · ⚠ ${n}`;
+            else if (r.autobahnen?.length) sub += ` · ${r.autobahnen.slice(0, 2).map((a) => a.ref).join(", ")}`;
+          }
+          if (m.id === "rad" && r.hoehe?.hoch >= 30) sub += ` · ↗ ${r.hoehe.hoch} hm`;
         }
         else { aus = true; sub = r?.zuWeit ? "zu weit" : "nicht berechnet"; }
       }
@@ -528,16 +576,96 @@
     }
     const an = Date.now() + r.dauer * 1000;
     box.innerHTML = `<div class="rt-karte-info" style="--m:${m.farbe}">
-      <h3>${m.icon} ${m.name}</h3>
+      <h3>${m.icon} ${modus === "rad" && r.radName && r.radTyp !== "trekking" ? esc(r.radName) : m.name}${modus === "auto" && d.vermeiden?.autobahn && r.vermeiden?.autobahn ? " · ohne Autobahn" : ""}</h3>
       <div class="rt-gross">${dauer(r.dauer)}</div>
       <p>${km(r.distanz)} · Ankunft ca. <b>${uhr(an)} Uhr</b>, wenn du jetzt losfährst.</p>
       ${r.ueber ? `<p>über <b>${esc(r.ueber)}</b></p>` : ""}
       ${verkehrZeile(r)}
+      ${modus === "auto" ? autoExtras(d, r) : ""}
+      ${modus === "rad" ? radExtras(d, r) : ""}
       <p class="muted rt-klein">Von <b>${esc(d.von.label || d.von.name)}</b>${d.von.standortAlter ? ` (Standort ${esc(vorMin(Date.now() - d.von.standortAlter * 60000))})` : ""}<br>nach <b>${esc(d.nach.label || d.nach.name)}</b></p>
       ${modus === "auto" && !r.verkehr ? `<p class="muted rt-klein">Ohne aktuelle Stau-Infos${r.googleFehler ? ` (Google: ${esc(r.googleFehler)})` : ". Mit Google Maps (Werkzeug-Menü → Verbindungen) rechnet Friday mit Live-Verkehr"}.</p>` : ""}
       ${r.schritte?.length ? `<div class="rt-schritte">${r.schritte.map((x) => `<div class="rt-sch"${x.lat ? ` data-lat="${x.lat}" data-lon="${x.lon}"` : ""}><i>${esc(x.icon)}</i><span>${esc(x.text)}</span><small>${x.distanz ? km(x.distanz) : ""}</small></div>`).join("")}<div class="rt-sch"><i>🏁</i><span>Ziel: ${esc(d.nach.label || d.nach.name)}</span><small></small></div></div>` : ""}
-      <p class="muted rt-klein">Weg: ${esc(r.quelle || "OpenStreetMap")}</p>
+      <p class="muted rt-klein">Weg: ${esc(r.quelle || "OpenStreetMap")}${Array.isArray(r.meldungen) ? " · Staus &amp; Baustellen: Autobahn GmbH des Bundes" : ""}${r.hoehe ? " · Höhen: Valhalla" : ""}${r.wetter ? " · Wetter: Open-Meteo" : ""}</p>
     </div>`;
+  }
+
+  // ---------- v14.2.0: Autobahn ----------
+  function autoExtras(d, r) {
+    const out = [];
+    const ab = r.autobahnen || [];
+    const v = d.vermeiden || {};
+    if (ab.length) {
+      const anteil = Number.isFinite(r.autobahnAnteil) && r.autobahnAnteil > 0 ? Math.round(r.autobahnAnteil * 100) : null;
+      out.push(`<div class="rt-block"><h4>🛣 Autobahnen auf deinem Weg</h4><div class="rt-schilder">${ab.map((a) => `<span class="rt-schild">${esc(a.ref)}${a.km ? `<small>${esc(String(a.km).replace(".", ","))} km</small>` : ""}</span>`).join("")}</div>
+        ${anteil != null ? `<div class="rt-anteil"><i style="width:${anteil}%"></i></div><div class="rt-anteil-txt">${anteil} % der Strecke auf der Autobahn</div>` : ""}</div>`);
+    } else if (r.dauer) {
+      out.push(`<div class="rt-block"><h4>🛣 Autobahn</h4><p class="muted rt-klein" style="margin:0">${v.autobahn ? "Diese Strecke fährt ganz ohne Autobahn." : "Auf dieser Strecke fährst du keine Autobahn."}</p></div>`);
+    }
+    if (Array.isArray(r.meldungen) && ab.length) {
+      const ms = r.meldungen;
+      const wichtig = ms.filter((m) => m.art !== "baustelle"), bau = ms.filter((m) => m.art === "baustelle");
+      const zeig = alleMeldungen ? ms : [...wichtig, ...bau.slice(0, 3)].sort((a, b) => a.anteil - b.anteil);
+      const kopf = wichtig.length ? `⚠ Auf deiner Strecke${r.meldungVerz ? ` · zusammen +${r.meldungVerz} Min` : ""}` : "✅ Keine Staus gemeldet";
+      out.push(`<div class="rt-block"><h4>${kopf}</h4>${zeig.map((m) => `<div class="rt-meld ${m.art}" style="--mc:${m.art === "baustelle" ? "#ff9a2a" : "#ff4a3a"}" data-lat="${m.lat}" data-lon="${m.lon}"><span>${m.icon}</span><span><b>${esc(m.strasse)}</b> ${esc(m.art === "stau" ? m.stauArt : m.art === "sperrung" ? "Sperrung" : "Baustelle")} ${esc(m.abschnitt || "")}</span><em>${m.verz ? `+${m.verz} Min` : m.gesperrt ? "gesperrt" : m.tempo ? `max. ${m.tempo}` : ""}</em><small>${esc([m.richtung, m.laengeKm ? `${String(m.laengeKm).replace(".", ",")} km lang` : "", m.text].filter(Boolean).join(" · "))}</small></div>`).join("")}
+        ${!alleMeldungen && bau.length > 3 ? `<button type="button" class="rt-meld-mehr" id="rt-meld-alle">Alle ${bau.length} Baustellen zeigen</button>` : ""}
+        ${!ms.length ? '<p class="muted rt-klein" style="margin:0">Die Autobahn GmbH meldet auf deinem Weg gerade weder Stau noch Baustelle.</p>' : ""}</div>`);
+    }
+    const alts = d.autoAlternativen || [];
+    if (alts.length) {
+      const haupt = d.autoHaupt || r;
+      const karten = [haupt, ...alts].map((x, i) => {
+        const diff = Math.round((x.dauer - haupt.dauer) / 60);
+        const name = i === 0 ? (v.autobahn ? "Ohne Autobahn" : v.maut ? "Ohne Maut" : v.faehre ? "Ohne Fähre" : "Schnellste Strecke") : x.name;
+        return `<div class="rt-alt${i === autoVar ? " an" : ""}" data-alt="${i}" role="button" tabindex="0"><span>${esc(name)}</span><b>${dauer(x.dauer)}</b><small>${km(x.distanz)}${x.ueber ? ` · über ${esc(x.ueber)}` : ""}${i ? ` · <span class="${diff > 0 ? "plus" : "minus"}">${diff > 0 ? "+" : "−"}${dauer(Math.abs(diff) * 60)}</span>` : ""}</small></div>`;
+      }).join("");
+      out.push(`<div class="rt-block"><h4>🔀 Strecken im Vergleich</h4>${karten}</div>`);
+    }
+    out.push(`<div class="rt-block"><h4>Wünsche</h4><div class="rt-schalter">
+      <button type="button" data-meide="autobahn" class="${v.autobahn ? "an" : ""}">🛣 Ohne Autobahn</button>
+      <button type="button" data-meide="maut" class="${v.maut ? "an" : ""}">💶 Ohne Maut</button>
+      <button type="button" data-meide="faehre" class="${v.faehre ? "an" : ""}">⛴ Ohne Fähre</button></div>
+      ${r.vermeidenFehler ? `<p class="rt-stau rt-klein">${esc(r.vermeidenFehler)}</p>` : ""}${r.maut && !v.maut ? '<p class="rt-klein" style="color:#ff9a2a">💶 Auf dieser Strecke ist Maut fällig.</p>' : ""}</div>`);
+    return out.join("");
+  }
+
+  // ---------- v14.2.0: Fahrrad ----------
+  const RADTYPEN = [["stadt", "🚲 Stadtrad"], ["trekking", "🚵 Trekking"], ["rennrad", "🏁 Rennrad"], ["mtb", "⛰ Mountainbike"], ["ebike", "⚡ E-Bike"]];
+  function profilSvg(h) {
+    const p = h?.profil || [];
+    if (p.length < 2) return "";
+    const W = 400, H = 86, min = Math.min(...p), max = Math.max(...p), span = Math.max(20, max - min);
+    const x = (i) => (i / (p.length - 1)) * W, y = (v) => H - 6 - ((v - min) / span) * (H - 18);
+    const pfad = p.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+    return `<svg class="rt-profil" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Höhenprofil"><defs><linearGradient id="rt-hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2ee6d0" stop-opacity=".55"/><stop offset="1" stop-color="#2ee6d0" stop-opacity="0"/></linearGradient></defs>
+      <path d="${pfad}L${W},${H}L0,${H}Z" fill="url(#rt-hg)"/><path d="${pfad}" fill="none" stroke="#2ee6d0" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      <text x="4" y="12" fill="#9a8a7a" font-size="10">${max} m</text><text x="4" y="${H - 2}" fill="#9a8a7a" font-size="10">${min} m</text></svg>`;
+  }
+  function wetterChips(w) {
+    if (!w) return "";
+    const c = [];
+    if (w.regenProz >= 50 && w.regenMm >= 0.3) c.push(`<span class="warn">🌧 Regen ${w.regenProz} %${w.regenAb ? ` ab ${uhr(w.regenAb)}` : ""}</span>`);
+    else if (w.regenProz >= 30) c.push(`<span>🌦 vielleicht Tropfen (${w.regenProz} %)</span>`);
+    else c.push('<span class="gut">☀ trocken</span>');
+    const wn = { gegen: "Gegenwind", ruecken: "Rückenwind", seite: "Seitenwind", schwach: "kaum Wind" }[w.windArt] || "Wind";
+    c.push(`<span class="${w.windArt === "gegen" && w.wind >= 15 ? "warn" : w.windArt === "ruecken" && w.wind >= 10 ? "gut" : ""}">💨 ${wn}${w.windArt === "schwach" ? "" : ` ${w.wind} km/h aus ${esc(w.windRichtung)}`}</span>`);
+    if (w.boeen >= 45) c.push(`<span class="warn">Böen ${w.boeen} km/h</span>`);
+    c.push(`<span class="${w.glatt ? "warn" : ""}">🌡 ${w.temp} °C${w.glatt ? " · Glättegefahr" : ""}</span>`);
+    return `<div class="rt-block"><h4>🌤 Wetter unterwegs</h4><div class="rt-wetter">${c.join("")}</div></div>`;
+  }
+  function radExtras(d, r) {
+    const out = [];
+    const typ = r.radTyp || d.radStandard?.typ || "trekking";
+    const ruhig = r.ruhig ?? d.radStandard?.ruhig, flach = r.flach ?? d.radStandard?.flach;
+    out.push(`<div class="rt-block"><h4>Dein Fahrrad</h4><div class="rt-schalter">${RADTYPEN.map(([id, n]) => `<button type="button" data-radtyp="${id}" class="${id === typ ? "an" : ""}">${n}</button>`).join("")}</div>
+      <div class="rt-schalter" style="margin-top:6px"><button type="button" data-radopt="ruhig" class="${ruhig ? "an" : ""}">🌳 Ruhige Wege</button><button type="button" data-radopt="flach" class="${flach ? "an" : ""}">➖ Möglichst flach</button></div></div>`);
+    if (r.hoehe) {
+      const h = r.hoehe;
+      out.push(`<div class="rt-block"><h4>⛰ Höhenprofil</h4>${profilSvg(h)}<div class="rt-hoehe-txt"><span>↗ <b>${h.hoch} hm</b> bergauf</span><span>↘ <b>${h.runter} hm</b> bergab</span>${h.steil >= 2 ? `<span>steilstes Stück <b>${String(h.steil).replace(".", ",")} %</b> nach ${String(h.steilNachKm).replace(".", ",")} km</span>` : ""}</div></div>`);
+    }
+    if (r.schieben >= 100) out.push(`<p class="muted rt-klein">🚶 Davon ca. ${km(r.schieben)} schieben (Treppen oder Fußwege).</p>`);
+    out.push(wetterChips(r.wetter));
+    return out.join("");
   }
 
   function verkehrZeile(r) {
@@ -559,6 +687,7 @@
 
   function uebernehmen(d) {
     aktuell = d;
+    d.autoHaupt = d.auto; autoVar = 0; alleMeldungen = false;
     gewaehlt = Math.max(0, (d.oepnv.verbindungen || []).findIndex((v) => !v.ausfall));
     // Gewünschtes Verkehrsmittel vorn, sonst das schnellste
     if (d.modus) modus = d.modus;
@@ -592,6 +721,7 @@
     if (!nach) { fehler("Wohin soll es gehen? Trag ein Ziel ein."); $("rt-nach").focus(); return; }
     let von = $("rt-von").value.trim();
     const body = { nach, modus: aktuell && modus ? modus : "" };
+    if (aktuell?.vermeiden && Object.values(aktuell.vermeiden).some(Boolean)) body.vermeiden = aktuell.vermeiden;
     if (von === "📍 Mein Standort" || (!von && gpsAn())) {
       const p = vonStandort || letzterStandort(10) || await holeStandort().catch((e) => { fehler(e.message); return null; });
       if (!p) return;
@@ -721,6 +851,29 @@
       const letzte = vs[vs.length - 1];
       if (letzte) berechnen({ zeit: new Date(new Date(letzte.erste?.ab || letzte.ab).getTime() + 60000).toISOString(), ankunft: false, modus: "oepnv" });
       return;
+    }
+    if (e.target.closest("#rt-meld-alle")) { alleMeldungen = true; liste(); return; }
+    const meld = e.target.closest(".rt-meld[data-lat]");
+    if (meld) { zuPunkt(+meld.dataset.lat, +meld.dataset.lon); return; }
+    const alt = e.target.closest("[data-alt]");
+    if (alt && aktuell) {
+      autoVar = +alt.dataset.alt;
+      aktuell.auto = autoVar ? aktuell.autoAlternativen[autoVar - 1] : aktuell.autoHaupt;
+      zeigen(); return;
+    }
+    const meide = e.target.closest("[data-meide]");
+    if (meide && aktuell) {
+      const v = { autobahn: false, maut: false, faehre: false, ...(aktuell.vermeiden || {}) };
+      v[meide.dataset.meide] = !v[meide.dataset.meide];
+      berechnen({ vermeiden: v, modus: "auto" }); return;
+    }
+    const rt = e.target.closest("[data-radtyp]"), ro = e.target.closest("[data-radopt]");
+    if ((rt || ro) && aktuell) {
+      const r0 = aktuell.rad || {}, st = aktuell.radStandard || {};
+      const rad = { typ: r0.radTyp || st.typ || "trekking", ruhig: Boolean(r0.ruhig ?? st.ruhig), flach: Boolean(r0.flach ?? st.flach) };
+      if (rt) rad.typ = rt.dataset.radtyp;
+      if (ro) rad[ro.dataset.radopt] = !rad[ro.dataset.radopt];
+      berechnen({ rad, radMerken: true, modus: "rad" }); return;
     }
     const sch = e.target.closest(".rt-sch[data-lat]");
     if (sch) { zuPunkt(+sch.dataset.lat, +sch.dataset.lon); return; }

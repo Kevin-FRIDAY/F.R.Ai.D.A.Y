@@ -67,6 +67,7 @@ import { grossauftragRouten, grossauftragStart, erkenne as grossauftragErkennen,
 import { COUNTRIES, findCountry, getOverview, getQuakes, getEonet, getSatellites, getInfra, getMedia, getNewsImages, getCountryInfo, getCountryNews, REGIONS, ROUTES, HOTSPOTS, getRegionNews, getPlanes, startAutoScan, getSummary, friendlyError, getWorldVideos, getAlarm } from "./lagezentrum.js";
 import { getLandInfo, findeLand } from "./laenderinfo.js";
 import { plane, getOrte, setzeOrt, holeErgebnis, letzteRouteId } from "./routen.js";
+import { RADTYPEN, radMerken } from "./routen-plus.js";
 import { standortRouten, kurzbefehlRoute, merke as standortMerken, pruefe as standortPruefen, zahl as zahlMitKomma } from "./standort.js";
 import { karteSchluessel as googleKartenSchluessel, karteAn as googleKarteAn } from "./googlemaps.js";
 import { fuersDashboard as cesiumFuersDashboard } from "./cesium.js";
@@ -947,6 +948,17 @@ app.get("/api/routen/ergebnis/:id", (req, res) => {
   if (!e) return res.status(404).json({ error: "Diese Route ist nicht mehr da. Bitte neu berechnen." });
   res.json(e);
 });
+// v14.1.0: Wünsche aus dem Routen-Fenster (ohne Autobahn/Maut/Fähre, Fahrrad-Typ, ruhig, flach)
+function routenWuensche(b) {
+  const v = b.vermeiden && typeof b.vermeiden === "object" ? b.vermeiden : null;
+  const r = b.rad && typeof b.rad === "object" ? b.rad : null;
+  const rad = r ? { ...(RADTYPEN[r.typ] ? { typ: r.typ } : {}), ...(typeof r.ruhig === "boolean" ? { ruhig: r.ruhig } : {}), ...(typeof r.flach === "boolean" ? { flach: r.flach } : {}) } : null;
+  if (rad && b.radMerken) radMerken(rad);
+  return {
+    ...(v ? { vermeiden: { autobahn: v.autobahn === true, maut: v.maut === true, faehre: v.faehre === true } } : {}),
+    ...(rad ? { rad } : {}),
+  };
+}
 app.post("/api/routen/planen", asyncRoute(async (req, res) => {
   const b = req.body || {};
   const zeit = b.zeit && !Number.isNaN(new Date(b.zeit).getTime()) ? new Date(b.zeit) : null;
@@ -955,6 +967,7 @@ app.post("/api/routen/planen", asyncRoute(async (req, res) => {
       nach: String(b.nach || "").slice(0, 160), von: b.von ? String(b.von).slice(0, 160) : "",
       standort: gueltigerStandort(b.standort), zeit, ankunft: Boolean(b.ankunft),
       modus: ["auto", "rad", "fuss", "oepnv"].includes(b.modus) ? b.modus : "",
+      ...routenWuensche(b),
     }));
   } catch (err) {
     res.status(400).json({ error: err.message });
