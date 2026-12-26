@@ -629,6 +629,8 @@
             u.onerror = (e) => { fehler = e?.error || "fehler"; if (fehler !== "interrupted" && fehler !== "canceled") diag.schritt(`Stimme: Fehler „${fehler}“${fehler === "not-allowed" ? " – einmal tippen" : ""}`, "bad"); ende(); };
             speechSynthesis.speak(u);
           });
+          // v15.0.0: Fürs Geräte-Protokoll (iPhone): lief die Stimme wirklich und wie lange?
+          if (IST_IOS) diag.schritt(`Stimme ${gestartet ? "lief" : "startete nicht"} (${((Date.now() - t0) / 1000).toFixed(1).replace(".", ",")} s, ${teil.length} Zeichen${fehler ? ", " + fehler : ""})`, gestartet ? "info" : "warn");
           if (nr !== sprechNr) break planSchleife; // absichtlich gestoppt ("Friday", Stopp, Tippen)
           // v1.191.1: Stimme ist gar nicht erst angegangen (iPhone: Ton gesperrt oder Stimme hängt).
           // Einmal mit frischer Stimme neu versuchen, sonst ehrlich melden und beim nächsten Tippen nachholen.
@@ -1966,7 +1968,42 @@
   let camStream = null;
   let camFacing = "environment";
 
+  // v15.0.0 iPhone (Kevin, 2× getestet: „Kamera zu, ‚spricht‘ steht da, aber kein Wort zu hören“): Nach einer
+  // Live-Kamera im Browser (getUserMedia) bleibt der Ton auf dem iPhone stumm, auch mit Wartezeit. Darum nimmt
+  // Fridays Auge auf dem iPhone die eingebaute iPhone-Kamera (Foto-Aufnahme): kein Live-Bild im Browser,
+  // also bleibt der Lautsprecher frei. Mac/PC behalten die Live-Kamera.
+  const AUGE_NATIV = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let augeInput = null;
+  function augeFotoAufnehmen() {
+    if (!augeInput) {
+      augeInput = document.createElement("input");
+      augeInput.type = "file"; augeInput.accept = "image/*"; augeInput.setAttribute("capture", "environment");
+      augeInput.hidden = true; augeInput.id = "camera-nativ";
+      document.body.append(augeInput);
+      augeInput.addEventListener("change", async () => {
+        const file = augeInput.files?.[0];
+        augeInput.value = "";
+        if (!file) return;
+        try {
+          pendingImage = await shrinkImage(file);
+        } catch { $("camera-hint").textContent = "Das Foto ließ sich nicht lesen. Versuch es noch einmal."; return; }
+        closeCamera();
+        diag.schritt("Fridays Auge: Foto mit der iPhone-Kamera aufgenommen");
+        send("Was siehst du durch die Kamera?");
+      });
+    }
+    augeInput.click();
+  }
+
   async function startCamera() {
+    if (AUGE_NATIV) {
+      $("camera").classList.remove("hidden");
+      $("camera").classList.add("auge-nativ");
+      $("camera-video").classList.add("hidden");
+      $("camera-switch")?.classList.add("hidden");
+      $("camera-hint").textContent = "Tippe auf „Friday, was siehst du?“ – die iPhone-Kamera geht auf. Foto machen, „Foto verwenden“, dann antwortet Friday.";
+      return;
+    }
     if (!navigator.mediaDevices?.getUserMedia) {
       addMessage("friday", "Dieser Browser gibt mir keinen Kamerazugriff, Boss.");
       return;
@@ -2004,6 +2041,7 @@
   $("camera-x").addEventListener("click", closeCamera);
   $("camera-switch").addEventListener("click", () => { camFacing = camFacing === "environment" ? "user" : "environment"; startCamera(); });
   $("camera-shot").addEventListener("click", () => {
+    if (AUGE_NATIV) { augeFotoAufnehmen(); return; } // iPhone: eingebaute Kamera (Tipp = Geste, sonst öffnet iOS sie nicht)
     const frame = grabFrame();
     if (!frame) { $("camera-hint").textContent = "Die Kamera ist noch nicht bereit, einen Moment."; return; }
     pendingImage = frame;
