@@ -2423,7 +2423,7 @@
     const v = String(vor || "").replace(/[,.!?]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
     if (!/^(?:(?:hey|ok|okay|bitte) )?(?:start|starte|startet|starten)(?: mal| bitte| jetzt)?$/.test(v)) return "";
     const r = String(rest || "").replace(/[.!?]+$/, "").trim();
-    if (r && !/^(?:vision|die vision|vision ?show)\b/i.test(r)) return "";
+    if (r && !/^(?:die )?(?:vision|visions|wishing|wisching|vishing|wision|vission|fision|vizion|visien|visian|vischen|wischen|wiesion)\b/i.test(r)) return "";
     return `${v.replace(/^(?:hey|ok|okay|bitte) /, "")} Friday${r ? " " + r : ""}`;
   }
   window.Friday.startVorWeckwort = startVorWeckwort;
