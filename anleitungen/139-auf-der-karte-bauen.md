@@ -163,7 +163,7 @@ Mit „Gebäude fotorealistisch“ siehst du die Stadt in Google-3D – abgeriss
 - Wenn Friday mit dem Bau anfängt, schaltet sie die echte Foto-3D-Ansicht ein. Deren Bilder brauchen ein paar Sekunden. Bisher war es so lange schwarz und man sah nur die orangen Linien.
 - Jetzt bleibt so lange die normale Erde mit Satellitenbild sichtbar. Sobald die Foto-Kacheln da sind, wechselt Friday auf die Foto-Ansicht. Beim Weiterfliegen zu einer neuen Stelle passiert das genauso.
 
-## Neu in 14.3.0: Bauen direkt im Lagezentrum
+## Neu in 14.7.0: Bauen direkt im Lagezentrum
 
 Du brauchst Google Maps zum Bauen nicht mehr. Alles passiert im Lagezentrum in der echten 3D-Welt.
 
