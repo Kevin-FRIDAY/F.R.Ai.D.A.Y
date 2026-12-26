@@ -68,6 +68,7 @@ import { COUNTRIES, findCountry, getOverview, getQuakes, getEonet, getSatellites
 import { getLandInfo, findeLand } from "./laenderinfo.js";
 import { plane, getOrte, setzeOrt, holeErgebnis, letzteRouteId } from "./routen.js";
 import { RADTYPEN, radMerken } from "./routen-plus.js";
+import * as googleOrte from "./google-orte.js";
 import { standortRouten, kurzbefehlRoute, merke as standortMerken, pruefe as standortPruefen, zahl as zahlMitKomma } from "./standort.js";
 import { karteSchluessel as googleKartenSchluessel, karteAn as googleKarteAn } from "./googlemaps.js";
 import { fuersDashboard as cesiumFuersDashboard } from "./cesium.js";
@@ -95,7 +96,7 @@ import { amtsdokumenteRouten } from "./amtsdokumente.js";
 import { globusFokusRouten } from "./globus-fokus.js";
 import { steckbriefRouten } from "./steckbrief.js";
 import { globusPlusRouten, landPuls } from "./globus-plus.js";
-import { holePlan as windparkPlan } from "./windpark.js";
+import { holePlan as windparkPlan, holeSuche as windparkSuche } from "./windpark.js";
 import { holeWindrad } from "./windrad.js";
 import { beamerRouten, beamerAnmeldeRoute } from "./beamer.js";
 import { appsRouten } from "./appzentrale.js";
@@ -644,6 +645,7 @@ globusPlusRouten(app, asyncRoute);
 // v13.0.0 Einzelnes Windrad (3D-Werkstatt)
 app.get("/api/windrad/:id", (req, res) => { const r = holeWindrad(req.params.id); if (!r) return res.status(404).json({ error: "Windrad nicht gefunden." }); res.json(r); });
 // v12.10.0 Windpark-Planer: fertiger Plan zum Zeichnen im Dashboard
+app.get("/api/windpark/suche/:id", (req, res) => { const j = windparkSuche(req.params.id); if (!j) return res.status(404).json({ error: "Suchlauf nicht gefunden." }); res.json(j); });
 app.get("/api/windpark/:id", (req, res) => { const p = windparkPlan(req.params.id); if (!p) return res.status(404).json({ error: "Plan nicht gefunden." }); res.json(p); });
 beamerRouten(app, asyncRoute); // v6.9.0 Beamer-Modus (/beamer.html)
 starteDossierWache();
@@ -947,6 +949,17 @@ app.post("/api/routen/orte", asyncRoute(async (req, res) => {
   const { art, text } = req.body || {};
   try { res.json({ ok: true, ort: await setzeOrt(art, text), orte: getOrte() }); } catch (err) { res.status(400).json({ error: err.message }); }
 }));
+// v15.5.0: Gespeicherte/markierte Orte aus Google Maps (Google-Takeout-Datei hochladen)
+app.get("/api/routen/google-orte", (req, res) => res.json({ orte: googleOrte.alle() }));
+app.post("/api/routen/google-orte", express.raw({ type: () => true, limit: "200mb" }), (req, res) => {
+  const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  if (!buf.length) return res.status(400).json({ error: "Keine Datei angekommen." });
+  let orte;
+  try { orte = googleOrte.lese(String(req.query.name || ""), buf); } catch (err) { return res.status(400).json({ error: err.message }); }
+  if (!orte.length) return res.status(400).json({ error: "In der Datei habe ich keine Orte gefunden. Nimm die Google-Takeout-ZIP mit „Maps (Meine Orte)“ und „Gespeichert“ oder die Datei „Gespeicherte Orte.json“." });
+  res.json({ ok: true, gelesen: orte.length, ...googleOrte.uebernehmen(orte), orte: googleOrte.alle() });
+});
+app.delete("/api/routen/google-orte/:id", (req, res) => res.json({ ok: true, gesamt: googleOrte.loeschen(req.params.id === "alle" ? null : req.params.id) }));
 app.get("/api/routen/ergebnis/:id", (req, res) => {
   const e = req.params.id === "neuestes" ? holeErgebnis(letzteRouteId()) : holeErgebnis(req.params.id);
   if (!e) return res.status(404).json({ error: "Diese Route ist nicht mehr da. Bitte neu berechnen." });
