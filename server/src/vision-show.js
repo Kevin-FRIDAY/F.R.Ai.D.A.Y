@@ -234,7 +234,7 @@ function vorbereiten(text) {
 }
 const FRIDAY = "(?:friday|freitag|fraiday|freiday)";
 const SHOW = "(?:show|schau|runde|modus|tour)";
-// v14.10.1: Whisper hört „Vision“ oft falsch („Friday startet Friday Wishing“ am iPhone).
+// v15.0.1: Whisper hört „Vision“ oft falsch („Friday startet Friday Wishing“ am iPhone).
 const VISION = "(?:vision|visions|wishing|wisching|vishing|wision|vission|fision|vizion|visien|visian|vischen|wischen|wiesion)";
 const STARTE = "(?:start|starte|startet|starten|beginne|beginn|spiel|spiele|leg los mit|lass laufen)";
 const START_RE = [

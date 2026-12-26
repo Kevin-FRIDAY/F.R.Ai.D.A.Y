@@ -101,7 +101,7 @@ test("Markt: Autohandel aus und keine Daten", () => {
   assert.equal(marktKapitel({}).ok, false);
 });
 
-test("v14.10.1: Whisper-Hörfehler „Wishing“ startet die Show", () => {
+test("v15.0.1: Whisper-Hörfehler „Wishing“ startet die Show", () => {
   for (const s of ["startet Friday Wishing", "Friday startet Friday Wishing.", "starte Friday Wision", "Friday Fision starten", "starte Vision"]) {
     assert.deepEqual(quickCommand(s, "hf")?.actions, ["vision_show"], s);
   }
