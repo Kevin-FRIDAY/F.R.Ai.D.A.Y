@@ -252,6 +252,9 @@
 
   window.FridayWhisperOhr = Object.freeze({
     aktiv: () => gewollt(),
+    // v14.2.1: Friday fängt gleich an zu sprechen → Mikrofon SOFORT aus (der 250-ms-Takt holt es danach
+    // wieder an). Gibt true zurück, wenn das Mikrofon gerade lief.
+    pause: () => { if (!IOS || !stream) return false; pausiert = true; mikroAus(); return true; },
     hintergrund: () => hintergrund(),
     bereit: () => bereitHalten() && laeuft,
     laeuft: () => laeuft || pausiert,
