@@ -100,3 +100,11 @@ test("Markt: Autohandel aus und keine Daten", () => {
   assert.match(m.kapitel.find((x) => x.id === "gekauft").text, /noch nichts/);
   assert.equal(marktKapitel({}).ok, false);
 });
+
+test("v14.10.1: Whisper-Hörfehler „Wishing“ startet die Show", () => {
+  for (const s of ["startet Friday Wishing", "Friday startet Friday Wishing.", "starte Friday Wision", "Friday Fision starten", "starte Vision"]) {
+    assert.deepEqual(quickCommand(s, "hf")?.actions, ["vision_show"], s);
+  }
+  assert.equal(quickCommand("ich wünsche mir was", "hf2"), null);
+  assert.equal(quickCommand("wischen", "hf3"), null);
+});

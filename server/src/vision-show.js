@@ -234,19 +234,21 @@ function vorbereiten(text) {
 }
 const FRIDAY = "(?:friday|freitag|fraiday|freiday)";
 const SHOW = "(?:show|schau|runde|modus|tour)";
+// v14.10.1: Whisper hört „Vision“ oft falsch („Friday startet Friday Wishing“ am iPhone).
+const VISION = "(?:vision|visions|wishing|wisching|vishing|wision|vission|fision|vizion|visien|visian|vischen|wischen|wiesion)";
 const STARTE = "(?:start|starte|startet|starten|beginne|beginn|spiel|spiele|leg los mit|lass laufen)";
 const START_RE = [
   // „start Friday“ (der Teil vor dem Weckwort kommt vom Dashboard mit)
   new RegExp(`^${STARTE}(?: mal| bitte| jetzt)* ${FRIDAY}(?: bitte| jetzt)*$`),
   // „starte Friday Vision“, „starte die Vision-Show“, „start Vision“
-  new RegExp(`^${STARTE}(?: mal| bitte| jetzt)*(?: die| das| den| mit der| mit)? (?:${FRIDAY} |fridays )?vision(?: ?${SHOW})?(?: bitte| jetzt)*$`),
+  new RegExp(`^${STARTE}(?: mal| bitte| jetzt)*(?: die| das| den| mit der| mit)? (?:${FRIDAY} |fridays )?${VISION}(?: ?${SHOW})?(?: bitte| jetzt)*$`),
   // „Friday Vision starten“, „Vision-Show starten“
-  new RegExp(`^(?:die |das )?(?:${FRIDAY} |fridays )?vision(?: ?${SHOW})? (?:starten|start|beginnen|los|abspielen)(?: bitte| jetzt)*$`),
+  new RegExp(`^(?:die |das )?(?:${FRIDAY} |fridays )?${VISION}(?: ?${SHOW})? (?:starten|start|beginnen|los|abspielen)(?: bitte| jetzt)*$`),
   // „Vision-Show“, „Friday Vision Show“, „starte die Show“
-  new RegExp(`^(?:${FRIDAY} |fridays )?vision ?show(?: bitte)?$`),
+  new RegExp(`^(?:${FRIDAY} |fridays )?${VISION} ?show(?: bitte)?$`),
   new RegExp(`^${STARTE}(?: mal| bitte| jetzt)*(?: die| deine)? (?:start ?show|show)(?: bitte| jetzt)*$`),
 ];
-const STOPP_IMMER = new RegExp(`^(?:beende|beenden|stopp?|stoppe|halt|schließ|schliess|schließe|schliesse|mach|brich)(?: die| das| den)? (?:${FRIDAY} |fridays )?vision(?: ?${SHOW})?(?: ab| aus| zu| bitte)*$`);
+const STOPP_IMMER = new RegExp(`^(?:beende|beenden|stopp?|stoppe|halt|schließ|schliess|schließe|schliesse|mach|brich)(?: die| das| den)? (?:${FRIDAY} |fridays )?${VISION}(?: ?${SHOW})?(?: ab| aus| zu| bitte)*$`);
 const WEITER = /^(?:weiter|nächstes?|naechstes?|das nächste|nächster punkt|naechster punkt|überspring(?:en)?|ueberspring(?:en)?|skip)(?: bitte| land| friday| boss)*$/;
 const ZUM_MARKT = /^(?:(?:geh|spring|weiter|gleich|direkt)(?: mal)?(?: direkt| gleich)? (?:zum|zu dem|in den) markt|zum markt|markt jetzt)(?: bitte)?$/;
 const FORTSETZEN = /^(?:mach weiter|weitermachen|weiter machen|fortsetzen|fortfahren|weiter gehts|weiter geht s|weiter bitte|und weiter|los)(?: bitte| friday| boss)*$/;
