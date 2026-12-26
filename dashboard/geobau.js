@@ -631,6 +631,17 @@
       const pos = linie.map(([x, y, z]) => C.Matrix4.multiplyByPoint(mm, new C.Cartesian3(x * sb + z * cb, x * cb - z * sb, y), new C.Cartesian3()));
       ents.push(v.entities.add({ polyline: { positions: pos, width: 1.6, material: C.Color.fromCssColorString("#d6dde6").withAlpha(0.9) } }));
     }
+    // v15.7.0 Standort-Prüfung: alte Stelle rot mit Grund, gestrichelter Pfeil zur neuen Stelle
+    const vs = e.standort?.verschoben;
+    if (vs?.vorher?.length) {
+      const mit = (l) => ({ lat: l.reduce((s, p) => s + p.lat, 0) / l.length, lon: l.reduce((s, p) => s + p.lon, 0) / l.length });
+      const alt = mit(vs.vorher), neu = mit(vs.punkte);
+      const grund = (e.standort.gruende || []).map((g) => ({ arten: "seltene Art", boden: "Boden zu weich", schutz: "Schutzgebiet" })[g.art]).filter(Boolean).join(" · ");
+      if (vs.vorher.length === 2) ents.push(v.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArrayHeights(vs.vorher.flatMap((p) => [p.lon, p.lat, h + 0.8])), width: 3, material: new C.PolylineDashMaterialProperty({ color: C.Color.fromCssColorString("#ff5a4a") }) } }));
+      ents.push(v.entities.add({ position: C.Cartesian3.fromDegrees(alt.lon, alt.lat, h + 2), point: { pixelSize: 14, color: C.Color.fromCssColorString("#ff5a4a"), outlineColor: C.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+        label: { text: `✕ Hier nicht: ${grund || "ungeeignet"}`, font: "600 14px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true, backgroundColor: C.Color.fromCssColorString("rgba(90,10,5,0.75)"), pixelOffset: new C.Cartesian2(0, -18), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
+      ents.push(v.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArrayHeights([alt.lon, alt.lat, h + 2, neu.lon, neu.lat, h + 2]), width: 10, material: new C.PolylineArrowMaterialProperty(C.Color.fromCssColorString("#3ddc84")) } }));
+    }
     for (const g of k.abriss || []) {
       if (!g.polygon?.length) continue;
       ents.push(v.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArrayHeights([...g.polygon, g.polygon[0]].flatMap(([la, lo]) => [lo, la, h + 0.6])), width: 2.5, material: C.Color.fromCssColorString("#ff5a4a") } }));
