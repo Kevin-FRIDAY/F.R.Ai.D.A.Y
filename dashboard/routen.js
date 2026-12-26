@@ -481,7 +481,10 @@
     return gLaden;
   }
   const G_FEHLER = "Google hat die Karte abgelehnt (API-Schlüssel: „Maps JavaScript API“ in der Google Cloud Console aktivieren). Ich zeige dir die Friday-Karte – Satellit geht da auch.";
-  let ansicht = ["karte", "satellit", "hybrid"].includes(ls.get("routen_ansicht")) ? ls.get("routen_ansicht") : "karte";
+  // v15.6.1: Kevin möchte Satellit als Standard. Einmalig umstellen (Merker routen_sat_standard),
+  // danach bleibt jede eigene Wahl gemerkt.
+  if (!ls.get("routen_sat_standard")) { ls.set("routen_ansicht", "satellit"); ls.set("routen_sat_standard", "1"); }
+  let ansicht = ["karte", "satellit", "hybrid"].includes(ls.get("routen_ansicht")) ? ls.get("routen_ansicht") : "satellit";
   let meldTimer = null;
   function kartenMeldung(text, ms = 9000) {
     const el = $("rt-kmeld"); if (!el) return;
