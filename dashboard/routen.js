@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Routen & Verbindungen (v1.103.0, v1.157.0: Standort-Gedächtnis + Google Maps, v14.2.0: Autobahn & Fahrrad Plus)
+// F.R.Ai.D.A.Y Routen & Verbindungen (v1.103.0, v1.157.0: Standort-Gedächtnis + Google Maps, v14.2.0: Autobahn & Fahrrad Plus, v14.5.0: Satellit + Navigations-HUD)
 // "Friday, wie lange brauche ich nach Hamburg?" → Fenster mit Karte, Fahrzeit für Auto, Fahrrad, zu Fuß
 // und Bahn-/Bus-Verbindungen mit Abfahrt, Gleis, Umstiegen und Verspätung. Alles kostenlos, ohne Claude.
 // Öffnen: Werkzeug-Menü → Routen & Verbindungen, oder per Sprache.
@@ -44,7 +44,11 @@
       <div id="rt-modi" class="rt-modi"></div>
       <div class="rt-haupt">
         <div class="rt-kartewrap"><div id="rt-karte" class="rt-karte" aria-label="Karte"></div><div id="rt-gkarte" class="rt-karte hidden" aria-label="Google-Karte"></div>
-          <button type="button" id="rt-kartenwahl" class="rt-kartenwahl hidden" title="Karte wechseln">🗺 Google</button></div>
+          <div class="rt-ansicht" id="rt-ansicht" role="group" aria-label="Kartenansicht"><button type="button" data-ansicht="karte">Karte</button><button type="button" data-ansicht="satellit">Satellit</button><button type="button" data-ansicht="hybrid">Hybrid</button></div>
+          <button type="button" id="rt-kartenwahl" class="rt-kartenwahl hidden" title="Karte wechseln">🗺 Google</button>
+          <div id="rt-hud" class="rt-hud hidden" aria-hidden="true"></div>
+          <div id="rt-kmeld" class="rt-kmeld hidden" role="status"></div>
+          <i class="rt-ecke e1"></i><i class="rt-ecke e2"></i><i class="rt-ecke e3"></i><i class="rt-ecke e4"></i></div>
         <div id="rt-liste" class="rt-liste"></div>
       </div>
       <div class="rt-aktionen">
@@ -196,6 +200,92 @@
 .rt-ort { display: grid; grid-template-columns: 96px 1fr auto; gap: 8px; align-items: center; margin-top: 10px; }
 .rt-check { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 13px; }
 .rt-klein { font-size: 11px; margin: 10px 0 0; }
+/* ===== v14.5.0 Routen-Design „Navigations-HUD“: Glas, Neon-Kanten, Raster, Karten-HUD ===== */
+#routen .rt-box { position: relative; isolation: isolate; border-radius: 20px; padding-top: 14px;
+  background:
+    radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--cyan) 14%, transparent), transparent 60%),
+    radial-gradient(90% 60% at 100% 100%, rgba(46,230,208,.07), transparent 60%),
+    linear-gradient(180deg, rgba(14,9,5,.96), rgba(6,4,2,.97));
+  border: 1px solid color-mix(in srgb, var(--cyan) 38%, transparent);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.03) inset, 0 30px 80px rgba(0,0,0,.6), 0 0 40px color-mix(in srgb, var(--cyan) 14%, transparent); }
+#routen .rt-box::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; opacity: .5;
+  background-image: linear-gradient(color-mix(in srgb, var(--cyan) 7%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--cyan) 7%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px; -webkit-mask-image: linear-gradient(180deg, #000, transparent 55%); mask-image: linear-gradient(180deg, #000, transparent 55%); }
+#routen .rt-box::after { content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 2px; pointer-events: none; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), #2ee6d0, transparent); box-shadow: 0 0 14px var(--cyan); opacity: .85; }
+#routen .sheet-top h2 { font-family: var(--font-head, inherit); font-size: 17px; letter-spacing: .22em; text-transform: uppercase; font-weight: 600;
+  background: linear-gradient(90deg, #fff, color-mix(in srgb, var(--cyan) 70%, #fff)); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+.rt-feld { border-radius: 14px; background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.01)); border-color: rgba(255,255,255,.09); position: relative; }
+.rt-feld::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 1px; background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: .35; transition: opacity .25s; }
+.rt-feld:focus-within::after { opacity: 1; }
+.rt-punkt { box-shadow: 0 0 0 3px rgba(0,0,0,.45), 0 0 14px var(--cyan); }
+.rt-zeile select, .rt-zeile input { border-radius: 12px; background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.1); }
+.rt-go { border-radius: 12px !important; letter-spacing: .08em; text-transform: uppercase; font-size: 12px !important; padding: 10px 16px !important; }
+.rt-status { display: flex; align-items: center; gap: 8px; }
+.rt-status::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #2ee6d0; box-shadow: 0 0 10px #2ee6d0; animation: rt-blink 2.4s ease-in-out infinite; }
+.rt-status.fehler::before { background: #ff5a4a; box-shadow: 0 0 10px #ff5a4a; }
+@keyframes rt-blink { 50% { opacity: .3; } }
+.rt-modus { border-radius: 16px; padding: 14px 16px 12px; overflow: hidden; border-color: rgba(255,255,255,.08);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--m) 12%, transparent), rgba(255,255,255,.015) 55%), rgba(8,5,3,.6);
+  transition: transform .2s, box-shadow .25s, border-color .25s; }
+.rt-modus::before { left: 14px; right: 14px; top: 0; bottom: auto; width: auto; height: 2px; border-radius: 2px; opacity: .45; }
+.rt-modus::after { content: ""; position: absolute; right: -30px; top: -30px; width: 90px; height: 90px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--m) 30%, transparent), transparent 70%); opacity: .5; pointer-events: none; }
+.rt-modus.an { background: linear-gradient(160deg, color-mix(in srgb, var(--m) 24%, transparent), rgba(255,255,255,.02) 60%), rgba(8,5,3,.7); }
+.rt-modus.an::before { opacity: 1; box-shadow: 0 0 16px var(--m); }
+.rt-modus.an::after { opacity: 1; }
+.rt-m-kopf { letter-spacing: .18em; font-size: 10.5px; }
+.rt-m-kopf i { filter: drop-shadow(0 0 6px var(--m)); }
+.rt-m-zeit { font-size: 24px; font-variant-numeric: tabular-nums; text-shadow: 0 0 16px color-mix(in srgb, var(--m) 60%, transparent); }
+.rt-modus.an .rt-m-zeit { color: #fff; }
+/* Karte */
+.rt-kartewrap { border-radius: 18px; border-color: color-mix(in srgb, var(--cyan) 30%, transparent); box-shadow: 0 0 0 1px rgba(0,0,0,.6) inset, 0 0 30px color-mix(in srgb, var(--cyan) 10%, transparent); }
+.rt-kartewrap::after { content: ""; position: absolute; inset: 0; z-index: 400; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(120% 90% at 50% 50%, transparent 60%, rgba(0,0,0,.55)), repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 3px); }
+.rt-kartewrap.sat::after { background: radial-gradient(120% 90% at 50% 50%, transparent 65%, rgba(0,0,0,.45)); }
+.rt-ecke { position: absolute; z-index: 401; width: 18px; height: 18px; pointer-events: none; border: 0 solid var(--cyan); filter: drop-shadow(0 0 4px var(--cyan)); opacity: .9; }
+.rt-ecke.e1 { left: 8px; top: 8px; border-left-width: 2px; border-top-width: 2px; border-top-left-radius: 6px; }
+.rt-ecke.e2 { right: 8px; top: 8px; border-right-width: 2px; border-top-width: 2px; border-top-right-radius: 6px; }
+.rt-ecke.e3 { left: 8px; bottom: 8px; border-left-width: 2px; border-bottom-width: 2px; border-bottom-left-radius: 6px; }
+.rt-ecke.e4 { right: 8px; bottom: 8px; border-right-width: 2px; border-bottom-width: 2px; border-bottom-right-radius: 6px; }
+.rt-ansicht { position: absolute; left: 14px; top: 14px; z-index: 500; display: flex; padding: 3px; gap: 2px; border-radius: 999px; background: rgba(8,5,3,.82); border: 1px solid color-mix(in srgb, var(--cyan) 35%, transparent); box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+.rt-ansicht button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; padding: 6px 11px; border-radius: 999px; cursor: pointer; transition: color .2s, background .2s; }
+.rt-ansicht button:hover { color: var(--text); }
+.rt-ansicht button.an { color: #120800; background: linear-gradient(180deg, color-mix(in srgb, var(--cyan) 85%, #fff), var(--cyan)); box-shadow: 0 0 14px color-mix(in srgb, var(--cyan) 60%, transparent); font-weight: 700; }
+.rt-kartenwahl { right: 14px; top: 14px; border-radius: 999px; padding: 7px 12px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; background: rgba(8,5,3,.82); border-color: color-mix(in srgb, var(--cyan) 35%, transparent); box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+.rt-hud { position: absolute; left: 14px; bottom: 14px; z-index: 500; display: flex; gap: 14px; align-items: center; padding: 8px 14px; border-radius: 14px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(10,6,3,.88), rgba(6,4,2,.92)); border: 1px solid color-mix(in srgb, var(--m, var(--cyan)) 45%, transparent); box-shadow: 0 0 18px color-mix(in srgb, var(--m, var(--cyan)) 22%, transparent), 0 8px 24px rgba(0,0,0,.5); }
+.rt-hud span { display: grid; line-height: 1.15; }
+.rt-hud small { font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.rt-hud b { font-family: var(--font-head, inherit); font-size: 15px; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 0 10px color-mix(in srgb, var(--m, var(--cyan)) 70%, transparent); }
+.rt-hud .rt-hud-m { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--m, var(--cyan)); padding-right: 12px; border-right: 1px solid rgba(255,255,255,.1); }
+.rt-kmeld { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); z-index: 510; width: min(420px, calc(100% - 28px)); padding: 10px 14px; border-radius: 12px; font-size: 12.5px; line-height: 1.4;
+  background: rgba(30,8,4,.92); border: 1px solid rgba(255,90,74,.6); color: #ffd8d2; box-shadow: 0 0 20px rgba(255,90,74,.25); }
+.rt-karte .leaflet-control-zoom { border: 1px solid color-mix(in srgb, var(--cyan) 35%, transparent) !important; border-radius: 12px; overflow: hidden; margin: 0 14px 30px 0 !important; box-shadow: 0 6px 20px rgba(0,0,0,.5) !important; }
+.rt-karte .leaflet-control-zoom a { width: 32px; height: 32px; line-height: 30px; background: rgba(8,5,3,.88); color: var(--cyan); }
+#rt-gkarte .gm-bundled-control .gmnoprint > div { background: rgba(8,5,3,.88) !important; border: 1px solid color-mix(in srgb, var(--cyan) 35%, transparent) !important; border-radius: 12px !important; }
+#rt-gkarte .gm-bundled-control button img { filter: invert(.75) sepia(1) saturate(4) hue-rotate(-12deg); }
+.rt-pin { box-shadow: 0 0 0 3px rgba(0,0,0,.55), 0 0 0 7px color-mix(in srgb, var(--cyan) 25%, transparent), 0 0 20px var(--cyan); }
+/* Seitenliste */
+.rt-karte-info, .rt-vb { border-radius: 16px; border-color: rgba(255,255,255,.08); background: linear-gradient(170deg, rgba(255,255,255,.04), rgba(255,255,255,.01)); position: relative; overflow: hidden; }
+.rt-karte-info::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 2px; background: var(--m, var(--cyan)); box-shadow: 0 0 12px var(--m, var(--cyan)); border-radius: 2px; }
+.rt-karte-info h3 { font-family: var(--font-head, inherit); font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.rt-gross { font-size: 34px; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.rt-block { border-top-color: rgba(255,255,255,.07); }
+.rt-schalter button { border-color: rgba(255,255,255,.12); background: rgba(255,255,255,.03); }
+.rt-sch { border-bottom-color: rgba(255,255,255,.05); border-radius: 8px; }
+.rt-sch i { filter: drop-shadow(0 0 5px var(--cyan)); }
+.rt-aktionen .chip { border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) { .rt-status::before { animation: none; } }
+@media (max-width: 900px) {
+  #routen .rt-box { border-radius: 20px 20px 0 0; }
+  #routen .sheet-top h2 { font-size: 14px; letter-spacing: .12em; }
+  .rt-ansicht { left: 10px; top: 10px; }
+  .rt-ansicht button { padding: 6px 9px; font-size: 10px; }
+  .rt-kartenwahl { right: 10px; top: 10px; }
+  .rt-hud { left: 10px; bottom: 10px; gap: 10px; padding: 7px 11px; }
+  .rt-hud b { font-size: 13px; }
+  .rt-gross { font-size: 28px; }
+}
 @media (max-width: 900px) {
   .rt-form { grid-template-columns: 1fr; }
   .rt-felder { grid-template-columns: 1fr; }
@@ -357,14 +447,32 @@
     if (window.google?.maps?.Map) return Promise.resolve();
     gLaden ??= new Promise((ok, nein) => {
       window.__fridayGoogleBereit = () => ok();
-      window.gm_authFailure = () => { gInfo = { an: false, fehler: true }; nein(new Error("Google lehnt den Schlüssel für die Karte ab. In der Google Cloud Console die „Maps JavaScript API“ aktivieren.")); };
+      // v14.5.0: Google meldet Schlüssel-Probleme oft erst später (z. B. beim Wechsel auf Satellit) –
+      // dann nicht Googles graue Fehlerseite stehen lassen, sondern auf die Friday-Karte umschalten.
+      window.gm_authFailure = () => { if (gKarte) googleKaputt(); else { gInfo = { an: false, fehler: true }; kartenMeldung(G_FEHLER, 14000); } nein(new Error(G_FEHLER)); };
       const sc = document.createElement("script");
-      sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&language=de&region=DE&callback=__fridayGoogleBereit`;
+      sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&language=de&region=DE&loading=async&callback=__fridayGoogleBereit`;
       sc.async = true; sc.onerror = () => nein(new Error("Google-Karte nicht ladbar."));
       document.head.appendChild(sc);
     }).catch((e) => { gLaden = null; throw e; });
     return gLaden;
   }
+  const G_FEHLER = "Google hat die Karte abgelehnt (API-Schlüssel: „Maps JavaScript API“ in der Google Cloud Console aktivieren). Ich zeige dir die Friday-Karte – Satellit geht da auch.";
+  let ansicht = ["karte", "satellit", "hybrid"].includes(ls.get("routen_ansicht")) ? ls.get("routen_ansicht") : "karte";
+  let meldTimer = null;
+  function kartenMeldung(text, ms = 9000) {
+    const el = $("rt-kmeld"); if (!el) return;
+    el.textContent = text; el.classList.toggle("hidden", !text);
+    clearTimeout(meldTimer); if (text) meldTimer = setTimeout(() => el.classList.add("hidden"), ms);
+  }
+  function googleKaputt(text = G_FEHLER) {
+    gInfo = { an: false, fehler: true };
+    kartenArt = "friday";
+    $("rt-gkarte")?.classList.add("hidden"); $("rt-karte")?.classList.remove("hidden"); $("rt-kartenwahl")?.classList.add("hidden");
+    kartenMeldung(text, 14000);
+    if (aktuell) karteZeichnen();
+  }
+  const G_TYP = { karte: "roadmap", satellit: "satellite", hybrid: "hybrid" };
   const G_STIL = [
     { elementType: "geometry", stylers: [{ color: "#120b06" }] },
     { elementType: "labels.text.fill", stylers: [{ color: "#c9a88a" }] },
@@ -380,16 +488,21 @@
     const wahl = $("rt-kartenwahl");
     wahl.classList.toggle("hidden", !info.an);
     const nutzen = info.an && kartenArt === "google";
-    wahl.textContent = nutzen ? "🌙 Friday-Karte" : "🗺 Google-Karte";
+    wahl.textContent = nutzen ? "Friday-Karte" : "Google-Karte";
     $("rt-gkarte").classList.toggle("hidden", !nutzen);
     $("rt-karte").classList.toggle("hidden", nutzen);
+    $("rt-ansicht").classList.toggle("hidden", !aktuell);
     if (!nutzen || !aktuell) return nutzen;
-    try { await ladeGoogle(info.key); } catch (err) { $("rt-status").textContent = err.message; kartenArt = "friday"; $("rt-gkarte").classList.add("hidden"); $("rt-karte").classList.remove("hidden"); wahl.classList.add("hidden"); return false; }
+    try { await ladeGoogle(info.key); } catch (err) { $("rt-status").textContent = err.message === G_FEHLER ? "Google-Karte abgelehnt – die Friday-Karte ist aktiv." : err.message; kartenArt = "friday"; $("rt-gkarte").classList.add("hidden"); $("rt-karte").classList.remove("hidden"); wahl.classList.add("hidden"); return false; }
     const g = window.google.maps;
     if (!gKarte) {
-      gKarte = new g.Map($("rt-gkarte"), { styles: G_STIL, disableDefaultUI: true, zoomControl: true, mapTypeControl: true, mapTypeControlOptions: { style: g.MapTypeControlStyle.DROPDOWN_MENU, position: g.ControlPosition.LEFT_TOP }, gestureHandling: "greedy", backgroundColor: "#0b0603" });
+      gKarte = new g.Map($("rt-gkarte"), { styles: G_STIL, disableDefaultUI: true, zoomControl: true, zoomControlOptions: { position: g.ControlPosition.RIGHT_BOTTOM }, mapTypeControl: false, gestureHandling: "greedy", backgroundColor: "#0b0603", tilt: 0 });
       gVerkehr = new g.TrafficLayer();
+      // Googles eigene Fehlerseite („Ups, ein Fehler …“) erkennen und abfangen
+      new MutationObserver((_, mo) => { if ($("rt-gkarte").querySelector(".gm-err-container, .gm-err-message")) { mo.disconnect(); googleKaputt(); } })
+        .observe($("rt-gkarte"), { childList: true, subtree: true });
     }
+    gKarte.setMapTypeId(G_TYP[ansicht]);
     gTeile.forEach((x) => x.setMap(null)); gTeile = [];
     const d = aktuell, grenzen = new g.LatLngBounds();
     const pfad = (pts) => pts.map(([la, lo]) => { const p = { lat: la, lng: lo }; grenzen.extend(p); return p; });
@@ -427,7 +540,47 @@
     else if (karte) karte.setView([lat, lon], 17);
   }
 
+  // v14.5.0: Friday-Karte mit eigener Satelliten-Ansicht (Esri World Imagery, ohne Schlüssel)
+  let basis = null, basisArt = null;
+  function basisSetzen() {
+    const L = window.L;
+    if (!karte || basisArt === ansicht) return;
+    basisArt = ansicht; basis.clearLayers();
+    const carto = (art) => L.tileLayer(`https://{s}.basemaps.cartocdn.com/${art}/{z}/{x}/{y}{r}.png`, { maxZoom: 19, subdomains: "abcd", attribution: "© OpenStreetMap, © CARTO" });
+    if (ansicht === "karte") { basis.addLayer(carto("dark_all")); return; }
+    let ok = 0, kaputt = 0;
+    const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18, attribution: "Bilder © Esri, Maxar, Earthstar Geographics" });
+    sat.on("tileload", () => { ok++; });
+    sat.on("tileerror", () => {
+      if (++kaputt >= 6 && ok === 0 && basisArt !== "karte") {
+        kartenMeldung("Das Satellitenbild ist gerade nicht erreichbar – ich zeige die normale Karte.");
+        ansicht = "karte"; ansichtKnoepfe(); basisSetzen();
+      }
+    });
+    basis.addLayer(sat);
+    if (ansicht === "hybrid") basis.addLayer(carto("dark_only_labels"));
+  }
+  function ansichtKnoepfe() {
+    $("rt-ansicht")?.querySelectorAll("[data-ansicht]").forEach((b) => b.classList.toggle("an", b.dataset.ansicht === ansicht));
+    document.querySelector("#routen .rt-kartewrap")?.classList.toggle("sat", ansicht !== "karte");
+  }
+
+  // Kleine HUD-Anzeige auf der Karte: Zeit, Strecke, Ankunft
+  function hudZeigen() {
+    const el = $("rt-hud"); if (!el) return;
+    const d = aktuell, m = MODI.find((x) => x.id === modus);
+    let zeit = null, weg = null, an = null;
+    if (d && modus === "oepnv") { const v = d.oepnv?.verbindungen?.[gewaehlt]; if (v) { zeit = v.dauer; an = new Date(v.an).getTime(); } }
+    else if (d) { const r = d[modus]; if (r?.dauer) { zeit = r.dauer; weg = r.distanz; an = Date.now() + r.dauer * 1000; } }
+    el.classList.toggle("hidden", !zeit);
+    if (!zeit) return;
+    el.style.setProperty("--m", m.farbe);
+    el.innerHTML = `<span class="rt-hud-m">${m.icon} ${esc(m.name)}</span><span><small>Dauer</small><b>${esc(dauer(zeit))}</b></span>${weg ? `<span><small>Strecke</small><b>${esc(km(weg))}</b></span>` : ""}${an ? `<span><small>Ankunft</small><b>${esc(uhr(an))}</b></span>` : ""}`;
+  }
+
   async function karteZeichnen() {
+    ansichtKnoepfe();
+    hudZeigen();
     if (await googleZeichnen()) return;
     const box = $("rt-karte");
     if (!aktuell) { box.innerHTML = '<div class="rt-karte-leer">Hier erscheint die Route.</div>'; return; }
@@ -435,10 +588,12 @@
     const L = window.L;
     if (!karte) {
       box.innerHTML = "";
-      karte = L.map(box, { zoomControl: true, attributionControl: true });
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, subdomains: "abcd", attribution: "© OpenStreetMap, © CARTO" }).addTo(karte);
+      karte = L.map(box, { zoomControl: false, attributionControl: true });
+      L.control.zoom({ position: "bottomright" }).addTo(karte);
+      basis = L.layerGroup().addTo(karte);
       ebenen = L.layerGroup().addTo(karte);
     }
+    basisSetzen();
     ebenen.clearLayers();
     const d = aktuell;
     const grenzen = L.latLngBounds([[d.von.lat, d.von.lon], [d.nach.lat, d.nach.lon]]);
@@ -817,6 +972,13 @@
       } catch (err) { fehler(err.message); e.target.checked = false; ls.set("routen_gps", "0"); }
     } else ortungStoppen();
     setTimeout(standortAnzeigen, 800);
+  });
+  $("rt-ansicht").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ansicht]");
+    if (!b || b.dataset.ansicht === ansicht) return;
+    ansicht = b.dataset.ansicht; ls.set("routen_ansicht", ansicht);
+    kartenMeldung("");
+    karteZeichnen();
   });
   $("rt-kartenwahl").addEventListener("click", () => {
     kartenArt = kartenArt === "google" ? "friday" : "google";
