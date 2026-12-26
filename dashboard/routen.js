@@ -60,6 +60,13 @@
         <summary>⚙ Meine Orte &amp; Standort</summary>
         <div class="rt-ort"><span>🏠 Zuhause</span><input id="rt-heim" type="text" placeholder="Straße Nr., PLZ Ort"><button type="button" class="chip" data-ort="heim">Speichern</button></div>
         <div class="rt-ort"><span>💼 Arbeit</span><input id="rt-arbeit" type="text" placeholder="Straße Nr., PLZ Ort"><button type="button" class="chip" data-ort="arbeit">Speichern</button></div>
+        <div class="rt-gorte" id="rt-gorte">
+          <div class="rt-gorte-kopf"><b>⭐ Meine Orte aus Google Maps</b><span id="rt-gorte-zahl" class="muted"></span>
+            <label class="chip rt-gorte-knopf">⬆ Google-Datei laden<input type="file" id="rt-gorte-datei" accept=".zip,.json,.geojson,.csv,.kml,application/zip,application/json,text/csv" hidden></label></div>
+          <p class="rt-klein muted">Google gibt gespeicherte und markierte Orte nur über <b>Google Takeout</b> heraus: <a href="https://takeout.google.com/" target="_blank" rel="noopener">takeout.google.com</a> → „Alle abwählen“ → nur <b>Maps (Meine Orte)</b> und <b>Gespeichert</b> anhaken → Export erstellen → die ZIP-Datei hier laden. Danach reicht z. B. „Friday, wie lange brauche ich zu Omas Garten?“</p>
+          <input id="rt-gorte-suche" class="hidden" type="search" placeholder="Gespeicherte Orte durchsuchen" aria-label="Gespeicherte Orte durchsuchen">
+          <div id="rt-gorte-liste" class="rt-gorte-liste"></div>
+        </div>
         <label class="rt-check"><input type="checkbox" id="rt-gps-an"> 📍 Friday darf den Standort dieses Geräts kennen. Dann rechnet „Wie lange brauche ich nach Hause?“ ab dort, wo du gerade bist – auch über Telegram oder Siri.</label>
         <div id="rt-standort" class="rt-standort muted"></div>
         <details class="rt-kb"><summary>Im Hintergrund orten (iPhone-Kurzbefehl)</summary>
@@ -276,6 +283,22 @@
 .rt-sch i { filter: drop-shadow(0 0 5px var(--cyan)); }
 .rt-aktionen .chip { border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) { .rt-status::before { animation: none; } }
+/* v15.5.0 Orte aus Google Maps */
+.rt-gorte { margin-top: 14px; padding: 12px; border-radius: 14px; border: 1px solid rgba(255,196,77,.25); background: linear-gradient(170deg, rgba(255,196,77,.06), rgba(255,255,255,.01)); }
+.rt-gorte-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.rt-gorte-kopf b { font-size: 13px; letter-spacing: .04em; }
+.rt-gorte-knopf { margin-left: auto; cursor: pointer; }
+.rt-gorte a { color: var(--cyan); }
+#rt-gorte-suche { width: 100%; margin-top: 10px; background: rgba(255,255,255,.04); color: var(--text); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 8px 10px; font: inherit; }
+.rt-gorte-liste { margin-top: 8px; max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.rt-go-ort { display: grid; grid-template-columns: 18px 1fr auto auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 10px; background: rgba(255,255,255,.025); font-size: 13px; }
+.rt-go-ort small { display: block; color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rt-go-ort > span:nth-child(2) { min-width: 0; }
+.rt-go-ort button { border: 1px solid rgba(255,255,255,.12); background: transparent; color: var(--text); border-radius: 8px; padding: 4px 9px; font: inherit; font-size: 12px; cursor: pointer; }
+.rt-go-ort button[data-gweg] { color: var(--muted); padding: 4px 7px; }
+.rt-go-ort button:hover { border-color: var(--cyan); }
+.rt-gstern-k { width: 18px; height: 18px; display: grid; place-items: center; font-size: 17px; line-height: 1; color: #ffd76a; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 8px rgba(255,200,80,.9); cursor: pointer; }
+.rt-gstern { width: 12px; height: 12px; border-radius: 50%; background: #ffc44d; border: 2px solid #120800; box-shadow: 0 0 8px #ffc44d; }
 @media (max-width: 900px) {
   #routen .rt-box { border-radius: 20px 20px 0 0; }
   #routen .sheet-top h2 { font-size: 14px; letter-spacing: .12em; }
@@ -529,6 +552,10 @@
       }
       gVerkehr.setMap(modus === "auto" ? gKarte : null);
     }
+    for (const o of gOrte.filter((x) => x.lat != null).slice(0, 400)) {
+      const mk = new g.Marker({ map: gKarte, position: { lat: o.lat, lng: o.lon }, title: `⭐ ${o.name}`, icon: { path: "M 0,-10 2.9,-3.1 10,-3.1 4.3,1.2 6.5,8.1 0,3.9 -6.5,8.1 -4.3,1.2 -10,-3.1 -2.9,-3.1 Z", scale: 0.8, fillColor: "#ffd76a", fillOpacity: 1, strokeColor: "#120800", strokeWeight: 2 } });
+      mk.addListener("click", () => routeZu(o.name)); gTeile.push(mk);
+    }
     const pin = (p, txt, hell) => gTeile.push(new g.Marker({ map: gKarte, position: { lat: p.lat, lng: p.lon }, title: p.label || p.name, label: { text: txt, color: "#120800", fontWeight: "700" }, icon: { path: g.SymbolPath.CIRCLE, scale: 13, fillColor: hell ? "#fff3e6" : "#ff8a2a", fillOpacity: 1, strokeColor: "#000", strokeWeight: 2 } }));
     pin(d.von, "A"); pin(d.nach, "B", true);
     grenzen.extend({ lat: d.von.lat, lng: d.von.lon }); grenzen.extend({ lat: d.nach.lat, lng: d.nach.lon });
@@ -642,6 +669,10 @@
         const teil = r.linie.slice(st.von, st.bis + 1);
         if (teil.length > 1) L.polyline(teil, { color: st.tempo === "stau" ? "#ff3b30" : "#ffb020", weight: 6, opacity: 0.95, lineCap: "round" }).bindTooltip(st.tempo === "stau" ? "Stau" : "Zäher Verkehr").addTo(ebenen);
       }
+    }
+    for (const o of gOrte.filter((x) => x.lat != null).slice(0, 600)) {
+      L.marker([o.lat, o.lon], { icon: L.divIcon({ className: "", html: '<div class="rt-gstern-k">★</div>', iconSize: [18, 18], iconAnchor: [9, 9] }) })
+        .bindTooltip(`⭐ ${esc(o.name)}`).on("click", () => routeZu(o.name)).addTo(ebenen);
     }
     const pin = (p, txt, b) => L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="rt-pin${b ? " b" : ""}">${txt}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).bindTooltip(esc(p.label || p.name)).addTo(ebenen);
     pin(d.von, "A"); pin(d.nach, "B", true);
@@ -929,11 +960,60 @@
     } catch { /* egal */ }
   }
 
+  // ---------- v15.5.0: Orte aus Google Maps ----------
+  let gOrte = [];
+  function routeZu(name) {
+    $("rt-nach").value = name;
+    $("rt-form").requestSubmit();
+  }
+  function gOrteZeigen() {
+    const box = $("rt-gorte-liste"), such = $("rt-gorte-suche");
+    $("rt-gorte-zahl").textContent = gOrte.length ? `${gOrte.length} Orte` : "";
+    such.classList.toggle("hidden", gOrte.length < 8);
+    const q = such.value.trim().toLowerCase();
+    const treffer = gOrte.filter((o) => !q || `${o.name} ${o.adresse || ""} ${o.liste || ""} ${o.notiz || ""}`.toLowerCase().includes(q)).slice(0, 150);
+    box.innerHTML = treffer.map((o) => `<div class="rt-go-ort"><i class="rt-gstern"></i><span>${esc(o.name)}<small>${esc([o.liste, o.adresse || o.notiz].filter(Boolean).join(" · "))}</small></span><button type="button" data-gziel="${esc(o.name)}">Route</button><button type="button" data-gweg="${esc(o.id)}" title="Entfernen" aria-label="Entfernen">✕</button></div>`).join("")
+      + (gOrte.length ? '<button type="button" class="ghost small chip" data-gweg="alle">Alle Google-Orte entfernen</button>' : "");
+  }
+  async function gOrteLaden() {
+    try { gOrte = (await (await api("/api/routen/google-orte")).json()).orte || []; } catch { gOrte = []; }
+    gOrteZeigen();
+  }
+  $("rt-gorte-suche").addEventListener("input", gOrteZeigen);
+  $("rt-gorte-datei").addEventListener("change", async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const zahl = $("rt-gorte-zahl");
+    zahl.textContent = "Lese die Datei …";
+    try {
+      const r = await api(`/api/routen/google-orte?name=${encodeURIComponent(f.name)}`, { method: "POST", body: f, headers: { "Content-Type": "application/octet-stream" } });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Fehler beim Lesen");
+      gOrte = d.orte || [];
+      gOrteZeigen();
+      const satz = `${d.neu} neue Orte aus Google Maps übernommen, jetzt ${d.gesamt}.${d.ohneKoord ? ` ${d.ohneKoord} davon ohne Koordinaten – die suche ich, wenn du hinwillst.` : ""}`;
+      $("rt-status").textContent = satz; $("rt-status").classList.remove("fehler");
+      F.say?.(`Alles klar, Boss. ${satz}`);
+      if (aktuell) karteZeichnen();
+    } catch (err) { zahl.textContent = ""; fehler(err.message); }
+    e.target.value = "";
+  });
+  $("rt-gorte-liste").addEventListener("click", async (e) => {
+    const z = e.target.closest("[data-gziel]");
+    if (z) return routeZu(z.dataset.gziel);
+    const w = e.target.closest("[data-gweg]");
+    if (!w) return;
+    await api(`/api/routen/google-orte/${encodeURIComponent(w.dataset.gweg)}`, { method: "DELETE" }).catch(() => {});
+    gOrteLaden();
+    if (aktuell) karteZeichnen();
+  });
+
   function oeffnen(opts = {}) {
     sheet.classList.remove("hidden");
     $("rt-gps-an").checked = gpsAn();
     $("rt-gps").classList.toggle("an", gpsAn());
     orteLaden();
+    gOrteLaden();
     standortAnzeigen();
     ortungStarten();
     if (!aktuell) zeigen();
