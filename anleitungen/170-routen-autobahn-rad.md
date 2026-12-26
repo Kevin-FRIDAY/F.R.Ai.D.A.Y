@@ -15,7 +15,7 @@ Friday rechnet Wege jetzt genauer – alles kostenlos, ohne Claude-Guthaben und 
 - **Höhenprofil** mit Höhenmetern bergauf/bergab und dem steilsten Stück.
 - **Wetter unterwegs**: Regen (ab wann), Gegen- oder Rückenwind, Böen, Kälte/Glätte.
 
-## Karte: Karte, Satellit, Hybrid (seit v14.8.0)
+## Karte: Karte, Satellit, Hybrid (seit v14.10.0)
 - Oben links auf der Karte wählst du **Karte** (dunkel), **Satellit** oder **Hybrid** (Satellit mit Straßennamen). Friday merkt sich die Wahl.
 - Das geht mit der Google-Karte **und** mit der Friday-Karte. Die Friday-Karte holt das Satellitenbild kostenlos von Esri, ohne Schlüssel.
 - Lehnt Google den Schlüssel ab, zeigt Friday statt Googles grauer Fehlerseite einen kurzen Hinweis und wechselt auf die Friday-Karte.

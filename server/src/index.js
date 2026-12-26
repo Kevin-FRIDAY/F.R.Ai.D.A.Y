@@ -87,6 +87,7 @@ import { lageplusRouten, reisewarnungFuer, stabilitaetFuer } from "./lageplus.js
 import { satellitenRouten } from "./satelliten.js";
 import { flugzeugeRouten } from "./flugzeuge.js";
 import { welttourRouten } from "./welttour.js";
+import { visionShowRouten } from "./vision-show.js"; // v14.9.0 Friday Vision Start-Show
 import { livecamsRouten } from "./livecams.js";
 import { dossierRouten, starteDossierWache } from "./dossier.js";
 import { waybackRouten } from "./wayback.js";
@@ -103,7 +104,7 @@ import { sportRouten } from "./sport.js";
 import { profilRouten } from "./profil.js";
 import { kontenRouten, kontenRueckrufRoute, kontenStart } from "./konten.js";
 import { revolutXRouten } from "./revolut-x.js";
-import { revolutXBotRouten, revxBotStartBeiNeustart } from "./revolut-x-bot.js";
+import { revolutXBotRouten, revxBotStartBeiNeustart, revxBotStatus, revxMarktBericht } from "./revolut-x-bot.js";
 import { marktplusRouten, marktWacheStart } from "./marktplus.js";
 import { kursfensterRouten } from "./kursfenster.js";
 import { webvergleichRouten } from "./webvergleich.js";
@@ -628,6 +629,8 @@ satellitenRouten(app, asyncRoute);
 schiffeRouten(app, asyncRoute);
 flugzeugeRouten(app, asyncRoute);
 welttourRouten(app, asyncRoute);
+// v14.9.0 Friday Vision: Rundflug Lagezentrum + Markt (nur lesen, nie Aufträge)
+visionShowRouten(app, asyncRoute, { marktStatus: async () => { await revxMarktBericht().catch(() => null); return revxBotStatus(); } });
 // v5.3.0: Live-Kameras auf dem Globus (öffentliche Verkehrskameras, signierter Stream-Durchreicher unter /livecam/stream)
 livecamsRouten(app, asyncRoute);
 // v4.10.0: Orts-Dossier („Friday, zeig mir den Flughafen BER“) – Schnittstellen + automatische Aktualisierung

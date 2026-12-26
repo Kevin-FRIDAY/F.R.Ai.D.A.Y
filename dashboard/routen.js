@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Routen & Verbindungen (v1.103.0, v1.157.0: Standort-Gedächtnis + Google Maps, v14.2.0: Autobahn & Fahrrad Plus, v14.8.0: Satellit + Navigations-HUD)
+// F.R.Ai.D.A.Y Routen & Verbindungen (v1.103.0, v1.157.0: Standort-Gedächtnis + Google Maps, v14.2.0: Autobahn & Fahrrad Plus, v14.10.0: Satellit + Navigations-HUD)
 // "Friday, wie lange brauche ich nach Hamburg?" → Fenster mit Karte, Fahrzeit für Auto, Fahrrad, zu Fuß
 // und Bahn-/Bus-Verbindungen mit Abfahrt, Gleis, Umstiegen und Verspätung. Alles kostenlos, ohne Claude.
 // Öffnen: Werkzeug-Menü → Routen & Verbindungen, oder per Sprache.
@@ -200,7 +200,7 @@
 .rt-ort { display: grid; grid-template-columns: 96px 1fr auto; gap: 8px; align-items: center; margin-top: 10px; }
 .rt-check { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 13px; }
 .rt-klein { font-size: 11px; margin: 10px 0 0; }
-/* ===== v14.8.0 Routen-Design „Navigations-HUD“: Glas, Neon-Kanten, Raster, Karten-HUD ===== */
+/* ===== v14.10.0 Routen-Design „Navigations-HUD“: Glas, Neon-Kanten, Raster, Karten-HUD ===== */
 #routen .rt-box { position: relative; isolation: isolate; border-radius: 20px; padding-top: 14px;
   background:
     radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--cyan) 14%, transparent), transparent 60%),
@@ -447,7 +447,7 @@
     if (window.google?.maps?.Map) return Promise.resolve();
     gLaden ??= new Promise((ok, nein) => {
       window.__fridayGoogleBereit = () => ok();
-      // v14.8.0: Google meldet Schlüssel-Probleme oft erst später (z. B. beim Wechsel auf Satellit) –
+      // v14.10.0: Google meldet Schlüssel-Probleme oft erst später (z. B. beim Wechsel auf Satellit) –
       // dann nicht Googles graue Fehlerseite stehen lassen, sondern auf die Friday-Karte umschalten.
       window.gm_authFailure = () => { if (gKarte) googleKaputt(); else { gInfo = { an: false, fehler: true }; kartenMeldung(G_FEHLER, 14000); } nein(new Error(G_FEHLER)); };
       const sc = document.createElement("script");
@@ -540,7 +540,7 @@
     else if (karte) karte.setView([lat, lon], 17);
   }
 
-  // v14.8.0: Friday-Karte mit eigener Satelliten-Ansicht (Esri World Imagery, ohne Schlüssel)
+  // v14.10.0: Friday-Karte mit eigener Satelliten-Ansicht (Esri World Imagery, ohne Schlüssel)
   let basis = null, basisArt = null;
   function basisSetzen() {
     const L = window.L;

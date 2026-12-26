@@ -133,7 +133,10 @@
       live("👂 " + w.slice(0, 6).join(" ") + (w.length > 6 ? " …" : ""));
       return;
     }
-    const befehl = (m ? text.slice(m.ende) : text).replace(/^[\s,.!?]+/, "").replace(/[.!?]+$/, "").trim();
+    let befehl = (m ? text.slice(m.ende) : text).replace(/^[\s,.!?]+/, "").replace(/[.!?]+$/, "").trim();
+    // v14.9.0: „Start Friday“ / „Starte Friday Vision“ – das Wort vor „Friday“ gehört zum Befehl.
+    const vorne = m && f.startVorWeckwort?.(text.slice(0, m.index), befehl);
+    if (vorne) befehl = vorne;
     live("👂 " + text.slice(0, 60), "wort");
     diag(`Gehört (Whisper): „${text.slice(0, 80)}“`);
     if (befehl.length < 2) {
