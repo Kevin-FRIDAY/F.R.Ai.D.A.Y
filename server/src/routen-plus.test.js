@@ -97,8 +97,8 @@ test("Staumeldungen nur auf der eigenen Strecke und in Fahrtrichtung", async () 
 test("Höhenmeter: Anstieg, Abstieg, steilstes Stück", () => {
   const werte = []; for (let i = 0; i <= 40; i++) werte.push(i <= 20 ? 100 + i * 3 : 160 - (i - 20) * 3); // 30 m Abstand, 10 % hoch, 10 % runter
   const h = plus.hoehen(werte, 30);
-  assert.ok(h.hoch >= 50 && h.hoch <= 62, `hoch ${h.hoch}`);
-  assert.ok(h.runter >= 50 && h.runter <= 62);
+  assert.ok(h.hoch >= 40 && h.hoch <= 62, `hoch ${h.hoch}`);
+  assert.ok(h.runter >= 40 && h.runter <= 62);
   assert.ok(h.steil >= 8 && h.steil <= 10.5, `steil ${h.steil}`);
   assert.equal(h.max, 160);
   assert.ok(h.profil.length >= 2);
@@ -191,4 +191,9 @@ test("Vorlesen: Autobahnen, Stau, Vergleich und Fahrrad", () => {
   assert.match(tr, /ruhige Wege/);
   assert.match(tr, /7,5 Prozent/);
   assert.match(tr, /Rückenwind mit 18 km\/h/);
+});
+
+test("Höhenmeter: flaches Land mit Messrauschen bleibt flach", () => {
+  const werte = []; for (let i = 0; i < 300; i++) werte.push(35 + ((i * 7919) % 5) - 2); // ±2 m Rauschen
+  assert.ok(plus.hoehen(werte, 100).hoch < 15);
 });

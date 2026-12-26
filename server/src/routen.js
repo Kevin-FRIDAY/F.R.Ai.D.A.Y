@@ -465,6 +465,8 @@ function hoehenText(r) {
   return h >= 60 ? `, ${h} Höhenmeter bergauf` : "";
 }
 const minDiff = (a, b) => Math.round((a - b) / 60);
+/** 12 → "12 Minuten", 145 → "2 Stunden 25" */
+const diffText = (min) => (min < 60 ? `${min} ${min === 1 ? "Minute" : "Minuten"}` : dauerText(min * 60));
 /** Sätze fürs Auto: Dauer, Autobahnen, Staus der Autobahn GmbH, Vergleich ohne Autobahn */
 function autoSaetze(e, ziel, ausfuehrlich) {
   const a = e.auto, out = [];
@@ -485,10 +487,10 @@ function autoSaetze(e, ziel, ausfuehrlich) {
   const alt = (e.autoAlternativen || [])[0];
   if (alt?.dauer) {
     const d = minDiff(alt.dauer, a.dauer);
-    if (alt.kurz === "schnellste" && d <= -3) out.push(`Mit Autobahn wärst du etwa ${-d} Minuten schneller.`);
+    if (alt.kurz === "schnellste" && d <= -3) out.push(`Mit Autobahn wärst du etwa ${diffText(-d)} schneller.`);
     else if (alt.kurz === "ohne_autobahn") {
       if (d <= 0) out.push(`Ohne Autobahn bist du sogar gleich schnell oder schneller, nämlich ${dauerText(alt.dauer)}.`);
-      else if (d <= 10 || ausfuehrlich) out.push(`Ohne Autobahn wären es ${dauerText(alt.dauer)}, also ${d} ${d === 1 ? "Minute" : "Minuten"} länger.`);
+      else if (d <= 10 || ausfuehrlich) out.push(`Ohne Autobahn wären es ${dauerText(alt.dauer)}, also ${diffText(d)} länger.`);
     }
   }
   if (a.maut && !v.maut) out.push("Achtung, auf der Strecke ist Maut fällig.");

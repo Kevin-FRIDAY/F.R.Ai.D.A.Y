@@ -242,10 +242,14 @@ export function hoehen(werte = [], schritt = 30) {
   const e = werte.map(Number).filter(Number.isFinite);
   if (e.length < 2) return null;
   // Glätten (gleitender Mittelwert über ~150 m), sonst zählt Messrauschen als Höhenmeter
-  const k = Math.max(1, Math.round(75 / schritt));
+  const k = Math.max(1, Math.round(100 / schritt));
   const g = e.map((_, i) => { let s = 0, n = 0; for (let j = Math.max(0, i - k); j <= Math.min(e.length - 1, i + k); j++) { s += e[j]; n++; } return s / n; });
-  let hoch = 0, runter = 0;
-  for (let i = 1; i < g.length; i++) { const d = g[i] - g[i - 1]; if (d > 0) hoch += d; else runter -= d; }
+  // Mit Schwelle zählen (erst ab 4 m Unterschied), sonst machen Brücken und Messfehler aus flachem Land Hügel
+  let hoch = 0, runter = 0, ref = g[0];
+  for (let i = 1; i < g.length; i++) {
+    const d = g[i] - ref;
+    if (d >= 4) { hoch += d; ref = g[i]; } else if (d <= -4) { runter -= d; ref = g[i]; }
+  }
   const fenster = Math.max(1, Math.round(200 / schritt));
   let steil = 0, steilBei = 0;
   for (let i = 0; i + fenster < g.length; i++) {
