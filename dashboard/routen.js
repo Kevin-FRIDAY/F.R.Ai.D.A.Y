@@ -617,7 +617,7 @@
       const karten = [haupt, ...alts].map((x, i) => {
         const diff = Math.round((x.dauer - haupt.dauer) / 60);
         const name = i === 0 ? (v.autobahn ? "Ohne Autobahn" : v.maut ? "Ohne Maut" : v.faehre ? "Ohne Fähre" : "Schnellste Strecke") : x.name;
-        return `<div class="rt-alt${i === autoVar ? " an" : ""}" data-alt="${i}" role="button" tabindex="0"><span>${esc(name)}</span><b>${dauer(x.dauer)}</b><small>${km(x.distanz)}${x.ueber ? ` · über ${esc(x.ueber)}` : ""}${i ? ` · <span class="${diff > 0 ? "plus" : "minus"}">${diff > 0 ? "+" : ""}${diff} Min</span>` : ""}</small></div>`;
+        return `<div class="rt-alt${i === autoVar ? " an" : ""}" data-alt="${i}" role="button" tabindex="0"><span>${esc(name)}</span><b>${dauer(x.dauer)}</b><small>${km(x.distanz)}${x.ueber ? ` · über ${esc(x.ueber)}` : ""}${i ? ` · <span class="${diff > 0 ? "plus" : "minus"}">${diff > 0 ? "+" : "−"}${dauer(Math.abs(diff) * 60)}</span>` : ""}</small></div>`;
       }).join("");
       out.push(`<div class="rt-block"><h4>🔀 Strecken im Vergleich</h4>${karten}</div>`);
     }
