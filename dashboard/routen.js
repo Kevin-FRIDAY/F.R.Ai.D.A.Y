@@ -65,7 +65,7 @@
         <details class="rt-kb"><summary>Im Hintergrund orten (iPhone-Kurzbefehl)</summary>
           <p class="rt-klein">Eine Web-App darf den Standort nur orten, solange sie offen ist. Damit Friday es auch weiß, wenn sie zu ist, schickt ein Kurzbefehl den Standort: Kurzbefehle-App → <b>+</b> → „Aktuellen Standort abrufen“ → „Inhalte von URL abrufen“ an <code id="rt-kb-url">…/api/standort/kurzbefehl</code>, Methode POST, Header <code>Authorization</code> = <code>Bearer</code> + Kurzbefehl-Schlüssel, JSON <code>lat</code> = Breitengrad, <code>lon</code> = Längengrad. Dann unter Automation z. B. „Beim Verlassen von Arbeit“ oder stündlich ausführen. Genaue Schritte: Anleitung 52.</p>
         </details>
-        <p class="muted rt-klein" id="rt-quelle">Ohne Google: Fahrzeiten ohne Stau-Daten (OpenStreetMap). Mit Google Maps (Verbindungen) mit Live-Verkehr und Abbiege-Hinweisen. Fahrrad-Typen, Höhenmeter und Strecken ohne Autobahn von Valhalla (FOSSGIS), Staus und Baustellen von der Autobahn GmbH, Wetter von Open-Meteo, Verbindungen von Transitous, Karten © OpenStreetMap, CARTO. Orte und Standort bleiben auf deinem Mac – gespeichert wird nur der letzte Punkt.</p>
+        <p class="muted rt-klein" id="rt-quelle">Ohne Google: Fahrzeiten ohne Stau-Daten (OpenStreetMap). Mit Google Maps (Verbindungen) mit Live-Verkehr und Abbiege-Hinweisen. Fahrrad-Typen, Höhenmeter und Strecken ohne Autobahn von Valhalla (FOSSGIS), Staus und Baustellen von der Autobahn GmbH, Wetter von Open-Meteo, Verbindungen von Transitous, Karten © Esri, OpenStreetMap. Orte und Standort bleiben auf deinem Mac – gespeichert wird nur der letzte Punkt.</p>
       </details>
     </div>`;
   ($("app") || document.body).appendChild(sheet);
@@ -546,8 +546,14 @@
     const L = window.L;
     if (!karte || basisArt === ansicht) return;
     basisArt = ansicht; basis.clearLayers();
-    const carto = (art) => L.tileLayer(`https://{s}.basemaps.cartocdn.com/${art}/{z}/{x}/{y}{r}.png`, { maxZoom: 19, subdomains: "abcd", attribution: "© OpenStreetMap, © CARTO" });
-    if (ansicht === "karte") { basis.addLayer(carto("dark_all")); return; }
+    // v15.3.1: CARTO verlangt seit Ende 2026 einen Schlüssel („API KEY REQUIRED“ auf jeder Kachel) →
+    // dunkle Karte jetzt von Esri (Dark Gray Canvas), ohne Schlüssel.
+    const esri = (pfad, opt = {}) => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${pfad}/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, ...opt });
+    if (ansicht === "karte") {
+      basis.addLayer(esri("Canvas/World_Dark_Gray_Base", { maxNativeZoom: 16, attribution: "Karte © Esri, HERE, Garmin, © OpenStreetMap" }));
+      basis.addLayer(esri("Canvas/World_Dark_Gray_Reference", { maxNativeZoom: 16 }));
+      return;
+    }
     let ok = 0, kaputt = 0;
     const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18, attribution: "Bilder © Esri, Maxar, Earthstar Geographics" });
     sat.on("tileload", () => { ok++; });
@@ -558,7 +564,7 @@
       }
     });
     basis.addLayer(sat);
-    if (ansicht === "hybrid") basis.addLayer(carto("dark_only_labels"));
+    if (ansicht === "hybrid") basis.addLayer(esri("Reference/World_Boundaries_and_Places", { opacity: 0.9 }));
   }
   function ansichtKnoepfe() {
     $("rt-ansicht")?.querySelectorAll("[data-ansicht]").forEach((b) => b.classList.toggle("an", b.dataset.ansicht === ansicht));
