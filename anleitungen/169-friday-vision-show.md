@@ -17,7 +17,7 @@ Sag **„Friday, start Friday“** oder **„Friday, starte Friday Vision“** �
    - **Einschätzung**: Stimmung am Markt, stärkste und schwächste Münze
    - **Gekauft**: was sie in den letzten 24 Stunden gekauft hat (oder zuletzt)
    - **Nicht gekauft**: welche Münzen sie geprüft, aber nicht gekauft hat – und warum
-4. **Ende** – das Traden-Fenster bleibt offen.
+4. **Ende** – Friday schließt alles (Lagezentrum, Traden) und zeigt wieder das Dashboard. Das passiert auch bei „Friday, stopp“. (seit v15.2.0)
 
 Der Markt-Teil **liest nur**. Friday sendet dabei nie einen Auftrag und ändert nichts am Handel.
 
