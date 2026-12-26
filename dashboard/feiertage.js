@@ -139,8 +139,9 @@
       lichter += '<circle class="fx-licht" style="animation-delay:' + (i * 0.23 % 2.4).toFixed(2) + 's" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="2.6" fill="' + farben[i % farben.length] + '"/>';
       if (i % 4 === 2) beeren += '<circle cx="' + (x + 4).toFixed(1) + '" cy="' + (y - 3).toFixed(1) + '" r="3" fill="#c8102e"/><circle cx="' + (x + 8).toFixed(1) + '" cy="' + (y + 1).toFixed(1) + '" r="2.6" fill="#e0213f"/>';
     }
-    const by = cy + R + 2;
-    const schleife = '<g transform="translate(' + cx + " " + by + ')"><path d="M0 0 C-18 -14 -30 -4 -26 6 C-22 14 -8 6 0 0 C8 6 22 14 26 6 C30 -4 18 -14 0 0 Z" fill="#c8102e" stroke="#ff6b7d" stroke-width="1"/>' +
+    // v14.1.0: Schleife unten links (135°) statt genau unten – die Bänder hingen sonst in „Guten Tag, Kevin.“
+    const bx = (cx - R * 0.7071).toFixed(1), by = (cy + R * 0.7071).toFixed(1);
+    const schleife = '<g transform="translate(' + bx + " " + by + ') rotate(18)"><path d="M0 0 C-18 -14 -30 -4 -26 6 C-22 14 -8 6 0 0 C8 6 22 14 26 6 C30 -4 18 -14 0 0 Z" fill="#c8102e" stroke="#ff6b7d" stroke-width="1"/>' +
       '<path d="M-2 2 L-12 26 L-6 22 L-2 28 Z M2 2 L12 26 L6 22 L2 28 Z" fill="#a50d26"/><circle r="5" fill="#e0213f"/></g>';
     const g = d + 40;
     return '<svg width="' + g + '" height="' + (g + 20) + '" viewBox="0 0 ' + g + " " + (g + 20) + '" aria-hidden="true"><g opacity=".92">' + nadeln + "</g>" + beeren + lichter + schleife + "</svg>";
@@ -445,11 +446,11 @@
   // ---------- Nur auf der Startseite (v10.8.1, Kevin: „mach das es nur auf dem Dashboard ist“) ----------
   // Sobald irgendein Fenster offen ist (Weltgeschehen/Globus, Werkstatt, Markt, Einstellungen …), verschwindet der Schmuck.
   // Ausnahme: die eingeklappte Live-Vorschau der Einstellungen (.set-mini), damit man den Schmuck dort ausprobieren kann.
-  const FENSTER = ".sheet:not(.hidden):not(.set-mini), #lage:not(.hidden), #call:not(.hidden), .arc-gross, .lz-lightbox, .dok-huelle, #cc-lage:not(.hidden)";
+  // v14.1.0: auch das Werkzeug-Menü – Kranz, Baum und Kugeln lagen sonst über den Menü-Kacheln.
+  const FENSTER = ".sheet:not(.hidden):not(.set-mini), #lage:not(.hidden), #call:not(.hidden), .arc-gross, .lz-lightbox, .dok-huelle, #cc-lage:not(.hidden), #menu-pop:not(.hidden)";
   function fensterOffen() {
     if (root.classList.contains("li-runde")) return true;
     for (const n of document.querySelectorAll(FENSTER)) {
-      if (n.id === "menu-pop") continue;
       const st = getComputedStyle(n);
       if (st.display === "none" || st.visibility === "hidden" || +st.opacity === 0) continue;
       const r = n.getBoundingClientRect();

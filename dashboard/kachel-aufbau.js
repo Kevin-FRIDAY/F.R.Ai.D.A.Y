@@ -123,7 +123,7 @@
       top.dataset.welt = "land"; top.dataset.land = zeilen[0].id;
     } else {
       $("ka-top-art").textContent = "Wichtigste Meldung";
-      top.innerHTML = '<span class="muted">Weltdaten gerade nicht erreichbar</span>';
+      top.innerHTML = leer("🛰️", "Weltdaten gerade nicht erreichbar");
       top.dataset.welt = "lage";
     }
 
@@ -135,8 +135,10 @@
     };
     const reihe = [...k.zeile.splice(0, 2), ...k.alarm.splice(0, 2), ...k.beben.splice(0, 2)];
     for (const rest of [k.zeile, k.alarm, k.beben]) while (reihe.length < 6 && rest.length) reihe.push(rest.shift());
-    $("ka-welt-reihe").innerHTML = reihe.length ? reihe.join("") : '<span class="muted">Schlagzeilen, Welt-Alarm und Erdbeben gerade nicht erreichbar</span>';
+    $("ka-welt-reihe").innerHTML = reihe.length ? reihe.join("") : leer("🌐", "Schlagzeilen, Welt-Alarm und Erdbeben gerade nicht erreichbar");
   }
+  // v14.1.0: einheitlicher Leer-Zustand (Symbol + Satz + „neuer Versuch“) statt nacktem Text, der auf dem iPhone Wort für Wort umbrach
+  function leer(ico, txt) { return `<div class="ka-ruhe"><span class="ka-ruhe-ico" aria-hidden="true">${ico}</span><span class="ka-ruhe-txt"><b>${esc(txt)}</b><small>Neuer Versuch in ein paar Minuten</small></span></div>`; }
   async function aufgaben() {
     const t = await api("/api/tasks");
     const offen = (Array.isArray(t) ? t : []).filter((x) => !x.done);
@@ -174,7 +176,7 @@
     const wahl = ["^GDAXI", "^GSPC", "AAPL", "BTC-USD"].map((s) => alle.find((m) => m.symbol === s)).filter(Boolean);
     const zeilen = (wahl.length ? wahl : alle.slice(0, 4));
     const tab = $("ka-kurse");
-    if (!zeilen.length || zeilen.every((m) => m.jetzt == null)) { tab.innerHTML = '<tr><td class="muted">Kurse gerade nicht erreichbar</td></tr>'; spark($("ka-markt-spark"), []); return; }
+    if (!zeilen.length || zeilen.every((m) => m.jetzt == null)) { tab.innerHTML = `<tr><td colspan="4">${leer("📈", "Kurse gerade nicht erreichbar")}</td></tr>`; spark($("ka-markt-spark"), []); return; }
     const zahl = (x) => x == null ? "–" : Number(x).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     tab.innerHTML = zeilen.map((m) => {
       const v = m.veraenderung;
