@@ -4,7 +4,7 @@
 //   2. Rundflug im Lagezentrum: Top-Meldungen (ganze Welt), Deutschland, USA, Ukraine, Russland, Nahost, China –
 //      der Globus fliegt hin, Friday liest die wichtigsten Meldungen vor, dazu Nachrichtenbilder.
 //   3. Markt: Traden öffnet sich, Friday erzählt Stand, Plus/Minus, Einschätzung, was sie gekauft hat und was nicht.
-//   4. Abschluss. Das Traden-Fenster bleibt offen.
+//   4. Abschluss. Seit v15.2.0 schließt Friday danach alles und zeigt wieder das Dashboard (Kevins Wunsch).
 // Steuerung per Sprache: „Friday, weiter“, „Friday, zum Markt“, „Friday, Pause“ / „mach weiter“, „Friday, stopp“.
 // Ohne Knöpfe (Kevins Wunsch seit v5.2.0); Esc beendet, Pfeil rechts = weiter.
 // Der Markt-Teil liest nur (GET /api/vision-show/markt) – er sendet nie einen Auftrag.
@@ -235,8 +235,8 @@
     } else if (s.art === "ende") {
       phase("Fertig");
       $("fv-lage").hidden = true;
-      await sprich("Das war Friday Vision, Boss. Das Traden-Fenster lasse ich dir offen.", nr);
-      if (nr === lauf) aufraeumen();
+      await sprich("Das war Friday Vision, Boss. Ich bringe dich zurück zum Dashboard.", nr);
+      if (nr === lauf) { aufraeumen(); allesZu(); }
       return;
     }
     if (nr !== lauf || !an) return;
@@ -285,7 +285,21 @@
     if (melden) api("/api/vision-show/ende", { method: "POST" }).catch(() => {});
   }
 
-  function stopp() { if (!an) return; F().stopSpeaking?.(); aufraeumen(); }
+  // v15.2.0: Nach der Show (Ende oder „stopp“) alle Fenster zu – Lagezentrum, Traden, Welt-Runde – Dashboard frei.
+  function allesZu() {
+    ichSchliesse = true;
+    try { if (window.FridayLageImmersiv?.aktiv?.()) window.FridayLageImmersiv.aus(); } catch { /* egal */ }
+    try { if (window.FridayWelttour?.aktiv?.()) window.FridayWelttour.stopp(); } catch { /* egal */ }
+    try { window.fridayFenster?.alleZu?.(); } catch { /* egal */ }
+    try { window.fridayFenster?.schliessen?.("markt"); } catch { /* egal */ }
+    try { if (window.FridayLage?.offen?.()) window.FridayLage.close(); } catch { /* egal */ }
+    for (const id of ["markt", "lage"]) { const el = document.getElementById(id); if (el && !el.classList.contains("hidden")) el.classList.add("hidden"); }
+    ichSchliesse = false;
+    try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch { /* egal */ }
+    window.FridayDiag?.schritt?.("Friday Vision fertig – Dashboard");
+  }
+
+  function stopp() { if (!an) return; F().stopSpeaking?.(); aufraeumen(); allesZu(); }
   function weiter() { if (an) { pause = false; zeigePause(); gehe(i + 1); } }
   function zumMarkt() { if (!an) return; pause = false; zeigePause(); const w = schritte.findIndex((s) => s.art === "wechsel"); gehe(w >= 0 && w > i ? w : i + 1); }
   function zeigePause() { const p = $("fv-pause"); if (p) p.hidden = !pause; root?.classList.toggle("pausiert", pause); }
