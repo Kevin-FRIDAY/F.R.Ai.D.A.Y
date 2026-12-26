@@ -897,7 +897,7 @@ function hausEinsetzen(job) {
   return true;
 }
 
-// v15.4.0 Rettung: passt Fridays eigene Konstruktion (Windpark, Turbine, Brücke, Dach …) zu Wunsch oder Claudes Titel,
+// v15.7.0 Rettung: passt Fridays eigene Konstruktion (Windpark, Turbine, Brücke, Dach …) zu Wunsch oder Claudes Titel,
 // baut sie die statt "Der Bauplan war leer.".
 function konstruktionEinsetzen(job) {
   const k = planKonstruktion(job.wunsch) || planKonstruktion(job.plan?.titel || "");

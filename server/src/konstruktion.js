@@ -151,7 +151,7 @@ function turbine(text) {
   };
 }
 
-// v15.4.0 – Kevin: „Windkraftpark mit drei Windkraftanlagen“ endete mit „Der Bauplan war leer.“ (Claude schickte
+// v15.7.0 – Kevin: „Windkraftpark mit drei Windkraftanlagen“ endete mit „Der Bauplan war leer.“ (Claude schickte
 // keine Bauteile, und es gab keine Vorlage). Jetzt baut Friday Windkraftanlagen und Windparks selbst:
 // Fundament (an Land) oder Monopile (offshore), konischer Stahlturm, Gondel, Nabe, drei Rotorblätter, Parkverkabelung.
 const ZAHLWORT = { ein: 1, eine: 1, einen: 1, einer: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, fuenf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, zwoelf: 12 };
@@ -281,7 +281,7 @@ export function istBauAuftrag(wunsch) {
 export function planKonstruktion(wunsch, { streng = false } = {}) {
   const text=String(wunsch||"").trim();
   if (streng && !istBauAuftrag(text)) return null;
-  if (WIND_WORT.test(text.toLowerCase())) return windpark(text); // v15.4.0 Windkraftanlagen/Windparks
+  if (WIND_WORT.test(text.toLowerCase())) return windpark(text); // v15.7.0 Windkraftanlagen/Windparks
   const bauwerk=planBauwerk(text); // v7.3.0 Brücken + Metallpresse
   if (bauwerk) return ausbauWerkstatt(bauwerk); // v10.5.0 echter Fahrbahn-Ausbau wie auf der Karte
   const familie=planObjektfamilie(text);

@@ -11,6 +11,7 @@ import * as google from "./googlemaps.js";
 import * as standortSpeicher from "./standort.js";
 import { laden as profilLaden } from "./profil.js";
 import * as plus from "./routen-plus.js";
+import * as gorte from "./google-orte.js";
 
 const UA = "F.R.Ai.D.A.Y-Assistent/14.2 (privater Sprachassistent)";
 
@@ -351,6 +352,8 @@ async function startOrt({ vonText, standort }) {
       if (hier) return standortOrt(hier);
       throw new Error("Deinen Standort kenne ich gerade nicht. Erlaube ihn im Routen-Fenster oder richte den Kurzbefehl „Friday Standort“ ein.");
     }
+    const g = await googleOrt(vonText, hier || heim);
+    if (g) return g;
     const o = await finde(vonText, hier || heim);
     if (o) return { ...o, art: "adresse" };
     throw new Error(`Den Startort „${schoen(vonText)}“ habe ich nicht gefunden.`);
@@ -376,9 +379,25 @@ async function zielOrt(nachText, start) {
     if (orte.arbeit) return { ...orte.arbeit, art: "arbeit", name: "Arbeit" };
     throw new Error("Deine Arbeitsadresse kenne ich noch nicht. Trag sie im Routen-Fenster unter Orte ein.");
   }
+  const g = await googleOrt(nachText, start);
+  if (g) return g;
   const o = await finde(nachText, start);
   if (!o) throw new Error(`„${schoen(nachText)}“ habe ich auf der Karte nicht gefunden.`);
   return { ...o, art: "adresse" };
+}
+
+// v15.5.0: Orte, die Boss in Google Maps gespeichert oder markiert hat (Import über Google Takeout)
+async function googleOrt(text, bias) {
+  const g = gorte.finde(text);
+  if (!g) return null;
+  let { lat, lon } = g;
+  if (lat == null) {
+    const o = await finde(g.adresse || g.name, bias).catch(() => null);
+    if (!o) return null;
+    ({ lat, lon } = o);
+    gorte.merkeKoord(g.id, lat, lon);
+  }
+  return { name: g.name, label: g.adresse || g.name, lat, lon, art: "google", liste: g.liste };
 }
 
 /**

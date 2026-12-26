@@ -765,9 +765,11 @@
     const standort = window.FridayRouten?.standort?.();
     if (standort) body.standort = standort;
     // Geo-Bau (v10.3.0): bei offener 3D-Karte die Mitte mitschicken („bau mir hier eine Brücke“).
-    const karte = window.FridayWelt3d?.blick?.();
+    // v15.3.0: ohne offene 3D-Welt zählt die Detailkarte im Lagezentrum (Mitte + dort angetippte Punkte A/B)
+    const w3offen = !!window.FridayWelt3d?.offen?.();
+    const karte = window.FridayWelt3d?.blick?.() || (!w3offen ? window.FridayGelaende?.blick?.() : null);
     // v14.1.0: angetippte Punkte A/B mitschicken („spann hier eine Brücke drüber“) und ob das Lagezentrum offen ist
-    const punkte = window.FridayWelt3d?.offen?.() ? window.FridayWelt3d.punkte?.() || [] : [];
+    const punkte = w3offen ? window.FridayWelt3d.punkte?.() || [] : (window.FridayGelaende?.blick?.() ? window.FridayGelaende.punkte?.() || [] : []);
     if (karte || punkte.length) body.karte = { ...(karte || { lat: punkte[punkte.length - 1].lat, lon: punkte[punkte.length - 1].lon }), punkte };
     if (window.FridayLage?.offen?.()) body.lage = true;
     if ($("translate-toggle").checked) {
