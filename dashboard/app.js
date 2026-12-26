@@ -2097,8 +2097,11 @@
     let ms = mikroWarAn ? 600 : 0;
     try { if (window.FridayWhisperOhr?.pause?.()) ms = Math.max(ms, 600); } catch { /* egal */ }
     try {
+      // Kamera gerade erst aus (z. B. Fridays Auge schließt beim Fragen): mindestens 1,5 s nach dem
+      // Kamera-Aus UND nach dem Mikro-Aus noch 0,9 s Ruhe, damit iOS den Lautsprecher wieder freigibt.
       const seitKamera = Date.now() - kameraAusUm;
       if (seitKamera < KAMERA_RUHE_MS) ms = Math.max(ms, KAMERA_RUHE_MS - seitKamera);
+      if (seitKamera < 15000) ms = Math.max(ms, 900);
     } catch { /* egal */ }
     return ms;
   }
