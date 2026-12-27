@@ -105,6 +105,7 @@
     $("lage").classList.remove("hidden");
     document.body.classList.add("lage-open");
     mapReady ??= drawMap();
+    letzteAktion = -Infinity; // v15.10.0: frisch geöffnet = noch nichts gemacht → darf gleich drehen
     mapReady.then(() => { if (!selected && projection) startSpin(); });
     load(false);
     loadQuakes();
@@ -1131,6 +1132,13 @@
 
   // ---------- Drehen ----------
   let spinErzwungen = false, spinTempo = 1; // v8.10.0: Bildschirmschoner dreht immer (langsam), auch wenn die Drehung aus ist
+  // v15.10.0 (Kevins Wunsch): Der Globus dreht nur von allein, wenn nichts gemacht wird. Jedes Antippen/Klicken,
+  // Mausrad oder jede Taste im Lagezentrum hält ihn an; erst nach RUHE_MS ohne Bedienung dreht er weiter –
+  // und auch dann nur, wenn nicht hineingezoomt ist (sonst bliebe der gewählte Ort nicht im Blick).
+  const RUHE_MS = 60 * 1000;
+  let letzteAktion = -Infinity;
+  const aktion = () => { letzteAktion = performance.now(); };
+  const ruhig = (now) => spinErzwungen || (now - letzteAktion >= RUHE_MS && projection.scale() <= baseScale * 1.3);
   function startSpin() {
     spinning = true;
     cancelAnimationFrame(autoRaf);
@@ -1138,7 +1146,7 @@
     const tick = (now) => {
       const dt = now - lastFrame;
       const spinOn = spinErzwungen || (() => { try { return localStorage.getItem("friday_globespin") !== "0"; } catch { return true; } })();
-      if (spinning && spinOn && !selected && dt >= (window.FridayLeistung?.globusMs || 30)) { // ~30 fps (Handy ~15), schont ältere Geräte
+      if (spinning && spinOn && !selected && ruhig(now) && dt >= (window.FridayLeistung?.globusMs || 30)) { // ~30 fps (Handy ~15), schont ältere Geräte
         lastFrame = now;
         const r = projection.rotate();
         projection.rotate([r[0] + Math.min(100, dt) * 0.004 * spinTempo, r[1], r[2]]); // langsame Erddrehung
@@ -1153,6 +1161,7 @@
   // weite Flüge holen in der Mitte etwas Abstand (weicher Bogen) und dauern etwas länger. Zoom wechselt gleichmäßig
   // (logarithmisch), damit tiefes Hineinzoomen nicht am Ende "springt".
   function animateGlobe(toRotate, toScale, ms = 1000, done) {
+    if (done !== startSpin) aktion(); // Flug zu einem Ort: dort bleiben (nur „zurück zur Welt“ darf gleich weiterdrehen)
     const fromR = projection.rotate(), fromS = projection.scale();
     const von = [-fromR[0], -fromR[1]], nach = [-toRotate[0], -toRotate[1]];
     const grad = d3geo ? d3geo.geoDistance(von, nach) / RAD : 0;
@@ -1387,6 +1396,7 @@
   function flyToWorld() {
     detailAus();
     if (!projection) return;
+    letzteAktion = -Infinity;
     animateGlobe([-10, -25, 0], baseScale, 900, startSpin);
   }
 
@@ -1436,9 +1446,9 @@
     zoomRaf = requestAnimationFrame(schritt);
   }
   function enableZoom(svg) {
-    svg.addEventListener("wheel", (e) => { e.preventDefault(); spinning = false; zoomBy(e.deltaY < 0 ? 1.12 : 0.89); }, { passive: false });
-    $("lage-zoom-in")?.addEventListener("click", () => { spinning = false; zoomBy(1.3); });
-    $("lage-zoom-out")?.addEventListener("click", () => { spinning = false; zoomBy(0.75); });
+    svg.addEventListener("wheel", (e) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.12 : 0.89); }, { passive: false });
+    $("lage-zoom-in")?.addEventListener("click", () => { zoomBy(1.3); });
+    $("lage-zoom-out")?.addEventListener("click", () => { zoomBy(0.75); });
     $("lage-zoom-reset")?.addEventListener("click", () => flyToWorld());
   }
 
@@ -1465,6 +1475,12 @@
     schwungRaf = requestAnimationFrame(schritt);
   }
   function enableDrag(svg) {
+    // v15.10.0: Jede Bedienung im Lagezentrum (auch Seitenleiste, Knöpfe, Fenster darin) zählt als „etwas gemacht“.
+    const lageEl = $("lage");
+    if (lageEl && !lageEl.dataset.ruheWache) {
+      lageEl.dataset.ruheWache = "1";
+      for (const t of ["pointerdown", "wheel", "keydown"]) lageEl.addEventListener(t, aktion, { capture: true, passive: true });
+    }
     let drag = null, ziehRaf = 0;
     const toUser = (e) => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
     // v5.2.0: Zwei Finger = zoomen (die Zoom-Knöpfe sind im Vollbild weg).
