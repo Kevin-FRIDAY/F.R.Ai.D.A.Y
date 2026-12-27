@@ -59,6 +59,8 @@
   }
 
   function verarbeite(daten) {
+    // v17.2.0: Klatsch-Melder hört mit (auch wenn Whisper gerade nicht auswertet, z. B. Mac mit Friday vorne).
+    try { window.FridayKlatschen?.fuettern?.(daten, ctx.sampleRate); } catch { /* egal */ }
     if (pausiert) return;
     const block = runter(daten, ctx.sampleRate);
     let q = 0; for (let i = 0; i < block.length; i++) q += block[i] * block[i];
