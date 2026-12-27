@@ -150,8 +150,11 @@
       const t = Math.abs(u * 2 - 1);
       // v16.6.0: Kevin – „sieht aus wie Spielzeug“. Flankenvoll bis kurz vor die Enden, Front/Heck mit engem Eckradius
       // (wie beim echten Blech) statt der runden „Seifenstück“-Draufsicht.
-      const p = f.eckig ? 9 : u < 0.5 ? (f.pHeck || 7) : (f.pFront || 8);
-      return (B / 2) * Math.pow(Math.max(0, 1 - Math.pow(t, p)), 1 / p);
+      const p = f.eckig ? 9 : u < 0.5 ? (f.pHeck || 4.2) : (f.pFront || 3.4); // v16.6.0: Front/Heck in der Draufsicht rund (Kevin: „wie gegen die Wand gefahren“)
+      if (f.eckig) return (B / 2) * Math.pow(Math.max(0, 1 - Math.pow(t, p)), 1 / p);
+      // v16.6.0: volle Breite bis über die Räder, dann eine große runde Ecke (Stoßfänger umschließt die Front)
+      const t0 = u < 0.5 ? 0.6 : 0.56, tt = Math.max(0, (t - t0) / (1 - t0)), q = u < 0.5 ? 3 : 2.5;
+      return (B / 2) * Math.pow(Math.max(0, 1 - Math.pow(tt, q)), 1 / q);
     };
 
     // --- Unterbau ---
@@ -168,13 +171,14 @@
         const yAbs = y0 + hy * ys2;
         // v10.2.0: scharfe Schulterlinie (fängt das Licht wie beim echten Blech) und eine Sicke unten in den Türen
         const dS = yAbs - (y0 + hy * 0.55); // v16.6.0: oben scharf abgesetzt, unten weich auslaufend – die Kante fängt einen klaren Lichtstreifen
-        const schulter = 0.022 * Math.exp(-Math.pow(dS / (dS > 0 ? 0.02 : 0.075), 2)) - (f.eckig ? 0 : 0.012 * Math.exp(-Math.pow((yAbs - (y0 - hy * 0.25)) / 0.06, 2)));
+        const ende = smooth(Math.min(1, Math.min((x + L / 2) / L, 1 - (x + L / 2) / L) / 0.14)); // Kanten laufen vorn/hinten sanft aus (keine Dellen)
+        const schulter = ende * 0.022 * Math.exp(-Math.pow(dS / (dS > 0 ? 0.02 : 0.075), 2)) - (f.eckig ? 0 : 0.012 * Math.exp(-Math.pow((yAbs - (y0 - hy * 0.25)) / 0.06, 2)));
         // v10.2.0: echte Karosserie statt Kasten – unten eingezogen (Schweller), oben zur Scheibe hin eingerollt,
         // ausgestellte Kotflügel über den Rädern und eine schmalere Taille dazwischen.
         const v = (ys2 + 1) / 2;
         // v16.6.0: keine „Wespentaille“ mehr zwischen den Rädern – Flanke glatt, Kotflügel nur leicht ausgestellt
         const form = f.eckig ? 1 - 0.02 * smooth((0.2 - v) / 0.2) : 1 - 0.055 * smooth((0.28 - v) / 0.28) - 0.035 * smooth((v - 0.72) / 0.28);
-        const kotfluegel = f.eckig ? 0.012 * fl : 0.014 * fl * smooth(1 - Math.abs(yAbs - r * 1.25) / 0.45);
+        const kotfluegel = ende * (f.eckig ? 0.012 * fl : 0.014 * fl * smooth(1 - Math.abs(yAbs - r * 1.25) / 0.45));
         pts.push([z0 + wz * (1 + schulter + kotfluegel) * form * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), yAbs]);
       }
       return pts;
