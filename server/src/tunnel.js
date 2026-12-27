@@ -294,12 +294,16 @@ export async function planeTunnel(wunsch, hilfe = {}) {
     ["strecke", [...b.hinweise, `Ich baue einen ${nutzWort} von ${nameA} nach ${nameB}, ${de(km, km < 10 ? 1 : 0)} Kilometer lang${unterWasser ? `, davon ${de(wasserLaenge / 1000, 1)} Kilometer unter Wasser` : ""}.`].join(" ")],
     ["vermessung", [tiefster < 0 ? `Ich vermesse den ${unterWasser ? "Meeresboden" : "Untergrund"}: Die tiefste Stelle liegt ${de(-tiefster)} Meter unter dem Meeresspiegel${druckBar > 0.5 && unterWasser ? `, dort drückt das Wasser mit ${de(druckBar, 1)} bar` : ""}.` : `Ich vermesse den Untergrund: Über der Röhre liegen bis zu ${de(ueberdeckungMax)} Meter Erde und Gestein.`,
       rampe[0] + rampe[1] > 1500 ? `Damit die Steigung für ${b.nutzung === "strasse" ? "Autos" : "Züge"} flach genug bleibt, führt die Röhre an Land noch ${de((rampe[0] + rampe[1]) / 1000, 1)} Kilometer unter der Erde weiter.` : ""].filter(Boolean).join(" ")],
+    ["fabrik", bau.art === "element"
+      ? `Zuerst die Fabrik an Land: Für jedes 24 Meter lange Segment wird ein Korb aus ${de(bau.fabrik.stahl)} Tonnen Bewehrungsstahl geflochten, die Schalung kommt drumherum, dann fließen ${de(bau.fabrik.beton)} Kubikmeter Beton hinein. Nach ${bau.fabrik.aushaerten} wird ausgeschalt, ${bau.fabrik.proElement} Segmente werden zu einem Element verspannt.`
+      : `Zuerst das Tübbing-Werk: In eine Stahlform kommt ein Bewehrungskorb mit ${de(bau.fabrik.stahl)} Kilogramm Stahl und ${de(bau.fabrik.fasern)} Kilogramm Stahlfasern, dann ${de(bau.fabrik.steinBeton, 1)} Kubikmeter Beton. Nach ${bau.fabrik.aushaerten} ist der Stein fest, jeder wiegt ${de(bau.fabrik.steinMasse, 1)} Tonnen.`],
     ["bauweise", b.art === "absenk" ? `Das Meer ist dort höchstens ${de(maxWasserTiefe)} Meter tief. Darum baue ich einen Absenktunnel: Ein Bagger hebt einen Graben im Meeresboden aus, ${de(elemente)} Betonelemente, jedes ${q.element} Meter lang, werden an Land gegossen, eingeschwommen und abgesenkt.`
       : unterWasser ? `Das Meer ist dort bis zu ${de(maxWasserTiefe)} Meter tief, das ist zu tief für Betonelemente. Darum bohren ${de(maschinen)} Tunnelbohrmaschinen die Röhren ${de(ueber)} Meter unter dem Meeresboden, von beiden Seiten aufeinander zu.`
         : `Der Tunnel geht durch ${gebirge ? "den Berg, bis zu " + de(maxGelaende - Math.max(zGel[0], zGel.at(-1))) + " Meter Gestein darüber" : "die Erde"}. ${de(maschinen)} Tunnelbohrmaschinen arbeiten sich durch, jede ${de(bau.tbm?.laenge || 0)} Meter lang.`],
     ["bauteile", bau.art === "element"
       ? `Jedes Element besteht aus ${bau.element.segmente} Segmenten mit ${de(bau.element.wand, 1)} Meter dicken Wänden und ${bau.kammern.length} Kammern: ${bau.kammern.map((k) => k.name).join(", ")}. Die Elemente liegen mit ${de(auf.sicherheit, 2)}-facher Sicherheit gegen Auftrieb fest.`
       : `Jeder Ring besteht aus ${bau.ring.steine} Tübbingen und einem Schlussstein, ${de(bau.ring.breite, 1)} Meter breit und mit ${bau.ring.bolzen} Bolzen verschraubt. Die Tübbinge sind ${de(q.t * 100)} Zentimeter dick und halten den Druck mit ${de(tueb.ausnutzung * 100)} Prozent Auslastung.`],
+    ["ausbau", `Dann der Innenausbau, Stück für Stück: zuerst ${bau.innen.strasse ? "die Fahrbahn aus Asphalt und die Markierung" : "das Gleis auf einer Betonplatte"}, dann Kabel und Licht${bau.innen.luefter ? ", die Ventilatoren" : ""}${bau.innen.bahn ? ", die Oberleitung" : ""}, Hydranten und zuletzt die Notausgangstüren.`],
     ["innen", `Innen ${bau.innen.text}`],
     ["sicherheit", `Alle ${de(notAbstand)} Meter gibt es einen Notausgang mit grünem Licht und Brandschutztür, zusammen ${de(notausgaenge)}. ${bau.innen.lueftungSatz}`],
     ["fertig", `Bauzeit etwa ${de(Math.round(monate / 12 * 2) / 2, 1).replace(",0", "")} Jahre, Kosten rund ${de(kosten, kosten < 10 ? 1 : 0)} Milliarden Euro.`],
@@ -370,13 +374,20 @@ export function bauteile(b, q, { notAbstand, laenge, elemente, maschinen }) {
     const wand = 1.0, innenBreite = kammern.reduce((a, k) => a + k.breite, 0);
     const breite = Math.max(q.breite, Math.round((innenBreite + wand * (kammern.length + 1)) * 10) / 10);
     const masse = Math.round((breite * q.hoehe * 0.36 * q.element * 2.5) / 100) * 100; // t
-    return { art: "element", kammern, element: { laenge: q.element, breite, hoehe: q.hoehe, wand, decke: 1.2, sohle: 1.3, segmente: Math.round(q.element / 24), masse, anzahl: elemente }, innen };
+    // Fabrik: jedes Segment (24 m) wird in einer Halle an Land gegossen, dann zum Element zusammengespannt
+    const segBeton = Math.round(breite * q.hoehe * 0.36 * 24);
+    const fabrik = { segLaenge: 24, beton: segBeton, stahl: Math.round((segBeton * 0.14) * 10) / 10, schalungTage: 7, aushaerten: "3 Tage", proElement: Math.round(q.element / 24) };
+    return { art: "element", kammern, element: { laenge: q.element, breite, hoehe: q.hoehe, wand, decke: 1.2, sohle: 1.3, segmente: Math.round(q.element / 24), masse, anzahl: elemente }, innen, fabrik };
   }
   const steine = q.d >= 12 ? 9 : 7;
   const ring = { d: q.d, t: q.t, breite: q.d >= 12 ? 2.0 : 1.8, steine, bolzen: (steine + 1) * 2 + (steine + 1) * 3, roehren: q.roehren, abstand: q.abstand || 30, service: q.service || 0 };
   ring.anzahl = Math.round(laenge / ring.breite) * q.roehren;
   const tbm = { durchmesser: Math.round((q.d + 2 * q.t + 0.3) * 10) / 10, laenge: b.art === "fels" ? 160 : 140, typ: b.art === "fels" ? "Hartgestein-TBM (Gripper)" : "Mixschild (Flüssigkeitsdruck an der Ortsbrust)", anzahl: maschinen };
-  return { art: "ring", ring, tbm, innen };
+  // Tübbing-Werk: Stahlform, Bewehrungskorb + Stahlfasern, Beton, nach ~6 Stunden ausschalen
+  const steinVol = (Math.PI * ((q.d / 2 + q.t) ** 2 - (q.d / 2) ** 2) * ring.breite) / (steine + 1 / 3);
+  const fabrik = { steinBeton: Math.round(steinVol * 10) / 10, steinMasse: Math.round(steinVol * 2.5 * 10) / 10, fasern: Math.round(steinVol * 40), stahl: Math.round(steinVol * 80), aushaerten: "6 Stunden" };
+  fabrik.ringeProTag = Math.max(4, Math.round(18 / ring.breite) * q.roehren);
+  return { art: "ring", ring, tbm, innen, fabrik };
 }
 
 // ---------- Skizze: Längsschnitt + Querschnitt ----------

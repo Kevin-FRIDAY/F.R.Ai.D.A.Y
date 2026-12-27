@@ -15,7 +15,11 @@
   const $ = (id) => document.getElementById(id);
   const de = (n, d = 0) => Number(n).toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const REIHE = ["strecke", "vermessung", "bauweise", "bauteile", "innen", "sicherheit", "fertig"];
+  const REIHE = ["strecke", "vermessung", "fabrik", "bauweise", "bauteile", "ausbau", "innen", "sicherheit", "fertig"];
+  const NAMEN = ["Strecke", "Vermessen", "Fabrik", "Bauen", "Bauteile", "Ausbau", "Innen", "Notausgang", "Fertig"];
+  // Innenausbau: Reihenfolge und Sekunden ab Schrittbeginn
+  const AUSBAU = [["fahrbahn", 0.3], ["markierung", 2.5], ["oberleitung", 4], ["licht", 5.2], ["luefter", 7], ["hydrant", 8.5], ["tuer", 10]];
+  const AUSBAU_TEXT = { fahrbahn: "Fahrbahn / Gleis", markierung: "Markierung", oberleitung: "Oberleitung", licht: "Kabel und LED-Licht", luefter: "Ventilatoren", hydrant: "Hydranten", tuer: "Notausgangstüren" };
   const ease = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
   const kz = (e, label) => (e.kennzahlen || []).find((k) => k.label === label)?.wert || "–";
   const zeile = (a, b) => `<div class="wp-k-zeile"><span>${esc(a)}</span><b>${esc(b)}</b></div>`;
@@ -52,7 +56,7 @@
     el.classList.remove("hidden");
     $("tb-karten").innerHTML = ""; $("tb-schilder").innerHTML = "";
     $("tb-titel").textContent = `${e.titel || "Tunnel"} · ${de((e.werte?.laenge || 0) / 1000, 1)} km`;
-    $("tb-leiste").innerHTML = REIHE.map((r, i) => `<button type="button" data-i="${i}">${["Strecke", "Vermessen", "Bauen", "Bauteile", "Innen", "Notausgang", "Fertig"][i]}</button>`).join("");
+    $("tb-leiste").innerHTML = REIHE.map((r, i) => `<button type="button" data-i="${i}">${NAMEN[i]}</button>`).join("");
     $("tb-leiste").onclick = (ev) => { const b = ev.target.closest("button[data-i]"); if (b) zuSchritt(Number(b.dataset.i), true); };
     szene();
     zuSchritt(0);
@@ -102,6 +106,17 @@
     else if (art === "vermessung") karte(art, `<div class="wp-k-titel">Vermessung</div><div class="wp-k-zahl">${W.tiefster < 0 ? `${de(-W.tiefster)} m tief` : kz(e, "Überdeckung max.")}</div>
       ${W.maxWasserTiefe ? zeile("Wassertiefe max.", kz(e, "Wassertiefe max.")) : ""}${W.druckBar > 0.5 ? zeile("Wasserdruck unten", `${de(W.druckBar, 1)} bar`) : ""}
       ${zeile("Steigung max.", kz(e, "Steigung max."))}<div class="wp-k-quelle">${esc((e.quellen || []).slice(0, 2).join(" · "))}</div>`);
+    else if (art === "fabrik") karte(art, ring
+      ? `<div class="wp-k-titel">Tübbing-Werk</div><div class="wp-k-zahl">${de(B.fabrik.steinMasse, 1)} t je Stein</div>
+        ${zeile("Bewehrung", `${de(B.fabrik.stahl)} kg Stahl`)}${zeile("Stahlfasern", `${de(B.fabrik.fasern)} kg`)}${zeile("Beton", `${de(B.fabrik.steinBeton, 1)} m³ C50/60`)}${zeile("Aushärten", B.fabrik.aushaerten)}${zeile("Ringe pro Tag", `ca. ${de(B.fabrik.ringeProTag)}`)}
+        <div class="wp-k-quelle">Korb in die Stahlform, Beton rein, rütteln, unter Folie erhärten, ausschalen, lagern.</div>`
+      : `<div class="wp-k-titel">Fabrik an Land</div><div class="wp-k-zahl">${de(B.fabrik.beton)} m³ Beton</div>
+        ${zeile("Segment", `${B.fabrik.segLaenge} m lang`)}${zeile("Bewehrungsstahl", `${de(B.fabrik.stahl)} t`)}${zeile("Aushärten", B.fabrik.aushaerten)}${zeile("Segmente je Element", String(B.fabrik.proElement))}
+        <div class="wp-k-quelle">Bewehrungskorb flechten, Schalung, Beton in einem Guss, ausschalen, Segment vorschieben (Taktverfahren).</div>`);
+    else if (art === "ausbau") {
+      const gew = AUSBAU.filter(([k]) => (k !== "oberleitung" || I.bahn) && (k !== "luefter" || I.luefter) && (k !== "markierung" || I.strasse));
+      karte(art, `<div class="wp-k-titel">Innenausbau</div><div class="wp-k-zahl">${gew.length} Gewerke</div>${gew.map(([k], i) => zeile(`${i + 1}.`, AUSBAU_TEXT[k])).join("")}`);
+    }
     else if (art === "bauweise") karte(art, ring
       ? `<div class="wp-k-titel">Tunnelbohrmaschine</div><div class="wp-k-zahl">${de(B.tbm.anzahl)} × Ø ${de(B.tbm.durchmesser, 1)} m</div>
         ${zeile("Bauart", B.tbm.typ)}${zeile("Länge mit Nachläufer", `${de(B.tbm.laenge)} m`)}${zeile("Röhren", kz(e, "Röhren"))}${zeile("Aushub", kz(e, "Aushub"))}
@@ -205,18 +220,24 @@
     const bau = new T.Group(); scene.add(bau);
     const innen = new T.Group(); bau.add(innen);
     const fahrzeuge = [];
-    const S0 = { T, renderer, scene, cam, lampe, hemi, sonne, zCut, nebel, schichten, boden, scan, bau, innen, fahrzeuge, ring, unter, L, X0, X1, yGrund, yA, R, tt, rohre, yTop, yBot, Bw, H, Wd };
+    const S0 = { teile: {}, T, renderer, scene, cam, lampe, hemi, sonne, zCut, nebel, schichten, boden, scan, bau, innen, fahrzeuge, ring, unter, L, X0, X1, yGrund, yA, R, tt, rohre, yTop, yBot, Bw, H, Wd };
 
     // --- Innenausbau-Bausteine (gemeinsam für Element-Kammern und Röhren)
-    const reihe = (geo, m, xs, f) => { const im = new T.InstancedMesh(geo, m, xs.length); const o = new T.Object3D(); xs.forEach((x, i) => { f(o, x, i); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); innen.add(im); return im; };
+    let kat = "fahrbahn";
+    const add = (o) => { innen.add(o); (S0.teile[kat] ||= []).push(o); };
+    const reihe = (geo, m, xs, f) => { const im = new T.InstancedMesh(geo, m, xs.length); const o = new T.Object3D(); xs.forEach((x, i) => { f(o, x, i); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); add(im); return im; };
     const alle = (ab, schritt) => { const xs = []; for (let x = X0 + ab; x < X1; x += schritt) xs.push(x); return xs; };
     function fahrbahn(zMitte, breite, yBoden, richtung, mitGehweg = true) {
-      const b = new T.Mesh(new T.BoxGeometry(LEN, 0.25, breite), asphalt); b.position.set(0, yBoden + 0.12, zMitte); innen.add(b);
+      kat = "fahrbahn";
+      const b = new T.Mesh(new T.BoxGeometry(LEN, 0.25, breite), asphalt); b.position.set(0, yBoden + 0.12, zMitte); add(b);
       const nS = I.fahrstreifen || 2, sb = I.streifenBreite || 3.5, z0 = zMitte - (nS * sb) / 2;
+      kat = "markierung";
       // Randlinien durchgehend, Leitlinien 6 m Strich / 12 m Lücke
-      for (const z of [z0, z0 + nS * sb]) { const l = new T.Mesh(new T.BoxGeometry(LEN, 0.03, 0.15), weiss); l.position.set(0, yBoden + 0.26, z); innen.add(l); }
+      for (const z of [z0, z0 + nS * sb]) { const l = new T.Mesh(new T.BoxGeometry(LEN, 0.03, 0.15), weiss); l.position.set(0, yBoden + 0.26, z); add(l); }
       for (let k = 1; k < nS; k++) reihe(new T.BoxGeometry(6, 0.03, 0.15), weiss, alle(3, 18), (o, x) => o.position.set(x, yBoden + 0.26, z0 + k * sb));
-      if (mitGehweg) { const g = new T.Mesh(new T.BoxGeometry(LEN, 0.9, 1.0), betonDunkel); g.position.set(0, yBoden + 0.45, zMitte + (breite / 2 - 0.5) * (richtung > 0 ? 1 : -1)); innen.add(g); }
+      kat = "fahrbahn";
+      if (mitGehweg) { const g = new T.Mesh(new T.BoxGeometry(LEN, 0.9, 1.0), betonDunkel); g.position.set(0, yBoden + 0.45, zMitte + (breite / 2 - 0.5) * (richtung > 0 ? 1 : -1)); add(g); }
+      kat = "fahrzeug";
       // Autos fahren in Fahrtrichtung
       const farben = [0xd8dde3, 0x1f4e8c, 0xb3261e, 0x2b2f35, 0x8a8f96, 0xe7c34a];
       for (let k = 0; k < 7; k++) {
@@ -229,37 +250,43 @@
         auto.position.set(X0 + ((k * 61) % LEN), yBoden + 0.25, z0 + sb * (k % nS + 0.5));
         auto.userData = { v: (lkw ? 22 : 28 + (k % 3) * 3) * richtung };
         if (richtung < 0) auto.rotation.y = Math.PI;
-        innen.add(auto); fahrzeuge.push(auto);
+        add(auto); fahrzeuge.push(auto);
       }
     }
     function gleis(zMitte, yBoden, yFahrdraht, richtung) {
-      const bett = new T.Mesh(new T.BoxGeometry(LEN, 0.5, 3.4), betonDunkel); bett.position.set(0, yBoden + 0.25, zMitte); innen.add(bett);
+      kat = "fahrbahn";
+      const bett = new T.Mesh(new T.BoxGeometry(LEN, 0.5, 3.4), betonDunkel); bett.position.set(0, yBoden + 0.25, zMitte); add(bett);
       reihe(new T.BoxGeometry(0.26, 0.2, 2.6), mat(0x9a9590), alle(0.3, 0.65), (o, x) => o.position.set(x, yBoden + 0.6, zMitte));
-      for (const dz of [-0.7175, 0.7175]) { const s = new T.Mesh(new T.BoxGeometry(LEN, 0.17, 0.07), stahl); s.position.set(0, yBoden + 0.78, zMitte + dz); innen.add(s); }
-      const draht = new T.Mesh(new T.BoxGeometry(LEN, 0.03, 0.03), mat(0xb87333, { metalness: 0.8 })); draht.position.set(0, yFahrdraht, zMitte); innen.add(draht);
+      for (const dz of [-0.7175, 0.7175]) { const s = new T.Mesh(new T.BoxGeometry(LEN, 0.17, 0.07), stahl); s.position.set(0, yBoden + 0.78, zMitte + dz); add(s); }
+      kat = "oberleitung";
+      const draht = new T.Mesh(new T.BoxGeometry(LEN, 0.03, 0.03), mat(0xb87333, { metalness: 0.8 })); draht.position.set(0, yFahrdraht, zMitte); add(draht);
       reihe(new T.BoxGeometry(0.1, 0.8, 0.1), stahl, alle(20, 50), (o, x) => o.position.set(x, yFahrdraht + 0.4, zMitte));
+      kat = "fahrzeug";
       const zug = new T.Group();
       const wagen = new T.Mesh(new T.BoxGeometry(200, 3.9, 2.9), mat(0xe8ecef, { metalness: 0.4, roughness: 0.3 })); wagen.position.y = 2.6; zug.add(wagen);
       const band = new T.Mesh(new T.BoxGeometry(200.2, 0.7, 2.95), new T.MeshBasicMaterial({ color: 0xffe9b0 })); band.position.y = 2.95; zug.add(band);
       const streifen = new T.Mesh(new T.BoxGeometry(200.3, 0.25, 3.0), new T.MeshBasicMaterial({ color: 0xff8a1e })); streifen.position.y = 1.9; zug.add(streifen);
       zug.position.set(X0 - 120, yBoden + 0.9, zMitte); zug.userData = { v: 45 * richtung, lang: 200 };
       if (richtung < 0) zug.position.x = X1 + 120;
-      innen.add(zug); fahrzeuge.push(zug);
+      add(zug); fahrzeuge.push(zug);
     }
     function decke(zMitte, yDecke, breite, mitLuefter) {
+      kat = "licht";
       for (const dz of [-breite / 2 + 0.6, breite / 2 - 0.6]) reihe(new T.BoxGeometry(1.2, 0.12, 0.3), leuchte, alle(2, I.licht), (o, x) => o.position.set(x, yDecke - 0.1, zMitte + dz));
+      kat = "luefter";
       if (mitLuefter) {
         const rohr = new T.CylinderGeometry(0.65, 0.65, 3.2, 20, 1, true); rohr.rotateZ(Math.PI / 2);
         for (const x of alle(60, 120)) for (const dz of [-1.2, 1.2]) {
           const f = new T.Group(); const m = new T.Mesh(rohr, mat(0x9ba3ab, { metalness: 0.7, side: T.DoubleSide })); f.add(m);
           const fluegel = new T.Mesh(new T.BoxGeometry(0.05, 1.1, 0.18), mat(0x333333)); fluegel.userData.dreht = true; f.add(fluegel);
           const f2 = fluegel.clone(); f2.rotation.x = Math.PI / 2; f2.userData.dreht = true; f.add(f2);
-          f.position.set(x, yDecke - 0.9, zMitte + dz); innen.add(f); (S0.luefter ||= []).push(fluegel, f2);
+          f.position.set(x, yDecke - 0.9, zMitte + dz); add(f); (S0.luefter ||= []).push(fluegel, f2);
         }
       }
     }
     function notausgang(x, z, yBoden, seite) {
       // seite: +1 Tür in der Wand bei größerem z
+      kat = "tuer";
       const tuer = new T.Group();
       // Tür schaut nach +z; liegt die Wand bei größerem z (seite +1), wird sie umgedreht
       const rahmen = new T.Mesh(new T.BoxGeometry(2.3, 2.6, 0.2), mat(0x1a8f4a)); rahmen.position.y = 1.3; tuer.add(rahmen);
@@ -267,9 +294,9 @@
       const schildN = textSprite(T, "🏃 NOTAUSGANG", "#169a4c", 0.55); schildN.position.set(0, 3.1, 0.15); tuer.add(schildN);
       const strip = new T.Mesh(new T.BoxGeometry(14, 0.12, 0.12), gruen); strip.position.set(0, 0.25, 0.2); tuer.add(strip);
       tuer.position.set(x, yBoden, z); if (seite > 0) tuer.rotation.y = Math.PI;
-      innen.add(tuer); (S0.tueren ||= []).push({ g: tuer, blatt, x, z, yBoden, seite });
+      add(tuer); (S0.tueren ||= []).push({ g: tuer, blatt, x, z, yBoden, seite });
     }
-    function hydranten(z, yBoden) { reihe(new T.BoxGeometry(0.6, 1.0, 0.25), rot, alle(40, 125), (o, x) => o.position.set(x, yBoden + 1.2, z)); }
+    function hydranten(z, yBoden) { kat = "hydrant"; reihe(new T.BoxGeometry(0.6, 1.0, 0.25), rot, alle(40, 125), (o, x) => o.position.set(x, yBoden + 1.2, z)); }
     const tuerXs = () => { const xs = alle(25, I.notAbstand); return xs.length ? xs : [25]; };
 
     if (!ring) {
@@ -301,7 +328,7 @@
       for (const k of kam) {
         if (k.typ === "strasse") { fahrbahn(k.zm, k.breite, yIn0, k.name.includes("Süd") ? -1 : 1); decke(k.zm, yIn1, k.breite, true); hydranten(k.z0 + 0.15, yIn0); }
         else if (k.typ === "bahn") { gleis(k.zm, yIn0, yIn1 - 0.6, k.name.includes("Ost") ? -1 : 1); decke(k.zm, yIn1, k.breite, false); }
-        else { const b = new T.Mesh(new T.BoxGeometry(LEN, 0.1, k.breite), betonDunkel); b.position.set(0, yIn0 + 0.05, k.zm); innen.add(b); reihe(new T.BoxGeometry(0.8, 0.1, 0.3), gruen, alle(4, 8), (o, x) => o.position.set(x, yIn1 - 0.1, k.zm)); }
+        else { kat = "fahrbahn"; const b = new T.Mesh(new T.BoxGeometry(LEN, 0.1, k.breite), betonDunkel); b.position.set(0, yIn0 + 0.05, k.zm); add(b); kat = "licht"; reihe(new T.BoxGeometry(0.8, 0.1, 0.3), gruen, alle(4, 8), (o, x) => o.position.set(x, yIn1 - 0.1, k.zm)); }
       }
       // Notausgänge: Türen aus den Kammern neben der Fluchtgalerie
       const gi = kam.findIndex((k) => k.typ === "galerie");
@@ -345,21 +372,24 @@
         if (strasse) fahrbahn(rr.z, hb * 2 - 0.4, yB, rr.richtung, true);
         else {
           gleis(rr.z + (rr.richtung > 0 ? -0.6 : 0.6), yB, yB + 6.2, rr.richtung);
-          const weg = new T.Mesh(new T.BoxGeometry(LEN, 0.6, 1.3), betonDunkel); weg.position.set(0, yB + 0.3, rr.z + (hb - 1.0) * (rr.z < 0 ? 1 : -1)); innen.add(weg);
+          kat = "fahrbahn"; const weg = new T.Mesh(new T.BoxGeometry(LEN, 0.6, 1.3), betonDunkel); weg.position.set(0, yB + 0.3, rr.z + (hb - 1.0) * (rr.z < 0 ? 1 : -1)); add(weg);
         }
         const yLicht = yA + rr.r * 0.35, zl = rr.r * Math.sqrt(1 - 0.35 * 0.35) - 0.25;
+        kat = "licht";
         for (const dz of [-zl, zl]) reihe(new T.BoxGeometry(1.2, 0.15, 0.15), leuchte, alle(2, I.licht), (o, x) => o.position.set(x, yLicht, rr.z + dz));
+        kat = "luefter";
         if (I.luefter) {
           const rohr = new T.CylinderGeometry(0.65, 0.65, 3.2, 20, 1, true); rohr.rotateZ(Math.PI / 2);
           for (const x of alle(60, 120)) for (const dz of [-1.3, 1.3]) {
             const f = new T.Group(); f.add(new T.Mesh(rohr, mat(0x9ba3ab, { metalness: 0.7, side: T.DoubleSide })));
             const fl = new T.Mesh(new T.BoxGeometry(0.05, 1.1, 0.18), mat(0x333333)); const f2 = fl.clone(); f2.rotation.x = Math.PI / 2; f.add(fl, f2); (S0.luefter ||= []).push(fl, f2);
-            f.position.set(x, yA + rr.r - 1.4, rr.z + dz); innen.add(f);
+            f.position.set(x, yA + rr.r - 1.4, rr.z + dz); add(f);
           }
         }
         // Querschlag zur Nachbarröhre: Tür auf der Innenseite
         const seite = rr.z < 0 ? 1 : -1, zw = rr.z + seite * (hb - 0.05);
         for (const x of tuerXs()) notausgang(x, zw, yB + (strasse ? 0.9 : 0.6), seite);
+        kat = "hydrant";
         reihe(new T.BoxGeometry(0.6, 1.0, 0.25), rot, alle(40, 125), (o, x) => o.position.set(x, yB + 1.8, rr.z - seite * (hb - 0.2)));
       }
       innen.visible = false;
@@ -392,6 +422,54 @@
       S0.fahrt = I.strasse ? { z: h0.z + (h0.richtung > 0 ? -1 : 1) * 1.75, y: h0.yBoden + 2.2 } : { z: h0.z + (hb0 - 1.0) * (h0.z < 0 ? 1 : -1), y: h0.yBoden + 2.3 };
     }
 
+    // ---------- Fabrik an Land: das Bauteil entsteht (Bewehrung → Schalung → Beton → ausschalen)
+    renderer.localClippingEnabled = true;
+    const WX = X1 + 170, werk = new T.Group(); werk.position.set(WX, 0, 0); werk.visible = false; scene.add(werk);
+    const platte = new T.Mesh(new T.BoxGeometry(90, 1, 80), mat(0x7d8288)); platte.position.y = 0.5; werk.add(platte);
+    for (const x of [-40, 40]) for (const z of [-36, 36]) { const st = new T.Mesh(new T.BoxGeometry(0.8, 26, 0.8), stahl); st.position.set(x, 14, z); werk.add(st); }
+    for (const z of [-36, 36]) { const tr = new T.Mesh(new T.BoxGeometry(81, 0.8, 0.8), stahl); tr.position.set(0, 26.5, z); werk.add(tr); }
+    const kran = new T.Mesh(new T.BoxGeometry(2, 1.6, 73), gelb); kran.position.set(0, 25, 0); werk.add(kran);
+    const kranSeil = new T.Mesh(new T.BoxGeometry(0.1, 8, 0.1), stahl); kranSeil.position.set(0, 20.5, 0); werk.add(kranSeil);
+    const bewehrung = new T.MeshBasicMaterial({ color: 0xc2602e, wireframe: true });
+    const schalMat = mat(0xc89b45, { roughness: 0.8 });
+    const clip = new T.Plane(new T.Vector3(0, -1, 0), 0);
+    const frisch = mat(0xb9bdc0, { clippingPlanes: [clip], roughness: 0.85 });
+    const kaefige = [], schalungen = [];
+    let werkMitte = 10, werkH = 10, werkBreite = 40;
+    if (!ring) {
+      const El = B.element, wand = El.wand, segL = B.fabrik.segLaenge, y0 = 1;
+      const H2 = El.hoehe, yIn0 = y0 + El.sohle, yIn1 = y0 + H2 - El.decke;
+      const teile = [[segL, El.sohle, Bw, y0 + El.sohle / 2, 0], [segL, El.decke, Bw, y0 + H2 - El.decke / 2, 0]];
+      let zw = -Bw / 2 + wand / 2;
+      teile.push([segL, yIn1 - yIn0, wand, (yIn0 + yIn1) / 2, zw]);
+      for (const k of B.kammern) { zw += k.breite + wand; teile.push([segL, yIn1 - yIn0, wand, (yIn0 + yIn1) / 2, zw]); }
+      for (const [lx, ly, lz, y, z] of teile) {
+        const n = (a, m) => Math.max(2, Math.min(m, Math.round(a / 0.9)));
+        const korb = new T.Mesh(new T.BoxGeometry(lx * 0.98, ly * 0.8, lz * 0.95, n(lx, 26), n(ly, 3), n(lz, 46)), bewehrung); korb.position.set(0, y, z); korb.visible = false; werk.add(korb); kaefige.push(korb);
+        const b = new T.Mesh(new T.BoxGeometry(lx, ly, lz), frisch); b.position.set(0, y, z); werk.add(b);
+      }
+      for (const sz of [-1, 1]) { const sch = new T.Mesh(new T.BoxGeometry(segL + 1, H2 + 0.6, 0.3), schalMat); sch.position.set(0, y0 + H2 / 2, sz * (Bw / 2 + 0.2)); sch.userData = { z: sch.position.z, sz }; werk.add(sch); schalungen.push(sch); }
+      for (const sx of [-1, 1]) { const st = new T.Mesh(new T.BoxGeometry(0.3, H2 + 0.6, Bw + 0.6), schalMat); st.position.set(sx * (segL / 2 + 0.2), y0 + H2 / 2, 0); st.userData = { x: st.position.x, sx }; werk.add(st); schalungen.push(st); }
+      Object.assign(S0, { werkY0: y0, werkY1: y0 + H2 });
+      werkMitte = y0 + H2 / 2; werkH = H2; werkBreite = Bw;
+    } else {
+      // ein Tübbing, oben liegend wie in der Form (Bogen nach oben)
+      const Rg = B.ring, w1 = (2 * Math.PI) / (Rg.steine + 1 / 3), a0 = Math.PI / 2 - w1 / 2;
+      const sh = new T.Shape(); sh.absarc(0, 0, R + tt, a0, a0 + w1, false); sh.absarc(0, 0, R, a0 + w1, a0, true);
+      const geo = new T.ExtrudeGeometry(sh, { depth: Rg.breite, bevelEnabled: false, curveSegments: 24 }); geo.translate(0, 0, -Rg.breite / 2);
+      const unten = R * Math.cos(w1 / 2), y0 = 1.4;
+      const g = new T.Group(); g.position.y = y0 - unten; g.position.y = y0 - unten; werk.add(g);
+      const korbGeo = new T.ExtrudeGeometry(sh, { depth: Rg.breite * 0.8, bevelEnabled: false, curveSegments: 14, steps: 6 }); korbGeo.translate(0, 0, -Rg.breite * 0.4);
+      const korb = new T.Mesh(korbGeo, bewehrung); korb.visible = false; g.add(korb); kaefige.push(korb);
+      g.add(new T.Mesh(geo, frisch));
+      const breite = 2 * (R + tt) * Math.sin(w1 / 2), hoeh = (R + tt - unten), tief = Rg.breite;
+      for (const sz of [-1, 1]) { const sch = new T.Mesh(new T.BoxGeometry(breite + 1, hoeh + 0.6, 0.35), mat(0x4a5058, { metalness: 0.6 })); sch.position.set(0, y0 + hoeh / 2, sz * (tief / 2 + 0.2)); sch.userData = { z: sch.position.z, sz }; werk.add(sch); schalungen.push(sch); }
+      for (const sx of [-1, 1]) { const st = new T.Mesh(new T.BoxGeometry(0.35, hoeh + 0.6, tief + 0.7), mat(0x4a5058, { metalness: 0.6 })); st.position.set(sx * (breite / 2 + 0.2), y0 + hoeh / 2, 0); st.userData = { x: st.position.x, sx }; werk.add(st); schalungen.push(st); }
+      Object.assign(S0, { werkY0: y0, werkY1: y0 + hoeh + 0.2 });
+      werkMitte = y0 + hoeh / 2; werkH = hoeh; werkBreite = breite * 1.6;
+    }
+    Object.assign(S0, { werk, WX, kaefige, schalungen, clip, kranSeil, werkMitte, werkH, werkBreite });
+
     S = { ...S0, raf: 0, blick: { ziel: new T.Vector3(0, yGrund / 2, 0), dist: 420, hoch: 0.35, dreh: 0.9 }, ziehen: null, zoom: 1 };
     canvas.addEventListener("pointerdown", (ev) => { if (S) S.ziehen = { x: ev.clientX, y: ev.clientY, d: S.blick.dreh, h: S.blick.hoch }; });
     addEventListener("pointerup", () => { if (S) S.ziehen = null; });
@@ -422,9 +500,26 @@
     if (c.width !== Math.round(w * renderer.getPixelRatio()) || c.height !== Math.round(h * renderer.getPixelRatio())) { renderer.setSize(w, h, false); cam.aspect = w / Math.max(1, h); cam.updateProjectionMatrix(); }
     const V = (x, y, z) => new T.Vector3(x, y, z);
     const B = e.bau, I = B.innen, W = e.werte || {};
-    const ts = seit("strecke"), tv = seit("vermessung"), tb = seit("bauweise"), tt = seit("bauteile"), ti = seit("innen"), tsi = seit("sicherheit"), tf = seit("fertig");
-    const fertigBau = tt >= 0 || ti >= 0 || tf >= 0;
-    const drinnen = (ti >= 0 || tsi >= 0) && tf < 0;
+    const ts = seit("strecke"), tv = seit("vermessung"), tw = seit("fabrik"), tb = seit("bauweise"), tt = seit("bauteile"), ta = seit("ausbau"), ti = seit("innen"), tsi = seit("sicherheit"), tf = seit("fertig");
+    const fertigBau = tt >= 0 || ta >= 0 || tf >= 0;
+    const drinnen = ta >= 0 && tf < 0;
+    const ausbauJetzt = ta >= 0 && ti < 0;
+
+    // --- Fabrik: Bewehrung → Schalung → Beton steigt → Schalung weg
+    const fabrikJetzt = tw >= 0 && tb < 0;
+    S.werk.visible = fabrikJetzt;
+    if (fabrikJetzt) {
+      S.kaefige.forEach((k, i) => { k.visible = tw > 0.4 + i * (2.4 / S.kaefige.length) && tw < 9.5; });
+      const zu = ease((tw - 3) / 1.4), auf = ease((tw - 9.6) / 1.6);
+      for (const sch of S.schalungen) {
+        const weg = (1 - zu) * 14 + auf * 10;
+        if (sch.userData.sz) sch.position.z = sch.userData.z + sch.userData.sz * weg; else sch.position.x = sch.userData.x + sch.userData.sx * weg;
+        sch.visible = tw > 2.8;
+      }
+      const fuell = ease((tw - 4.6) / 4.6);
+      S.clip.constant = S.werkY0 + 0.001 + fuell * (S.werkY1 - S.werkY0 + 0.5);
+      S.kranSeil.scale.y = 1 + Math.sin(tw * 1.3) * 0.2;
+    }
 
     // --- Vermessung: Scan-Linie fährt einmal über den Boden
     S.scan.visible = tv >= 0 && tb < 0;
@@ -443,7 +538,7 @@
       }
       if (tb >= 0 && !fertigBau) { const rr = S.rohre[0]; ziel = V(rr.tbm.position.x - 25, S.yA, rr.z); dist = 70 + S.R * 4; hoch = 0.25; dreh = 1.05; }
       // Tübbing-Ring auseinandergezogen, Steine fügen sich nacheinander zusammen
-      S.demo.visible = tt >= 0 && ti < 0 && tf < 0;
+      S.demo.visible = tt >= 0 && ta < 0;
       if (S.demo.visible) {
         S.steine.forEach((m, k) => { const e2 = ease((tt - 1 - k * 0.45) / 0.8); const off = (1 - e2) * 6 + 0.6 * (1 - ease((tt - 6) / 1.5)); m.position.set(Math.cos(m.userData.mitte) * off, Math.sin(m.userData.mitte) * off, 0); });
         ziel = V(0, S.demoY, 0); dist = S.R * 4.2 + 8; hoch = 0.12; dreh = 0.45;
@@ -455,18 +550,27 @@
       S.kies.visible = graben > 0.99;
       S.elemente[0].visible = tb >= 6 || fertigBau;
       const sinken = tt < 0 ? 0 : ease((tt - 3) / 7);
-      S.elemente[1].visible = tt >= 0 || ti >= 0 || tf >= 0;
-      S.elemente[1].position.y = (1 - (ti >= 0 || tf >= 0 ? 1 : sinken)) * (-S.yBot - El.hoehe * 0.15);
-      S.pontons.visible = (ti < 0 && tf < 0) && sinken < 1 && !(tt >= 0 && tt < 3.5);
+      S.elemente[1].visible = tt >= 0;
+      S.elemente[1].position.y = (1 - (ta >= 0 ? 1 : sinken)) * (-S.yBot - El.hoehe * 0.15);
+      S.pontons.visible = ta < 0 && sinken < 1 && !(tt >= 0 && tt < 3.5);
       if (tb >= 0 && !fertigBau) { ziel = V(-El.laenge / 2, S.yBot, 0); dist = 260; hoch = 0.3; dreh = 0.8; }
-      S.demo.visible = tt >= 0 && tt < 3.5 && ti < 0 && tf < 0;
+      S.demo.visible = tt >= 0 && tt < 3.5 && ta < 0;
       if (S.demo.visible) { ziel = V(0, S.demoY, 0); dist = S.Bw * 1.2 + 10; hoch = 0.1; dreh = 0.15; }
-      else if (tt >= 0 && ti < 0 && tf < 0) { ziel = V(El.laenge / 2, S.yBot + S.elemente[1].position.y, 0); dist = 300; hoch = 0.22; dreh = 0.75; }
+      else if (tt >= 0 && ta < 0) { ziel = V(El.laenge / 2, S.yBot + S.elemente[1].position.y, 0); dist = 300; hoch = 0.22; dreh = 0.75; }
     }
     if (ts >= 0 && tv < 0) { ziel = V(0, S.yGrund / 2, 0); dist = 460; hoch = 0.32; dreh = 0.9 + ts * 0.02; }
     if (tv >= 0 && tb < 0) { ziel = V(S.scan.position.x, S.yGrund - 10, 0); dist = 240; hoch = 0.12; dreh = 1.45; }
+    if (fabrikJetzt) { ziel = V(S.WX, S.werkMitte, 0); dist = S.ring ? 16 : S.werkBreite * 1.1 + 14; hoch = 0.38; dreh = 0.85 + tw * 0.015; }
     if (tf >= 0) { ziel = V(0, (S.ring ? S.yA : S.yBot) / 2, 0); dist = 520; hoch = 0.3; dreh = 0.6 + tf * 0.04; }
     S.innen.visible = drinnen || tf >= 0;
+    // Innenausbau: Gewerk für Gewerk sichtbar, Fahrzeuge erst danach
+    let stufe = "";
+    for (const [k, liste] of Object.entries(S.teile)) {
+      let an = true;
+      if (ausbauJetzt) { const ab = AUSBAU.find(([n]) => n === k); an = ab ? ta >= ab[1] : false; if (ab && an) stufe = k; }
+      for (const o of liste) o.visible = an;
+    }
+    if (ausbauJetzt) stufe = AUSBAU.filter(([n, t]) => ta >= t && S.teile[n]?.length).at(-1)?.[0] || "";
 
     // --- Fahrzeuge, Lüfter
     for (const f of S.fahrzeuge) {
@@ -493,20 +597,22 @@
         cam.lookAt(V(blickX, tuer.yBoden + 1.5, tuer.z));
         schild("tuer", V(tuer.x, tuer.yBoden + 3.6, tuer.z), `Notausgang · alle ${de(I.notAbstand)} m`, true);
       } else {
-        x = S.X0 + 15 + ((ti * 9) % (S.X1 - S.X0 - 40));
+        x = ausbauJetzt ? S.X0 + 40 + ta * 1.5 : S.X0 + 15 + ((ti * 9) % (S.X1 - S.X0 - 40));
         const soll = V(x, fz.y, fz.z);
         if (cam.position.distanceTo(soll) > 30) cam.position.copy(soll); else cam.position.lerp(soll, 1 - Math.exp(-dt * 8));
         cam.lookAt(V(x + 40, fz.y - 0.6, fz.z));
         schild("tuer", V(0, 0, 0), "", false);
       }
+      schild("stufe", V(x + 25, fz.y + 0.6, fz.z), stufe ? `Jetzt: ${AUSBAU_TEXT[stufe]}` : "", ausbauJetzt && Boolean(stufe));
       S.lampe.intensity = 1.3; S.lampe.position.copy(cam.position); S.hemi.intensity = 0.28; S.sonne.intensity = 0.08;
       scene.fog.near = 20; scene.fog.far = 260; scene.fog.color.setHex(0x14100c); scene.background.setHex(0x0b0a09);
     } else {
       S.lampe.intensity = 0; S.hemi.intensity = 0.95; S.sonne.intensity = 0.9;
+      schild("stufe", V(0, 0, 0), "", false);
       schild("tuer", V(0, 0, 0), "", false);
       scene.fog.near = 900; scene.fog.far = 4000; scene.fog.color.setHex(0x1a2a3d); scene.background.setHex(0x0a1422);
       const hand = S.ziehen || performance.now() - (S.hand || 0) < 4000;
-      const k = 1 - Math.exp(-dt * 2.2);
+      const k = 1 - Math.exp(-dt);
       B0.ziel.lerp(ziel, k); B0.dist += (dist * S.zoom - B0.dist) * k;
       if (!hand) { B0.hoch += (hoch - B0.hoch) * k; B0.dreh += (dreh - B0.dreh) * k; }
       const ch = Math.cos(B0.hoch);
@@ -529,9 +635,14 @@
     } else {
       zeig("graben", V(S.X0 * 0.5, S.yGrund + 2, 0), "Graben im Meeresboden", tb >= 0 && !fertigBau);
       zeig("el1", V(-B.element.laenge / 2, S.yTop + 3, 0), `Element ${de(B.element.laenge)} m · ${de(B.element.masse)} t`, tb >= 6 && !fertigBau);
-      zeig("el2", V(B.element.laenge / 2, S.yTop + S.elemente[1].position.y + 6, 0), "nächstes Element sinkt ab", tt >= 3 && ti < 0 && tf < 0);
+      zeig("el2", V(B.element.laenge / 2, S.yTop + S.elemente[1].position.y + 6, 0), "nächstes Element sinkt ab", tt >= 3 && ta < 0);
       for (const k of S.kam) zeig(`k-${k.z0}`, V(12.5, S.demoY, k.zm), k.name, S.demo.visible && tt > 0.8);
     }
+    const wk = (dy) => V(S.WX, S.werkY1 + dy, 0);
+    zeig("f1", wk(2.5), S.ring ? `Bewehrungskorb ${de(B.fabrik.stahl)} kg + Stahlfasern` : `Bewehrung ${de(B.fabrik.stahl)} t Stahl`, fabrikJetzt && tw > 0.5 && tw < 3);
+    zeig("f2", wk(2.5), S.ring ? "Stahlform schließt" : "Schalung", fabrikJetzt && tw >= 3 && tw < 4.6);
+    zeig("f3", wk(2.5), S.ring ? `Beton ${de(B.fabrik.steinBeton, 1)} m³` : `Beton ${de(B.fabrik.beton)} m³`, fabrikJetzt && tw >= 4.6 && tw < 9.6);
+    zeig("f4", wk(2.5), S.ring ? `Ausschalen · ${de(B.fabrik.steinMasse, 1)} t` : `Ausschalen nach ${B.fabrik.aushaerten}`, fabrikJetzt && tw >= 9.6);
     renderer.render(scene, cam);
   }
 

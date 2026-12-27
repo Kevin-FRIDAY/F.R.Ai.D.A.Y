@@ -72,7 +72,7 @@ test("Fehmarnbelt 30 m tief → Absenktunnel mit Elementen und Auftriebsnachweis
     assert.equal(r.bau.art, "element");
     assert.deepEqual(r.bau.kammern.map((k) => k.typ), ["strasse", "strasse", "galerie", "bahn", "bahn"]);
     assert.ok(r.bau.innen.licht > 0 && r.bau.innen.notAbstand === 110);
-    assert.deepEqual(r.schritte.map((x) => x.art), ["strecke", "vermessung", "bauweise", "bauteile", "innen", "sicherheit", "fertig"]);
+    assert.deepEqual(r.schritte.map((x) => x.art), ["strecke", "vermessung", "fabrik", "bauweise", "bauteile", "ausbau", "innen", "sicherheit", "fertig"]);
     for (const x of r.schritte) assert.ok(r.sprechen.includes(x.start), x.art);
   } finally { globalThis.fetch = altFetch; }
 });

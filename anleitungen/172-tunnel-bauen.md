@@ -33,10 +33,12 @@ Nach dem kurzen Blick auf die Karte öffnet sich das Bau-Fenster, so wie beim Wi
 
 1. **Strecke:** Meer und Boden im Schnitt, der Tunnel liegt davor frei.
 2. **Vermessen:** Eine orange Scan-Linie fährt über den Meeresboden.
-3. **Bauen:** Beim Absenktunnel wird der Graben ausgebaggert und das erste Element liegt. Beim Bohrtunnel fährt die gelbe Bohrmaschine, hinter ihr entstehen die Ringe.
-4. **Bauteile:** Das Bauteil groß und auseinandergezogen: das Betonelement mit seinen Kammern (Straßen, Fluchtgalerie, Gleise) oder der Tübbing-Ring mit Schlussstein und Bolzen. Danach schwimmt das nächste Element ein und sinkt ab.
-5. **Innen:** Fahrt durch den Tunnel mit Fahrstreifen, Gleis und Oberleitung, LED-Licht, Ventilatoren, Hydranten, Autos und Zug.
-6. **Notausgang:** Friday hält an einer Notausgangstür, die Tür geht auf.
-7. **Fertig:** Die Kamera fährt heraus, dazu Bauzeit und Kosten.
+3. **Fabrik:** In einer Halle an Land entsteht das Bauteil: erst der Korb aus Bewehrungsstahl, dann kommt die Schalung (beim Tübbing die Stahlform) drumherum, der Beton steigt hoch, zum Schluss wird ausgeschalt. Dazu Stahl, Beton und Gewicht.
+4. **Bauen:** Beim Absenktunnel wird der Graben ausgebaggert und das erste Element liegt. Beim Bohrtunnel fährt die gelbe Bohrmaschine, hinter ihr entstehen die Ringe.
+5. **Bauteile:** Das Bauteil groß und auseinandergezogen: das Betonelement mit seinen Kammern (Straßen, Fluchtgalerie, Gleise) oder der Tübbing-Ring mit Schlussstein und Bolzen. Danach schwimmt das nächste Element ein und sinkt ab.
+6. **Ausbau:** Von innen siehst du, wie nacheinander Fahrbahn bzw. Gleis, Markierung, Oberleitung, Licht, Ventilatoren, Hydranten und Notausgangstüren dazukommen.
+7. **Innen:** Fahrt durch den Tunnel mit Fahrstreifen, Gleis und Oberleitung, LED-Licht, Ventilatoren, Hydranten, Autos und Zug.
+8. **Notausgang:** Friday hält an einer Notausgangstür, die Tür geht auf.
+9. **Fertig:** Die Kamera fährt heraus, dazu Bauzeit und Kosten.
 
 Unten im Fenster kannst du jeden Schritt selbst antippen. Oben gibt es „🚗 Von innen“ und „🌊 Von außen“. Mit der Maus oder dem Finger drehst du die Ansicht. Im Geo-Bau-Fenster öffnet „🚇 Bau & von innen“ das Fenster jederzeit wieder.
