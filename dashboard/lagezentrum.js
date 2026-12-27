@@ -933,7 +933,7 @@ const SAT_PARALLEL = 18, SAT_CACHE = 1100, SAT_BASIS = 3;
       const rc = reliefCanvas.getContext("2d");
       rc.setTransform(1, 0, 0, 1, 0, 0); rc.clearRect(0, 0, hw, hh);
       meshS = 0.5;
-      const rDa = kachelSchicht(rc, "relief", Math.min(zZiel, 11), 2, schicht, 10);
+      const rDa = kachelSchicht(rc, "relief", Math.min(zZiel, 11), 2, schicht, 10, 2);
       meshS = 1;
       if (rDa) {
         ctx.globalCompositeOperation = "multiply";
@@ -945,7 +945,7 @@ const SAT_PARALLEL = 18, SAT_CACHE = 1100, SAT_BASIS = 3;
       meerCanvas = leinwand(meerCanvas, w, h);
       const mc = meerCanvas.getContext("2d");
       mc.setTransform(1, 0, 0, 1, 0, 0); mc.clearRect(0, 0, w, h);
-      if (kachelSchicht(mc, "tiefe", Math.min(zZiel, 10), 2, schicht, 10)) {
+      if (kachelSchicht(mc, "tiefe", Math.min(zZiel, 10), 2, schicht, 10, 2)) {
         const unter = (geoSets[geoMode]?.features || []).filter((f) => UNTER_NN.has(String(f.id).padStart(3, "0")));
         if (unter.length) {
           mc.setTransform(k, 0, 0, k, ox, oy);
@@ -1047,7 +1047,10 @@ const SAT_PARALLEL = 18, SAT_CACHE = 1100, SAT_BASIS = 3;
   // Gibt zurück, ob überhaupt etwas gezeichnet wurde.
   // v8.10.0: Wolken und Stadtlichter sind weich – sie werden auf halber Auflösung gemalt (meshS = 0.5) und hochskaliert.
   let meshS = 1;
-  function kachelSchicht(ctx, quelle, zZiel, basis, { vorne, proj, w, h, grob, txk, tyk, sk, lon0 }, nMax = 12) {
+  // v16.3.0: maxGrober = wie viele Stufen gröber eine Ersatz-Kachel höchstens sein darf. Für Relief und Meerestiefe
+  // nur 2: Die Farben sind flächig, eine 16-fach vergrößerte Kachel ergab große bunte Klötze (Kevins Foto, Andalusien).
+  // Dann lieber kurz das Satellitenbild darunter zeigen, bis die passende Kachel da ist.
+  function kachelSchicht(ctx, quelle, zZiel, basis, { vorne, proj, w, h, grob, txk, tyk, sk, lon0 }, nMax = 12, maxGrober = 99) {
     const RAND = 0.03;
     const randZellen = [];
     const zeichnen = [];
@@ -1084,7 +1087,7 @@ const SAT_PARALLEL = 18, SAT_CACHE = 1100, SAT_BASIS = 3;
 
     // v5.3.3: Grundschicht aus groben Kacheln zuerst – fehlt irgendwo eine feine Kachel (noch nicht geladen,
     // leer geliefert, Zelle ausgelassen), sieht man dort ein etwas unschärferes Bild statt eines dunklen Rechtecks.
-    if (zZiel > basis) {
+    if (zZiel > basis && zZiel - basis <= maxGrober) {
       const nB = 2 ** basis;
       for (let yB = 0; yB < nB; yB++) for (let xB = 0; xB < nB; xB++) {
         if (!imBild(basis, xB, yB)) continue;
@@ -1098,7 +1101,7 @@ const SAT_PARALLEL = 18, SAT_CACHE = 1100, SAT_BASIS = 3;
       let kz = z, kx = x, ky = y, kachel = satKachel(z, x, y, !imFlug || z <= 6, quelle);
       // Fehlt die Kachel noch: die nächstgröbere geladene nehmen (Ausschnitt daraus). Die Stufe zwei darüber
       // wird dabei mit angefragt – eine Kachel dort deckt 16 feine ab und ist schnell da (scharf in Etappen).
-      while ((!kachel || !kachel.ok) && kz > 0) {
+      while ((!kachel || !kachel.ok) && kz > 0 && z - kz < maxGrober) {
         kz--; kx >>= 1; ky >>= 1;
         kachel = satKachel(kz, kx, ky, kz === z - 2 && !imFlug, quelle);
       }

@@ -5442,3 +5442,17 @@ html.set-ohne-haken #sync-toast.ok, html.set-ohne-haken .fh-haken.fh-ok { displa
 .lz-kernpunkte { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.45; }
 .lz-kernpunkte li { margin: 2px 0; }
 .lz-ausblick { font-size: 12px; opacity: .85; margin-top: 6px; }
+
+/* v16.3.0 Solartisch – gleiche Bühne wie das Windrad */
+#st-schilder { position: absolute; inset: 0; pointer-events: none; }
+#st-karten { position: absolute; top: 14px; right: 14px; width: min(320px, 44%); pointer-events: none; }
+@media (max-width: 760px) { #st-karten { top: auto; bottom: 12px; left: 12px; right: 12px; width: auto; } }
+#solartisch .wr-karte { background: rgba(8, 13, 20, .88); color: #eef3f8; border: 1px solid rgba(255, 138, 31, .45); backdrop-filter: blur(8px); }
+#solartisch .wr-karte .wp-k-titel { color: #ff9d3f; }
+#solartisch .wr-karte .wp-k-zahl { color: #fff; }
+#solartisch .wr-karte .wp-k-zeile { border-top-color: rgba(255, 255, 255, .1); }
+#solartisch .wr-karte .wp-k-zeile span { color: #9fb0c3; }
+#solartisch .wr-karte .wp-k-zeile b { color: #eef3f8; }
+#solartisch .wr-karte .wp-k-zeile.gross b { color: #ff9d3f; }
+#solartisch .wr-karte .wp-k-quelle { color: #7d8ea2; }
+#st-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
