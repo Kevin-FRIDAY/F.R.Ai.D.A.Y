@@ -288,7 +288,7 @@ export async function planeTunnel(wunsch, hilfe = {}) {
   const titel = strecke ? `${strecke}-Tunnel` : unterWasser ? "Unterwasser-Tunnel" : gebirge ? "Bergtunnel" : "Tunnel";
   const nutzWort = b.nutzung === "bahn" ? "Bahntunnel" : b.nutzung === "strasse" ? "Straßentunnel" : "Straßen- und Bahntunnel";
   const km = laenge / 1000;
-  // v16.4.0 Bauteile und Innenausbau (für das Bau-Fenster wie beim Windpark)
+  // v16.5.0 Bauteile und Innenausbau (für das Bau-Fenster wie beim Windpark)
   const bau = bauteile(b, q, { notAbstand, laenge, unterWasser, maxWasserTiefe, wasserLaenge, elemente, maschinen });
   const S = [
     ["strecke", [...b.hinweise, `Ich baue einen ${nutzWort} von ${nameA} nach ${nameB}, ${de(km, km < 10 ? 1 : 0)} Kilometer lang${unterWasser ? `, davon ${de(wasserLaenge / 1000, 1)} Kilometer unter Wasser` : ""}.`].join(" ")],

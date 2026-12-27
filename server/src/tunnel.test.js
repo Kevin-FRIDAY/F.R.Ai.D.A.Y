@@ -68,7 +68,7 @@ test("Fehmarnbelt 30 m tief → Absenktunnel mit Elementen und Auftriebsnachweis
     assert.equal(r.karte.portale.length, 2);
     assert.match(r.skizze, /^<svg/);
     assert.ok(r.statik.length >= 2);
-    // v16.4.0 Bauteile und Innenausbau fürs Bau-Fenster
+    // v16.5.0 Bauteile und Innenausbau fürs Bau-Fenster
     assert.equal(r.bau.art, "element");
     assert.deepEqual(r.bau.kammern.map((k) => k.typ), ["strasse", "strasse", "galerie", "bahn", "bahn"]);
     assert.ok(r.bau.innen.licht > 0 && r.bau.innen.notAbstand === 110);

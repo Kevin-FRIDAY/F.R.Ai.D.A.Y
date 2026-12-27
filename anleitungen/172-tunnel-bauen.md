@@ -27,7 +27,7 @@ Bei kurzen Tunneln (unter 5 km) prüft Friday vorher auch den Standort (seltene 
 - Ist eine Strecke für Autos sehr lang (über 25 km), plant Friday einen Bahntunnel und sagt dir das, weil lange Autotunnel unter dem Meer zu gefährlich sind (Abgase, Brände).
 - Ohne Internet am Mac kommen keine Tiefendaten an. Dann sagt Friday Bescheid.
 
-## Bau-Fenster und Fahrt durch den Tunnel (v16.4.0)
+## Bau-Fenster und Fahrt durch den Tunnel (v16.5.0)
 
 Nach dem kurzen Blick auf die Karte öffnet sich das Bau-Fenster, so wie beim Windpark. Friday erzählt, und das Bild läuft mit:
 

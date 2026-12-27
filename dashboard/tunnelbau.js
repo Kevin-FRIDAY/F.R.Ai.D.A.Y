@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Tunnelbau (v16.4.0) – Kevin: „mach das mit dem Tunnelbau so wie mit dem Windpark, man soll die Bauteile sehen,
+// F.R.Ai.D.A.Y Tunnelbau (v16.5.0) – Kevin: „mach das mit dem Tunnelbau so wie mit dem Windpark, man soll die Bauteile sehen,
 // die benutzt werden, auch mal von innen mit Fahrbahnen, Licht, Notausgang und so.“
 // Daten kommen fertig aus dem Geo-Bau (server/src/tunnel.js → ergebnis.bau, ergebnis.schritte). Three.js baut ein
 // 400-m-Stück des Tunnels Schritt für Schritt auf, passend zu Fridays Ansage (Ereignis „friday-spricht“):

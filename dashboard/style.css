@@ -5456,7 +5456,7 @@ html.set-ohne-haken #sync-toast.ok, html.set-ohne-haken .fh-haken.fh-ok { displa
 #solartisch .wr-karte .wp-k-zeile.gross b { color: #ff9d3f; }
 #solartisch .wr-karte .wp-k-quelle { color: #7d8ea2; }
 #st-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-/* v16.4.0 Tunnelbau-Fenster (wie Windrad) */
+/* v16.5.0 Tunnelbau-Fenster (wie Windrad) */
 #tb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
 #tb-schilder { position: absolute; inset: 0; pointer-events: none; }
 #tb-karten { position: absolute; top: 14px; right: 14px; width: min(320px, 44%); pointer-events: none; }
