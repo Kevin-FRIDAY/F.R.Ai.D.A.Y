@@ -1266,32 +1266,118 @@
   }
 
   const fl = (v) => Number(v).toLocaleString("de-DE", { maximumFractionDigits: 1 });
+  // v16.9.0 – Kevin: „verfeinern und präziser“. Grundriss wie vom Architekten: echte Wandstärken mit
+  // Lücken, Fenster (Rahmen + Glaslinie), Türen mit Aufschlag-Bogen, Möbel von oben, Maßketten außen,
+  // lichte Raummaße, Nordpfeil und Maßstab. Daten kommen vom Server (etage.plan), alte Pläne gehen weiter.
+  const m2 = (v) => Number(v).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function zeigeGrundriss() {
     if (!haus) return;
     const nr = etageSel === "alle" || etageSel === haus.dach ? 0 : etageSel;
     const e = haus.etagen.find((x) => x.nr === nr) || haus.etagen[0];
-    const B = haus.masse.breite, T = haus.masse.tiefe, pad = 0.8;
+    const B = haus.masse.breite, T = haus.masse.tiefe;
+    const k = Math.max(B, T) / 40; // Grundgröße für Schrift und Linien
+    const padL = k * 6.2, padR = k * 3.4, padO = k * 4.4, padU = k * 8.2; // Rand: links/unten Maßketten, oben Nordpfeil
     const FILL = { wohnen: "#123d52", essen: "#123d52", schlafen: "#2a2350", kind: "#203a2a", kueche: "#3b2a12", bad: "#0f3a4a", wc: "#0f3a4a", flur: "#1a2430", garderobe: "#1a2430", abstell: "#1d1d26", treppenhaus: "#262626", keller: "#1d1d26", technik: "#3b2412" };
-    // Blick von oben: Straßenseite (vorne) unten.
-    const Y = (z) => T / 2 - z;
-    let svg = `<svg viewBox="${-B / 2 - pad} ${-pad} ${B + 2 * pad} ${T + 2 * pad + 0.6}" preserveAspectRatio="xMidYMid meet">`;
-    svg += `<rect x="${-B / 2}" y="0" width="${B}" height="${T}" fill="none" stroke="#4fd8ff" stroke-width=".3"/>`;
+    const Y = (z) => T / 2 - z; // Blick von oben, Straßenseite unten
+    const plan = e.plan || null;
+    const L = []; // SVG-Teile
+    const rect = (r, attr) => L.push(`<rect x="${r[0]}" y="${Y(r[3])}" width="${Math.max(0.001, r[2] - r[0])}" height="${Math.max(0.001, r[3] - r[1])}" ${attr}/>`);
+    const line = (x1, z1, x2, z2, attr) => L.push(`<line x1="${x1}" y1="${Y(z1)}" x2="${x2}" y2="${Y(z2)}" ${attr}/>`);
+    const txt = (x, z, t, fs, attr = "") => L.push(`<text x="${x}" y="${Y(z)}" font-size="${fs}" ${attr}>${escapeHtml(t)}</text>`);
+
+    // Räume (Fläche)
+    for (const r of e.raeume) rect(r.rect, `class="raum" fill="${FILL[r.typ] || "#16202a"}" stroke="none"`);
+    // Möbel von oben
+    for (const m of plan?.moebel || []) {
+      if (m.r) rect(m.r, `fill="rgba(255,255,255,.04)" stroke="#a9c3d3" stroke-width="${k * 0.06}"`);
+      else L.push(`<circle cx="${m.k[0]}" cy="${Y(m.k[1])}" r="${m.k[2]}" fill="none" stroke="#a9c3d3" stroke-width="${k * 0.06}"/>`);
+    }
+    // Treppe im Einfamilienhaus: Lauf mit Stufenlinien und Pfeil nach oben
+    if (plan?.treppe) {
+      const t = plan.treppe, x0 = Math.min(t.von[0], t.bis[0]), x1 = Math.max(t.von[0], t.bis[0]), z = t.von[1], h = t.breite / 2;
+      rect([x0, z - h, x1, z + h], `fill="#20303c" stroke="#c9d6de" stroke-width="${k * 0.05}"`);
+      for (let s2 = 1; s2 < t.stufen; s2++) { const x = x0 + ((x1 - x0) * s2) / t.stufen; line(x, z - h, x, z + h, `stroke="#c9d6de" stroke-width="${k * 0.03}"`); }
+      line(t.von[0], z, t.bis[0], z, `stroke="#ffb366" stroke-width="${k * 0.06}" marker-end="url(#gr-pfeil)"`);
+    }
+    if (plan) {
+      // Wände: echte Stücke mit Lücken für Türen und Fenster
+      for (const w of plan.waende) rect(w.r, `fill="${w.art === "aussen" ? "#dfe8ee" : "#9fb3bf"}" stroke="none"`);
+      // Fenster: zwei Rahmenlinien an den Wandflächen + Glaslinie in der Mitte
+      for (const f of plan.fenster) {
+        const d = f.dicke / 2;
+        if (f.achse === "x") {
+          rect([f.t0, f.c - d, f.t1, f.c + d], `fill="#08131c" stroke="#4fd8ff" stroke-width="${k * 0.04}"`);
+          line(f.t0, f.c, f.t1, f.c, `stroke="#4fd8ff" stroke-width="${k * 0.05}"`);
+        } else {
+          rect([f.c - d, f.t0, f.c + d, f.t1], `fill="#08131c" stroke="#4fd8ff" stroke-width="${k * 0.04}"`);
+          line(f.c, f.t0, f.c, f.t1, `stroke="#4fd8ff" stroke-width="${k * 0.05}"`);
+        }
+      }
+      // Türen: Türblatt (offen, 90°) + gestrichelter Aufschlag-Bogen; Durchgänge bleiben offen
+      for (const t of plan.tueren) {
+        if (t.art === "durchgang") continue;
+        const w = t.t1 - t.t0, d = t.dicke / 2, s2 = t.auf;
+        const farbe = t.art === "tuer" ? "#ffb366" : "#ff8a1e";
+        let ax, az, bx, bz, cx, cz; // Scharnier a, Blattende b, geschlossenes Ende c (Wandfläche)
+        if (t.achse === "x") { ax = t.t0; az = t.c + s2 * d; bx = t.t0; bz = az + s2 * w; cx = t.t1; cz = az; }
+        else { ax = t.c + s2 * d; az = t.t0; bx = ax + s2 * w; bz = t.t0; cx = ax; cz = t.t1; }
+        line(ax, az, bx, bz, `stroke="${farbe}" stroke-width="${k * 0.08}"`);
+        const sweep = (bx - ax) * (Y(cz) - Y(az)) - (Y(bz) - Y(az)) * (cx - ax) > 0 ? 0 : 1;
+        L.push(`<path d="M${bx} ${Y(bz)} A${w} ${w} 0 0 ${sweep} ${cx} ${Y(cz)}" fill="none" stroke="${farbe}" stroke-width="${k * 0.04}" stroke-dasharray="${k * 0.15} ${k * 0.1}"/>`);
+      }
+    } else {
+      L.push(`<rect x="${-B / 2}" y="0" width="${B}" height="${T}" fill="none" stroke="#4fd8ff" stroke-width=".3"/>`);
+      for (const r of e.raeume) rect(r.rect, `fill="none" stroke="#4fd8ff" stroke-width=".08"`);
+    }
+    // Wohnungsgrenzen (gestrichelt) und Installationsschächte
+    for (const w of e.wohnungen) rect(w.rect, `fill="none" stroke="#ff8a1e" stroke-width="${k * 0.08}" stroke-dasharray="${k * 0.4} ${k * 0.25}"`);
+    for (const [sx, sz] of e.schaechte || []) L.push(`<circle cx="${sx}" cy="${Y(sz)}" r="${k * 0.32}" fill="#3d7dff" stroke="#fff" stroke-width="${k * 0.05}"><title>Installationsschacht</title></circle>`);
+    // Beschriftung je Raum: Name, Fläche, lichte Maße
     for (const r of e.raeume) {
       const [x0, z0, x1, z1] = r.rect, w = x1 - x0, d = z1 - z0;
-      const fs = Math.min(Math.max(B * 0.017, 0.3), w / 6.5, d / 3);
-      svg += `<rect class="raum" x="${x0}" y="${Y(z1)}" width="${w}" height="${d}" fill="${FILL[r.typ] || "#16202a"}"/>`;
-      svg += `<text x="${x0 + w / 2}" y="${Y(z1) + d / 2 - fs * 0.6}" font-size="${fs}">${escapeHtml(r.name)}</text>`;
-      svg += `<text x="${x0 + w / 2}" y="${Y(z1) + d / 2 + fs * 0.7}" font-size="${fs * 0.9}" fill="#8fc7de">${fl(r.flaeche)} m²</text>`;
+      const lang = Math.max(String(r.name).length, `${m2(r.masse?.[0] || 0)} × ${m2(r.masse?.[1] || 0)}`.length * 0.72, 6);
+      const fs = Math.min(k * 0.9, (w * 0.86) / (lang * 0.62), d / 4.2); // Name passt in die Raumbreite
+      if (fs < k * 0.22) continue;
+      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      txt(cx, cz + fs * 1.05, r.name, fs, `font-weight="700"`);
+      txt(cx, cz, `${fl(r.flaeche)} m²`, fs * 0.9, `fill="#8fe3ff"`);
+      if (r.masse) txt(cx, cz - fs * 1.0, `${m2(r.masse[0])} × ${m2(r.masse[1])}`, fs * 0.72, `fill="#9fb3bf"`);
     }
-    for (const w of e.wohnungen) {
-      const [x0, z0, x1, z1] = w.rect;
-      svg += `<rect x="${x0}" y="${Y(z1)}" width="${x1 - x0}" height="${z1 - z0}" fill="none" stroke="#ff8a1e" stroke-width=".12" stroke-dasharray=".4 .25"/>`;
-    }
-    for (const [sx, sz] of e.schaechte || []) svg += `<circle cx="${sx}" cy="${Y(sz)}" r=".22" fill="#3d7dff" stroke="#fff" stroke-width=".05"><title>Installationsschacht</title></circle>`;
-    svg += `<text x="0" y="${T + pad * 0.6}" font-size="${Math.min(0.42, B * 0.016)}" fill="#8fc7de">▼ Straßenseite · ${String(B).replace(".", ",")} × ${String(T).replace(".", ",")} m · blauer Punkt = Installationsschacht</text></svg>`;
-    $("wp-svg").innerHTML = svg;
+    // Maßketten außen: unten (Straßenseite) und links, je eine Kette mit Raumachsen + eine Gesamtmaß-Kette
+    const fsM = k * 0.62, st = `stroke="#c9d6de" stroke-width="${k * 0.04}"`;
+    const kanten = (wert, rand) => [...new Set([rand[0], rand[1], ...e.raeume.flatMap(wert)].map((v) => Math.round(v * 100) / 100))].filter((v) => v >= rand[0] - 0.01 && v <= rand[1] + 0.01).sort((p, q) => p - q);
+    const vorne = kanten((r) => (Math.abs(r.rect[1] + T / 2) < 0.06 ? [r.rect[0], r.rect[2]] : []), [-B / 2, B / 2]);
+    const links = kanten((r) => (Math.abs(r.rect[0] + B / 2) < 0.06 ? [r.rect[1], r.rect[3]] : []), [-T / 2, T / 2]);
+    const tick = (x, y) => L.push(`<line x1="${x - k * 0.22}" y1="${y + k * 0.22}" x2="${x + k * 0.22}" y2="${y - k * 0.22}" ${st}/>`);
+    const ketteH = (xs, y) => {
+      L.push(`<line x1="${xs[0] - k * 0.3}" y1="${y}" x2="${xs[xs.length - 1] + k * 0.3}" y2="${y}" ${st}/>`);
+      xs.forEach((x, i) => { tick(x, y); L.push(`<line x1="${x}" y1="${T}" x2="${x}" y2="${y + k * 0.3}" stroke="#c9d6de" stroke-width="${k * 0.02}" stroke-dasharray="${k * 0.1} ${k * 0.1}"/>`); if (i) { const w = x - xs[i - 1]; if (w > fsM * 2) L.push(`<text x="${(x + xs[i - 1]) / 2}" y="${y - fsM * 0.65}" font-size="${fsM}" fill="#e8eef2">${m2(w)}</text>`); } });
+    };
+    const ketteV = (zs, x) => {
+      const ys = zs.map(Y).sort((p, q) => p - q);
+      L.push(`<line x1="${x}" y1="${ys[0] - k * 0.3}" x2="${x}" y2="${ys[ys.length - 1] + k * 0.3}" ${st}/>`);
+      ys.forEach((y, i) => { tick(x, y); L.push(`<line x1="${-B / 2}" y1="${y}" x2="${x + k * 0.3}" y2="${y}" stroke="#c9d6de" stroke-width="${k * 0.02}" stroke-dasharray="${k * 0.1} ${k * 0.1}"/>`); if (i) { const h = y - ys[i - 1]; if (h > fsM * 2) L.push(`<text x="${x - fsM * 0.65}" y="${(y + ys[i - 1]) / 2}" font-size="${fsM}" fill="#e8eef2" transform="rotate(-90 ${x - fsM * 0.65} ${(y + ys[i - 1]) / 2})">${m2(h)}</text>`); } });
+    };
+    if (vorne.length > 2) ketteH(vorne, T + k * 2.2);
+    ketteH([-B / 2, B / 2], T + k * 4.2);
+    if (links.length > 2) ketteV(links, -B / 2 - k * 2.2);
+    ketteV([-T / 2, T / 2], -B / 2 - k * 4.2);
+    // Nordpfeil (oben rechts) und Maßstab (unten links)
+    const nx = B / 2 + padR * 0.5, ny = -padO * 0.55;
+    L.push(`<g transform="translate(${nx} ${ny})"><circle r="${k * 1.1}" fill="none" stroke="#8fc7de" stroke-width="${k * 0.05}"/><path d="M0 ${-k * 1.05} L${k * 0.45} ${k * 0.6} L0 ${k * 0.25} L${-k * 0.45} ${k * 0.6}Z" fill="#ff8a1e"/><text y="${-k * 1.55}" font-size="${fsM}" fill="#8fc7de">N</text></g>`);
+    const sm = B >= 25 ? 10 : 5, sx0 = -B / 2, sy = T + k * 6.4;
+    for (let i = 0; i < sm; i++) L.push(`<rect x="${sx0 + i}" y="${sy}" width="1" height="${k * 0.3}" fill="${i % 2 ? "#08131c" : "#c9d6de"}" stroke="#c9d6de" stroke-width="${k * 0.03}"/>`);
+    L.push(`<text x="${sx0}" y="${sy + k * 0.95}" font-size="${fsM * 0.85}" fill="#8fc7de" style="text-anchor:start">0</text><text x="${sx0 + sm}" y="${sy + k * 0.95}" font-size="${fsM * 0.85}" fill="#8fc7de">${sm} m</text>`);
+    L.push(`<text x="${sx0 + sm + k * 1.2}" y="${sy + k * 0.2}" font-size="${fsM * 0.85}" fill="#8fc7de" style="text-anchor:start">▼ Straßenseite · Außenmaß ${m2(B)} × ${m2(T)} m · Raumhöhe 2,75 m · Maße in Metern</text>`);
+
+    const vb = [-B / 2 - padL, -padO, B + padL + padR, T + padO + padU];
+    $("wp-svg").innerHTML = `<svg viewBox="${vb.join(" ")}" preserveAspectRatio="xMidYMid meet"><defs><marker id="gr-pfeil" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#ffb366"/></marker></defs>${L.join("")}</svg>`;
     $("wp-titel").textContent = `GRUNDRISS · ${e.name.toUpperCase()}`;
-    const list = e.wohnungen.length ? e.wohnungen.map((w) => `<li><b>${escapeHtml(w.name)}</b><br>${w.zimmer} Zimmer · ${fl(w.flaeche)} m²</li>`) : e.raeume.map((r) => `<li><b>${escapeHtml(r.name)}</b><br>${fl(r.flaeche)} m²</li>`);
+    const list = e.wohnungen.length > 1 || (e.wohnungen.length && !e.raeume.length)
+      ? e.wohnungen.map((w) => `<li><b>${escapeHtml(w.name)}</b><br>${w.zimmer} Zimmer · ${fl(w.flaeche)} m²</li>`)
+      : e.raeume.filter((r) => r.typ !== "treppenhaus").map((r) => `<li><b>${escapeHtml(r.name)}</b><br>${fl(r.flaeche)} m²${r.masse ? ` · ${m2(r.masse[0])} × ${m2(r.masse[1])} m` : ""}</li>`);
+    const summe = e.raeume.filter((r) => r.typ !== "treppenhaus").reduce((s2, r) => s2 + r.flaeche, 0);
+    if (!e.wohnungen.length || e.wohnungen.length === 1) list.push(`<li class="wp-summe"><b>Wohnfläche</b><br>${fl(summe)} m²</li>`);
     $("wp-liste").innerHTML = list.join("");
     $("werkstatt-plan").classList.remove("hidden");
     $("wh-plan").classList.add("on");

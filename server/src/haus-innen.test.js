@@ -44,3 +44,27 @@ test("Einfamilienhaus hat eine Haustür, Mehrfamilienhaus Wohnungstüren", () =>
   const whgTueren = mfh.filter((t) => t.mat === "lack" && t.groesse[1] > 2.1 && (t.groesse[0] === 0.06 || t.groesse[2] === 0.06));
   assert.ok(whgTueren.length >= 4, `${whgTueren.length} Wohnungstüren`);
 });
+
+// v16.9.0: Architekten-Grundriss – Wände mit Lücken, Fenster, Türen mit Aufschlag, Möbel, lichte Maße.
+test("Grundriss-Daten: Wände, Fenster, Türen, Möbel und lichte Maße je Raum", () => {
+  const plan = planVon("bau mir eine Wohnung mit 115 m2");
+  const e = plan.haus.etagen.find((x) => x.nr === 0);
+  assert.ok(e.plan.waende.some((w) => w.art === "aussen") && e.plan.waende.some((w) => w.art === "innen"));
+  assert.ok(e.plan.fenster.length >= 6);
+  const tueren = e.plan.tueren.filter((t) => t.art === "tuer");
+  assert.ok(tueren.length >= 6 && tueren.every((t) => Math.abs(t.auf) === 1 && t.t1 - t.t0 >= 0.7));
+  assert.ok(e.plan.moebel.length >= 10);
+  for (const r of e.raeume) {
+    assert.equal(r.masse.length, 2);
+    assert.ok(Math.abs(r.masse[0] * r.masse[1] - r.flaeche) < 0.1, `${r.name}: ${r.masse} ≠ ${r.flaeche}`);
+  }
+});
+
+test("Gäste-WC und Abstellraum sind keine Schläuche mehr (teilen sich eine Spalte)", () => {
+  const e = planVon("bau mir eine Wohnung mit 115 m2").haus.etagen.find((x) => x.nr === 0);
+  for (const name of ["Gäste-WC", "Abstellraum"]) {
+    const r = e.raeume.find((x) => x.name === name);
+    assert.ok(r, name);
+    assert.ok(Math.max(...r.masse) / Math.min(...r.masse) < 1.8, `${name} ${r.masse}`);
+  }
+});

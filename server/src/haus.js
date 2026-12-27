@@ -199,7 +199,7 @@ function programm(A, art, diele = true) {
   if (art === "eg") { // Einfamilienhaus Erdgeschoss
     vorne.push(R("Wohnen", "wohnen", A * 0.34), R("Essen", "essen", kl(A * 0.16, 6, 40)));
     hinten.push(R("Küche", "kueche", kl(A * 0.14, 5, 30)));
-    if (A >= 30) hinten.push(R("Gäste-WC", "wc", kl(A * 0.04, 2, 5)));
+    if (A >= 30) hinten.push(R("Gäste-WC", "wc", kl(A * 0.04, 2, 3.5)));
     hinten.push(R("Hauswirtschaft", "abstell", kl(A * 0.07, 2.5, 15)));
     if (A >= 60) hinten.push(R("Garderobe", "garderobe", kl(A * 0.05, 3, 12)));
     if (A >= 110) vorne.push(R("Arbeitszimmer", "kind", kl(A * 0.11, 9, 25)));
@@ -254,7 +254,7 @@ export function grundrissNachFlaeche(A, { art = "whg", etagen = 1, tiefe = 0 } =
     }, 0);
   };
   // Mindestbreiten, damit kein Raum zum Schlauch wird (WC 1,2 m, Bad/Küche 1,8 m, Zimmer 2,4 m).
-  const MINB = { wc: 1.2, abstell: 1.2, garderobe: 1.4, bad: 1.8, kueche: 1.8, flur: 1.4 };
+  const MINB = { wc: 1.2, abstell: 1.2, garderobe: 1.4, bad: 1.8, kueche: 1.8, flur: 1.4, stapel: 1.5 };
   // Tiefe fest (Mehrfamilienhaus) oder passend zur Fläche, Breite so lange anpassen, bis die Wohnfläche stimmt.
   const proEtage = A / progs.length;
   const D = tiefe || r1(kl(Math.sqrt(proEtage) * 0.85, 3.6, 13));
@@ -272,6 +272,22 @@ export function grundrissNachFlaeche(A, { art = "whg", etagen = 1, tiefe = 0 } =
     if (!weg) break;
     passe();
   }
+  // v16.9.0 – präziser: Gäste-WC und Abstellraum nicht mehr als 1 m breite, 3,7 m tiefe Schläuche.
+  // Liegen beide nebeneinander (hinten), teilen sie sich eine Spalte: WC vorne am Flur, Abstellraum
+  // dahinter (Tür zur Küche, wie eine Speisekammer). Das ergibt realistische Maße um 1,5 × 1,8 m.
+  const band0 = (D - c) / 2;
+  let gestapelt = false;
+  if (band0 >= 2.8) for (const pr of progs) {
+    const l = pr.hinten;
+    const iW = l.findIndex((r) => r.typ === "wc"), iA = l.findIndex((r) => r.typ === "abstell");
+    if (iW < 0 || iA < 0) continue;
+    const wc = l[iW], ab = l[iA];
+    l.splice(Math.max(iW, iA), 1); l.splice(Math.min(iW, iA), 1);
+    const iK = l.findIndex((r) => r.typ === "kueche");
+    l.splice(iK >= 0 ? iK + 1 : l.length, 0, { name: "", typ: "stapel", a: wc.a + ab.a, teile: [wc, ab] });
+    gestapelt = true;
+  }
+  if (gestapelt) passe();
   W = r1(W);
   const band = (D - c) / 2;
   const breiten = (liste) => {
@@ -294,10 +310,15 @@ export function grundrissNachFlaeche(A, { art = "whg", etagen = 1, tiefe = 0 } =
     let x = 0;
     return liste.map((r, i) => {
       const w = i === liste.length - 1 ? W - x : r1(bs[i]);
-      const raum = { name: r.name, typ: r.typ, r: [r1(x), r1(z0), r1(x + w), r1(z1)] };
+      let raum;
+      if (r.typ === "stapel") { // vorne (am Flur) das WC, dahinter der Abstellraum
+        const [a, b] = r.teile, tief = z1 - z0;
+        const zm = r1(z0 + kl(tief * (a.a / (a.a + b.a)), 1.5, tief - 1.2));
+        raum = [{ name: a.name, typ: a.typ, r: [r1(x), r1(z0), r1(x + w), zm] }, { name: b.name, typ: b.typ, r: [r1(x), zm, r1(x + w), r1(z1)] }];
+      } else raum = [{ name: r.name, typ: r.typ, r: [r1(x), r1(z0), r1(x + w), r1(z1)] }];
       x += w;
       return raum;
-    });
+    }).flat();
   };
   const plaene = progs.map((pr) => [
     ...reihe(pr.vorne, 0, band),
@@ -471,13 +492,15 @@ export function buildHouse(p) {
       }
     });
     kerne.forEach((k, i) => kRaeume.push({ name: i === 0 ? "Technik & Hausanschluss" : "Treppenhaus", typ: i === 0 ? "technik" : "treppenhaus", r: [k.x0, -T / 2, k.x1, T / 2] }));
-    teileKeller.push(...etageInnen({ raeume: kRaeume.map((r) => ({ ...r, whg: null })), B, T, y0, etage: -1, hoehe: LICHT, AW, IW, eg: false, efh, ohneKern, keller: true }));
+    const kPlan = { waende: [], fenster: [], tueren: [] };
+    teileKeller.push(...etageInnen({ raeume: kRaeume.map((r) => ({ ...r, whg: null })), B, T, y0, etage: -1, hoehe: LICHT, AW, IW, eg: false, efh, ohneKern, keller: true, plan: kPlan }));
+    kPlan.moebel = moebelUmrisse(teileKeller, y0);
     for (const raum of kRaeume) {
       const [x0, z0, x1, z1] = raum.r;
       teileKeller.push(text([(x0 + x1) / 2, y0 + 1.3, (z0 + z1) / 2], `${raum.name} · ${fmt(flaeche(raum.r))} m²`, "weiss", "raeume", -1, { nurEtage: true }));
     }
     teileKeller.push(text([0, y0 + 2.2, -T / 2 - 0.6], "Keller · Stahlbeton WU", "cyan", "struktur", -1));
-    hausEtagen.push({ nr: -1, name: "Keller", kurz: "KG", y: y0, raeume: kRaeume.map((r) => ({ name: r.name, typ: r.typ, flaeche: flaeche(r.r), rect: r.r.map(r1) })), wohnungen: [], schaechte: schachtVon.map((s) => s.map(r1)) });
+    hausEtagen.push({ nr: -1, name: "Keller", kurz: "KG", y: y0, raeume: kRaeume.map((r) => ({ name: r.name, typ: r.typ, flaeche: flaeche(r.r), masse: lichteMasse(r.r), rect: r.r.map(r1) })), wohnungen: [], schaechte: schachtVon.map((s) => s.map(r1)), plan: kPlan });
   }
 
   // ---- Geschosse ----
@@ -515,7 +538,7 @@ export function buildHouse(p) {
       out.push(box([k.x0 + 4.1, y0 + LICHT / 2, zl(10.1)], [0.8, LICHT, 0.8], "gelb", "struktur", i)); // Elektroschacht
       out.push(box([(k.x0 + k.x1) / 2, y0 + 0.01, 0], [MFH_KERN - 0.15, 0.02, T - 0.15], "grau", "raeume", i));
       out.push(text([(k.x0 + k.x1) / 2, y0 + 2.2, zl(6)], "Treppenhaus · Aufzug mit Fahrkorb", "weiss", "raeume", i, { nurEtage: true }));
-      etagenRaeume.push({ name: "Treppenhaus", typ: "treppenhaus", flaeche: flaeche(kr), rect: kr.map(r1) });
+      etagenRaeume.push({ name: "Treppenhaus", typ: "treppenhaus", flaeche: flaeche(kr), masse: lichteMasse(kr), rect: kr.map(r1) });
     }
 
     slots.forEach((slot, si) => {
@@ -531,7 +554,7 @@ export function buildHouse(p) {
         const [x0, z0, x1, z1] = raum.r, f = flaeche(raum.r);
         whgFlaeche += f;
         out.push(text([(x0 + x1) / 2, y0 + 1.2, (z0 + z1) / 2], `${raum.name} ${fmt(f)} m²`, "weiss", "raeume", i, { nurEtage: true }));
-        etagenRaeume.push({ name: raum.name, typ: raum.typ, flaeche: f, rect: raum.r.map(r1), whg: whgName || (efh ? "Haus" : null) });
+        etagenRaeume.push({ name: raum.name, typ: raum.typ, flaeche: f, masse: lichteMasse(raum.r), rect: raum.r.map(r1), whg: whgName || (efh ? "Haus" : null) });
 
         // Sanitär-Gegenstände + Wasser/Abwasser
         if (nass.has(raum.typ)) {
@@ -584,8 +607,12 @@ export function buildHouse(p) {
       }
     });
 
-    out.unshift(...etageInnen({ raeume: innenRaeume, B, T, y0, etage: i, hoehe: LICHT, AW, IW, eg: i === 0, efh, ohneKern }));
-    hausEtagen.push({ nr: i, name: etagenName(i), kurz: etagenKurz(i), y: y0, raeume: etagenRaeume, wohnungen, schaechte: schachtVon.map((s) => s.map(r1)) });
+    const ePlan = { waende: [], fenster: [], tueren: [] };
+    out.unshift(...etageInnen({ raeume: innenRaeume, B, T, y0, etage: i, hoehe: LICHT, AW, IW, eg: i === 0, efh, ohneKern, plan: ePlan }));
+    ePlan.moebel = moebelUmrisse(out, y0);
+    if (efh && i <= 1 && E > 1 && V.treppe) ePlan.treppe = { von: [r1(-B / 2 + V.treppe.xa), r1(-T / 2 + V.treppe.z)], bis: [r1(-B / 2 + V.treppe.xb), r1(-T / 2 + V.treppe.z)], breite: 1.0, stufen: 16 };
+    if (kerne.length) ePlan.kerne = kerne.map((k) => ({ x0: r1(k.x0), x1: r1(k.x1) }));
+    hausEtagen.push({ nr: i, name: etagenName(i), kurz: etagenKurz(i), y: y0, raeume: etagenRaeume, wohnungen, schaechte: schachtVon.map((s) => s.map(r1)), plan: ePlan });
   }
   if (efh) {
     // Einfamilienhaus: gerade Treppe im Flur vom EG ins OG.
@@ -830,7 +857,7 @@ export function buildHouse(p) {
     kennzahlen,
     schritte: schritte.filter((s) => s.teile.length),
     // v9.3.0: Friday sagt zum Schluss, was fertig ist („Fertig, hier ist deine 4-Zimmer-Wohnung mit 105 Quadratmetern“)
-    fazit: p.einzel ? `Fertig, Chef. Hier ist deine ${zimmerZahl}-Zimmer-Wohnung mit ${fmt(wohnflaeche, 0)} Quadratmetern. Der Innenausbau kostet grob geschätzt rund ${euroSprache(kosten.summe)}, ohne Kaufpreis. Sag „zeig mir die Wohnung von innen“, dann gehen wir durch die Räume.` : `Fertig, Chef. Hier ist dein ${efh ? "Einfamilienhaus" : `Mehrfamilienhaus mit ${zt(anzahlWhg)} Wohnungen`} mit rund ${fmt(wohnflaeche, 0)} Quadratmetern Wohnfläche. Es kostet grob geschätzt rund ${euroSprache(kosten.summe)}, ohne Grundstück, das sind etwa ${fmt(Math.round(kosten.proM2 / 50) * 50, 0)} Euro pro Quadratmeter. Unten kannst du Etagen, Leitungen und den Schnitt umschalten.`, // v8.4.0: Kevin weiß, dass es ein Entwurf ist – Friday sagt es nicht mehr
+    fazit: p.einzel ? `Fertig, Chef. Hier ist deine ${zimmerZahl}-Zimmer-Wohnung mit ${fmt(wohnflaeche, 0)} Quadratmetern. Der Innenausbau kostet grob geschätzt rund ${euroSprache(kosten.summe)}, ohne Kaufpreis. Im Grundriss stehen alle Maße, Türen und Fenster. Sag „zeig mir die Wohnung von innen“, dann gehen wir durch die Räume.` : `Fertig, Chef. Hier ist dein ${efh ? "Einfamilienhaus" : `Mehrfamilienhaus mit ${zt(anzahlWhg)} Wohnungen`} mit rund ${fmt(wohnflaeche, 0)} Quadratmetern Wohnfläche. Es kostet grob geschätzt rund ${euroSprache(kosten.summe)}, ohne Grundstück, das sind etwa ${fmt(Math.round(kosten.proM2 / 50) * 50, 0)} Euro pro Quadratmeter. Im Grundriss stehen alle Maße, Türen und Fenster, rechts schaltest du Etagen, Leitungen und den Schnitt um.`, // v8.4.0: Kevin weiß, dass es ein Entwurf ist – Friday sagt es nicht mehr
     haus: {
       typ: p.typ,
       etagen: hausEtagen.sort((a, b) => a.nr - b.nr),
@@ -843,6 +870,33 @@ export function buildHouse(p) {
     },
   };
   return plan;
+}
+
+// v16.9.0: lichte Raummaße (innen, ohne halbe Wandstärken) für den Grundriss – passen zur Fläche.
+function lichteMasse(r) {
+  return [r1(Math.max(0, r[2] - r[0] - IW)), r1(Math.max(0, r[3] - r[1] - IW))];
+}
+
+// v16.9.0: Möbel von oben als Umrisse für den Grundriss. Nur Teile, die man im Plan sieht (Sofa, Bett,
+// Schrank, Tisch, Küche, WC …); Kissen, Matratzen usw. liegen innerhalb und fallen weg.
+const OHNE_UMRISS = new Set(["teppich", "teppich_hell", "fliesen_wand", "spiegel", "licht", "decke", "fuge", "tv", "wasser", "lampenschirm", "glaskeramik"]);
+function moebelUmrisse(teile, y0) {
+  const kand = [];
+  for (const t of teile) {
+    if (t.ebene !== "moebel" || t.drehung) continue;
+    const unten = t.form === "box" ? t.pos[1] - t.groesse[1] / 2 - y0 : t.form === "zylinder" ? t.pos[1] - t.hoehe / 2 - y0 : 9;
+    if (unten > 1.0 || OHNE_UMRISS.has(t.mat)) continue;
+    if (t.form === "box") {
+      const [w, , d] = t.groesse;
+      if (Math.min(w, d) < 0.28) continue;
+      kand.push({ r: [t.pos[0] - w / 2, t.pos[2] - d / 2, t.pos[0] + w / 2, t.pos[2] + d / 2], mat: t.mat });
+    } else if (t.form === "zylinder" && t.radius >= 0.15) {
+      kand.push({ k: [t.pos[0], t.pos[2], t.radius], mat: t.mat });
+    }
+  }
+  const drin = (a, b) => a.r[0] >= b.r[0] - 0.01 && a.r[1] >= b.r[1] - 0.01 && a.r[2] <= b.r[2] + 0.01 && a.r[3] <= b.r[3] + 0.01;
+  const raus = kand.filter((a) => a.r && kand.some((b) => b !== a && b.r && drin(a, b) && !(drin(b, a) && kand.indexOf(b) > kand.indexOf(a))));
+  return kand.filter((a) => !raus.includes(a)).slice(0, 400).map((a) => (a.r ? { r: a.r.map(r1), mat: a.mat } : { k: a.k.map(r1), mat: a.mat }));
 }
 
 // Box an einer Wand (Wandrichtung e), Maße [breite entlang Wand, höhe, tiefe].
