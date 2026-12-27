@@ -1,4 +1,4 @@
-# Autos: Friday baut sie selbst (v16.8.0)
+# Autos: Friday baut sie selbst (v16.10.0)
 
 Sag zum Beispiel: **„Friday, zeig mir den Audi A6 Avant e-tron“** oder **„zeig mir die Audi-Modelle“**.
 

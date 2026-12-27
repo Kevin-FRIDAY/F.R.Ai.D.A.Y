@@ -862,7 +862,7 @@ app.post("/api/erfinder/:id/glb", (req, res) => {
   if (!g.ok) return res.status(400).json(g);
   res.json(erfindungGlb(g.auto.id, g.pfad));
 });
-// v16.8.0: Fridays eigenes Modell eines Studio-Autos → Blender-Fotostudio (statt fremdem Sketchfab-Modell)
+// v16.10.0: Fridays eigenes Modell eines Studio-Autos → Blender-Fotostudio (statt fremdem Sketchfab-Modell)
 app.post("/api/werkstatt/job/:id/eigenes-auto", (req, res) => { const r = eigenesAutoGlb(req.params.id, req.body?.glb); res.status(r.ok ? 200 : 400).json(r); });
 app.post("/api/erfinder/:id/film", (req, res) => {
   const b = autoErfinder.speichereBilder(req.params.id, req.body?.bilder);

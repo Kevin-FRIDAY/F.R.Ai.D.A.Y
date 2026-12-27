@@ -401,8 +401,19 @@ function deckeUndLicht(raum, y0, hoehe, etage) {
 // raeume: [{ name, typ, r:[x0,z0,x1,z1], whg }] in Weltkoordinaten. Liefert alle Teile der Etage
 // (Wände mit Öffnungen, Fenster, Türen, Böden, Decken, Lampen, Möbel). Möbel brauchen die Türen,
 // darum hier alles in einem Durchgang. Sanitär (Küche/Bad) macht haus.js über sanitaerTeil().
-export function etageInnen({ raeume, B, T, y0, etage, hoehe, AW, IW, eg, efh, ohneKern, keller = false }) {
+export function etageInnen({ raeume, B, T, y0, etage, hoehe, AW, IW, eg, efh, ohneKern, keller = false, plan = null }) {
   const out = [];
+  // v16.9.0 – Kevin: „verfeinern und präziser“. plan sammelt für den Architekten-Grundriss die echten
+  // Wandstücke (mit Lücken für Türen/Fenster), Fenster und Türen samt Aufschlag – in Weltkoordinaten (x, z).
+  const P = plan || { waende: [], fenster: [], tueren: [] };
+  const wandPlan = (teile, art) => {
+    for (const t of teile) {
+      if (t.groesse[1] < hoehe - 0.02) continue; // nur raumhohe Stücke (Brüstungen/Stürze zählen nicht)
+      const [x, , z] = t.pos, [w, , d] = t.groesse;
+      P.waende.push({ r: [x - w / 2, z - d / 2, x + w / 2, z + d / 2].map(r1), art });
+    }
+    return teile;
+  };
   const aussen = { z0: (r) => Math.abs(r[1] + T / 2) < EPS, z1: (r) => Math.abs(r[3] - T / 2) < EPS, x0: (r) => Math.abs(r[0] + B / 2) < EPS, x1: (r) => Math.abs(r[2] - B / 2) < EPS };
   for (const raum of raeume) { raum.tueren = []; raum.fenster = []; }
 
@@ -458,9 +469,11 @@ export function etageInnen({ raeume, B, T, y0, etage, hoehe, AW, IW, eg, efh, oh
     const achse = s[0] === "z" ? "x" : "z";
     const c = s === "z0" ? -T / 2 + AW / 2 : s === "z1" ? T / 2 - AW / 2 : s === "x0" ? -B / 2 + AW / 2 : B / 2 - AW / 2;
     const [a, b] = achse === "x" ? [-B / 2, B / 2] : [-T / 2 + AW, T / 2 - AW];
-    out.push(...wandStuecke({ achse, c, a, b, dicke: AW, y0: yM, hoehe, oeff: oeffAussen[s], farbe: "cyan", mat: "fassade", ebene: "struktur", etage }));
+    out.push(...wandPlan(wandStuecke({ achse, c, a, b, dicke: AW, y0: yM, hoehe, oeff: oeffAussen[s], farbe: "cyan", mat: "fassade", ebene: "struktur", etage }), "aussen"));
     const innen = s === "z0" || s === "x0" ? 1 : -1;
     for (const o of oeffAussen[s]) {
+      if (o.art === "haustuer") P.tueren.push({ achse, c: r1(c), t0: r1(o.t0), t1: r1(o.t1), dicke: AW, auf: innen, art: "haustuer" });
+      else P.fenster.push({ achse, c: r1(c), t0: r1(o.t0), t1: r1(o.t1), dicke: AW, bruestung: r1(o.u0), hoehe: r1(o.u1 - o.u0) });
       if (o.art === "haustuer") out.push(...tuerTeile({ achse, c, t0: o.t0, t1: o.t1, y0, dicke: AW, auf: innen, etage, art: "haustuer" }));
       else out.push(...fensterTeile({ achse, c, t0: o.t0, t1: o.t1, u0: o.u0, u1: o.u1, y0, dicke: AW, innen, etage, sprossen: o.sprossen !== false }));
     }
@@ -503,7 +516,10 @@ export function etageInnen({ raeume, B, T, y0, etage, hoehe, AW, IW, eg, efh, oh
   // Räume ohne Tür (z. B. kleine Wohnung ohne Flur): Tür zum größten Nachbarn derselben Wohnung
   for (const raum of raeume) {
     if (hatTuer.has(raum) || raum.typ === "treppenhaus") continue;
-    const kand = paare.filter((p) => (p.A === raum || p.N === raum) && gleicheWhg(p.A, p.N) && p.A.typ !== "treppenhaus" && p.N.typ !== "treppenhaus").sort((p, q) => (q.o1 - q.o0) - (p.o1 - p.o0));
+    // v16.9.0: Abstellraum ohne Flur geht bevorzugt von der Küche ab (Speisekammer), nie vom Bad/WC.
+    const nachbar = (p) => (p.A === raum ? p.N : p.A);
+    const wert = (p) => (p.o1 - p.o0) + (raum.typ === "abstell" && nachbar(p).typ === "kueche" ? 5 : 0) - (["bad", "wc"].includes(nachbar(p).typ) ? 5 : 0);
+    const kand = paare.filter((p) => (p.A === raum || p.N === raum) && gleicheWhg(p.A, p.N) && p.A.typ !== "treppenhaus" && p.N.typ !== "treppenhaus").sort((p, q) => wert(q) - wert(p));
     if (kand[0]) setze(kand[0], "tuer", ["bad", "wc"].includes(raum.typ) ? 0.8 : 0.9);
   }
   // MFH: jede Wohnung braucht eine Wohnungstür
@@ -527,16 +543,22 @@ export function etageInnen({ raeume, B, T, y0, etage, hoehe, AW, IW, eg, efh, oh
     // Für die Möbel: Tür an welcher Seite der beiden Räume
     p.A.tueren.push({ e: p.achse === "z" ? "x1" : "z1", t0: t.t0 - 0.1, t1: t.t1 + 0.9 });
     p.N.tueren.push({ e: p.achse === "z" ? "x0" : "z0", t0: t.t0 - 0.1, t1: t.t1 + 0.9 });
+    const auf = istFlur(p.A) || p.A.typ === "treppenhaus" ? 1 : -1; // in den Raum hinein, nicht in den Flur
+    P.tueren.push({ achse: p.achse, c: r1(p.c), t0: r1(t.t0), t1: r1(t.t1), dicke: IW, auf: t.art === "wohnungstuer" ? (p.A.typ === "treppenhaus" ? 1 : -1) : auf, art: t.art });
     if (t.art !== "durchgang") {
-      const auf = istFlur(p.A) || p.A.typ === "treppenhaus" ? 1 : -1; // in den Raum hinein, nicht in den Flur
       out.push(...tuerTeile({ achse: p.achse, c: p.c, t0: t.t0, t1: t.t1, y0, dicke: IW, auf, etage, art: t.art }));
+      // Lichtschalter neben der Tür (Griffseite, 1,05 m) im Raum, in den die Tür aufgeht
+      const sv = auf * (IW / 2 + 0.012), su = Math.min(t.t1 + 0.14, p.o1 - 0.06);
+      out.push(p.achse === "x"
+        ? quader([su, y0 + 1.05, p.c + sv], [0.08, 0.08, 0.012], "weiss", "lack", "raeume", etage, { detail: true })
+        : quader([p.c + sv, y0 + 1.05, su], [0.012, 0.08, 0.08], "weiss", "lack", "raeume", etage, { detail: true }));
     }
   }
   // Innenwände wie bisher je Raum (rechte und hintere Kante), jetzt mit Öffnungen
   for (const raum of raeume) {
     const [x0, z0, x1, z1] = raum.r;
-    if (Math.abs(x1 - B / 2) > EPS) out.push(...wandStuecke({ achse: "z", c: x1, a: Math.max(z0, -T / 2 + AW), b: Math.min(z1, T / 2 - AW), dicke: IW, y0, hoehe, oeff: oeffInnen.get(`${raum.r.join(",")}|z`) || [], farbe: "cyan", mat: "putz", ebene: "struktur", etage }));
-    if (Math.abs(z1 - T / 2) > EPS) out.push(...wandStuecke({ achse: "x", c: z1, a: Math.max(x0, -B / 2 + AW), b: Math.min(x1, B / 2 - AW), dicke: IW, y0, hoehe, oeff: oeffInnen.get(`${raum.r.join(",")}|x`) || [], farbe: "cyan", mat: "putz", ebene: "struktur", etage }));
+    if (Math.abs(x1 - B / 2) > EPS) out.push(...wandPlan(wandStuecke({ achse: "z", c: x1, a: Math.max(z0, -T / 2 + AW), b: Math.min(z1, T / 2 - AW), dicke: IW, y0, hoehe, oeff: oeffInnen.get(`${raum.r.join(",")}|z`) || [], farbe: "cyan", mat: "putz", ebene: "struktur", etage }), "innen"));
+    if (Math.abs(z1 - T / 2) > EPS) out.push(...wandPlan(wandStuecke({ achse: "x", c: z1, a: Math.max(x0, -B / 2 + AW), b: Math.min(x1, B / 2 - AW), dicke: IW, y0, hoehe, oeff: oeffInnen.get(`${raum.r.join(",")}|x`) || [], farbe: "cyan", mat: "putz", ebene: "struktur", etage }), "innen"));
   }
 
   // 3) Böden, Decken, Lampen, Möbel
