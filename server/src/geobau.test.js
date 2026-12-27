@@ -8,6 +8,7 @@ import path from "node:path";
 process.env.FRIDAY_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "friday-geobau-test-"));
 const netz = await import("./dossier/netz.js");
 const G = await import("./geobau.js");
+G.setzeStandortPruefung(false); // v16.0.0: eigene Tests in standortpruefung.test.js (hier keine echten GBIF/SoilGrids-Abrufe)
 
 const LAT = 52.5, LON = 13.4;
 const ky = 110540, kx = 111320 * Math.cos(LAT * Math.PI / 180);

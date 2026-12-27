@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setzeFetch } from "./dossier/netz.js";
 import * as G from "./geobau.js";
+G.setzeStandortPruefung(false);
 
 // Künstliches Gelände: Schlucht in Nord-Süd-Richtung bei lon 0 (Kanten 2.100 m, Grund 700 m) und ein Berg im Osten
 const KX = 111320 * Math.cos(36 * Math.PI / 180);

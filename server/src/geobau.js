@@ -22,6 +22,7 @@ import { ortAusText, ortVomMac, fridayNachVorne, macOnline, unlesbarerBrowser } 
 import { letzterTipp } from "./steckbrief.js";
 import { statikHochhaus } from "./statik-hochhaus.js";
 import { pfeilerBemessen, ueberbauBemessen, brueckenNachweise } from "./statik-tal.js";
+import { pruefeStandort } from "./standortpruefung.js";
 import { baugrundSchaetzen, windzone, nachweis, bemesseBisEsHaelt, nachweisGruppe } from "./ingenieur.js";
 import { bogenSuchen, bemesseBogen, teileBogen, statikBogen, planmappe, ansageBogen } from "./talbogen.js";
 import { BRUECKEN, box, zyl, rohr, profil, fahrbahn, pfeiler, auto, baeume, fmt, r3, ergebnis } from "./bauwerke.js";
@@ -2096,16 +2097,39 @@ async function analyseHochhaus(job, wunsch, ort) {
 }
 
 /** Startet einen Geo-Bau im Hintergrund. Das Dashboard holt den Stand über GET /api/geobau/:id. */
+let pruefungAn = true;
+/** Nur für Tests: Standort-Prüfung aus (alte Tests ohne Fetch-Attrappe für GBIF/SoilGrids). */
+export function setzeStandortPruefung(an) { pruefungAn = Boolean(an); }
 export function starte(wunsch, ort, text = "") {
   seq += 1;
   const job = { id: seq, art: wunsch.art, status: "laeuft", schritt: "Schaue mir die Stelle an", schritte: [], start: Date.now(), ort: { lat: ort.lat, lon: ort.lon, name: ort.name || "" } };
   jobs.set(seq, job);
   for (const id of jobs.keys()) if (id < seq - 8) jobs.delete(id);
   (async () => {
-    const [A, B] = (wunsch.punkte || []).slice(-2);
+    let [A, B] = (wunsch.punkte || []).slice(-2);
+    // v16.0.0 Standort-Prüfung: seltene Arten, Boden, Schutzgebiet – ist die Stelle schlecht, geht Friday 100–300 m weiter.
+    let standort = null;
+    if (pruefungAn && !wunsch.ohnePruefung && (wunsch.art === "bruecke" || wunsch.art === "seilbahn" || (wunsch.art === "hochhaus" && !wunsch.abriss))) {
+      schritt(job, "Prüfe den Standort: seltene Arten, Boden, Schutzgebiete");
+      standort = await pruefeStandort({ punkte: B ? [A, B] : [ort], art: wunsch.art }).catch(() => null);
+      if (standort?.verschoben) {
+        if (B) [A, B] = standort.verschoben.punkte;
+        else ort = { ...ort, lat: standort.verschoben.punkte[0].lat, lon: standort.verschoben.punkte[0].lon };
+      }
+      if (standort) schritt(job, standort.kurz);
+    }
     const ergebnisRoh = wunsch.art === "seilbahn" ? await (B ? analyseSeilbahn(job, wunsch, A, B) : seilbahnAmOrt(job, wunsch, ort))
       : wunsch.art === "bruecke" && B ? await analysePunktBruecke(job, wunsch, A, B)
         : wunsch.art === "bruecke" ? await analyseBruecke(job, wunsch, ort) : await analyseHochhaus(job, wunsch, ort);
+    if (standort) {
+      ergebnisRoh.standort = { ok: standort.ok, verschoben: standort.verschoben, gruende: standort.gruende, quellen: standort.quellen };
+      if (standort.ansage) {
+        ergebnisRoh.sprechen = `${standort.ansage} ${ergebnisRoh.sprechen || ""}`.trim();
+        if (ergebnisRoh.ansage) ergebnisRoh.ansage = { ...ergebnisRoh.ansage, start: `${standort.ansage} ${ergebnisRoh.ansage.start || ""}`.trim() };
+      }
+      if (Array.isArray(ergebnisRoh.kennzahlen)) ergebnisRoh.kennzahlen.unshift({ label: "Standort", wert: standort.verschoben ? `${standort.verschoben.meter} m nach ${standort.verschoben.richtung} verlegt` : standort.ok ? "geprüft, geeignet" : "schwierig" });
+      if (Array.isArray(ergebnisRoh.quellen)) ergebnisRoh.quellen.push(...standort.quellen.filter((q) => !ergebnisRoh.quellen.includes(q)));
+    }
     if (ergebnisRoh.plan && werkstattZeigen) {
       try { ergebnisRoh.werkstattId = werkstattZeigen(text || ergebnisRoh.titel, ergebnisRoh.plan); } catch (err) { console.error("Geo-Bau → Werkstatt:", err.message); }
     }
