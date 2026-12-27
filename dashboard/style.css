@@ -5456,3 +5456,23 @@ html.set-ohne-haken #sync-toast.ok, html.set-ohne-haken .fh-haken.fh-ok { displa
 #solartisch .wr-karte .wp-k-zeile.gross b { color: #ff9d3f; }
 #solartisch .wr-karte .wp-k-quelle { color: #7d8ea2; }
 #st-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* v16.5.0 Tunnelbau-Fenster (wie Windrad) */
+#tb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#tb-schilder { position: absolute; inset: 0; pointer-events: none; }
+#tb-karten { position: absolute; top: 14px; right: 14px; width: min(320px, 44%); pointer-events: none; }
+#tunnelbau .sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tb-knoepfe { display: flex; gap: 6px; }
+#tb-leiste { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; max-width: calc(100% - 24px); }
+#tb-leiste button { padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255, 138, 31, .45); background: rgba(8, 13, 20, .78); color: #dfe7ef; font: 600 12px system-ui, -apple-system, sans-serif; cursor: pointer; }
+#tb-leiste button.an { background: #ff8a1e; color: #140a02; border-color: #ff8a1e; }
+#tunnelbau .wr-karte { background: rgba(8, 13, 20, .88); color: #eef3f8; border: 1px solid rgba(255, 138, 31, .45); backdrop-filter: blur(8px); }
+#tunnelbau .wr-karte .wp-k-titel { color: #ff9d3f; }
+#tunnelbau .wr-karte .wp-k-zahl { color: #fff; }
+#tunnelbau .wr-karte .wp-k-zeile { border-top-color: rgba(255, 255, 255, .1); }
+#tunnelbau .wr-karte .wp-k-zeile span { color: #9fb0c3; }
+#tunnelbau .wr-karte .wp-k-zeile b { color: #eef3f8; }
+#tunnelbau .wr-karte .wp-k-quelle { color: #7d8ea2; }
+@media (max-width: 760px) {
+  #tb-karten { top: auto; bottom: 56px; left: 12px; right: 12px; width: auto; }
+  #tb-leiste button { padding: 5px 8px; font-size: 11px; }
+}

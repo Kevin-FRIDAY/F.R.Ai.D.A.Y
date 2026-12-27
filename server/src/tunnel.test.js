@@ -68,6 +68,12 @@ test("Fehmarnbelt 30 m tief → Absenktunnel mit Elementen und Auftriebsnachweis
     assert.equal(r.karte.portale.length, 2);
     assert.match(r.skizze, /^<svg/);
     assert.ok(r.statik.length >= 2);
+    // v16.5.0 Bauteile und Innenausbau fürs Bau-Fenster
+    assert.equal(r.bau.art, "element");
+    assert.deepEqual(r.bau.kammern.map((k) => k.typ), ["strasse", "strasse", "galerie", "bahn", "bahn"]);
+    assert.ok(r.bau.innen.licht > 0 && r.bau.innen.notAbstand === 110);
+    assert.deepEqual(r.schritte.map((x) => x.art), ["strecke", "vermessung", "fabrik", "bauweise", "bauteile", "ausbau", "innen", "sicherheit", "fertig"]);
+    for (const x of r.schritte) assert.ok(r.sprechen.includes(x.start), x.art);
   } finally { globalThis.fetch = altFetch; }
 });
 
@@ -79,6 +85,10 @@ test("Gibraltar 300 m tief → Bohrtunnel (TBM), Tübbinge halten den Druck", as
     assert.match(r.sprechen, /Tunnelbohrmaschinen/);
     const ausl = r.statik.flatMap((g) => g.zeilen).find((z) => /Ausnutzung/.test(z.label));
     assert.ok(ausl && parseInt(ausl.wert, 10) <= 95, `Auslastung ${ausl?.wert}`);
+    assert.equal(r.bau.art, "ring");
+    assert.equal(r.bau.ring.steine, 7);
+    assert.ok(r.bau.tbm.durchmesser > r.bau.ring.d);
+    assert.match(r.sprechen, /Schlussstein/);
   } finally { globalThis.fetch = altFetch; }
 });
 
