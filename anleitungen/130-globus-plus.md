@@ -26,7 +26,7 @@ Ein- und ausschalten: „Friday, Stadtlichter aus/an“, „Wolken aus“, „St
 - „Vergleich Deutschland mit Japan“ · „Vergleiche Frankreich und Spanien“
 - Beide Länder leuchten auf dem Globus (orange und blau). Rechts: Uhrzeit und Wetter in der Hauptstadt, Einwohner, Fläche, Menschen pro km², Wirtschaft pro Kopf, Lebenserwartung (Weltbank, mit Jahr).
 
-## Globus bleibt stehen, wenn du etwas machst (seit v15.9.0)
+## Globus bleibt stehen, wenn du etwas machst (seit v15.10.0)
 - Der Globus dreht sich nur von allein, solange du nichts machst.
 - Sobald du im Lagezentrum irgendwo hintippst oder klickst (Land, Schiff, Erdbeben, Knopf, Liste), mit dem Mausrad zoomst oder eine Taste drückst, bleibt er stehen.
 - Erst nach **1 Minute** ohne Bedienung dreht er wieder weiter – und nur, wenn du nicht hineingezoomt hast. Bist du nah dran, bleibt der Ort im Blick.

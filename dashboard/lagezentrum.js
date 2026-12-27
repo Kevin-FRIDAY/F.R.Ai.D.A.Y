@@ -105,7 +105,7 @@
     $("lage").classList.remove("hidden");
     document.body.classList.add("lage-open");
     mapReady ??= drawMap();
-    letzteAktion = -Infinity; // v15.9.0: frisch geöffnet = noch nichts gemacht → darf gleich drehen
+    letzteAktion = -Infinity; // v15.10.0: frisch geöffnet = noch nichts gemacht → darf gleich drehen
     mapReady.then(() => { if (!selected && projection) startSpin(); });
     load(false);
     loadQuakes();
@@ -1132,7 +1132,7 @@
 
   // ---------- Drehen ----------
   let spinErzwungen = false, spinTempo = 1; // v8.10.0: Bildschirmschoner dreht immer (langsam), auch wenn die Drehung aus ist
-  // v15.9.0 (Kevins Wunsch): Der Globus dreht nur von allein, wenn nichts gemacht wird. Jedes Antippen/Klicken,
+  // v15.10.0 (Kevins Wunsch): Der Globus dreht nur von allein, wenn nichts gemacht wird. Jedes Antippen/Klicken,
   // Mausrad oder jede Taste im Lagezentrum hält ihn an; erst nach RUHE_MS ohne Bedienung dreht er weiter –
   // und auch dann nur, wenn nicht hineingezoomt ist (sonst bliebe der gewählte Ort nicht im Blick).
   const RUHE_MS = 60 * 1000;
@@ -1475,7 +1475,7 @@
     schwungRaf = requestAnimationFrame(schritt);
   }
   function enableDrag(svg) {
-    // v15.9.0: Jede Bedienung im Lagezentrum (auch Seitenleiste, Knöpfe, Fenster darin) zählt als „etwas gemacht“.
+    // v15.10.0: Jede Bedienung im Lagezentrum (auch Seitenleiste, Knöpfe, Fenster darin) zählt als „etwas gemacht“.
     const lageEl = $("lage");
     if (lageEl && !lageEl.dataset.ruheWache) {
       lageEl.dataset.ruheWache = "1";
