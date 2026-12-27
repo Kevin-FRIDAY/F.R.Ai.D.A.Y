@@ -209,12 +209,12 @@
     };
 
     // --- Unterbau ---
-    const S = 280, NU = 96; // v17.1.0: feinere Querschnitte, damit Schulterlinie und Sicke scharf werden
+    const S = 280, NU = 144; // v17.1.0: feinere Querschnitte, damit Schulterlinie und Sicke scharf werden
     // Querschnitt: abgerundetes Rechteck mit Schulterlinie (fängt das Licht) und Kotflügel-Wölbung über den Rädern.
     const superRing = (n, z0, y0, wz, hy, N, x) => {
       const pts = [];
       let fl = 0;
-      for (const xa of [xF, xH]) fl = Math.max(fl, Math.exp(-Math.pow((x - xa) / (ra * 1.25), 2)));
+      for (const xa of [xF, xH]) fl = Math.max(fl, smooth((ra * 1.5 - Math.abs(x - xa)) / (ra * 0.35))); // v17.1.0: Radlauf-Backen mit klarer Kante statt weichem Hügel
       for (let j = 0; j < N; j++) {
         const a = (j / N) * Math.PI * 2;
         const c = Math.cos(a), s = Math.sin(a);
@@ -223,14 +223,22 @@
         // v10.2.0: scharfe Schulterlinie (fängt das Licht wie beim echten Blech) und eine Sicke unten in den Türen
         const dS = yAbs - (um?.schulter_y ? H * um.schulter_y : y0 + hy * 0.55); // v17.1.0: oben scharf abgesetzt, unten weich auslaufend – die Kante fängt einen klaren Lichtstreifen
         const ende = smooth(Math.min(1, Math.min((x + L / 2) / L, 1 - (x + L / 2) / L) / 0.14)); // Kanten laufen vorn/hinten sanft aus (keine Dellen)
-        const schulter = ende * 0.022 * Math.exp(-Math.pow(dS / (dS > 0 ? 0.02 : 0.075), 2)) - (f.eckig ? 0 : 0.012 * Math.exp(-Math.pow((yAbs - (um?.sicke_y ? H * um.sicke_y : y0 - hy * 0.25)) / 0.06, 2)));
+        // v17.1.0: richtige Linien – scharfe Schulterkante (oben deutlich eingezogen), darunter gespannte Türfläche,
+        // unten eine klare Sicke mit eingezogenem Schwellerbereich (Licht-/Schattenkante wie beim echten Blech)
+        const ySk = (um?.sicke_y ? H * um.sicke_y : y0 - hy * 0.25 + 0.05 * clamp((xF - x) / (xF - xH), 0, 1)), dK = yAbs - ySk;
+        const schulter = ende * (0.034 * Math.exp(-Math.pow(dS / (dS > 0 ? 0.012 : 0.09), 2)) - 0.012 * smooth(dS / 0.05))
+          - (f.eckig ? 0 : ende * (dK < 0 ? 0.02 * smooth(-dK / 0.035) * (1 - 0.6 * smooth(-dK / 0.2)) : 0.004 * Math.exp(-Math.pow(dK / 0.01, 2))));
         // v10.2.0: echte Karosserie statt Kasten – unten eingezogen (Schweller), oben zur Scheibe hin eingerollt,
         // ausgestellte Kotflügel über den Rädern und eine schmalere Taille dazwischen.
         const v = (ys2 + 1) / 2;
         // v17.1.0: keine „Wespentaille“ mehr zwischen den Rädern – Flanke glatt, Kotflügel nur leicht ausgestellt
         const form = f.eckig ? 1 - 0.02 * smooth((0.2 - v) / 0.2) : 1 - 0.055 * smooth((0.28 - v) / 0.28) - 0.035 * smooth((v - 0.72) / 0.28);
-        const kotfluegel = ende * (f.eckig ? 0.012 * fl : 0.014 * fl * smooth(1 - Math.abs(yAbs - r * 1.25) / 0.45));
-        pts.push([z0 + wz * (1 + schulter + kotfluegel) * form * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), yAbs]);
+        // v17.1.0: Kotflügel deutlich ausgestellt mit Kante (Radlauf-Backen), auch an Limousinen sichtbar
+        const kotfluegel = ende * (f.eckig ? 0.016 * fl : 0.03 * Math.pow(fl, 1.6) * smooth(1 - Math.abs(yAbs - r * 1.2) / 0.42));
+        const zz = Math.sign(c) * Math.pow(Math.abs(c), 2 / n);
+        // v17.1.0: zwei Haubenlinien (Powerdome) auf der Motorhaube
+        const haube = s > 0 && x > X(f.uWs) + 0.05 && !f.eckig ? smooth((x - X(f.uWs) - 0.05) / 0.25) * ende * 0.009 * Math.exp(-Math.pow((Math.abs(zz) - 0.5) / 0.07, 2)) * smooth((ys2 - 0.8) / 0.2) : 0;
+        pts.push([z0 + wz * (1 + schulter + kotfluegel) * form * zz, yAbs + haube]);
       }
       return pts;
     };
