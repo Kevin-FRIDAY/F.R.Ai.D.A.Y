@@ -158,7 +158,7 @@ function blenderAuftrag(job) {
   if (count) return { count, daten: { ...basis, bauwerk: Boolean(p.bauwerk), schritte: p.schritte } };
   // v10.3.1: erfundenes Auto als echtes Modell im Blender-Fotostudio (Softboxen, Spiegelboden, Autolack)
   if (job.erfindungGlb && fs.existsSync(job.erfindungGlb)) return { count: 1, daten: { ...basis, schritte: [], glb: job.erfindungGlb, laenge: Number(p.studio?.auto?.laenge) || 0, fotostudio: true } };
-  // v16.6.0: Studio-Auto aus der Datenbank – Blender rendert Fridays EIGENES Modell (GLB vom Dashboard), kein fremdes.
+  // v16.8.0: Studio-Auto aus der Datenbank – Blender rendert Fridays EIGENES Modell (GLB vom Dashboard), kein fremdes.
   if (job.eigenGlb && fs.existsSync(job.eigenGlb)) return { count: 1, daten: { ...basis, schritte: [], glb: job.eigenGlb, laenge: Number(job.eigenLaenge) || 0, fotostudio: true } };
   const m = p.modell || (p.studio?.art === "frei" ? p.studio?.datei : null);
   const glb = m?.id && modellDatei(m.id);
@@ -405,7 +405,7 @@ function planStudio(text, treffer) {
         .catch(() => {})
         .finally(() => { plan.studio.wartet = false; job.status = "fertig"; job.planNr += 1; });
     }
-    // v16.6.0: Blender wartet auf Fridays eigenes Modell vom Dashboard (eigenesAutoGlb); kommt in 40 s keins
+    // v16.8.0: Blender wartet auf Fridays eigenes Modell vom Dashboard (eigenesAutoGlb); kommt in 40 s keins
     // (Dashboard zu), nimmt Blender Fridays Fahrzeug-Vorlage in den echten Maßen – nie das fremde Sketchfab-Modell.
     Object.defineProperty(job, "eigenLaenge", { value: treffer.gen?.laenge || treffer.modell.laenge, enumerable: false, writable: true });
     if (getSettings()?.blender !== false && isAgentOnline()) {
@@ -436,7 +436,7 @@ export function zeigeErfindung(text, plan, a) {
   return job;
 }
 
-/** v16.6.0: Das Dashboard schickt Fridays eigenes Modell eines Studio-Autos (BMW, Audi …) → Blender-Fotostudio. */
+/** v16.8.0: Das Dashboard schickt Fridays eigenes Modell eines Studio-Autos (BMW, Audi …) → Blender-Fotostudio. */
 const EIGEN_DIR = path.join(path.dirname(ERFINDER_BILDER_DIR), "studio-autos");
 export function eigenesAutoGlb(jobId, b64) {
   const job = jobs.get(Number(jobId));
