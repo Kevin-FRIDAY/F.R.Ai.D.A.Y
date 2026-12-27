@@ -23,6 +23,7 @@ import { letzterTipp } from "./steckbrief.js";
 import { statikHochhaus } from "./statik-hochhaus.js";
 import { pfeilerBemessen, ueberbauBemessen, brueckenNachweise } from "./statik-tal.js";
 import { pruefeStandort } from "./standortpruefung.js";
+import { erkenneTunnel, planeTunnel } from "./tunnel.js";
 import { baugrundSchaetzen, windzone, nachweis, bemesseBisEsHaelt, nachweisGruppe } from "./ingenieur.js";
 import { bogenSuchen, bemesseBogen, teileBogen, statikBogen, planmappe, ansageBogen } from "./talbogen.js";
 import { BRUECKEN, box, zyl, rohr, profil, fahrbahn, pfeiler, auto, baeume, fmt, r3, ergebnis } from "./bauwerke.js";
@@ -2109,7 +2110,8 @@ export function starte(wunsch, ort, text = "") {
     let [A, B] = (wunsch.punkte || []).slice(-2);
     // v16.0.0 Standort-Prüfung: seltene Arten, Boden, Schutzgebiet – ist die Stelle schlecht, geht Friday 100–300 m weiter.
     let standort = null;
-    if (pruefungAn && !wunsch.ohnePruefung && (wunsch.art === "bruecke" || wunsch.art === "seilbahn" || (wunsch.art === "hochhaus" && !wunsch.abriss))) {
+    const kurzerTunnel = wunsch.art === "tunnel" && B && Math.hypot((A.lat - B.lat) * 111, (A.lon - B.lon) * 111 * Math.cos((A.lat * Math.PI) / 180)) < 5;
+    if (pruefungAn && !wunsch.ohnePruefung && (wunsch.art === "bruecke" || wunsch.art === "seilbahn" || kurzerTunnel || (wunsch.art === "hochhaus" && !wunsch.abriss))) {
       schritt(job, "Prüfe den Standort: seltene Arten, Boden, Schutzgebiete");
       standort = await pruefeStandort({ punkte: B ? [A, B] : [ort], art: wunsch.art }).catch(() => null);
       if (standort?.verschoben) {
@@ -2118,7 +2120,8 @@ export function starte(wunsch, ort, text = "") {
       }
       if (standort) schritt(job, standort.kurz);
     }
-    const ergebnisRoh = wunsch.art === "seilbahn" ? await (B ? analyseSeilbahn(job, wunsch, A, B) : seilbahnAmOrt(job, wunsch, ort))
+    const ergebnisRoh = wunsch.art === "tunnel" ? await planeTunnel({ ...wunsch, punkte: B ? [A, B] : wunsch.punkte }, { finden: ortFinden, ortsname, schritt: (t) => schritt(job, t) })
+      : wunsch.art === "seilbahn" ? await (B ? analyseSeilbahn(job, wunsch, A, B) : seilbahnAmOrt(job, wunsch, ort))
       : wunsch.art === "bruecke" && B ? await analysePunktBruecke(job, wunsch, A, B)
         : wunsch.art === "bruecke" ? await analyseBruecke(job, wunsch, ort) : await analyseHochhaus(job, wunsch, ort);
     if (standort) {
@@ -2197,6 +2200,19 @@ export async function quickCommand(text, opts = {}) {
     if (lj.ergebnis.bogenTal) lj.amtOffen = false; // etwas anderes gesagt: die Frage nach dem Straßenbauamt ist vorbei
   }
   if (R_WERKSTATT.test(t) && letzterJob()?.ergebnis?.werkstattId) return { answer: "Hier Schritt für Schritt.", actions: ["geobau_werkstatt"] };
+  // v16.2.0 Tunnel: „verbinde Deutschland und Dänemark mit einem Tunnel“ oder zwei angetippte Punkte + „bau hier einen Tunnel“
+  const tw = erkenneTunnel(text);
+  if (tw) {
+    const tp = gueltigePunkte(opts.karte?.punkte);
+    if (tp.length >= 2 && !(tw.von && tw.nach)) tw.punkte = tp.slice(-2);
+    else if (!(tw.von && tw.nach)) return { answer: "Wo soll der Tunnel hin? Tipp im Lagezentrum zwei Punkte an, Anfang und Ende, und sag: bau hier einen Tunnel. Oder sag zum Beispiel: verbinde Deutschland und Dänemark mit einem Tunnel.", actions: ["welt3d"] };
+    const gross = (x) => String(x).replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase());
+    const tj = starte(tw, tw.punkte ? { lat: tw.punkte[0].lat, lon: tw.punkte[0].lon, name: "" } : { lat: 0, lon: 0, name: "" }, text);
+    return {
+      answer: tw.punkte ? "Ich nehme deine Punkte A und B und vermesse Gelände und Meeresboden für den Tunnel." : `Ich plane einen Tunnel zwischen ${gross(tw.von)} und ${gross(tw.nach)}. Ich suche die beste Stelle und vermesse den Meeresboden.`,
+      actions: ["welt3d", `geobau:${tj.id}`, ...(tw.punkte ? ["welt3d_punkte_aus"] : [])],
+    };
+  }
   const ausText = ortAusText(text);
   const macOrt = opts.macOrt || ortVomMac;
   const tipp = opts.karte ? null : "tipp" in opts ? opts.tipp : letzterTipp(); // v10.5.1: angetippte Stelle im Weltgeschehen
@@ -2242,6 +2258,11 @@ export async function quickCommand(text, opts = {}) {
     if (R_GOOGLE.test(t)) return { answer: (opts.agentOnline ?? macOnline)() ? MAPS_NICHT_GEFUNDEN : "Ich komme gerade nicht an deinen Mac, darum sehe ich Google Maps nicht. Läuft der Mac-Agent? Bis dahin: sag mir den Ort, oder öffne die 3D-Karte.", actions: [] };
     return { answer: OHNE_ORT, actions: ["welt3d"] };
   }
+  if (mitPunkten) {
+    const job2 = starte(w, ort, text);
+    const satz2 = w.punkte ? (w.art === "seilbahn" ? "Ich nehme deine Punkte A und B und vermesse das Gelände dazwischen für die Seilbahn." : "Ich nehme deine Punkte A und B und vermesse, was dazwischen liegt.") : "Ich nehme deinen Punkt und schaue mir die Stelle an.";
+    return { answer: satz2, actions: ["welt3d", `geobau:${job2.id}`, "welt3d_punkte_aus"] };
+  }
   const job = starte(w, ort, text);
   // v11.8.0: Stelle kam aus einem Google-Maps-Tab → Friday holt sich selbst wieder nach vorne
   if (mac && /\(/.test(String(mac.quelle || "")) && !/Zwischenablage/.test(mac.quelle)) (opts.nachVorne || fridayNachVorne)().catch(() => {});
@@ -2250,11 +2271,6 @@ export async function quickCommand(text, opts = {}) {
       : `Ich nehme die Stelle aus ${String(mac.quelle || "Google Maps").replace(/ \(.*\)$/, "")}${mac.name ? `: ${mac.name}` : ""}. `) : "";
   // v13.3.0: Marker weit weg von zu Hause (z. B. alter Google-Maps-Tab in Schottland) → laut sagen, wo das ist.
   const weit = mac ? await weitWeg(ort, opts.heim).catch(() => "") : "";
-  if (mitPunkten) {
-    const job2 = starte(w, ort, text);
-    const satz2 = w.punkte ? (w.art === "seilbahn" ? "Ich nehme deine Punkte A und B und vermesse das Gelände dazwischen für die Seilbahn." : "Ich nehme deine Punkte A und B und vermesse, was dazwischen liegt.") : "Ich nehme deinen Punkt und schaue mir die Stelle an.";
-    return { answer: satz2, actions: ["welt3d", `geobau:${job2.id}`, "welt3d_punkte_aus"] };
-  }
   const satz = w.art === "seilbahn" ? "Ich suche die Talhänge für die Seilbahn." : w.art === "bruecke" ? "Ich schaue mir die Stelle an: Wasser, Ufer und Schifffahrt." : w.art === "abriss" ? "Ich schaue, was da steht." : "Ich schaue mir das Grundstück an.";
   return { answer: woher + weit + satz, actions: ["welt3d", `geobau:${job.id}`] };
 }

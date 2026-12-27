@@ -174,7 +174,7 @@
   function zeigeErgebnis(job, skizze) {
     const e = job.ergebnis;
     bauen().classList.remove("hidden");
-    const art = e.art === "bruecke" ? "BRÜCKE" : e.art === "seilbahn" ? "SEILBAHN" : e.art === "abriss" ? "ABRISS" : "HOCHHAUS";
+    const art = e.art === "bruecke" ? "BRÜCKE" : e.art === "seilbahn" ? "SEILBAHN" : e.art === "abriss" ? "ABRISS" : e.art === "tunnel" ? "TUNNEL" : "HOCHHAUS";
     const lageZeilen = [];
     if (e.lage?.gewaesser) {
             if (e.lage.schiff) lageZeilen.push(["Schifffahrt", e.lage.schiff.klasse ? `Klasse ${e.lage.schiff.klasse} · ${e.lage.schiff.schiff}` : e.lage.schiff.schiff]);
@@ -193,7 +193,7 @@
         ${e.werkstattId ? `<button type="button" data-k="werkstatt">🛠 Bauschritte</button>` : ""}
         ${skizze && !aktuell?.blaetter?.length ? `<button type="button" data-k="skizze">✏️ Skizze groß</button>` : ""}
         <button type="button" data-k="nochmal">🔄 Nochmal ansehen</button>
-        ${e.art !== "abriss" ? `<button type="button" data-k="video">🎬 Zeitraffer-Video</button>` : ""}
+        ${e.art !== "abriss" && e.art !== "tunnel" ? `<button type="button" data-k="video">🎬 Zeitraffer-Video</button>` : ""}
         <button type="button" data-k="weg">✕ Entfernen</button>
       </div>
       <div class="gb-quelle">Daten: ${esc((e.quellen || []).join(", "))}</div>`;
@@ -437,7 +437,69 @@
 
   function hinfliegen(e) {
     const k = e.karte;
+    if (e.art === "tunnel") { tunnelFlug(e).catch(() => {}); return; }
     W3()?.fliege({ lat: k.lat, lon: k.lon, radius: k.radius || 300, name: e.titel || "", nah: true });
+  }
+
+  // ---------- v16.2.0 Tunnel: Röhre unter Meer und Erde, sichtbar durch den Boden (Röntgenblick) ----------
+  async function tunnelFlug(e) {
+    const C = window.Cesium, v = await viewerBereit();
+    if (!v) return;
+    const pts = (e.karte.linie || []).map(([lo, la, z]) => C.Cartesian3.fromDegrees(lo, la, Math.max(z, 0)));
+    if (!pts.length) return;
+    const kugel = C.BoundingSphere.fromPoints(pts);
+    W3()?.rundflugStopp?.();
+    await new Promise((ok) => v.camera.flyToBoundingSphere(kugel, { offset: new C.HeadingPitchRange(C.Math.toRadians((e.karte.achse || 0) + 90), C.Math.toRadians(-32), Math.max(2500, kugel.radius * 2.4)), duration: 3, complete: ok, cancel: ok }));
+  }
+  async function tunnelZeigen(e, nr) {
+    const C = window.Cesium, v = await viewerBereit();
+    if (!v || nr !== lauf || !aktuell) return;
+    const k = e.karte, ents = aktuell.entities;
+    const linie = (k.linie || []).filter((p) => p.every(Number.isFinite));
+    if (linie.length < 2) return;
+    const orange = C.Color.fromCssColorString("#ff8a1e");
+    const pos = (l) => C.Cartesian3.fromDegreesArrayHeights(l.flatMap(([lo, la, z]) => [lo, la, z]));
+    // Meeresboden (blau) und Gelände entlang der Strecke
+    const boden = (k.gelaende || []).filter((p) => p[3] === 1).map(([lo, la, z]) => [lo, la, z]);
+    if (boden.length > 1) ents.push(v.entities.add({ polyline: { positions: pos(boden), width: 2, material: new C.PolylineDashMaterialProperty({ color: C.Color.fromCssColorString("#4aa3ff") }), depthFailMaterial: new C.PolylineDashMaterialProperty({ color: C.Color.fromCssColorString("#4aa3ff").withAlpha(0.7) }) } }));
+    await tunnelFlug(e);
+    if (nr !== lauf || !aktuell) return;
+    const satz = sag(e.sprechen);
+    // Röhre wächst von beiden Portalen zur Mitte (wie die Bohrmaschinen)
+    let anteil = 0;
+    const alle = pos(linie);
+    const halbA = new C.CallbackProperty(() => { const n = alle.length, h = Math.max(2, Math.round((n / 2) * anteil)); return anteil >= 1 ? alle : alle.slice(0, Math.min(n, h)); }, false);
+    const halbB = new C.CallbackProperty(() => { const n = alle.length, h = Math.max(2, Math.round((n / 2) * anteil)); return anteil >= 1 ? alle.slice(-2) : alle.slice(Math.max(0, n - h)); }, false);
+    for (const p of [halbA, halbB]) {
+      ents.push(v.entities.add({ polyline: { positions: p, width: 9, material: new C.PolylineGlowMaterialProperty({ color: orange, glowPower: 0.25 }), depthFailMaterial: new C.PolylineGlowMaterialProperty({ color: orange.withAlpha(0.85), glowPower: 0.25 }), arcType: C.ArcType.NONE } }));
+    }
+    // echte Röhre (sieht man beim Ranzoomen)
+    const r = Math.max(4, (k.durchmesser || 10) / 2), w = Math.max(r * 2, k.breite || r * 2);
+    const form = k.bauweise === "absenk" ? [new C.Cartesian2(-w / 2, -r), new C.Cartesian2(w / 2, -r), new C.Cartesian2(w / 2, r), new C.Cartesian2(-w / 2, r)]
+      : Array.from({ length: 16 }, (_, i) => new C.Cartesian2(Math.cos((i / 16) * 2 * Math.PI) * r, Math.sin((i / 16) * 2 * Math.PI) * r));
+    // Portale und tiefste Stelle
+    for (const p of k.portale || []) {
+      ents.push(v.entities.add({ position: C.Cartesian3.fromDegrees(p.lon, p.lat, 30), point: { pixelSize: 12, color: orange, outlineColor: C.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+        label: { text: `⬤ Portal ${p.name || ""}`, font: "600 14px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true, backgroundColor: C.Color.fromCssColorString("rgba(20,10,2,0.75)"), pixelOffset: new C.Cartesian2(0, -18), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
+    }
+    const tief = linie.reduce((a, b) => (b[2] < a[2] ? b : a));
+    const dauer = Math.min(14000, 5000 + linie.length * 60), t0 = performance.now();
+    await new Promise((ok) => {
+      const schritt = () => {
+        if (nr !== lauf || v.isDestroyed()) return ok();
+        anteil = Math.min(1, (performance.now() - t0) / dauer);
+        v.scene.requestRender();
+        if (anteil < 1) requestAnimationFrame(schritt); else ok();
+      };
+      requestAnimationFrame(schritt);
+    });
+    if (nr !== lauf || !aktuell) return;
+    ents.push(v.entities.add({ polylineVolume: { positions: alle, shape: form, material: orange.withAlpha(0.55), cornerType: C.CornerType.ROUNDED } }));
+    ents.push(v.entities.add({ position: C.Cartesian3.fromDegrees(tief[0], tief[1], tief[2]), point: { pixelSize: 10, color: C.Color.fromCssColorString("#ff5a4a"), disableDepthTestDistance: Number.POSITIVE_INFINITY },
+      label: { text: `tiefste Stelle ${Math.round(-tief[2]).toLocaleString("de-DE")} m`, font: "600 13px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(0, 18), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
+    ents.push(v.entities.add({ position: C.Cartesian3.fromDegrees(k.lon, k.lat, 400), label: { text: `${e.werte?.typName || "Tunnel"} · ${(e.werte.laenge / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} km`, font: "600 15px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true, backgroundColor: C.Color.fromCssColorString("rgba(20,10,2,0.7)"), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
+    v.scene.requestRender();
+    await satz;
   }
 
   // Sprechen und dabei weiterbauen: wartet, bis der Satz gesagt ist (höchstens so lange, wie er ungefähr dauert)
@@ -755,6 +817,7 @@
     aktuell.skizze = skizze;
     if (e.blaetter?.length) aktuell.blaetter = await blattUrls(id, e.blaetter.length);
     zeigeErgebnis(job, skizze);
+    if (e.art === "tunnel") { tunnelZeigen(e, nr).catch((err) => console.warn("Geo-Bau Tunnel:", err)); return; }
     if (e.art !== "bruecke" && e.art !== "seilbahn") hinfliegen(e); // Brücke/Seilbahn: aufbauen fliegt selbst nah ran
     aufbauen(e, nr).catch((err) => console.warn("Geo-Bau:", err));
     if (e.sprechen && !e.ansage) F().say?.(e.sprechen); // Brücke: Friday erzählt beim Bauen (aufbauen)
