@@ -22,12 +22,12 @@
   // uRw/uRe/uRf/uWs: Heckscheibe unten, Dach hinten, Dach vorne, Frontscheibe unten; boden: Bodenfreiheit (m).
   const FORMEN = {
     coupe: { nase: 0.45, haube: 0.68, guertel: 0.71, heck: 0.64, uRw: 0.13, uRe: 0.36, uRf: 0.57, uWs: 0.71, boden: 0.12, vorne: 0.45, n: 4.6, bPfosten: false },
-    limousine: { nase: 0.49, haube: 0.67, guertel: 0.69, heck: 0.66, uRw: 0.19, uRe: 0.34, uRf: 0.6, uWs: 0.72, boden: 0.13, vorne: 0.46, n: 4.6, bPfosten: true },
-    sportback: { nase: 0.47, haube: 0.66, guertel: 0.69, heck: 0.62, uRw: 0.06, uRe: 0.38, uRf: 0.6, uWs: 0.72, boden: 0.12, vorne: 0.46, n: 4.6, bPfosten: true },
-    kombi: { nase: 0.49, haube: 0.66, guertel: 0.69, heck: 0.67, uRw: 0.035, uRe: 0.13, dachFall: 0.045, uRf: 0.61, uWs: 0.72, boden: 0.13, vorne: 0.46, n: 4.6, bPfosten: true, dPfosten: true },
-    schraeg: { nase: 0.5, haube: 0.66, guertel: 0.68, heck: 0.64, uRw: 0.07, uRe: 0.22, dachFall: 0.05, uRf: 0.6, uWs: 0.71, boden: 0.13, vorne: 0.47, n: 4.6, bPfosten: true },
-    suv: { nase: 0.57, haube: 0.64, guertel: 0.65, heck: 0.64, uRw: 0.045, uRe: 0.14, dachFall: 0.05, uRf: 0.63, uWs: 0.74, boden: 0.2, vorne: 0.47, n: 4.6, bPfosten: true, dPfosten: true, beplankung: true },
-    suvcoupe: { nase: 0.55, haube: 0.63, guertel: 0.65, heck: 0.62, uRw: 0.04, uRe: 0.3, uRf: 0.62, uWs: 0.74, boden: 0.2, vorne: 0.47, n: 4.6, bPfosten: true, beplankung: true },
+    limousine: { nase: 0.49, haube: 0.67, guertel: 0.71, heck: 0.66, uRw: 0.19, uRe: 0.34, uRf: 0.6, uWs: 0.72, boden: 0.13, vorne: 0.46, n: 4.6, bPfosten: true },
+    sportback: { nase: 0.47, haube: 0.66, guertel: 0.71, heck: 0.62, uRw: 0.06, uRe: 0.38, uRf: 0.6, uWs: 0.72, boden: 0.12, vorne: 0.46, n: 4.6, bPfosten: true },
+    kombi: { nase: 0.49, haube: 0.66, guertel: 0.71, heck: 0.67, uRw: 0.035, uRe: 0.13, dachFall: 0.045, uRf: 0.61, uWs: 0.72, boden: 0.13, vorne: 0.46, n: 4.6, bPfosten: true, dPfosten: true },
+    schraeg: { nase: 0.5, haube: 0.66, guertel: 0.70, heck: 0.64, uRw: 0.07, uRe: 0.22, dachFall: 0.05, uRf: 0.6, uWs: 0.71, boden: 0.13, vorne: 0.47, n: 4.6, bPfosten: true },
+    suv: { nase: 0.57, haube: 0.64, guertel: 0.67, heck: 0.64, uRw: 0.045, uRe: 0.14, dachFall: 0.05, uRf: 0.63, uWs: 0.74, boden: 0.2, vorne: 0.47, n: 4.6, bPfosten: true, dPfosten: true, beplankung: true },
+    suvcoupe: { nase: 0.55, haube: 0.63, guertel: 0.67, heck: 0.62, uRw: 0.04, uRe: 0.3, uRf: 0.62, uWs: 0.74, boden: 0.2, vorne: 0.47, n: 4.6, bPfosten: true, beplankung: true },
     gelaende: { nase: 0.56, haube: 0.6, guertel: 0.6, heck: 0.6, uRw: 0.012, uRe: 0.03, uRf: 0.78, uWs: 0.8, boden: 0.24, vorne: 0.5, n: 7, bPfosten: true, dPfosten: true, eckig: true },
     elfer: { nase: 0.42, haube: 0.62, guertel: 0.68, heck: 0.63, uRw: 0.05, uRe: 0.44, uRf: 0.58, uWs: 0.7, boden: 0.11, vorne: 0.43, n: 4.6, bPfosten: false },
   };
@@ -54,7 +54,7 @@
     const lack = new THREE.MeshPhysicalMaterial({ color: lin(lackHex), metalness: hell < 0.15 ? 0.25 : 0.5, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.025, envMapIntensity: hell < 0.15 ? 0.8 : 1.05 });
     const m = {
       lack,
-      glas: new THREE.MeshPhysicalMaterial({ color: lin(0x0a0c0f), metalness: 0.1, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.7, transparent: true, opacity: 0.72 }), // v16.4.0: leicht durchsichtig – Innenraum sichtbar
+      glas: new THREE.MeshPhysicalMaterial({ color: lin(0x0a0c0f), metalness: 0.1, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2, transparent: true, opacity: 0.84 }), // v16.4.0: leicht durchsichtig – Innenraum sichtbar
       trim: new THREE.MeshPhysicalMaterial({ color: lin(0x0c0d10), metalness: 0.2, roughness: 0.35, clearcoat: 0.6, envMapIntensity: 0.9 }),
       matt: new THREE.MeshStandardMaterial({ color: lin(0x111214), metalness: 0, roughness: 0.85 }),
       grill: new THREE.MeshPhysicalMaterial({ color: lin(0x0b0c0f), metalness: 0.35, roughness: 0.4, clearcoat: 0.8, clearcoatRoughness: 0.1, envMapIntensity: 0.9, side: THREE.DoubleSide, map: wabenTextur(), bumpMap: wabenTextur(), bumpScale: 0.6 }),
@@ -64,10 +64,10 @@
       display: new THREE.MeshStandardMaterial({ color: 0x0a1420, emissive: 0x1a3a5a, emissiveIntensity: 0.6, roughness: 0.2 }),
       rueckGlas: new THREE.MeshPhysicalMaterial({ color: lin(0x3a0408), metalness: 0.1, roughness: 0.08, clearcoat: 1, envMapIntensity: 1.3, emissive: 0x400006, emissiveIntensity: 0.6 }),
       gummi: new THREE.MeshStandardMaterial({ color: lin(0x17181a), metalness: 0, roughness: 0.78, envMapIntensity: 0.5 }),
-      felge: new THREE.MeshPhysicalMaterial({ color: lin(spec.felge || 0xaeb3ba), metalness: 0.9, roughness: 0.22, clearcoat: 0.6, envMapIntensity: 1.25 }),
+      felge: new THREE.MeshPhysicalMaterial({ color: lin(spec.felge || 0xa2a8b0), metalness: 0.9, roughness: 0.22, clearcoat: 0.6, envMapIntensity: 1.25 }),
       felgeTief: new THREE.MeshStandardMaterial({ color: lin(0x0b0c0e), metalness: 0.4, roughness: 0.6 }),
       scheibe: new THREE.MeshStandardMaterial({ color: lin(0x3a3d42), metalness: 0.9, roughness: 0.5, envMapIntensity: 0.6 }),
-      sattel: new THREE.MeshPhysicalMaterial({ color: lin(spec.bremse || "#c8102e"), metalness: 0.2, roughness: 0.35, clearcoat: 1, envMapIntensity: 1 }),
+      sattel: new THREE.MeshPhysicalMaterial({ color: lin(spec.bremse || ((spec.ps || 0) >= 500 ? "#c8102e" : "#2e3136")), metalness: 0.2, roughness: 0.35, clearcoat: 1, envMapIntensity: 1 }),
       chrom: new THREE.MeshStandardMaterial({ color: lin(0xd9dde2), metalness: 1, roughness: 0.12, envMapIntensity: 1.3 }),
       licht: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.6, roughness: 0.2 }),
       blinker: new THREE.MeshStandardMaterial({ color: 0xff9a2a, emissive: 0xff7a00, emissiveIntensity: 0.5, roughness: 0.25 }),
@@ -95,7 +95,7 @@
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     const index = [];
-    gruppen.forEach((g, k) => { if (g.length) { geo.addGroup(index.length, g.length, k); index.push(...g); } });
+    gruppen.forEach((g, k) => { if (g.length) { geo.addGroup(index.length, g.length, k); for (const v of g) index.push(v); } }); // v16.4.0: ohne Spread (große Gitter sprengen sonst den Stack)
     geo.setIndex(index);
     geo.computeVertexNormals();
     return new THREE.Mesh(geo, matListe);
@@ -153,7 +153,7 @@
     };
 
     // --- Unterbau ---
-    const S = 280, NU = 44;
+    const S = 280, NU = 96; // v16.4.0: feinere Querschnitte, damit Schulterlinie und Sicke scharf werden
     // Querschnitt: abgerundetes Rechteck mit Schulterlinie (fängt das Licht) und Kotflügel-Wölbung über den Rädern.
     const superRing = (n, z0, y0, wz, hy, N, x) => {
       const pts = [];
@@ -165,7 +165,8 @@
         const ys2 = Math.sign(s) * Math.pow(Math.abs(s), 2 / n);
         const yAbs = y0 + hy * ys2;
         // v10.2.0: scharfe Schulterlinie (fängt das Licht wie beim echten Blech) und eine Sicke unten in den Türen
-        const schulter = 0.024 * Math.exp(-Math.pow((yAbs - (y0 + hy * 0.55)) / 0.032, 2)) - (f.eckig ? 0 : 0.01 * Math.exp(-Math.pow((yAbs - (y0 - hy * 0.25)) / 0.05, 2)));
+        const dS = yAbs - (y0 + hy * 0.55); // v16.4.0: oben scharf abgesetzt, unten weich auslaufend – die Kante fängt einen klaren Lichtstreifen
+        const schulter = 0.022 * Math.exp(-Math.pow(dS / (dS > 0 ? 0.02 : 0.075), 2)) - (f.eckig ? 0 : 0.012 * Math.exp(-Math.pow((yAbs - (y0 - hy * 0.25)) / 0.06, 2)));
         // v10.2.0: echte Karosserie statt Kasten – unten eingezogen (Schweller), oben zur Scheibe hin eingerollt,
         // ausgestellte Kotflügel über den Rädern und eine schmalere Taille dazwischen.
         const v = (ys2 + 1) / 2;
@@ -200,7 +201,7 @@
 
     // --- Aufbau (Fenster, Dach, Säulen) ---
     const uB = f.uRe + (f.uRf - f.uRe) * 0.45;
-    const SG = 110, NG = 36;
+    const SG = 110, NG = 64, nG = f.eckig ? 8 : 5.5; // v16.4.0: kantigerer Glasaufbau – flache Seitenscheiben, schlanke A-Säule statt Glasblase
     const uG = (i) => f.uRw + (f.uWs - f.uRw) * (i / SG);
     const aufbau = huelle(SG, NG, (i) => {
       const u = uG(i), y0 = ys(u) - 0.02, y1 = Math.max(yt(u), y0 + 0.004), w = hw(u);
@@ -210,8 +211,8 @@
         const a = (j / NG) * Math.PI * 2;
         const c = Math.cos(a), s = Math.sin(a);
         if (s >= 0) {
-          const yv = Math.pow(s, 2 / (f.eckig ? 8 : 3.2));
-          const zz = Math.sign(c) * Math.pow(Math.abs(c), 2 / (f.eckig ? 8 : 3.2));
+          const yv = Math.pow(s, 2 / nG);
+          const zz = Math.sign(c) * Math.pow(Math.abs(c), 2 / nG);
           pts.push([zz * (wb + (wt - wb) * yv), y0 + yv * (y1 - y0)]);
         } else pts.push([c * wb * 0.98, y0 - 0.03 * -s]);
       }
@@ -219,17 +220,22 @@
     }, (i, j) => {
       const u = uG(i + 0.5), a = ((j + 0.5) / NG) * Math.PI * 2, s = Math.sin(a), c = Math.abs(Math.cos(a));
       if (s < 0) return 2;
-      const yv = Math.pow(s, 2 / 3.2);
+      const yv = Math.pow(s, 2 / nG);
       const dach = u > f.uRe + 0.005 && u < f.uRf - 0.005;
       if (dach && yv > 0.93) return 0; // Dach in Wagenfarbe
       if (yv < 0.07) return 2; // Fensterleiste unten
-      if (u >= f.uRf) return c > 0.8 ? 0 : 1; // A-Säule / Frontscheibe
-      if (u <= f.uRe) { if (f.dPfosten) return u < f.uRw + (f.uRe - f.uRw) * 0.5 || c < 0.75 ? (c > 0.75 ? 0 : 1) : 0; return c > 0.72 ? 0 : 1; }
+      if (u >= f.uRf) return Math.abs(c - 0.72) < (f.eckig ? 0.12 : 0.075) ? 0 : 1; // v16.4.0: schlanke A-Säule genau an der Ecke, davor Frontscheibe, dahinter Seitenscheibe
+      if (u <= f.uRe) {
+        // v16.4.0: Kombi/SUV mit dritter Seitenscheibe und schlanker D-Säule statt großer Blechfläche
+        if (f.dPfosten) return u > f.uRw + (f.uRe - f.uRw) * 0.42 ? (Math.abs(c - 0.72) < 0.075 ? 0 : 1) : (c > 0.66 ? 0 : 1);
+        return c > 0.72 ? 0 : 1;
+      }
       if (f.bPfosten && Math.abs(X(u) - X(uB)) < 0.05 && c > 0.6) return 2; // B-Säule schwarz
-      if (f.dPfosten && u < f.uRe + 0.035 && c > 0.6) return 0; // D-Säule
-      if (dach && yv > 0.86) return 2; // Dachkante (Zierleiste)
+      if (f.dPfosten && Math.abs(u - f.uRe) < 0.011 && c > 0.6) return 2; // C-Säule schwarz glänzend (v16.4.0)
+      if (dach && yv > 0.89) return 2; // Dachkante
+      if (dach && yv > 0.855 && !f.eckig) return 3; // v16.4.0: Chrom-Fensterrahmen oben wie beim echten Auto
       return 1;
-    }, [mat.lack, mat.glas, mat.trim]);
+    }, [mat.lack, mat.glas, mat.trim, mat.chrom]);
     aufbau.castShadow = true;
     auto.add(aufbau);
 
@@ -349,19 +355,23 @@
       // Außenspiegel: flaches Gehäuse auf einem Arm (oder Kamera)
       const uS = f.uWs - 0.03, xS = X(uS), zS = hw(uS) * 0.93;
       const kamera = (spec.auto?.besonderheiten || []).some((t) => /Kamera/i.test(t));
-      const kopf = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 16), mat.lack);
-      kopf.scale.set(kamera ? 0.45 : 0.62, kamera ? 0.32 : 0.6, kamera ? 0.7 : 1.15);
-      kopf.position.set(xS - 0.03, ys(uS) + 0.075, s * (zS + (kamera ? 0.08 : 0.13)));
+      // v16.4.0: echtes Spiegelgehäuse (vorn tropfenförmig gerundet, hinten flach mit Spiegelglas) statt einer Kugel
+      const sb = kamera ? 0.12 : 0.24, sh = kamera ? 0.06 : 0.12, st = kamera ? 0.07 : 0.1;
+      const rund = (w, hh, rr) => { const q = new THREE.Shape(); q.moveTo(-w / 2 + rr, -hh / 2); q.lineTo(w / 2 - rr, -hh / 2); q.quadraticCurveTo(w / 2, -hh / 2, w / 2, -hh / 2 + rr); q.lineTo(w / 2, hh / 2 - rr * 1.6); q.quadraticCurveTo(w / 2, hh / 2, w / 2 - rr * 1.6, hh / 2); q.lineTo(-w / 2 + rr, hh / 2); q.quadraticCurveTo(-w / 2, hh / 2, -w / 2, hh / 2 - rr); q.lineTo(-w / 2, -hh / 2 + rr); q.quadraticCurveTo(-w / 2, -hh / 2, -w / 2 + rr, -hh / 2); return q; };
+      const sGeo = new THREE.ExtrudeGeometry(rund(sb, sh, sh * 0.35), { depth: st, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 3, curveSegments: 8, steps: 4 });
+      { const pa = sGeo.attributes.position; for (let k = 0; k < pa.count; k++) { const t = Math.max(0, Math.min(1, pa.getZ(k) / st)), q = 1 - 0.38 * t * t; pa.setX(k, pa.getX(k) * q); pa.setY(k, pa.getY(k) * (1 - 0.3 * t * t)); } sGeo.computeVertexNormals(); }
+      const kopf = new THREE.Mesh(sGeo, mat.lack);
+      kopf.rotation.y = Math.PI / 2;
+      const zK = s * (zS + 0.04 + sb / 2), yK = ys(uS) + 0.085;
+      kopf.position.set(xS - 0.06, yK, zK);
       auto.add(kopf);
-      const glas = new THREE.Mesh(new THREE.CircleGeometry(0.075, 20), mat.chrom);
-      glas.scale.set(1, 0.6, 1); glas.rotation.y = -Math.PI / 2; glas.position.set(xS - 0.03 - 0.056, ys(uS) + 0.075, s * (zS + 0.14));
-      if (!kamera) auto.add(glas);
-      box([0.09, 0.022, 0.1], mat.trim, [xS, ys(uS) + 0.04, s * (zS + 0.05)]);
+      if (!kamera) { const sg = new THREE.Mesh(new THREE.ShapeGeometry(rund(sb * 0.88, sh * 0.8, sh * 0.25), 6), mat.chrom); sg.rotation.y = -Math.PI / 2; sg.position.set(xS - 0.06 - 0.0135, yK, zK); auto.add(sg); }
+      box([0.1, 0.03, 0.07], mat.trim, [xS - 0.02, ys(uS) + 0.035, s * (zS + 0.035)]); // Spiegelfuß
       // Türgriff (bündig)
       const uG2 = f.uRe + (f.uRf - f.uRe) * (f.bPfosten ? 0.62 : 0.4);
       box([0.17, 0.016, 0.012], mat.trim, [X(uG2), ys(uG2) - 0.11, s * (hw(uG2) * 0.965 * 0.99)]);
       // v10.4.0: Blinker im Spiegel, Zierleiste an der Fensterunterkante, Scheibenwischer
-      if (!kamera) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.09), mat.blinker); bl.position.set(xS - 0.03 + 0.05, ys(uS) + 0.06, s * (zS + 0.15)); auto.add(bl); }
+      if (!kamera) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.09), mat.blinker); bl.position.set(xS - 0.06 + st * 0.6, yK - sh * 0.32, s * (zS + 0.04 + sb * 0.8)); auto.add(bl); }
       const leiste = [];
       for (let k = 0; k <= 40; k++) { const u = f.uRw + 0.015 + (f.uWs - f.uRw - 0.03) * (k / 40); leiste.push(new THREE.Vector3(X(u), ys(u) - 0.012, s * (hw(u) * 0.93 + 0.004))); }
       auto.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leiste), 80, 0.006, 6, false), f.eckig ? mat.trim : mat.chrom));
@@ -464,8 +474,8 @@
     horn.position.z = aussen; g.add(horn);
     // 5 Doppelspeichen: außen breit, zur Nabe schmal, leicht nach innen gewölbt (konkav)
     const sp = new THREE.Shape();
-    sp.moveTo(0, -0.014); sp.lineTo(rr * 0.92, -0.024); sp.lineTo(rr * 0.92, 0.024); sp.lineTo(0, 0.014); sp.closePath();
-    const spGeo = new THREE.ExtrudeGeometry(sp, { depth: 0.028, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, steps: 1, curveSegments: 1 });
+    sp.moveTo(0, -0.018); sp.lineTo(rr * 0.92, -0.03); sp.lineTo(rr * 0.92, 0.03); sp.lineTo(0, 0.018); sp.closePath(); // v16.4.0: kräftigere Speichen
+    const spGeo = new THREE.ExtrudeGeometry(sp, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.008, bevelSegments: 3, steps: 1, curveSegments: 1 });
     { const pa = spGeo.attributes.position; for (let k = 0; k < pa.count; k++) { const t = pa.getX(k) / (rr * 0.92); pa.setZ(k, pa.getZ(k) + 0.045 * Math.pow(1 - Math.min(1, Math.max(0, t)), 1.5)); } spGeo.computeVertexNormals(); }
     for (let k = 0; k < 10; k++) {
       const a = (Math.floor(k / 2) * (Math.PI * 2 / 5)) + (k % 2 ? 0.17 : -0.17);
