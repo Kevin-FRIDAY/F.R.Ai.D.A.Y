@@ -31,3 +31,12 @@ Friday zeichnet den Grundriss jetzt wie ein Architekt. Du siehst genau, wie gro�
 - Jedes Raumschild in 3D zeigt Name, Fläche und die lichten Innenmaße, z. B. „Küche 9,9 m² · 2,69 × 3,69 m“.
 - Die Maße erscheinen, wenn eine einzelne Etage gewählt ist und die Ebene „Räume“ an ist. Am besten sieht man sie mit „Von oben“.
 - Der Grundriss ist jetzt genauso ausgerichtet wie die 3D-Ansicht von oben (Straßenseite unten). Vorher war er seitenverkehrt.
+
+## Bau-Kamera wie im Windpark
+
+- Beim Bauen einer Wohnung oder eines Hauses fliegt die Kamera jetzt zu jedem Bauschritt in eine eigene Sichtweise, so wie beim Windpark.
+- Beispiele: Grundriss von oben, Keller schräg in die Baugrube, Wände von vorn, Dach von hinten, Abwasser von unten, Heizschleifen schräg von oben.
+- Oben in der Mitte steht ein Schild, z. B. „📷 Blick 4 / 8 · von hinten aufs Dach“.
+- In der Massiv-Ansicht werden Wände und Decken bei den Leitungen kurz durchsichtig („Röntgenblick“), damit man Wasser, Heizung und Strom sieht. Danach ist alles wieder massiv.
+- Zum Schluss fliegt die Kamera in die Gesamtansicht und dreht sich langsam weiter.
+- Wer selbst dreht oder zoomt, übernimmt die Kamera. Dann fliegt sie bei diesem Bau nicht mehr von allein.

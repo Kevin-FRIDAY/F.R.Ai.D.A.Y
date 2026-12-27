@@ -21,6 +21,9 @@
   let innen = null; const blickPunkt = new THREE.Vector3(); // v2.6.2: Rundgang (Ich-Perspektive im Raum)
   let zerleger = null, zgDist = 0, zgZeit = 0, zgSchilder = []; // v6.0.0: Zerlegen direkt in der Werkstatt (dashboard/zerleger.js)
   let zoomMax = 80, yaw = 0.7, pitch = 0.42, dist = 9, target = new THREE.Vector3(0, 0.8, 0), autoSpin = true;
+  // v16.9.0 – Kevin: „Sichtweise, die baut? So wie im Windpark?“ Beim Hausbau fährt die Kamera zu jedem Bauschritt
+  // in eine eigene Sichtweise (Grundriss von oben, Wände von vorn, Dach von hinten, Leitungen von der Seite …).
+  let fahrt = null, bauKamera = false, roentgen = false; // roentgen: Massiv kurz aus, damit man die Leitungen in den Wänden sieht
 
   // ---------- Szene ----------
   function init() {
@@ -241,7 +244,7 @@
     el.addEventListener("pointermove", (e) => {
       if (window.FridayWerkzeuge?.ziehen?.(e)) return;
       if (!drag) return;
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) >= 6) autoSpin = false;
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) >= 6) { autoSpin = false; if (fahrt || bauKamera) { fahrt = null; bauKamera = false; roentgenBlick(false); blickSchild(""); } }
       // Rundgang: Ziehen = sich im Raum umschauen (Kopf drehen), nicht um das Haus kreisen.
       if (innen && drag.blick !== undefined) {
         innen.blick = drag.blick + (e.clientX - drag.x) * 0.005;
@@ -257,13 +260,14 @@
       if (drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) antippen(e);
       drag = null;
     });
-    el.addEventListener("wheel", (e) => { e.preventDefault(); if (innen) return; dist = Math.max(0.25, Math.min(zoomMax, dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
+    el.addEventListener("wheel", (e) => { e.preventDefault(); if (innen) return; if (fahrt) { dist = fahrt.nach.dist; fahrt = null; } bauKamera = false; dist = Math.max(0.25, Math.min(zoomMax, dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
   }
 
   function loop(t) {
     raf = requestAnimationFrame(loop);
     if (box.classList.contains("zl-an")) return; // Zerlege-Labor liegt darüber – hier nichts rechnen
     if (autoSpin) yaw += zerleger ? 0.0012 : 0.0025;
+    if (fahrt && !innen) kameraSchritt(t);
     // Nebel mit dem Abstand mitziehen, sonst verschwinden große Modelle (Häuser) im Dunst.
     if (innen) {
       // v2.6.2 Rundgang: Kamera in Augenhöhe im Raum, sanft zum Ziel gleiten.
@@ -461,6 +465,110 @@
       }
       scene.background = himmelTex; scene.fog.color.set(0xd5e2ea);
     } else if (scene.background === himmelTex) { scene.background = new THREE.Color(0x02060b); scene.fog.color.set(0x02060b); }
+  }
+
+  // ---------- v16.9.0 Bau-Kamera: Sichtweisen beim Hausbau ----------
+  const VORN = -Math.PI / 2; // Kamera auf der Straßenseite (z negativ)
+  const SICHT = {
+    grundriss: { name: "von oben auf den Grundriss", yaw: VORN + 0.3, pitch: 1.12, f: 1.35 },
+    keller: { name: "schräg in die Baugrube", yaw: VORN + 0.75, pitch: 0.62, f: 1.7 },
+    waende: { name: "von vorn auf Wände und Fenster", yaw: VORN + 0.55, pitch: 0.3, f: 1.55 },
+    etage: { name: "von vorn auf die neue Etage", yaw: VORN + 0.6, pitch: 0.38, f: 1.6 },
+    raeume: { name: "von oben in die Räume", yaw: VORN + 0.35, pitch: 1.02, f: 1.3 },
+    umfeld: { name: "aus der Ferne aufs ganze Haus", yaw: VORN - 0.8, pitch: 0.55, f: 2.1 },
+    dach: { name: "von hinten aufs Dach", yaw: Math.PI / 2 - 0.6, pitch: 0.62, f: 1.45 },
+    wasser: { name: "von der Seite auf die Wasserleitungen", yaw: Math.PI + 0.35, pitch: 0.42, f: 1.35 },
+    abwasser: { name: "von unten auf Abwasser und Kanal", yaw: Math.PI - 0.5, pitch: 0.16, f: 1.45 },
+    heizung: { name: "schräg von oben auf die Heizschleifen", yaw: 0.45, pitch: 0.85, f: 1.35 },
+    strom: { name: "von der anderen Seite auf die Stromleitungen", yaw: -0.35, pitch: 0.45, f: 1.4 },
+    ende: { name: "Gesamtansicht", yaw: VORN + 0.7, pitch: 0.45, f: 1.0 },
+  };
+  function sichtFuer(status) {
+    const s = String(status || "").toLowerCase();
+    if (s.startsWith("grundriss")) return SICHT.grundriss;
+    if (s.startsWith("keller")) return SICHT.keller;
+    if (s.startsWith("wände")) return SICHT.waende;
+    if (s.startsWith("räume")) return SICHT.raeume;
+    if (s.startsWith("dach")) return SICHT.dach;
+    if (s.startsWith("wasser")) return SICHT.wasser;
+    if (s.startsWith("abwasser")) return SICHT.abwasser;
+    if (s.includes("heizung")) return SICHT.heizung;
+    if (s.startsWith("strom")) return SICHT.strom;
+    if (s.includes("drumherum") || s.startsWith("treppenhaus")) return SICHT.umfeld;
+    return SICHT.etage; // Erdgeschoss, 1. Obergeschoss, Wohnung …
+  }
+  // Größe der Teile, die gerade dazugekommen sind (sie sind beim Einblenden noch winzig → mit Endgröße messen)
+  function teileBox(liste) {
+    const bb = new THREE.Box3();
+    for (const b of liste) {
+      if (b.src.form === "text") continue;
+      const sc = b.obj.scale.clone(), py = b.obj.position.y;
+      b.obj.scale.copy(b.base); b.obj.position.y = b.y; b.obj.updateMatrixWorld(true);
+      bb.expandByObject(b.obj);
+      b.obj.scale.copy(sc); b.obj.position.y = py; b.obj.updateMatrixWorld(true);
+    }
+    return bb;
+  }
+  function kameraFahrt(nach, dauer = 1700) {
+    // kürzester Weg um das Haus herum
+    let dy = ((nach.yaw - yaw) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+    fahrt = { t0: performance.now(), dauer, von: { yaw, pitch, dist, target: target.clone() }, nach: { ...nach, yaw: yaw + dy } };
+    autoSpin = false;
+  }
+  function kameraSchritt(t) {
+    const k = Math.min(1, Math.max(0, (t - fahrt.t0) / fahrt.dauer)), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    const a = fahrt.von, b = fahrt.nach;
+    yaw = a.yaw + (b.yaw - a.yaw) * e;
+    pitch = a.pitch + (b.pitch - a.pitch) * e;
+    // Abstand erst etwas zurück, dann ran – wirkt wie ein Kameraflug
+    dist = a.dist + (b.dist - a.dist) * e + Math.sin(Math.PI * e) * Math.min(a.dist, b.dist) * 0.18;
+    target.copy(a.target).lerp(b.target, e);
+    if (k >= 1) { fahrt = null; if (b.weiter) autoSpin = true; }
+  }
+  function bauBlick(neu, status, nr, gesamt) {
+    if (!bauKamera || innen) return;
+    const sicht = sichtFuer(status);
+    const ganz = teileBox(built), bb = neu.length ? teileBox(neu) : ganz;
+    if (bb.isEmpty() || ganz.isEmpty()) return;
+    const leitung = /wasser|heizung|strom/i.test(status);
+    roentgenBlick(leitung);
+    const ziel = (leitung || sicht === SICHT.umfeld || sicht === SICHT.dach ? ganz : bb);
+    const size = ziel.getSize(new THREE.Vector3()), mitte = ziel.getCenter(new THREE.Vector3());
+    let d = Math.max(4, Math.max(size.x, size.z, size.y * 1.4) * sicht.f);
+    if (camera.aspect < 1) d *= Math.min(2, 1.15 / camera.aspect);
+    zoomMax = Math.max(zoomMax, d * 3);
+    kameraFahrt({ yaw: sicht.yaw, pitch: sicht.pitch, dist: d, target: mitte });
+    blickSchild(`📷 Blick ${nr}${gesamt ? ` / ${gesamt}` : ""} · ${sicht.name}${roentgen ? " · Röntgenblick" : ""}`);
+  }
+  function roentgenBlick(an) {
+    // Massiv: Wände und Decken werden kurz durchsichtig (Röntgenblick), Leitungen bleiben kräftig. Danach alles wie vorher.
+    if (an && solid && !roentgen) {
+      roentgen = new Map();
+      for (const b of built) {
+        if (b.src.ebene !== "struktur" && b.src.ebene !== "raeume") continue;
+        b.obj.traverse((o) => {
+          for (const m of [].concat(o.material || [])) {
+            if (!m || roentgen.has(m) || o.isSprite) continue;
+            roentgen.set(m, { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite });
+            m.transparent = true; m.opacity = Math.min(m.opacity, 0.16); m.depthWrite = false; m.needsUpdate = true;
+          }
+        });
+      }
+    } else if (!an && roentgen) {
+      for (const [m, alt] of roentgen) { Object.assign(m, alt); m.needsUpdate = true; }
+      roentgen = false;
+    }
+  }
+  function blickSchild(text) {
+    let el = $("werkstatt-blick");
+    if (!el) {
+      const cv = $("werkstatt-canvas");
+      if (!cv?.parentElement) return;
+      el = document.createElement("div"); el.id = "werkstatt-blick"; el.className = "werkstatt-blick";
+      cv.parentElement.appendChild(el);
+    }
+    el.textContent = text || "";
+    el.classList.toggle("an", Boolean(text));
   }
 
   // Kamera an die Größe des Modells anpassen.
@@ -710,6 +818,8 @@
       if (innen) rundgangAus({ still: true });
       plan = { titel: "", kennzahlen: [], schritte: [] };
       setupHaus(entry.plan?.haus || null);
+      roentgenBlick(false);
+      fahrt = null; bauKamera = Boolean(haus) && !leise; blickSchild("");
       // v7.3.0: Brücken & Metallpresse immer in echten Materialien, ohne Gitter (liegt sonst auf dem Fluss).
       bauwerk = Boolean(entry.plan?.bauwerk);
       blenderZeige(null); blenderZu();
@@ -791,8 +901,14 @@
         setState("BAUT", "busy");
         $("werkstatt-step").textContent = `ABSCHNITT ${gezeigt}${job.status === "fertig" ? ` / ${schritte.length}` : ""}`;
         setCaption(s.status || `Abschnitt ${gezeigt}`);
+        const vorher = built.length, cam = { yaw, pitch, dist, target: target.clone() };
         addParts(s.teile, performance.now(), s.status);
-        frameModel();
+        frameModel(); // stellt auch Sichtweite und Schatten passend ein
+        if (bauKamera && haus && job.status === "fertig") {
+          // Kamera nicht springen lassen: von der aktuellen Stelle aus zur Sichtweise des Schritts fliegen
+          ({ yaw, pitch, dist } = cam); target.copy(cam.target);
+          bauBlick(built.slice(vorher), s.status, gezeigt, schritte.length);
+        }
         const gesagt = ansage(s.sagen || s.status);
         // Fertige Pläne (Wohnung, Haus, Brücke …) laufen im Takt der Stimme: erst wenn Friday den Schritt
         // erklärt hat und die Teile stehen, kommt der nächste. Ohne Stimme reichen 2,2 s pro Schritt.
@@ -818,8 +934,21 @@
     }
     if (run !== running) return;
     if (haus) addDimensions(); // Fahrzeuge & Co.: echte Maße stehen in der Infokarte, keine Extra-Schilder
-    frameModel();
-    setTimeout(() => { if (run === running) frameModel(); }, 900); // nach dem Einblenden der letzten Teile nachjustieren
+    if (bauKamera && haus) {
+      // Zum Schluss: Gesamtansicht anfliegen, dann langsam weiterdrehen
+      const vor = { yaw, pitch, dist, target: target.clone() };
+      frameModel();
+      const nach = { yaw: SICHT.ende.yaw, pitch: SICHT.ende.pitch, dist, target: target.clone(), weiter: true };
+      yaw = vor.yaw; pitch = vor.pitch; dist = vor.dist; target.copy(vor.target);
+      kameraFahrt(nach, 2200);
+      roentgenBlick(false);
+      blickSchild(`📷 ${SICHT.ende.name}`);
+      setTimeout(() => { if (run === running) blickSchild(""); }, 4500);
+      bauKamera = false;
+    } else {
+      frameModel();
+      setTimeout(() => { if (run === running) frameModel(); }, 900); // nach dem Einblenden der letzten Teile nachjustieren
+    }
     $("werkstatt-step").textContent = modellObj ? `ECHTES 3D-MODELL · ${Math.max(1, Math.round((Date.now() - t0) / 1000))} S` : `${built.filter((b) => b.src.form !== "text").length} TEILE · ${Math.max(1, Math.round((Date.now() - t0) / 1000))} S`;
     setState("FERTIG", "done");
     setCaption(haus ? "Fertig. Etagen und Leitungen rechts umschalten." : job.hinweis ? `${job.hinweis} Teil antippen für Details.` : "Fertig. Teil antippen für Details.");
@@ -1133,7 +1262,7 @@
   $("werkstatt-open")?.addEventListener("click", open);
   $("werkstatt-x")?.addEventListener("click", close);
   $("werkstatt-form")?.addEventListener("submit", (e) => { e.preventDefault(); const t = $("werkstatt-input"); request(t.value); t.value = ""; });
-  $("werkstatt-solid")?.addEventListener("change", (e) => { solid = e.target.checked; try { localStorage.setItem("friday_werkstatt_massiv", solid ? "1" : "0"); } catch { /* egal */ } stil(); bauwerkHimmel(bauwerk && solid); rebuildMaterials(); });
+  $("werkstatt-solid")?.addEventListener("change", (e) => { solid = e.target.checked; roentgenBlick(false); try { localStorage.setItem("friday_werkstatt_massiv", solid ? "1" : "0"); } catch { /* egal */ } stil(); bauwerkHimmel(bauwerk && solid); rebuildMaterials(); });
   // v1.124.0: Vorlagen-Knopf – Haus, Autos, Flugzeuge, Schiffe … sofort und ohne Claude-Guthaben.
   const VORLAGEN = [
     ["🏠", "Haus", "Mehrfamilienhaus mit 4 Etagen und 8 Wohnungen"], ["🏡", "Einfamilienhaus", "bau mir ein Einfamilienhaus"],
