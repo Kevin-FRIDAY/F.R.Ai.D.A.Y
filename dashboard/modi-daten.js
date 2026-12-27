@@ -287,6 +287,7 @@
           ["Mein Profil", "Name, Stadt, Vorlieben", "#profil-open"],
           ["Familien-Profile", "Wer spricht gerade, eigene Anrede", "wl:familie"],
           ["Kennenlernen", "Friday stellt Fragen", "#kennen-open"],
+          ["Stimm-Erkennung", "Friday erkennt, wer spricht", "#stimmen-open"],
           ["Meine Wunschliste", "Deine ⭐-Ideen", "fn:FridayWunsch.open"],
           ["Friday anrufen", "Freihändig sprechen", "#call-btn"],
           ["Neues Gespräch", "Neu anfangen", "#new-chat-btn"],

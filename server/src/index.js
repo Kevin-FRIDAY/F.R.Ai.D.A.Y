@@ -148,6 +148,7 @@ import { funktionstestStart } from "./funktionstest.js";
 import { mark13Routen } from "./mark13.js";
 import { faceIntelligenceRouten } from "./face-intelligence.js";
 import { gesichtHaushaltRouten } from "./gesicht-haushalt.js";
+import { stimmHaushaltRouten } from "./stimm-haushalt.js";
 import { erweiterungsRouten } from "./erweiterungszentrum.js";
 
 const missing = checkConfig();
@@ -304,6 +305,7 @@ app.use("/api", requireAuth);
 faceIntelligenceRouten(app);
 // v4.0.0: Haushalts-Erkennung (nur angelernte Haushaltsmitglieder mit Zustimmung, Merkmale verschlüsselt, keine Bilder).
 gesichtHaushaltRouten(app);
+stimmHaushaltRouten(app);
 // v3.3.3 Geräte-Diagnose: Das iPhone schickt seine Diagnose-Schritte (Mikrofon, Weckwort, Fehler) hierher.
 // Steht VOR dem Aktivitäts-Merker, damit es Auto-Updates nicht blockiert.
 app.post("/api/diag/geraet", (req, res) => { geraeteDiag.speichern(req.body || {}, req.get("user-agent") || ""); res.json({ ok: true }); });
@@ -370,7 +372,7 @@ const validImage = (img) =>
     : undefined;
 
 app.post("/api/chat", asyncRoute(async (req, res) => {
-  const { text = "", image, mode, targetLang, standort, karte, lage } = req.body || {};
+  const { text = "", image, mode, targetLang, standort, karte, lage, sprecher } = req.body || {};
   if (!text.trim() && !validImage(image)) return res.status(400).json({ error: "Keine Nachricht" });
   // v10.3.0 Geo-Bau: Mitte der offenen 3D-Karte („bau mir hier eine Brücke“)
   const kartenBlick = karte && Number.isFinite(+karte.lat) && Number.isFinite(+karte.lon) && Math.abs(+karte.lat) <= 85 && Math.abs(+karte.lon) <= 180 ? { lat: +karte.lat, lon: +karte.lon, hoehe: Number(karte.hoehe) || null, punkte: gueltigePunkte(karte.punkte) } : null;
@@ -390,6 +392,7 @@ app.post("/api/chat", asyncRoute(async (req, res) => {
     channel: "web",
     standort: st,
     karte: kartenBlick,
+    sprecher: typeof sprecher === "string" ? sprecher.slice(0, 40) : undefined, // v17.0.0 Stimm-Erkennung (Kennung der Stimmprobe)
     lageOffen: lage === true, // v14.1.0: Lagezentrum ist offen → „zeig mir in den USA den Canyon“ fliegt in echtem 3D hin
   });
   res.json(result);

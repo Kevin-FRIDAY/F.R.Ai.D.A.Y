@@ -4,6 +4,7 @@
 // Für Claude gilt dasselbe: kein Gesprächsverlauf, keine privaten Werkzeuge, klare Ansage im System-Text.
 // Optional mit PIN zum Ausschalten ("Gästemodus aus 1234"), damit Besuch ihn nicht einfach abschaltet.
 import crypto from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 import * as store from "./store.js";
 import * as logbuch from "./logbuch.js";
 import { sauber } from "./wunsch-hilfe.js";
@@ -14,8 +15,14 @@ const laden = () => ({ an: false, seit: null, pinHash: "", automatischAus: 0, ..
 const sichern = (d) => store.save(DATEI, d);
 const hash = (pin) => crypto.createHash("sha256").update(`friday-gast:${pin}`).digest("hex");
 
+// v17.0.0 Stimm-Erkennung: Spricht gerade eine Stimme, die Friday als Gast kennt (oder gar nicht kennt),
+// gilt der Gäste-Schutz nur für diese eine Anfrage – der Schalter selbst bleibt, wie er ist.
+const gastAnfrage = new AsyncLocalStorage();
+export const alsGast = (fn) => gastAnfrage.run(true, fn);
+
 /** Ist der Gäste-Modus gerade an? (schaltet sich nach der eingestellten Zeit selbst ab) */
 export function aktiv() {
+  if (gastAnfrage.getStore() === true) return true;
   const d = laden();
   if (!d.an) return false;
   if (d.automatischAus && d.seit && Date.now() - Date.parse(d.seit) > d.automatischAus * 3600 * 1000) { d.an = false; d.seit = null; sichern(d); return false; }
