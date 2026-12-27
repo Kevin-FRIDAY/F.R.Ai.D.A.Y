@@ -72,6 +72,8 @@
       licht: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.6, roughness: 0.2 }),
       blinker: new THREE.MeshStandardMaterial({ color: 0xff9a2a, emissive: 0xff7a00, emissiveIntensity: 0.5, roughness: 0.25 }),
       lichtGlas: new THREE.MeshPhysicalMaterial({ color: lin(0x15181c), metalness: 0.3, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.6 }),
+      radhaus: new THREE.MeshStandardMaterial({ color: lin(0x0c0c0d), roughness: 0.95, metalness: 0, side: THREE.DoubleSide }),
+      reling: new THREE.MeshStandardMaterial({ color: lin(0xb9bec5), metalness: 1, roughness: 0.28, envMapIntensity: 1.2 }),
       rueck: new THREE.MeshStandardMaterial({ color: lin(0x7a0710), emissive: 0xff1a2a, emissiveIntensity: 1.2, roughness: 0.3 }),
     };
     for (const [name, mat] of Object.entries(m)) mat.name = `friday_${name}`; // v10.3.1: Blender erkennt so Lack, Glas, Felge …
@@ -377,6 +379,50 @@
       auto.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leiste), 80, 0.006, 6, false), f.eckig ? mat.trim : mat.chrom));
       const wi = box([0.018, 0.014, B * 0.28], mat.trim, [X(f.uWs) + 0.03, ys(f.uWs) + 0.012, s * B * 0.13], [0, s * 0.12, 0]);
       wi.rotation.z = 0.25;
+    }
+    // ---------- v16.4.0: Feinschliff wie beim Sammlermodell ----------
+    const rohr = (pts, dicke, m, seg = 6) => { const o = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(8, pts.length * 3), dicke, seg, false), m); auto.add(o); return o; };
+    const topY = (u, frac) => { const top = ys(u), bot = Math.min(yb(u), top - 0.02), y0 = (top + bot) / 2, hy = (top - bot) / 2; return y0 + hy * Math.pow(1 - Math.pow(frac, f.n), 1 / f.n); };
+    for (const s of [-1, 1]) {
+      // Haubenfuge oben am Kotflügel (Haube liegt zwischen den Kotflügeln)
+      const hf = [];
+      for (let k = 0; k <= 30; k++) { const u = f.uWs + 0.006 + (0.975 - f.uWs - 0.006) * (k / 30), fr = 0.8; hf.push(new THREE.Vector3(X(u), topY(u, fr) + 0.002, s * hw(u) * 0.965 * fr)); }
+      if (!f.eckig) rohr(hf, 0.0022, mat.fuge, 4);
+      // Rückleuchten laufen um die Ecke in die Flanke
+      const rl = [], rg = [];
+      for (let k = 0; k <= 12; k++) { const u = 0.004 + 0.045 * (k / 12), z = breiteBei(u, yr) + 0.003; if (z > 0.05) { rl.push(new THREE.Vector3(X(u), yr, s * (z + 0.002))); rg.push(new THREE.Vector3(X(u), yr + 0.008, s * z)); } }
+      if (rl.length > 3) { rohr(rg, 0.022, mat.rueckGlas, 8).scale.set(1, 1, 1); rohr(rl, 0.007, mat.rueck); }
+      // Schwellerleiste (Chrom/Alu) und Radhausschalen
+      const leiste = [];
+      for (let k = 0; k <= 24; k++) {
+        const x = xH + ra + 0.07 + (xF - xH - 2 * ra - 0.14) * (k / 24), u = (x + L / 2) / L, top = ys(u), bot = Math.min(yb(u), top - 0.02);
+        const ring = superRing(f.n, 0, (top + bot) / 2, hw(u) * 0.965, (top - bot) / 2, 96, x), p = ring[s > 0 ? 85 : 59];
+        leiste.push(new THREE.Vector3(x, p[1], p[0] * 1.006));
+      }
+      if (!f.eckig && !f.beplankung) rohr(leiste, 0.0045, mat.chrom, 5);
+      for (const [xa, uA] of [[xF, (xF + L / 2) / L], [xH, (xH + L / 2) / L]]) {
+        const schale = new THREE.Mesh(new THREE.CylinderGeometry(ra - 0.004, ra - 0.004, 0.3, 36, 1, true, Math.PI / 2, Math.PI), mat.radhaus);
+        schale.rotation.x = Math.PI / 2; schale.position.set(xa, r, s * (hw(uA) * 0.965 - 0.16)); auto.add(schale);
+      }
+      // Lade-/Tankklappe hinten links (Fahrerseite rechts gespiegelt nur links)
+      if (s < 0) {
+        const xk = xH + ra + 0.12, uk = (xk + L / 2) / L, yk = ys(uk) - 0.13, zk = s * (breiteBei(uk, yk) + 0.002), w2 = 0.085, h2 = 0.065;
+        const ecken = [[w2, h2], [-w2, h2], [-w2, -h2], [w2, -h2]];
+        const kl = [];
+        for (let k = 0; k <= 40; k++) { const t = (k / 40) * 4, e = Math.floor(t) % 4, q = t - Math.floor(t), A = ecken[e], Bq = ecken[(e + 1) % 4]; kl.push(new THREE.Vector3(xk + A[0] + (Bq[0] - A[0]) * q, yk + A[1] + (Bq[1] - A[1]) * q, zk)); }
+        rohr(kl, 0.0018, mat.fuge, 4);
+      }
+      // Scheinwerfer: zweite feine LED-Linie unter dem Tagfahrlicht (Linsen sahen wie Augen aus – weggelassen)
+      band(s * wF * 0.55, s * wF * 0.9, yl - 0.022, true, 0.004, mat.licht, 0.01, 12);
+    }
+    // Dachreling (Kombi, SUV, Geländewagen)
+    if (f.dPfosten) {
+      for (const s of [-1, 1]) {
+        const pts = [], u0 = f.uRe - 0.01, u1 = f.uRf - 0.015;
+        for (let k = 0; k <= 30; k++) { const u = u0 + (u1 - u0) * (k / 30); pts.push(new THREE.Vector3(X(u), yt(u) + 0.022, s * hw(u) * (f.eckig ? 0.8 : 0.6))); }
+        rohr(pts, 0.012, mat.reling, 8);
+        for (const t of [0.02, 0.98]) { const u = u0 + (u1 - u0) * t; box([0.12, 0.04, 0.03], mat.trim, [X(u), yt(u) + 0.005, s * hw(u) * (f.eckig ? 0.8 : 0.6)]); }
+      }
     }
     // Haifischflossen-Antenne hinten auf dem Dach
     { const uA2 = f.uRe + 0.02, fin = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 12), mat.trim);
