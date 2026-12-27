@@ -42,13 +42,13 @@
   }
 
   function ansage(D) {
-    const pf = D.proRow * 2, strings = Math.ceil(JE_TISCH / D.proString), hh = Math.max(1, Math.round(D.kwh / 3500));
+    const pf = D.proRow * 2, strings = Math.ceil(JE_TISCH / D.proString);
     const s = [
       `Jetzt baue ich dir einen Modultisch auf. Die Ramme schlägt ${pf} Stahlpfosten ${D.profil.replace(/×.*$/, "").trim()} ${de(D.ramm, 1)} Meter tief in den Boden, alle ${de(D.abstand, 1)} Meter einen.`,
       `Auf die Pfosten kommen schräge Riegel und lange Pfetten aus verzinktem Stahl, ${D.neigung} Grad geneigt nach ${D.richtung}.`,
       `Jetzt lege ich ${JE_TISCH} Module auf, ${D.modul.sprech} mit je ${D.modul.wp} Watt, zwei Reihen hochkant übereinander.`,
       `Je ${D.proString} Module hängen hintereinander an einem Strang, das sind ${strings} Stränge mit bis zu 1.500 Volt Gleichstrom. Die Kabel laufen unter dem Tisch zum Wechselrichter, der macht daraus Wechselstrom.`,
-      `Sonne drauf: Ein Tisch hat ${de(D.kwp, 1)} Kilowatt und bringt im Jahr etwa ${de(Math.round(D.kwh / 100) * 100)} Kilowattstunden, das reicht für ${hh} ${hh === 1 ? "Haushalt" : "Haushalte"}.`,
+      `Sonne drauf: Dieser eine Tisch hat ${de(D.kwp, 1)} Kilowatt und bringt im Jahr etwa ${de(Math.round(D.kwh / 100) * 100)} Kilowattstunden.`,
       D.tische ? `Und genau so einen Tisch baue ich hier ${de(D.tische)} Mal.` : `Und so stehen die Tische in Reihen im Park.`,
     ];
     return { text: s.join(" "), starts: s.map((x) => x.slice(0, 28)) };
