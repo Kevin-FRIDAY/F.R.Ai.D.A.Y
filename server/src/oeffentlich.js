@@ -10,11 +10,12 @@ import { QUELLE as autobahn } from "./autobahn.js";
 import { QUELLE as rueckrufe } from "./rueckrufe.js";
 import { QUELLEN as DEUTSCHLAND } from "./oeffentlich/deutschland.js";
 import { QUELLEN as WELT } from "./oeffentlich/welt.js";
+import { QUELLEN as AEMTER } from "./oeffentlich/aemter.js";
 import { sauber } from "./wunsch-hilfe.js";
 
 const [nina, ...restDe] = DEUTSCHLAND;
-export const QUELLEN = [nina, pegel, autobahn, rueckrufe, ...restDe, ...WELT];
-export const GRUPPEN = ["Deutschland", "Weltraum", "Wissen", "Wirtschaft"];
+export const QUELLEN = [nina, pegel, autobahn, rueckrufe, ...restDe, ...WELT, ...AEMTER];
+export const GRUPPEN = ["Welt-Ämter", "Deutschland", "Weltraum", "Wissen", "Wirtschaft"];
 const NACH_ID = new Map(QUELLEN.map((q) => [q.id, q]));
 if (NACH_ID.size !== QUELLEN.length) throw new Error("Öffentliche Daten: doppelte id");
 
@@ -43,7 +44,7 @@ export function katalog() {
   };
 }
 
-const OEFFNEN = /^(?:öffne|oeffne|zeig mir|zeige|starte)? ?(?:die )?(?:öffentlichen? daten|oeffentlichen? daten|daten-?zentrale|datenquellen|offene daten|open data|alle datenquellen)$/;
+const OEFFNEN = /^(?:öffne|oeffne|zeig mir|zeige|starte)? ?(?:die )?(?:öffentlichen? daten|oeffentlichen? daten|daten-?zentrale|datenquellen|offene daten|open data|alle datenquellen|amtsdaten|daten der ämter|daten der aemter|welt-?ämter|welt-?aemter|behördendaten|behoerdendaten)$/;
 
 /** Sprachbefehl ohne Claude → { answer, actions } oder null. */
 export async function quickCommand(text) {
@@ -55,7 +56,7 @@ export async function quickCommand(text) {
     return i >= 0 ? t.slice(i, i + teil.length) : teil;
   };
   if (!k) return null;
-  if (OEFFNEN.test(k)) return { answer: `Hier sind ${QUELLEN.length} öffentliche Datenquellen, von Pegelständen bis zum NASA-Bild des Tages.`, actions: ["daten"] };
+  if (OEFFNEN.test(k)) return { answer: `Hier sind ${QUELLEN.length} öffentliche Datenquellen von Ämtern weltweit, von Tieren und Pflanzen über Flüsse, Boden und Luft bis zu Kraftwerken und Seekabeln.`, actions: ["daten"] };
   for (const q of QUELLEN) {
     for (const re of q.sprache || []) {
       const m = k.match(re);
@@ -90,7 +91,7 @@ export async function runClaudeTool(input = {}) {
   const r = await abrufen(input.quelle, input.eingabe || "");
   if (r.ok) letzter = { at: Date.now(), id: r.id, eingabe: r.eingabe };
   if (!r.ok) return { error: r.error };
-  const { ok, icon, punkte, bildGross, ...rest } = r;
+  const { ok, icon, punkte, mitte, bildGross, ...rest } = r;
   return { ...rest, zeilen: (r.zeilen || []).slice(0, 15).map(({ titel, wert, unter }) => ({ titel, wert, unter })), info: "Im Dashboard-Fenster „Öffentliche Daten“ zu sehen." };
 }
 
