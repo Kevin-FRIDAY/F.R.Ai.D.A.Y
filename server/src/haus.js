@@ -553,7 +553,8 @@ export function buildHouse(p) {
         innenRaeume.push({ name: raum.name, typ: raum.typ, r: raum.r, whg: si });
         const [x0, z0, x1, z1] = raum.r, f = flaeche(raum.r);
         whgFlaeche += f;
-        out.push(text([(x0 + x1) / 2, y0 + 1.2, (z0 + z1) / 2], `${raum.name} ${fmt(f)} m²`, "weiss", "raeume", i, { nurEtage: true }));
+        const [mw, md] = lichteMasse(raum.r); // v16.9.0: in 3D auch die Innenmaße am Raumschild
+        out.push(text([(x0 + x1) / 2, y0 + 1.2, (z0 + z1) / 2], `${raum.name} ${fmt(f)} m² · ${fmt(mw, 2)} × ${fmt(md, 2)} m`, "weiss", "raeume", i, { nurEtage: true }));
         etagenRaeume.push({ name: raum.name, typ: raum.typ, flaeche: f, masse: lichteMasse(raum.r), rect: raum.r.map(r1), whg: whgName || (efh ? "Haus" : null) });
 
         // Sanitär-Gegenstände + Wasser/Abwasser

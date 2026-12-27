@@ -505,6 +505,52 @@
     line(new THREE.Vector3(max.x + off, 0, min.z - off), new THREE.Vector3(max.x + off, max.y, min.z - off), fmt(max.y), new THREE.Vector3(max.x + off, max.y / 2, min.z - off - 0.3));
     dims.name = "masse";
     root.add(dims);
+    if (haus) addEtagenMasse();
+  }
+
+  // v16.9.0 – Kevin: „geht auch in 3D“. Wählt man eine Etage, liegen die Maßketten wie im Grundriss
+  // auf dem Boden vor dem Haus (Raumachsen + Gesamtmaß, vorne und links), dazu die Raumhöhe als Maßlinie.
+  function addEtagenMasse() {
+    root.children.filter((c) => c.name === "etagenmasse").forEach((c) => c.removeFromParent());
+    const B = haus.masse.breite, T = haus.masse.tiefe;
+    const k = Math.max(1, Math.min(2.4, Math.max(B, T) / 11));
+    const zahl = (m) => m.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const mat = new THREE.LineBasicMaterial({ color: 0xffd9a8, transparent: true, opacity: 0.9, depthTest: false });
+    const matF = new THREE.LineBasicMaterial({ color: 0xffd9a8, transparent: true, opacity: 0.35, depthTest: false });
+    for (const e of haus.etagen) {
+      const g = new THREE.Group();
+      g.name = "etagenmasse";
+      g.userData.etage = e.nr;
+      const y = e.y + 0.04;
+      const L = (a, b, m = mat) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), m); l.renderOrder = 9; g.add(l); };
+      const schild = (t, at, f = 0.55) => { const sp = labelSprite(t, "#ffd9a8"); sp.scale.multiplyScalar(f * k); sp.position.copy(at); g.add(sp); };
+      const kanten = (wert, rand) => [...new Set([rand[0], rand[1], ...e.raeume.flatMap(wert)].map((v) => Math.round(v * 100) / 100))].filter((v) => v >= rand[0] - 0.01 && v <= rand[1] + 0.01).sort((a, b) => a - b);
+      const vorne = kanten((r) => (Math.abs(r.rect[1] + T / 2) < 0.06 ? [r.rect[0], r.rect[2]] : []), [-B / 2, B / 2]);
+      const links = kanten((r) => (Math.abs(r.rect[0] + B / 2) < 0.06 ? [r.rect[1], r.rect[3]] : []), [-T / 2, T / 2]);
+      const kette = (werte, abstand, entlangX, gesamt) => {
+        const c = entlangX ? -T / 2 - abstand : -B / 2 - abstand;
+        const P = (v) => (entlangX ? new THREE.Vector3(v, y, c) : new THREE.Vector3(c, y, v));
+        L(P(werte[0]), P(werte[werte.length - 1]));
+        werte.forEach((v, i) => {
+          const a = P(v), w = entlangX ? new THREE.Vector3(v, y, -T / 2) : new THREE.Vector3(-B / 2, y, v);
+          L(w, a, matF); // Hilfslinie von der Wand
+          const t = 0.18 * k; L(entlangX ? new THREE.Vector3(v - t, y, c + t) : new THREE.Vector3(c - t, y, v - t), entlangX ? new THREE.Vector3(v + t, y, c - t) : new THREE.Vector3(c + t, y, v + t)); // Schrägstrich
+          if (i) { const m = (v + werte[i - 1]) / 2, d = v - werte[i - 1]; if (d > 0.9 * k || gesamt) schild(zahl(d), entlangX ? new THREE.Vector3(m, y + 0.3 * k, c) : new THREE.Vector3(c, y + 0.3 * k, m), gesamt ? 1.4 : 1.1); }
+        });
+      };
+      if (vorne.length > 2) kette(vorne, 0.8 * k, true);
+      kette([-B / 2, B / 2], 1.7 * k, true, true);
+      if (links.length > 2) kette(links, 0.8 * k, false);
+      kette([-T / 2, T / 2], 1.7 * k, false, true);
+      // Raumhöhe an der vorderen linken Ecke
+      const ex = -B / 2 - 0.35 * k, ez = -T / 2 - 0.35 * k;
+      L(new THREE.Vector3(ex, e.y, ez), new THREE.Vector3(ex, e.y + 2.75, ez));
+      L(new THREE.Vector3(ex - 0.15, e.y, ez), new THREE.Vector3(ex + 0.15, e.y, ez));
+      L(new THREE.Vector3(ex - 0.15, e.y + 2.75, ez), new THREE.Vector3(ex + 0.15, e.y + 2.75, ez));
+      schild("Raumhöhe 2,75 m", new THREE.Vector3(ex - 0.2, e.y + 1.5, ez), 1.0);
+      g.visible = false;
+      root.add(g);
+    }
   }
 
   // ---------- v1.125.0: echte 3D-Modelle (GLB aus Fridays Modell-Bibliothek) ----------
@@ -673,6 +719,7 @@
       if (bauwerk) { pitch = 0.3; yaw = 0.85; }
     } else {
       root.getObjectByName("masse")?.removeFromParent();
+      root.children.filter((c) => c.name === "etagenmasse").forEach((c) => c.removeFromParent());
     }
     infoAus();
     schlangeLeeren();
@@ -1246,6 +1293,7 @@
     }
     const masse = root.getObjectByName("masse");
     if (masse) masse.visible = !haus || etageSel === "alle";
+    for (const g of root.children) if (g.name === "etagenmasse") g.visible = !!haus && !innen && etageSel === g.userData.etage && ebeneOn.raeume !== false;
   }
 
   function updateClip() {
@@ -1279,18 +1327,20 @@
     const padL = k * 6.2, padR = k * 3.4, padO = k * 4.4, padU = k * 8.2; // Rand: links/unten Maßketten, oben Nordpfeil
     const FILL = { wohnen: "#123d52", essen: "#123d52", schlafen: "#2a2350", kind: "#203a2a", kueche: "#3b2a12", bad: "#0f3a4a", wc: "#0f3a4a", flur: "#1a2430", garderobe: "#1a2430", abstell: "#1d1d26", treppenhaus: "#262626", keller: "#1d1d26", technik: "#3b2412" };
     const Y = (z) => T / 2 - z; // Blick von oben, Straßenseite unten
+    // v16.9.0: x spiegeln – von oben mit der Straße unten liegt +x links (vorher war der Plan spiegelverkehrt zur 3D-Ansicht)
+    const X = (x) => -x;
     const plan = e.plan || null;
     const L = []; // SVG-Teile
-    const rect = (r, attr) => L.push(`<rect x="${r[0]}" y="${Y(r[3])}" width="${Math.max(0.001, r[2] - r[0])}" height="${Math.max(0.001, r[3] - r[1])}" ${attr}/>`);
-    const line = (x1, z1, x2, z2, attr) => L.push(`<line x1="${x1}" y1="${Y(z1)}" x2="${x2}" y2="${Y(z2)}" ${attr}/>`);
-    const txt = (x, z, t, fs, attr = "") => L.push(`<text x="${x}" y="${Y(z)}" font-size="${fs}" ${attr}>${escapeHtml(t)}</text>`);
+    const rect = (r, attr) => L.push(`<rect x="${X(r[2])}" y="${Y(r[3])}" width="${Math.max(0.001, r[2] - r[0])}" height="${Math.max(0.001, r[3] - r[1])}" ${attr}/>`);
+    const line = (x1, z1, x2, z2, attr) => L.push(`<line x1="${X(x1)}" y1="${Y(z1)}" x2="${X(x2)}" y2="${Y(z2)}" ${attr}/>`);
+    const txt = (x, z, t, fs, attr = "") => L.push(`<text x="${X(x)}" y="${Y(z)}" font-size="${fs}" ${attr}>${escapeHtml(t)}</text>`);
 
     // Räume (Fläche)
     for (const r of e.raeume) rect(r.rect, `class="raum" fill="${FILL[r.typ] || "#16202a"}" stroke="none"`);
     // Möbel von oben
     for (const m of plan?.moebel || []) {
       if (m.r) rect(m.r, `fill="rgba(255,255,255,.04)" stroke="#a9c3d3" stroke-width="${k * 0.06}"`);
-      else L.push(`<circle cx="${m.k[0]}" cy="${Y(m.k[1])}" r="${m.k[2]}" fill="none" stroke="#a9c3d3" stroke-width="${k * 0.06}"/>`);
+      else L.push(`<circle cx="${X(m.k[0])}" cy="${Y(m.k[1])}" r="${m.k[2]}" fill="none" stroke="#a9c3d3" stroke-width="${k * 0.06}"/>`);
     }
     // Treppe im Einfamilienhaus: Lauf mit Stufenlinien und Pfeil nach oben
     if (plan?.treppe) {
@@ -1323,7 +1373,7 @@
         else { ax = t.c + s2 * d; az = t.t0; bx = ax + s2 * w; bz = t.t0; cx = ax; cz = t.t1; }
         line(ax, az, bx, bz, `stroke="${farbe}" stroke-width="${k * 0.08}"`);
         const sweep = (bx - ax) * (Y(cz) - Y(az)) - (Y(bz) - Y(az)) * (cx - ax) > 0 ? 0 : 1;
-        L.push(`<path d="M${bx} ${Y(bz)} A${w} ${w} 0 0 ${sweep} ${cx} ${Y(cz)}" fill="none" stroke="${farbe}" stroke-width="${k * 0.04}" stroke-dasharray="${k * 0.15} ${k * 0.1}"/>`);
+        L.push(`<path d="M${X(bx)} ${Y(bz)} A${w} ${w} 0 0 ${1 - sweep} ${X(cx)} ${Y(cz)}" fill="none" stroke="${farbe}" stroke-width="${k * 0.04}" stroke-dasharray="${k * 0.15} ${k * 0.1}"/>`);
       }
     } else {
       L.push(`<rect x="${-B / 2}" y="0" width="${B}" height="${T}" fill="none" stroke="#4fd8ff" stroke-width=".3"/>`);
@@ -1331,7 +1381,7 @@
     }
     // Wohnungsgrenzen (gestrichelt) und Installationsschächte
     for (const w of e.wohnungen) rect(w.rect, `fill="none" stroke="#ff8a1e" stroke-width="${k * 0.08}" stroke-dasharray="${k * 0.4} ${k * 0.25}"`);
-    for (const [sx, sz] of e.schaechte || []) L.push(`<circle cx="${sx}" cy="${Y(sz)}" r="${k * 0.32}" fill="#3d7dff" stroke="#fff" stroke-width="${k * 0.05}"><title>Installationsschacht</title></circle>`);
+    for (const [sx, sz] of e.schaechte || []) L.push(`<circle cx="${X(sx)}" cy="${Y(sz)}" r="${k * 0.32}" fill="#3d7dff" stroke="#fff" stroke-width="${k * 0.05}"><title>Installationsschacht</title></circle>`);
     // Beschriftung je Raum: Name, Fläche, lichte Maße
     for (const r of e.raeume) {
       const [x0, z0, x1, z1] = r.rect, w = x1 - x0, d = z1 - z0;
@@ -1346,8 +1396,8 @@
     // Maßketten außen: unten (Straßenseite) und links, je eine Kette mit Raumachsen + eine Gesamtmaß-Kette
     const fsM = k * 0.62, st = `stroke="#c9d6de" stroke-width="${k * 0.04}"`;
     const kanten = (wert, rand) => [...new Set([rand[0], rand[1], ...e.raeume.flatMap(wert)].map((v) => Math.round(v * 100) / 100))].filter((v) => v >= rand[0] - 0.01 && v <= rand[1] + 0.01).sort((p, q) => p - q);
-    const vorne = kanten((r) => (Math.abs(r.rect[1] + T / 2) < 0.06 ? [r.rect[0], r.rect[2]] : []), [-B / 2, B / 2]);
-    const links = kanten((r) => (Math.abs(r.rect[0] + B / 2) < 0.06 ? [r.rect[1], r.rect[3]] : []), [-T / 2, T / 2]);
+    const vorne = kanten((r) => (Math.abs(r.rect[1] + T / 2) < 0.06 ? [r.rect[0], r.rect[2]] : []), [-B / 2, B / 2]).map(X).sort((p, q) => p - q); // schon in Bild-x
+    const links = kanten((r) => (Math.abs(r.rect[2] - B / 2) < 0.06 ? [r.rect[1], r.rect[3]] : []), [-T / 2, T / 2]); // Räume an der linken Bildseite (+x)
     const tick = (x, y) => L.push(`<line x1="${x - k * 0.22}" y1="${y + k * 0.22}" x2="${x + k * 0.22}" y2="${y - k * 0.22}" ${st}/>`);
     const ketteH = (xs, y) => {
       L.push(`<line x1="${xs[0] - k * 0.3}" y1="${y}" x2="${xs[xs.length - 1] + k * 0.3}" y2="${y}" ${st}/>`);

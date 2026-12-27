@@ -23,3 +23,11 @@ Friday zeichnet den Grundriss jetzt wie ein Architekt. Du siehst genau, wie gro�
 
 - Gäste-WC und Abstellraum sind keine langen Schläuche mehr. Sie teilen sich eine Spalte: vorne am Flur das WC, dahinter der Abstellraum mit Tür zur Küche (wie eine Speisekammer).
 - Neben jeder Innentür sitzt ein Lichtschalter (sieht man im Rundgang).
+
+## Auch in 3D
+
+- In der 3D-Ansicht liegen jetzt Maßketten auf dem Boden der gewählten Etage: vorne die Breite, links die Tiefe, jeweils mit den Raumachsen und dem Gesamtmaß.
+- An der vorderen linken Ecke steht die Raumhöhe (2,75 m).
+- Jedes Raumschild in 3D zeigt Name, Fläche und die lichten Innenmaße, z. B. „Küche 9,9 m² · 2,69 × 3,69 m“.
+- Die Maße erscheinen, wenn eine einzelne Etage gewählt ist und die Ebene „Räume“ an ist. Am besten sieht man sie mit „Von oben“.
+- Der Grundriss ist jetzt genauso ausgerichtet wie die 3D-Ansicht von oben (Straßenseite unten). Vorher war er seitenverkehrt.
