@@ -151,7 +151,7 @@ export function starteSolarSuche(text, { mwp = null } = {}) {
     try {
       const G = SOLAR_GEBIETE.find((g) => g.id === best.region.id);
       const plan = await solarpark.planen({ ort: { name: G.name, lat: G.lat, lon: G.lon, quelle: "suche" }, mwp: wunsch });
-      // v16.6.0 (Kevin: „Kosten und Energie werden doppelt gesagt“): Bestand und Sonne hat Friday im Suchlauf
+      // v16.7.0 (Kevin: „Kosten und Energie werden doppelt gesagt“): Bestand und Sonne hat Friday im Suchlauf
       // schon je Gegend erzählt – im Plan nur noch kurz überleiten, statt alles zu wiederholen.
       for (const st of plan.schritte) {
         if (st.art === "bestand") st.satz = `Jetzt plane ich den Park ${best.region.wo}.`;
