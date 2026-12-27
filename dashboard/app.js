@@ -541,6 +541,33 @@
   // zwischen den Sätzen aus, statt jedes Mal an- und auszugehen (das ließ die Stimme hängen/stottern).
   // v6.3.0 Persönlichkeit: stimmung = Grundstimmung vom Server; der Text darf Regie-Zeichen enthalten
   // ([witzig] … [lacht] … [ernst] …). sprechweise.js macht daraus Stücke mit eigenem Tempo, Tonhöhe und Pausen.
+  // v15.6.2 (Kevin, 26.12.: „Friday spricht“ stand da, aber nichts zu hören – das iPhone war auf stumm):
+  // Safari spielt die Stimme im Stumm-Modus lautlos ab und merkt es nicht. Darum einmal am Tag beim ersten
+  // Sprechen ein kurzer Hinweis unten am Bildschirm. Nur iPhone/iPad, ohne Ton und ohne Vorlesen.
+  function stummHinweis() {
+    try {
+      if (!/iPhone|iPad|iPod/i.test(navigator.userAgent) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return;
+      const heute = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem("friday_stummhinweis_tag") === heute) return;
+      localStorage.setItem("friday_stummhinweis_tag", heute);
+      let el = document.getElementById("stumm-hinweis");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "stumm-hinweis";
+        el.setAttribute("role", "status");
+        el.style.cssText = "position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);z-index:2000;"
+          + "max-width:88vw;padding:10px 16px;border-radius:14px;background:rgba(10,10,12,.88);color:#ffd9a8;font:500 15px/1.35 system-ui,sans-serif;"
+          + "border:1px solid rgba(255,150,40,.6);box-shadow:0 0 18px rgba(255,140,30,.35);text-align:center;transition:opacity .4s;pointer-events:auto";
+        el.addEventListener("click", () => { el.style.opacity = "0"; });
+        document.body.append(el);
+      }
+      el.textContent = "🔇 Nichts zu hören? Stumm-Schalter am iPhone prüfen und lauter drehen.";
+      el.style.opacity = "1";
+      clearTimeout(stummHinweis.t);
+      stummHinweis.t = setTimeout(() => { el.style.opacity = "0"; }, 7000);
+    } catch { /* egal */ }
+  }
+
   async function say(text, { hinweis = true, kette = false, stimmung = "" } = {}) {
     if (!$("voice-toggle").checked || !text) return;
     const plan = window.FridaySprechweise?.plane(text, stimmung) || [{ text: String(text).replace(/\[(normal|witzig|frech|warm|ernst|begeistert|ruhig|lacht|kichert|seufzt|pause)\]/gi, " ").trim(), rate: 1, pitch: 1, pause: 0 }];
@@ -553,6 +580,7 @@
     gesagtText = String(text);
     setState("Spricht", "speaking");
     diag.schritt(`Spricht: „${String(text).slice(0, 50)}${String(text).length > 50 ? " …" : ""}“`);
+    stummHinweis();
     const mikroWarAn = ohrVorStimme(nr);
     try {
       // iPhone: Das Mikrofon braucht einen Moment, bis es wirklich aus ist. Sonst bleibt die Stimme stumm.
