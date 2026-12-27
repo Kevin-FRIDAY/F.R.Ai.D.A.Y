@@ -618,7 +618,9 @@
   let satCanvas = null, satCtx = null;
   const satKacheln = new Map();
   let satLaedt = 0;
-  const SAT_PARALLEL = 12, SAT_CACHE = 640, SAT_BASIS = 3;
+  // v16.1.0: mehr Kacheln gleichzeitig (Esri/NASA liefern über HTTP/2) und größerer Speicher, damit Länder,
+// die man schon einmal gesehen hat, sofort scharf sind.
+const SAT_PARALLEL = 18, SAT_CACHE = 1100, SAT_BASIS = 3;
   const satAn = () => { try { return localStorage.getItem("friday_globesat") !== "0"; } catch { return true; } };
 
   function satLayer() {
@@ -669,12 +671,62 @@
     img.onload = () => {
       satLaedt--;
       if (q.machen) { const c = q.machen(img, z, x, y); if (!c) { k.err = true; return; } k.bild = c; }
-      k.ok = true; satZeichnenBald();
+      k.ok = true; satZeichnenBald(); vorladPumpe();
     };
-    img.onerror = () => { satLaedt--; k.err = true; setTimeout(() => satKacheln.delete(key), 30000); };
+    img.onerror = () => { satLaedt--; k.err = true; setTimeout(() => satKacheln.delete(key), 30000); vorladPumpe(); };
     img.src = q.url(z, x, y);
     satKacheln.set(key, k);
     return k;
+  }
+
+  // v16.1.0 (Kevin: „beim Reinzoomen 2–3 Sekunden unscharf“): Sobald Friday irgendwohin fliegt, steht das Ziel
+  // schon fest. Darum werden die Kacheln für das Ziel sofort beim Start des Flugs angefragt – erst eine etwas
+  // gröbere Stufe (wenige Kacheln, schnell da), dann die scharfe. Wenn der Globus ankommt, sind sie meist schon geladen.
+  let satMass = null; // Bildschirm-Maße aus dem letzten drawSat (für die Ziel-Rechnung)
+  let vorladListe = [];
+  let satFlugBis = 0; // während eines Flugs keine Zwischenstufen nachladen (die braucht man nur Sekundenbruchteile)
+  function vorladPumpe() {
+    while (vorladListe.length && satLaedt < SAT_PARALLEL) {
+      const [q, z, x, y] = vorladListe.shift();
+      satKachel(z, x, y, true, q);
+    }
+  }
+  const zielStufe = (scale, lat0) => {
+    if (!satMass) return null;
+    const pxGrad = scale * satMass.k * RAD / satMass.dpr * Math.min(satMass.dpr, 1.5);
+    return Math.max(SAT_BASIS - 1, Math.min(17, Math.round(Math.log2((pxGrad * 360 * Math.max(0.25, Math.cos(lat0 * RAD))) / 256))));
+  };
+  // Kacheln einer Stufe, die beim Blick auf (lon0, lat0) mit diesem Maßstab zu sehen sind – Mitte zuerst.
+  function kachelnImBlick(z, lon0, lat0, scale, max) {
+    const n = 2 ** z;
+    const hx = Math.asin(Math.min(1, satMass.hw / scale)) / RAD * 1.1;
+    const hy = Math.asin(Math.min(1, satMass.hh / scale)) / RAD * 1.1;
+    const breit = Math.min(180, hx / Math.max(0.15, Math.cos(Math.min(80, Math.abs(lat0) + hy) * RAD)));
+    const mercY = (lat) => { const l = Math.max(-85, Math.min(85, lat)) * RAD; return (1 - Math.log(Math.tan(l) + 1 / Math.cos(l)) / Math.PI) / 2 * n; };
+    const y0 = Math.max(0, Math.floor(mercY(lat0 + hy))), y1 = Math.min(n - 1, Math.floor(mercY(lat0 - hy)));
+    const xm = (lon0 + 180) / 360 * n, ym = mercY(lat0);
+    const dx = Math.ceil(breit / 360 * n) + 1;
+    const liste = [];
+    for (let y = y0; y <= y1; y++) for (let i = -dx; i <= dx; i++) {
+      const xr = Math.floor(xm) + i;
+      liste.push([((xr % n) + n) % n, y, (xr + 0.5 - xm) ** 2 + (y + 0.5 - ym) ** 2]);
+    }
+    liste.sort((a, b) => a[2] - b[2]);
+    return liste.slice(0, max);
+  }
+  function satVorladen(rot, scale, dazuNehmen = false) {
+    if (!satMass || !satAn()) return;
+    const lon0 = -rot[0], lat0 = -rot[1];
+    const z = zielStufe(scale, lat0);
+    if (z == null || z <= SAT_BASIS) return;
+    const neu = [];
+    const dazu = (q, zz, max) => { for (const [x, y] of kachelnImBlick(zz, lon0, lat0, scale, max)) if (!satKacheln.has(`${q}/${zz}/${y}/${x}`)) neu.push([q, zz, x, y]); };
+    if (z - 2 > SAT_BASIS) dazu("sat", z - 2, 16);
+    dazu("sat", z, 64);
+    // Relief/Meerestiefe (Windpark, Gelände) – gröbere Stufen, wie drawSat sie benutzt
+    if (reliefAn() && z < 13.5) { dazu("relief", Math.min(z, 11), 24); dazu("tiefe", Math.min(z, 10), 16); }
+    vorladListe = dazuNehmen ? vorladListe.concat(neu) : neu; // ein neuer Flug ersetzt das alte Ziel
+    vorladPumpe();
   }
 
   let satRaf = 0;
@@ -817,6 +869,7 @@
     const slice = /slice/.test(karte.getAttribute("preserveAspectRatio") || "");
     const k = (slice ? Math.max(cw / W, ch / H) : Math.min(cw / W, ch / H)) * dpr;
     const ox = (w - W * k) / 2, oy = (h - H * k) / 2;
+    satMass = { k, dpr, hw: w / 2 / k, hh: h / 2 / k };
 
     const rot = projection.rotate();
     // Bewegung erkennen: hat sich Drehung/Zoom seit dem letzten Bild geändert → grob zeichnen und
@@ -1040,11 +1093,14 @@
       }
     }
     for (const [z, x, y] of zeichnen) {
-      let kz = z, kx = x, ky = y, kachel = satKachel(z, x, y, true, quelle);
-      // Fehlt die Kachel noch: die nächstgröbere geladene nehmen (Ausschnitt daraus).
+      // v16.1.0: Im Flug nur grobe Stufen laden – die scharfen Kacheln fürs Ziel holt satVorladen() schon.
+      const imFlug = performance.now() < satFlugBis;
+      let kz = z, kx = x, ky = y, kachel = satKachel(z, x, y, !imFlug || z <= 6, quelle);
+      // Fehlt die Kachel noch: die nächstgröbere geladene nehmen (Ausschnitt daraus). Die Stufe zwei darüber
+      // wird dabei mit angefragt – eine Kachel dort deckt 16 feine ab und ist schnell da (scharf in Etappen).
       while ((!kachel || !kachel.ok) && kz > 0) {
         kz--; kx >>= 1; ky >>= 1;
-        kachel = satKachel(kz, kx, ky, false, quelle);
+        kachel = satKachel(kz, kx, ky, kz === z - 2 && !imFlug, quelle);
       }
       if (!kachel?.ok) continue;
       const teil = 2 ** (z - kz);
@@ -1177,6 +1233,8 @@
     const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const short = (a, b) => { let d = (b - a) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; return a + d; };
     const lonZiel = short(fromR[0], toRotate[0]);
+    satVorladen(toRotate, toScale);
+    satFlugBis = dauer > 300 ? performance.now() + dauer + 50 : 0;
     const step = (now) => {
       const p = Math.min(1, (now - start) / dauer), e = ease(p);
       if (weg) { const c = weg(e); projection.rotate([-c[0], -c[1], 0]); }
@@ -1186,7 +1244,7 @@
       projection.scale(sc);
       redrawGlobe();
       if (p < 1) viewAnim = requestAnimationFrame(step);
-      else { projection.rotate([toRotate[0], toRotate[1], 0]); projection.scale(toScale); if (done) done(); }
+      else { satFlugBis = 0; projection.rotate([toRotate[0], toRotate[1], 0]); projection.scale(toScale); redrawGlobe(); if (done) done(); }
     };
     viewAnim = requestAnimationFrame(step);
   }
@@ -1228,7 +1286,10 @@
     const rot = [-mitte[0], -mitte[1], 0];
     const ziel = teil ? passendeGroesse(teil, rot) : baseScale * 3;
     // Erst zum Land drehen, dann tief hineinzoomen und auf die Detailkarte umschalten.
-    animateGlobe(rot, ziel, 1400, () => { if (selected === id) detailAn(id, teil, mitte); });
+    // v16.1.0: Die Detailkarte wird schon während des Flugs unsichtbar aufgebaut – ihre Kacheln laden dann
+    // parallel, und beim Ankommen blendet sie scharf ein statt erst noch 2–3 Sekunden nachzuladen.
+    const bereit = detailAn(id, teil, mitte, { zeigen: false });
+    animateGlobe(rot, ziel, 1400, () => { if (selected === id) bereit.then(() => detailZeigen(id)); });
   }
 
   // ---------- Detailkarte: echte Karte mit Städten, Straßen und Gelände ----------
@@ -1242,11 +1303,11 @@
     if (detailLayers) detailLayers.forEach((l) => detailMap.removeLayer(l));
     detailLayers = stil === "karte"
       // v15.3.1: CARTO verlangt jetzt einen Schlüssel → dunkle Karte von Esri (ohne Schlüssel)
-      ? [L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 16, attribution: "© Esri, HERE, Garmin, © OpenStreetMap" }),
-        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 16 })]
+      ? [L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 16, keepBuffer: 4, attribution: "© Esri, HERE, Garmin, © OpenStreetMap" }),
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 16, keepBuffer: 4 })]
       : [
-        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "© Esri" }),
-        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, opacity: 0.85 }),
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, keepBuffer: 4, attribution: "© Esri" }),
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, opacity: 0.85, keepBuffer: 4 }),
       ];
     detailLayers.forEach((l) => l.addTo(detailMap));
     detailUmriss?.bringToFront();
@@ -1290,7 +1351,14 @@
   }
   window.FridayDatumsgrenze = ohneDatumsgrenze;
   let leicht = false; // v1.121.3: Welt-Runde auf dem Handy: ohne Detailkarte, Schiffe und Flugzeuge (spart Speicher)
-  async function detailAn(id, teil, mitte) {
+  function detailZeigen(id) {
+    const box = $("lage-detailmap");
+    if (!box || selected !== id || box.classList.contains("hidden")) return;
+    box.style.pointerEvents = "";
+    detailMap?.invalidateSize();
+    requestAnimationFrame(() => box.classList.add("show"));
+  }
+  async function detailAn(id, teil, mitte, { zeigen = true } = {}) {
     if (!detailErlaubt() || leicht) return;
     const box = $("lage-detailmap");
     if (!box) return;
@@ -1300,8 +1368,10 @@
       if (selected !== id) return;
       const L = window.L;
       box.classList.remove("hidden");
+      if (!zeigen) { box.classList.remove("show"); box.style.pointerEvents = "none"; } // unsichtbar vorbereiten
       if (!detailMap) {
-        detailMap = L.map("lage-dm-map", { attributionControl: true, zoomControl: false, worldCopyJump: true, zoomSnap: 0.25 });
+        // keepBuffer: mehr Kacheln rund um den Blick behalten → beim Verschieben sofort scharf
+        detailMap = L.map("lage-dm-map", { attributionControl: true, zoomControl: false, worldCopyJump: true, zoomSnap: 0.25, fadeAnimation: false });
         detailMap.attributionControl.setPrefix(false);
         L.control.zoom({ position: "bottomright" }).addTo(detailMap);
         try { detailStil = localStorage.getItem("friday_lage_detailstil") || "sat"; } catch { /* egal */ }
@@ -1331,7 +1401,7 @@
       }
       if (grenzen && grenzen.isValid()) detailMap.fitBounds(grenzen, { padding: [24, 24], maxZoom: 9 });
       else detailMap.setView([mitte[1], mitte[0]], 6);
-      requestAnimationFrame(() => box.classList.add("show"));
+      if (zeigen) { box.style.pointerEvents = ""; requestAnimationFrame(() => box.classList.add("show")); }
     } catch {
       box.classList.add("hidden"); // ohne Detailkarte bleibt der Globus
     }
@@ -1339,6 +1409,7 @@
   function detailAus() {
     const box = $("lage-detailmap");
     if (!box) return;
+    box.style.pointerEvents = "";
     box.classList.remove("show");
     box.classList.add("hidden");
   }
@@ -1375,6 +1446,8 @@
     fuellen: (v) => { const k = $("lage-map"); const neu = v ? "xMidYMid slice" : "xMidYMid meet"; if (k && k.getAttribute("preserveAspectRatio") !== neu) { k.setAttribute("preserveAspectRatio", neu); satZeichnenBald(); } },
     landWaehlen: (id) => select(id),
     // v8.10.0 (globus-plus.js): weicher Flug zu Drehung/Zoom, d3-geo, Land-Umriss, Drehung für den Bildschirmschoner
+    // v16.1.0: Kacheln für ein späteres Ziel schon jetzt holen (z. B. die nächste Gegend im Suchlauf)
+    vorladen: (rot, scale) => satVorladen(rot, scale, true),
     flug: (rot, scale, ms = 1400, done) => { if (projection) { detailAus(); $("lage-world")?.classList.remove("hidden"); animateGlobe(rot, scale, ms, done); } },
     d3: () => d3geo,
     landUmriss: (id) => landFeature(String(id).padStart(3, "0")),
@@ -1430,6 +1503,7 @@
     }
     cancelAnimationFrame(viewAnim);
     zielScale = Math.max(min, Math.min(max, (zielScale || projection.scale()) * factor));
+    satVorladen(projection.rotate(), zielScale); // v16.1.0: Zoom-Ziel schon vorladen
     if (zoomRaf) return;
     let letzt = performance.now();
     const schritt = (now) => {
