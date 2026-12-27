@@ -36,16 +36,33 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
+  // v16.4.0: Waben-Gitter für Grill und Lufteinlässe (einmal gemalt, alle Autos teilen es)
+  let wabenTex = null;
+  function wabenTextur() {
+    if (wabenTex) return wabenTex;
+    const c = document.createElement("canvas"); c.width = 128; c.height = 148;
+    const g = c.getContext("2d"); g.fillStyle = "#3a3d42"; g.fillRect(0, 0, 128, 148);
+    const sechs = (cx, cy, r) => { g.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; g.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); } g.closePath(); g.fill(); };
+    g.fillStyle = "#020203";
+    for (const [cx, cy] of [[0, 0], [128, 0], [64, 37], [0, 74], [128, 74], [64, 111], [0, 148], [128, 148]]) sechs(cx, cy, 30);
+    wabenTex = new THREE.CanvasTexture(c); wabenTex.wrapS = wabenTex.wrapT = THREE.RepeatWrapping; wabenTex.encoding = THREE.sRGBEncoding; wabenTex.anisotropy = 4;
+    return wabenTex;
+  }
   // Materialien pro Auto (Lackfarbe wechselt, der Rest bleibt).
   function materialien(spec, lackHex) {
     const hell = new THREE.Color(lackHex).getHSL({}).l;
     const lack = new THREE.MeshPhysicalMaterial({ color: lin(lackHex), metalness: hell < 0.15 ? 0.25 : 0.5, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.025, envMapIntensity: hell < 0.15 ? 0.8 : 1.05 });
     const m = {
       lack,
-      glas: new THREE.MeshPhysicalMaterial({ color: lin(0x0a0c0f), metalness: 0.1, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.7 }),
+      glas: new THREE.MeshPhysicalMaterial({ color: lin(0x0a0c0f), metalness: 0.1, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.7, transparent: true, opacity: 0.72 }), // v16.4.0: leicht durchsichtig – Innenraum sichtbar
       trim: new THREE.MeshPhysicalMaterial({ color: lin(0x0c0d10), metalness: 0.2, roughness: 0.35, clearcoat: 0.6, envMapIntensity: 0.9 }),
       matt: new THREE.MeshStandardMaterial({ color: lin(0x111214), metalness: 0, roughness: 0.85 }),
-      grill: new THREE.MeshPhysicalMaterial({ color: lin(0x07080a), metalness: 0.3, roughness: 0.45, clearcoat: 0.8, clearcoatRoughness: 0.1, envMapIntensity: 0.8, side: THREE.DoubleSide }),
+      grill: new THREE.MeshPhysicalMaterial({ color: lin(0x0b0c0f), metalness: 0.35, roughness: 0.4, clearcoat: 0.8, clearcoatRoughness: 0.1, envMapIntensity: 0.9, side: THREE.DoubleSide, map: wabenTextur(), bumpMap: wabenTextur(), bumpScale: 0.6 }),
+      fuge: new THREE.MeshStandardMaterial({ color: lin(0x050506), roughness: 0.9, metalness: 0 }),
+      innen: new THREE.MeshStandardMaterial({ color: lin(0x1b1c1f), roughness: 0.8, metalness: 0 }),
+      leder: new THREE.MeshStandardMaterial({ color: lin(0x26211d), roughness: 0.55, metalness: 0 }),
+      display: new THREE.MeshStandardMaterial({ color: 0x0a1420, emissive: 0x1a3a5a, emissiveIntensity: 0.6, roughness: 0.2 }),
+      rueckGlas: new THREE.MeshPhysicalMaterial({ color: lin(0x3a0408), metalness: 0.1, roughness: 0.08, clearcoat: 1, envMapIntensity: 1.3, emissive: 0x400006, emissiveIntensity: 0.6 }),
       gummi: new THREE.MeshStandardMaterial({ color: lin(0x17181a), metalness: 0, roughness: 0.78, envMapIntensity: 0.5 }),
       felge: new THREE.MeshPhysicalMaterial({ color: lin(spec.felge || 0xaeb3ba), metalness: 0.9, roughness: 0.22, clearcoat: 0.6, envMapIntensity: 1.25 }),
       felgeTief: new THREE.MeshStandardMaterial({ color: lin(0x0b0c0e), metalness: 0.4, roughness: 0.6 }),
@@ -172,7 +189,7 @@
       // v10.2.0: Seitenschweller in Schwarz glänzend zwischen den Rädern (streckt das Auto optisch)
       if (!f.eckig && s < -0.66 && c > 0.5) { const x = X((uOf(i) + uOf(i + 1)) / 2); if (x < xF - ra - 0.04 && x > xH + ra + 0.04) return 2; }
       // Türfugen: schmale dunkle Linien auf der Flanke
-      if (c > 0.45 && s > -0.7 && s < 0.85) { const x = X((uOf(i) + uOf(i + 1)) / 2); if (fugen.some((xf) => Math.abs(x - xf) < 0.006)) return 2; }
+      // v16.4.0: Türfugen kommen als feine Linien (fugeLinie) – kein 2 cm breiter schwarzer Streifen mehr
       // v10.4.0: Querfugen von Motorhaube und Heckdeckel oben auf dem Blech
       if (s > 0.5 && c < 0.8) { const x0 = X(uOf(i)), x1 = X(uOf(i + 1)); if (querFugen.some((xf) => xf >= x0 && xf < x1)) return 2; }
       if (f.beplankung && s < -0.55) { const u = uOf(i), x = X(u); if ([xF, xH].some((xa) => Math.abs(x - xa) < ra + 0.08)) return 1; }
@@ -215,6 +232,46 @@
     }, [mat.lack, mat.glas, mat.trim]);
     aufbau.castShadow = true;
     auto.add(aufbau);
+
+    // v16.4.0: Türfugen als feine dunkle Linien, die der Karosserie folgen (wie echte 4-mm-Spalte)
+    for (const xf of fugen) {
+      const u = clamp((xf + L / 2) / L, 0, 1), top = ys(u), bot = Math.min(yb(u), top - 0.02);
+      const ring = superRing(f.n, 0, (top + bot) / 2, hw(u) * 0.965, (top - bot) / 2, 160, xf);
+      for (const sz of [-1, 1]) {
+        const pts = ring.filter(([z, y]) => Math.sign(z) === sz && y > bot + 0.06 && y < top - 0.035).map(([z, y]) => new THREE.Vector3(xf, y, z * 1.004));
+        if (pts.length < 3) continue;
+        const o = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.0028, 5, false), mat.fuge);
+        o.userData.zuKarosserie = true; auto.add(o);
+      }
+    }
+    // v16.4.0: Innenraum – durch die getönten Scheiben sieht man Sitze, Armaturenbrett und Lenkrad
+    {
+      const innen = new THREE.Group();
+      innen.userData.teil = "Innenraum"; innen.userData.bauStufe = 2;
+      const uV = f.uWs, uH = Math.max(f.uRw + 0.02, f.uRe - 0.02), xV = X(uV) - 0.08, xH = X(uH) + 0.05;
+      const yBoden = f.boden + 0.18, yGurt = Math.min(ys(0.5), ys(uH)) - 0.03;
+      const bi = Math.min(hw(0.5), hw(uH)) * 0.965 * 0.86;
+      const add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); innen.add(o); return o; };
+      add(new THREE.BoxGeometry(Math.max(0.3, xV - xH), 0.04, bi * 2), mat.innen, (xV + xH) / 2, yBoden + 0.18, 0); // Boden
+      for (const sz of [-1, 1]) add(new THREE.BoxGeometry(Math.max(0.3, xV - xH), Math.max(0.05, yGurt - yBoden), 0.04), mat.innen, (xV + xH) / 2, (yGurt + yBoden) / 2, sz * bi); // Türverkleidung
+      const xB = X(uB);
+      const ySitz = yBoden + 0.36, yDach = Math.min(yt(0.5), yt(uH + 0.03)) - 0.1; // Sitzfläche ~55 cm über der Straße
+      const sitz = (x, z, breit) => {
+        add(new THREE.BoxGeometry(0.5, 0.12, breit), mat.leder, x, ySitz, z);
+        const hoch = Math.max(0.3, Math.min(0.62, yDach - ySitz - 0.2));
+        add(new THREE.BoxGeometry(0.11, hoch, breit * 0.92), mat.leder, x - 0.27, ySitz + hoch / 2 + 0.03, z, 0, 0, 0.2);
+        add(new THREE.BoxGeometry(0.09, 0.14, breit * 0.55), mat.leder, x - 0.27 - 0.2 * hoch, Math.min(yDach - 0.07, ySitz + hoch + 0.12), z, 0, 0, 0.18); // Kopfstütze
+      };
+      const zS = bi * 0.5;
+      sitz(xB + 0.05, -zS, 0.5); sitz(xB + 0.05, zS, 0.5); // vorne
+      if (xB - 0.85 > xH + 0.25) sitz(xB - 0.85, 0, bi * 1.8); // Rückbank
+      const yA = ys(uV) - 0.01;
+      add(new THREE.BoxGeometry(0.45, 0.12, bi * 1.95), mat.innen, xV - 0.18, yA - 0.04, 0, 0, 0, -0.25); // Armaturenbrett
+      const lenk = add(new THREE.TorusGeometry(0.17, 0.018, 10, 32), mat.leder, xV - 0.42, yA + 0.02, -zS, 0, Math.PI / 2, 0);
+      lenk.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), 0.45); // Lenkrad schräg zum Fahrer
+      add(new THREE.BoxGeometry(0.02, 0.16, 0.36), mat.display, xV - 0.2, yA + 0.07, -zS * 0.2, 0, 0, -0.2); // Bildschirm
+      auto.add(innen);
+    }
 
     // --- Räder ---
     const tb = 0.26 + (r - 0.35) * 0.4;
@@ -276,7 +333,8 @@
         if (vorne) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
       }
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+      const uv = []; for (let k = 0; k < pos.length; k += 3) uv.push(pos[k + 2] / 0.055, pos[k + 1] / 0.055); // Waben ~5 cm
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
       const o = new THREE.Mesh(geo, m); auto.add(o); return o;
     };
     const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
@@ -286,7 +344,7 @@
     for (const s of [-1, 1]) {
       // Scheinwerfer: schmales dunkles Glas, darin das Tagfahrlicht
       // v16.4.0: Scheinwerfer als flaches Glas auf der Front (innen schmal, außen höher – wie beim echten Auto)
-      flaeche((y) => { const t = (y - (yl - 0.045)) / 0.09; return s < 0 ? [-wF * 0.985, -wF * lerp(0.4, 0.5, t)] : [wF * lerp(0.4, 0.5, t), wF * 0.985]; }, yl - 0.05, yl + 0.04, true, mat.lichtGlas, 0.006, 16, 6);
+      flaeche((y) => { const t = (y - (yl - 0.045)) / 0.09; return s < 0 ? [-wF * 0.93, -wF * lerp(0.4, 0.5, t)] : [wF * lerp(0.4, 0.5, t), wF * 0.93]; }, yl - 0.05, yl + 0.04, true, mat.lichtGlas, 0.006, 16, 6);
       band(s * wF * 0.42, s * wF * 0.95, yl + 0.008, true, 0.01, mat.licht, f.eckig ? 0.045 : 0.03);
       // Außenspiegel: flaches Gehäuse auf einem Arm (oder Kamera)
       const uS = f.uWs - 0.03, xS = X(uS), zS = hw(uS) * 0.93;
@@ -330,8 +388,10 @@
       }
     }
     // Rückleuchten: durchgehendes Lichtband über das ganze Heck
-    band(-wR * 0.97, wR * 0.97, yr, false, 0.03, mat.lichtGlas, 0);
-    band(-wR * 0.95, wR * 0.95, yr, false, 0.02, mat.rueck, 0.022);
+    // v16.4.0: Rückleuchten als rotes Glas auf dem Heck (außen höher), darin das leuchtende Band
+    for (const sz of [-1, 1]) flaeche((y) => { const t = (y - (yr - 0.045)) / 0.085, a = wR * lerp(0.62, 0.55, t); return sz < 0 ? [-wR * 0.92, -a] : [a, wR * 0.92]; }, yr - 0.045, yr + 0.04, false, mat.rueckGlas, 0.005, 12, 5);
+    flaeche(() => [-wR * 0.56, wR * 0.56], yr - 0.012, yr + 0.012, false, mat.rueckGlas, 0.005, 20, 2);
+    band(-wR * 0.95, wR * 0.95, yr, false, 0.012, mat.rueck, 0.012);
     // v16.4.0: Gesicht nach Marke (Formen, keine Logos): Audi großer Achteck-Grill, BMW zwei Nieren, Mercedes breiter
     // Grill mit Querstreben, VW schmale Leiste, Sportwagen/Tesla nur Lufteinlässe. Elektro: Grill geschlossen (glatt).
     const fam = spec.familie || "";
@@ -742,6 +802,8 @@
     const teile = auto.children.map((o, i) => {
       let stufe = 3;
       if (i === 0) stufe = 1; else if (i === 1) stufe = 2;
+      else if (o.userData.bauStufe != null) stufe = o.userData.bauStufe;
+      else if (o.userData.zuKarosserie) stufe = 1;
       else if (o.isGroup || o.type === "Group") stufe = 0;
       else if (o.geometry?.type === "CircleGeometry" && o.material === unterbau.material?.[1]) stufe = 1; // Radhäuser gehören zum Blech
       return { o, stufe, pos: o.position.clone(), skal: o.scale.clone() };
@@ -1091,6 +1153,8 @@
     const liste = [karosserie, { objekt: aufbau, art: "scheibe", name: "Dach, Säulen & Scheiben" }];
     for (const o of auto.children.slice(2)) {
       const m = o.material;
+      if (o.userData.zuKarosserie) { karosserie.objekte.push(o); continue; }
+      if (o.userData.teil) { liste.push({ objekt: o, art: o.userData.teilArt || "teil", name: o.userData.teil }); continue; }
       if (o.isGroup || o.type === "Group") { liste.push({ objekt: o, art: "rad", name: `Rad ${o.position.x > 0 ? "vorne" : "hinten"}${seite(o)}` }); continue; }
       if (!o.isMesh) continue;
       if (o.geometry?.type === "CircleGeometry" && m === matt) { karosserie.objekte.push(o); continue; } // Radhäuser bleiben an der Karosserie
