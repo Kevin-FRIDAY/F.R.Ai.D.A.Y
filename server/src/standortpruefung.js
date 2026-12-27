@@ -1,4 +1,4 @@
-// Standort-Prüfung (v15.8.0) – Kevins Wunsch: „Friday, bau eine Brücke im Wasser“ → „Boss, an der Stelle kann ich
+// Standort-Prüfung (v15.9.0) – Kevins Wunsch: „Friday, bau eine Brücke im Wasser“ → „Boss, an der Stelle kann ich
 // nicht bauen, weil da eine seltene Fischart lebt / weil der Boden zu weich ist. Ich gehe 100 Meter weiter nach
 // Norden, da ist es besser.“
 // Vor jedem Geo-Bau (Brücke, Seilbahn, Hochhaus) prüft Friday mit den Welt-Ämter-Daten:
