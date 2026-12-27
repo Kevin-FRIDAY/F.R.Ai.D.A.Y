@@ -114,7 +114,7 @@ function solarSatz(e) {
   const steht = e.bestand ? `stehen schon ${de(e.bestand)} Solarparks` : "steht noch kaum ein Solarpark";
   const sonne = `Die Sonne bringt ${de(e.ghi)} Kilowattstunden pro Quadratmeter im Jahr.`;
   if (!e.frei) return `${W} ${steht}. ${sonne} Von ${de(z.felder)} Hektar ist aber nicht genug am Stück frei.`;
-  return `${W} ${steht}. ${sonne} Von ${de(z.felder)} Hektar sind ${de(z.frei)} frei, der Strom käme dort auf etwa ${de(e.ct, 1)} Cent.`;
+  return `${W} ${steht}. ${sonne} Von ${de(z.felder)} Hektar sind ${de(z.frei)} frei, nur der Park selbst käme dort auf etwa ${de(e.ct, 1)} Cent pro Kilowattstunde.`;
 }
 
 const suchlaeufe = new Map();
@@ -151,7 +151,12 @@ export function starteSolarSuche(text, { mwp = null } = {}) {
     try {
       const G = SOLAR_GEBIETE.find((g) => g.id === best.region.id);
       const plan = await solarpark.planen({ ort: { name: G.name, lat: G.lat, lon: G.lon, quelle: "suche" }, mwp: wunsch });
-      if (plan.schritte[0]) plan.schritte[0].satz = plan.schritte[0].satz.replace(/^Okay Boss\. /, "");
+      // v16.7.0 (Kevin: „Kosten und Energie werden doppelt gesagt“): Bestand und Sonne hat Friday im Suchlauf
+      // schon je Gegend erzählt – im Plan nur noch kurz überleiten, statt alles zu wiederholen.
+      for (const st of plan.schritte) {
+        if (st.art === "bestand") st.satz = `Jetzt plane ich den Park ${best.region.wo}.`;
+        else if (st.art === "sonne") st.satz = "Dafür nehme ich das echte Wetterjahr von dort.";
+      }
       plan.suchlauf = { gewaehlt: best.region, regionen: frei.map((e) => ({ name: e.region.name, ct: e.ct, ghi: e.ghi })) };
       const a = ansageAus(plan.schritte);
       plan.schritte = a.schritte; plan.ansage = a.text;
