@@ -128,6 +128,7 @@
     [/^(mb-s580|bmw-i7|audi-a8)/, { uWs: 0.7, uRf: 0.59, uRe: 0.33, haube: 0.68 }],
     [/^mb-eqs/, { uWs: 0.77, uRf: 0.66, uRe: 0.36, uRw: 0.08, nase: 0.47, haube: 0.6 }],
   ];
+  const umrissCache = new Map(); // v16.10.0: Vermessungen echter Autos (id → umriss)
   function modellForm(spec) {
     const id = String(spec.id || "");
     for (const [re, wert] of MODELL_FORM) if (re.test(id)) return wert;
@@ -137,6 +138,20 @@
     // v10.2.0: erfundene Autos bringen eigene Form-Werte mit (autoerfinder.js) – jede Erfindung sieht anders aus
     const mf = spec.form ? null : modellForm(spec);
     const f = { ...(FORMEN[mf?.basis] || FORMEN[spec.karosserie] || FORMEN.limousine), ...(mf || {}), ...(spec.form || {}) };
+    // v16.10.0: Hat Friday das echte Auto auf Fotos vermessen (server/src/autoumriss.js), formt sie nach diesen Linien.
+    const umQ = spec.umriss || umrissCache.get(spec.id), um = umQ && Array.isArray(umQ.oben) ? umQ : null;
+    const kurve = (pts) => (u) => { if (u <= pts[0][0]) return pts[0][1]; for (let k = 1; k < pts.length; k++) if (u <= pts[k][0]) { const [a0, b0] = pts[k - 1], [a1, b1] = pts[k]; return b0 + (b1 - b0) * ((u - a0) / Math.max(1e-6, a1 - a0)); } return pts.at(-1)[1]; };
+    const umOben = um ? kurve(um.oben) : null, umUnten = um?.unten ? kurve(um.unten) : null, umGurt = um?.fenster_unten ? kurve(um.fenster_unten) : null;
+    if (um) {
+      const sa = um.saeulen;
+      Object.assign(f, { uRw: sa.heckscheibe_unten_x, uRe: sa.dach_hinten_x, uRf: sa.dach_vorne_x, uWs: sa.frontscheibe_unten_x });
+      const hx = um.raeder.hinten_x, vx = um.raeder.vorne_x;
+      f.vorne = clamp((1 - vx) / Math.max(0.05, (1 - vx) + hx), 0.3, 0.7);
+      if (um.fenster_unten) f.guertel = um.fenster_unten.reduce((a, q) => a + q[1], 0) / um.fenster_unten.length;
+      if (um.unten) f.boden = Math.max(0.08, Math.min(...um.unten.filter((q) => q[0] > 0.2 && q[0] < 0.8).map((q) => q[1]), 0.3) * (spec.hoehe || 1.42));
+      if (um.tueren === 2) { f.bPfosten = false; }
+      if (um.dachreling) f.reling = true;
+    }
     const L = spec.laenge || 4.7, H = spec.hoehe || 1.42, B = spec.breite || 1.9, R = spec.radstand || 2.85, r = spec.rad || 0.36;
     const mat = materialien(spec, lackHex);
     const auto = new THREE.Group();
@@ -153,6 +168,7 @@
       return y;
     };
     const ysGrund = (u) => {
+      if (um) return H * (u >= f.uWs || u <= f.uRw || !umGurt ? umOben(u) : umGurt(u));
       if (u >= f.uWs) { const t = (u - f.uWs) / (1 - f.uWs); return H * (f.nase + (f.haube - f.nase) * (1 - Math.pow(t, f.eckig ? 6 : (f.haubeK || 1.7)))); } // v16.10.0: Haube fällt gleichmäßig zur Nase ab (kein Buckel)
       if (u >= f.uRw) return H * (f.guertel + (f.haube - f.guertel) * ((u - f.uRw) / (f.uWs - f.uRw)));
       const t = u / f.uRw;
@@ -163,6 +179,7 @@
     // Dachlinie (nur zwischen Heck- und Frontscheibe)
     const yt = (u) => {
       if (u <= f.uRw || u >= f.uWs) return ys(u);
+      if (um) return Math.max(ys(u) + 0.004, H * umOben(u));
       if (u >= f.uRf) { const t = (u - f.uRf) / (f.uWs - f.uRf); return H + (ys(f.uWs) - H) * Math.pow(t, f.eckig ? 1 : 1.25); }
       if (u <= f.uRe) { const t = (f.uRe - u) / (f.uRe - f.uRw), Hr = H * (1 - (f.dachFall || 0)); return Hr + (ys(f.uRw) - Hr) * Math.pow(t, f.eckig ? 1 : 1.35); }
       const m = (f.uRe + f.uRf) / 2, h = (f.uRf - f.uRe) / 2;
@@ -171,11 +188,10 @@
       return H - fall - (f.eckig ? 0.004 : 0.018) * H * Math.pow((u - m) / h, 2);
     };
     // Unterkante mit Radläufen und hochgezogenen Enden (Frontlippe, Diffusor)
+    const ybGrund = (u) => (umUnten ? Math.max(0.06, H * umUnten(u)) : f.boden + (u > 0.93 ? (u - 0.93) / 0.07 * 0.16 : 0) + (u < 0.06 ? (0.06 - u) / 0.06 * 0.14 : 0));
     const yb = (u) => {
       const x = X(u);
-      let y = f.boden;
-      if (u > 0.93) y += (u - 0.93) / 0.07 * 0.16;
-      if (u < 0.06) y += (0.06 - u) / 0.06 * 0.14;
+      let y = ybGrund(u);
       for (const xa of [xF, xH]) { const dx = x - xa; if (Math.abs(dx) < ra) y = Math.max(y, r + Math.sqrt(ra * ra - dx * dx)); }
       return y;
     };
@@ -204,7 +220,7 @@
         const ys2 = Math.sign(s) * Math.pow(Math.abs(s), 2 / n);
         const yAbs = y0 + hy * ys2;
         // v10.2.0: scharfe Schulterlinie (fängt das Licht wie beim echten Blech) und eine Sicke unten in den Türen
-        const dS = yAbs - (y0 + hy * 0.55); // v16.10.0: oben scharf abgesetzt, unten weich auslaufend – die Kante fängt einen klaren Lichtstreifen
+        const dS = yAbs - (um?.schulter_y ? H * um.schulter_y : y0 + hy * 0.55); // v16.10.0: oben scharf abgesetzt, unten weich auslaufend – die Kante fängt einen klaren Lichtstreifen
         const ende = smooth(Math.min(1, Math.min((x + L / 2) / L, 1 - (x + L / 2) / L) / 0.14)); // Kanten laufen vorn/hinten sanft aus (keine Dellen)
         const schulter = ende * 0.022 * Math.exp(-Math.pow(dS / (dS > 0 ? 0.02 : 0.075), 2)) - (f.eckig ? 0 : 0.012 * Math.exp(-Math.pow((yAbs - (y0 - hy * 0.25)) / 0.06, 2)));
         // v10.2.0: echte Karosserie statt Kasten – unten eingezogen (Schweller), oben zur Scheibe hin eingerollt,
@@ -325,8 +341,9 @@
     const famR = spec.familie || "", elektroR = /elektro/i.test(spec.motor || "");
     const STILE = /bmw/.test(famR) ? ["y5", "doppel5", "multi"] : /mercedes|amg/.test(famR) ? ["multi", "multi15", "doppel5"] : /porsche/.test(famR) ? ["fuenf", "rotor", "multi"]
       : /audi/.test(famR) ? ["rotor", "doppel5", "fuenf"] : /vw/.test(famR) ? ["doppel5", "fuenf", "y5"] : /tesla/.test(famR) ? ["aero", "rotor"] : /ferrari|lambo|bugatti/.test(famR) ? ["fuenf", "y5", "multi15"] : ["doppel5", "fuenf", "multi", "y5"];
-    const felgenStil = spec.felgenStil || (elektroR && hashS % 3 === 0 ? "aero" : STILE[hashS % STILE.length]);
-    if (!spec.felge) mat.felge.color.copy(lin([0xa2a8b0, 0x50545b, 0xc6cbd1, 0x2a2c30][(hashS >>> 3) % 4]));
+    const umF = um?.felge, umStil = umF ? ({ doppel: "doppel5", einfach: umF.speichen >= 8 ? "multi" : "fuenf", y: "y5", viel: umF.speichen >= 13 ? "multi15" : "multi", geschlossen: "aero", rotor: "rotor" })[umF.art] : null;
+    const felgenStil = spec.felgenStil || umStil || (elektroR && hashS % 3 === 0 ? "aero" : STILE[hashS % STILE.length]);
+    if (!spec.felge) mat.felge.color.copy(lin(umF ? { silber: 0xa2a8b0, hell: 0xc6cbd1, dunkel: 0x50545b, schwarz: 0x2a2c30 }[umF.farbe] : [0xa2a8b0, 0x50545b, 0xc6cbd1, 0x2a2c30][(hashS >>> 3) % 4]));
     const tb = 0.26 + (r - 0.35) * 0.4;
     for (const xa of [xF, xH]) for (const seite of [-1, 1]) {
       const rd = rad(r, tb, seite, mat, xa === xF, felgenStil);
@@ -350,7 +367,7 @@
       const w = hw(u) * 0.965;
       if (y == null) return w;
       // Unterkante ohne Radläufe (die sind nur seitlich offen, Front und Heck haben dort Blech)
-      const top = ys(u), bot = Math.min(f.boden + (u > 0.93 ? (u - 0.93) / 0.07 * 0.16 : 0) + (u < 0.06 ? (0.06 - u) / 0.06 * 0.14 : 0), top - 0.02);
+      const top = ys(u), bot = Math.min(ybGrund(u), top - 0.02);
       if (y <= bot || y >= top) return 0;
       const ys2 = (y - (top + bot) / 2) / ((top - bot) / 2), sn = Math.pow(Math.abs(ys2), f.n / 2), cs = Math.sqrt(Math.max(0, 1 - sn * sn));
       const v = (ys2 + 1) / 2, form = f.eckig ? 1 : 1 - 0.055 * smooth((0.28 - v) / 0.28) - 0.035 * smooth((v - 0.72) / 0.28);
@@ -393,7 +410,8 @@
     const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
     const elektrisch = /elektro|wasserstoff|brennstoff/i.test(`${spec.motor || ""} ${spec.auto?.antrieb || ""}`);
     const wF = hw(0.93) * 0.965, wR = hw(0.04) * 0.965;
-    const yl = ys(0.93) - (f.eckig ? 0.13 : 0.075), yr = ys(0.03) - 0.075;
+    const mitte = (o) => (o && o.y_unten != null && o.y_oben != null && o.y_oben > o.y_unten ? H * (o.y_unten + o.y_oben) / 2 : null);
+    const yl = mitte(um?.scheinwerfer) ?? ys(0.93) - (f.eckig ? 0.13 : 0.075), yr = mitte(um?.rueckleuchte) ?? ys(0.03) - 0.075;
     for (const s of [-1, 1]) {
       // Scheinwerfer: schmales dunkles Glas, darin das Tagfahrlicht
       // v16.10.0: Scheinwerfer als flaches Glas auf der Front (innen schmal, außen höher – wie beim echten Auto)
@@ -416,7 +434,7 @@
       box([0.1, 0.03, 0.07], mat.trim, [xS - 0.02, ys(uS) + 0.035, s * (zS + 0.035)]); // Spiegelfuß
       // Türgriff (bündig)
       const uG2 = f.uRe + (f.uRf - f.uRe) * (f.bPfosten ? 0.62 : 0.4);
-      box([0.17, 0.016, 0.012], mat.trim, [X(uG2), ys(uG2) - 0.11, s * (hw(uG2) * 0.965 * 0.99)]);
+      box([0.17, 0.016, 0.012], mat.trim, [X(uG2), um?.tuergriff_y ? H * um.tuergriff_y : ys(uG2) - 0.11, s * (hw(uG2) * 0.965 * 0.99)]);
       // v10.4.0: Blinker im Spiegel, Zierleiste an der Fensterunterkante, Scheibenwischer
       if (!kamera) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.09), mat.blinker); bl.position.set(xS - 0.06 + st * 0.6, yK - sh * 0.32, s * (zS + 0.04 + sb * 0.8)); auto.add(bl); }
       const leiste = [];
@@ -461,7 +479,7 @@
       band(s * wF * 0.55, s * wF * 0.9, yl - 0.022, true, 0.004, mat.licht, 0.01, 12);
     }
     // Dachreling (Kombi, SUV, Geländewagen)
-    if (f.dPfosten) {
+    if (f.reling ?? f.dPfosten) {
       for (const s of [-1, 1]) {
         const pts = [], u0 = f.uRe - 0.01, u1 = f.uRf - 0.015;
         for (let k = 0; k <= 30; k++) { const u = u0 + (u1 - u0) * (k / 30); pts.push(new THREE.Vector3(X(u), yt(u) + 0.022, s * hw(u) * (f.eckig ? 0.8 : 0.6))); }
@@ -905,6 +923,44 @@
     zeigeKarte();
     modusSetzen(modell.erfunden ? "3d" : modus);
     if (!modell.erfunden) fotosZeigen(aktuell); // v10.2.0: eine Erfindung hat keine Fotos, nur Fridays 3D-Modell
+    if (!modell.erfunden && !modell.frei) umrissAnwenden(aktuell);
+  }
+
+  // ---------- v16.10.0: Friday guckt sich das echte Auto auf Fotos ab ----------
+  // Kevin: „… dass sie sich bei echten Autos aus dem Netz Karosserie, Felgen, Scheiben, Türgriffe, Lichter abguckt und dann selbst baut“.
+  // Bis zu 3 Fotos (verkleinert) → Server lässt Claude die Seitenansicht vermessen → baueAuto formt nach diesen Linien.
+  function verkleinern(url, max = 1280) {
+    return new Promise((ok) => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        try { ok(c.toDataURL("image/jpeg", 0.85).split(",")[1] || ""); } catch { ok(""); }
+      };
+      img.onerror = () => ok("");
+      img.src = url;
+    });
+  }
+  async function umrissAnwenden(a) {
+    const m = a.modell;
+    if (!m?.id || umrissCache.has(m.id)) return;
+    let r = null;
+    try { r = await (await window.Friday.api(`/api/autos/umriss/${encodeURIComponent(m.id)}`)).json(); } catch { return; }
+    if (!r?.ok) {
+      const liste = await fotosHolen(m);
+      if (aktuell !== a || !liste?.ok || !liste.fotos?.length) return;
+      meldung("📐 Friday vermisst das echte Auto auf den Fotos …");
+      const bilder = [];
+      for (const fo of liste.fotos.slice(0, 3)) { const url = await fotoUrl(fo); const data = url ? await verkleinern(url) : ""; if (data) bilder.push({ data, mediaType: "image/jpeg" }); }
+      if (!bilder.length || aktuell !== a) return;
+      try { r = await (await window.Friday.api(`/api/autos/umriss/${encodeURIComponent(m.id)}`, { method: "POST", body: JSON.stringify({ name: `${a.marke?.marke || ""} ${m.name}`.trim(), bilder }) })).json(); } catch { r = null; }
+      if (!r?.ok) { if (aktuell === a) meldung(`📐 Vermessen ging nicht${r?.error ? `: ${r.error}` : ""} – Friday baut nach den Maßen.`); return; }
+    }
+    umrissCache.set(m.id, r.umriss);
+    if (aktuell !== a || a.echt || buehneLive?.auto?.userData?.echt) return;
+    setzeAuto(buehneLive, baueAuto(m, a.farbe));
+    aufbauStarten(m, a.farbe);
   }
 
   // ---------- v16.10.0: Friday baut das Auto sichtbar auf (wie Windrad/Brücke in der Werkstatt) ----------
@@ -930,7 +986,7 @@
     if (lack) lack.color.setRGB(0.32, 0.34, 0.37); // grundiert (Grau) bis zum letzten Schritt
     if (buehneLive.spiegel) buehneLive.spiegel.visible = false;
     for (const t of teile) t.o.visible = false;
-    aufbau = { teile, t0: 0, stufe: -1, gurt, lack, lackZiel, name: `${modell.name}` };
+    aufbau = { teile, t0: 0, stufe: -1, gurt, lack, lackZiel, name: `${modell.name}`, vermessen: umrissCache.has(modell.id) };
   }
   const DAUER = 0.9; // Sekunden je Schritt
   function aufbauSchritt(t) {
@@ -958,7 +1014,7 @@
     for (const p of a.teile) { p.o.visible = true; p.o.position.copy(p.pos); p.o.scale.copy(p.skal); }
     if (a.lack && a.lackZiel) a.lack.color.copy(a.lackZiel);
     if (buehneLive?.auto) { spiegelNeu(buehneLive); buehneLive.kontakt?.rechne(buehneLive.scene, buehneLive.auto); }
-    meldung(`✓ ${a.name} fertig – komplett von Friday gebaut.`);
+    meldung(`✓ ${a.name} fertig – komplett von Friday gebaut${a.vermessen ? ", nach echten Fotos vermessen" : ""}.`);
   }
 
   // ---------- v9.8.0: Echte Fotos ----------

@@ -4,6 +4,7 @@ import { gaeste } from "./sternideen.js";
 import { holeJob as holeGeobau, videoSpeichern as geobauVideoSpeichern, gueltigePunkte } from "./geobau.js";
 import { ortFinden as geobauOrt } from "./welt3d.js";
 import { fotosFuer as autoFotos, bild as autoBild } from "./autofotos.js";
+import { umrissLesen, umrissMessen } from "./autoumriss.js";
 import { textur as texturFoto } from "./texturen.js";
 import { getTiefenlage } from "./tiefenlage.js";
 import * as dateisuche from "./dateisuche.js";
@@ -795,6 +796,9 @@ app.get("/api/werkstatt/quellen/suche", asyncRoute(async (req, res) => {
 }));
 // v1.125.0: Modell-Bibliothek (echte 3D-Modelle in ~/Friday-Modelle, optional frisch von Sketchfab).
 // v9.5.0: Echte Auto-Fotos (Wikimedia Commons) fürs Auto-Studio – statt gezeichneter Spielzeug-Autos.
+// v16.10.0: Friday vermisst echte Autos auf Fotos (Claude schaut hin) und baut danach
+app.get("/api/autos/umriss/:id", (req, res) => { const u = umrissLesen(String(req.params.id || "")); res.json(u ? { ok: true, umriss: u } : { ok: false }); });
+app.post("/api/autos/umriss/:id", asyncRoute(async (req, res) => res.json(await umrissMessen(String(req.params.id || ""), { name: String(req.body?.name || "").slice(0, 80), bilder: req.body?.bilder }))));
 app.get("/api/autos/fotos", asyncRoute(async (req, res) => res.json(await autoFotos({ id: String(req.query.id || "").slice(0, 60), q: String(req.query.q || "").slice(0, 80), gen: String(req.query.gen || "").slice(0, 12) }))));
 app.get("/api/autos/bild/:id", asyncRoute(async (req, res) => {
   const b = await autoBild(req.params.id).catch(() => null);

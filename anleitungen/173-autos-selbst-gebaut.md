@@ -18,3 +18,13 @@ Wenn der Mac-Agent läuft, rendert Blender **Fridays eigenes Auto** im Fotostudi
 
 ## Ehrlich
 Fridays Autos sind aus Formeln gerechnet. Sie sind jetzt viel näher am echten Auto, aber nicht jede Sicke und Kante stimmt. Am echtesten wirken sie in den Blender-Fotos.
+
+## Friday guckt sich das echte Auto ab (v16.10.0)
+
+Wenn du ein Auto zum ersten Mal öffnest, nimmt Friday bis zu 3 echte Fotos von Wikimedia Commons und lässt Claude die
+Seitenansicht vermessen: Dachlinie, Motorhaube, Heck, Unterkante, Räder, Fensterlinie, Säulen, Lichter, Türgriffe und
+Felgen-Art. Danach baut Friday das Auto neu – nach diesen Linien statt nach groben Durchschnittswerten.
+
+- Das kostet einmal pro Modell ein paar Cent Claude-Guthaben. Das Ergebnis wird in `server/data/auto-umriss/` gemerkt.
+- Ohne Internet oder ohne Guthaben baut Friday wie bisher nach den Maßen.
+- Gebaut wird weiter von Friday selbst: Aus den Fotos werden nur Linien abgemessen, nichts ausgeschnitten.
