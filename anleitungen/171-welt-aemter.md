@@ -37,7 +37,7 @@ siehst du weiterhin live auf dem Globus im Lagezentrum.
   Für Warnungen in Deutschland gibt es NINA und die Pegel.
 - Keine Daten über einzelne Personen.
 
-## Standort-Prüfung beim Bauen (ab v15.9.0)
+## Standort-Prüfung beim Bauen (ab v16.0.0)
 
 Bevor Friday im Lagezentrum eine Brücke, Seilbahn oder ein Hochhaus baut, prüft sie die Stelle mit diesen Daten:
 

@@ -2107,7 +2107,7 @@ export function starte(wunsch, ort, text = "") {
   for (const id of jobs.keys()) if (id < seq - 8) jobs.delete(id);
   (async () => {
     let [A, B] = (wunsch.punkte || []).slice(-2);
-    // v15.9.0 Standort-Prüfung: seltene Arten, Boden, Schutzgebiet – ist die Stelle schlecht, geht Friday 100–300 m weiter.
+    // v16.0.0 Standort-Prüfung: seltene Arten, Boden, Schutzgebiet – ist die Stelle schlecht, geht Friday 100–300 m weiter.
     let standort = null;
     if (pruefungAn && !wunsch.ohnePruefung && (wunsch.art === "bruecke" || wunsch.art === "seilbahn" || (wunsch.art === "hochhaus" && !wunsch.abriss))) {
       schritt(job, "Prüfe den Standort: seltene Arten, Boden, Schutzgebiete");

@@ -1,4 +1,4 @@
-// v15.9.0 Standort-Prüfung vor dem Bauen im Lagezentrum: seltene Art / weicher Boden / Schutzgebiet → Friday geht
+// v16.0.0 Standort-Prüfung vor dem Bauen im Lagezentrum: seltene Art / weicher Boden / Schutzgebiet → Friday geht
 // 100–300 m weiter. Nachgebaute Antworten von GBIF, SoilGrids und Overpass (Testumgebung ohne Internet).
 import test from "node:test";
 import assert from "node:assert/strict";

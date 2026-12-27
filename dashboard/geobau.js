@@ -631,7 +631,7 @@
       const pos = linie.map(([x, y, z]) => C.Matrix4.multiplyByPoint(mm, new C.Cartesian3(x * sb + z * cb, x * cb - z * sb, y), new C.Cartesian3()));
       ents.push(v.entities.add({ polyline: { positions: pos, width: 1.6, material: C.Color.fromCssColorString("#d6dde6").withAlpha(0.9) } }));
     }
-    // v15.9.0 Standort-Prüfung: alte Stelle rot mit Grund, gestrichelter Pfeil zur neuen Stelle
+    // v16.0.0 Standort-Prüfung: alte Stelle rot mit Grund, gestrichelter Pfeil zur neuen Stelle
     const vs = e.standort?.verschoben;
     if (vs?.vorher?.length) {
       const mit = (l) => ({ lat: l.reduce((s, p) => s + p.lat, 0) / l.length, lon: l.reduce((s, p) => s + p.lon, 0) / l.length });
