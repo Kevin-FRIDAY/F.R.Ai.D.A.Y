@@ -1,4 +1,4 @@
-// v17.1.0 Friday vermisst echte Autos auf Fotos und baut danach.
+// v17.3.0 Friday vermisst echte Autos auf Fotos und baut danach.
 // Kevin: „Kannst du nicht machen, dass sie sich bei echten Autos aus dem Netz die Karosserie, Felgen, Scheiben,
 // Türgriffe, Lichter und alles abguckt und dann selbst baut?“
 // Das Dashboard schickt bis zu 3 verkleinerte Fotos (Wikimedia Commons, aus autofotos.js). Claude schaut sie an und
@@ -14,7 +14,7 @@ import { denke, jsonAus } from "./denker.js";
 const ORDNER = () => path.join(DATA_DIR, "auto-umriss");
 const ID = /^[a-z0-9][a-z0-9-]{1,59}$/;
 const MAX_BILDER = 3, MAX_B64 = 2_000_000;
-const STAND = 3; // v17.1.0: 2 = auch Front und Heck vermessen (ältere Vermessungen werden einmal neu gemacht)
+const STAND = 3; // v17.3.0: 2 = auch Front und Heck vermessen (ältere Vermessungen werden einmal neu gemacht)
 
 const SYSTEM = `Du bist Fridays Karosserie-Vermesser. Du bekommst Fotos eines echten Autos und misst dessen Form ab,
 damit Friday das Auto als eigenes 3D-Modell nachbauen kann. Antworte NUR mit JSON, ohne Text drumherum.`;

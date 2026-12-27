@@ -1,4 +1,4 @@
-# Autos: Friday baut sie selbst (v17.1.0)
+# Autos: Friday baut sie selbst (v17.3.0)
 
 Sag zum Beispiel: **„Friday, zeig mir den Audi A6 Avant e-tron“** oder **„zeig mir die Audi-Modelle“**.
 
@@ -19,7 +19,7 @@ Wenn der Mac-Agent läuft, rendert Blender **Fridays eigenes Auto** im Fotostudi
 ## Ehrlich
 Fridays Autos sind aus Formeln gerechnet. Sie sind jetzt viel näher am echten Auto, aber nicht jede Sicke und Kante stimmt. Am echtesten wirken sie in den Blender-Fotos.
 
-## Friday guckt sich das echte Auto ab (v17.1.0)
+## Friday guckt sich das echte Auto ab (v17.3.0)
 
 Wenn du ein Auto zum ersten Mal öffnest, nimmt Friday bis zu 3 echte Fotos von Wikimedia Commons und lässt Claude die
 Seitenansicht, Front und Heck vermessen: Dachlinie, Motorhaube, Heck, Unterkante, Räder, Fensterlinie, B- und C-Säule, Sicken, Grill, Scheinwerfer, Lufteinlass, Rückleuchten, Türgriffe und

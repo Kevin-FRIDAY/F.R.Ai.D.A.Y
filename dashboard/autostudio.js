@@ -6,7 +6,7 @@
 // v9.8.0: Kevin – „nur echte Autos“. Das Studio zeigt jetzt zuerst ECHTE FOTOS (Wikimedia Commons, freie Lizenzen,
 // server/src/autofotos.js), auch in der Modellreihe. Fridays gezeichnetes Auto gibt es nur noch auf Wunsch (Knopf 3D)
 // und zum Zerlegen; ein echtes 3D-Modell (Bibliothek/Sketchfab) ersetzt es dort wie bisher.
-// v17.1.0: Kevin – „Das hat sie doch nicht selbst gebaut“ + „sieht aus wie Spielzeug“. Jetzt baut Friday JEDES Auto selbst
+// v17.3.0: Kevin – „Das hat sie doch nicht selbst gebaut“ + „sieht aus wie Spielzeug“. Jetzt baut Friday JEDES Auto selbst
 // (sichtbar Schritt für Schritt) und realistischer (Draufsicht, Haube, Dach, Profil-Reifen, Felgen, Gesicht je Marke).
 // Fotos sind nur noch „Vorbild“ zum Vergleich, ein fremdes 3D-Modell gibt es nur auf Knopfdruck und klar beschriftet.
 (() => {
@@ -29,7 +29,7 @@
     suv: { nase: 0.57, haube: 0.64, guertel: 0.67, heck: 0.64, uRw: 0.045, uRe: 0.14, dachFall: 0.05, uRf: 0.63, uWs: 0.74, boden: 0.2, vorne: 0.47, n: 4.6, bPfosten: true, dPfosten: true, beplankung: true },
     suvcoupe: { nase: 0.55, haube: 0.63, guertel: 0.67, heck: 0.62, uRw: 0.04, uRe: 0.3, uRf: 0.62, uWs: 0.74, boden: 0.2, vorne: 0.47, n: 4.6, bPfosten: true, beplankung: true },
     gelaende: { nase: 0.56, haube: 0.6, guertel: 0.6, heck: 0.6, uRw: 0.012, uRe: 0.03, uRf: 0.78, uWs: 0.8, boden: 0.24, vorne: 0.5, n: 7, bPfosten: true, dPfosten: true, eckig: true },
-    // v17.1.0: Mittelmotor-Sportwagen (Ferrari, Lamborghini, Bugatti, R8): Kabine weit vorn, kurze Haube, langes Motorheck
+    // v17.3.0: Mittelmotor-Sportwagen (Ferrari, Lamborghini, Bugatti, R8): Kabine weit vorn, kurze Haube, langes Motorheck
     mittel: { nase: 0.34, haube: 0.52, guertel: 0.7, heck: 0.72, uRw: 0.1, uRe: 0.4, uRf: 0.62, uWs: 0.77, boden: 0.1, vorne: 0.42, n: 4.6, bPfosten: false },
     elfer: { nase: 0.42, haube: 0.62, guertel: 0.68, heck: 0.63, uRw: 0.05, uRe: 0.44, uRf: 0.58, uWs: 0.7, boden: 0.11, vorne: 0.43, n: 4.6, bPfosten: false },
   };
@@ -38,7 +38,7 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
-  // v17.1.0: Waben-Gitter für Grill und Lufteinlässe (einmal gemalt, alle Autos teilen es)
+  // v17.3.0: Waben-Gitter für Grill und Lufteinlässe (einmal gemalt, alle Autos teilen es)
   let wabenTex = null;
   function wabenTextur() {
     if (wabenTex) return wabenTex;
@@ -56,7 +56,7 @@
     const lack = new THREE.MeshPhysicalMaterial({ color: lin(lackHex), metalness: hell < 0.15 ? 0.25 : 0.5, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.025, envMapIntensity: hell < 0.15 ? 0.8 : 1.05 });
     const m = {
       lack,
-      glas: new THREE.MeshPhysicalMaterial({ color: lin(0x0a0c0f), metalness: 0.1, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2, transparent: true, opacity: 0.84 }), // v17.1.0: leicht durchsichtig – Innenraum sichtbar
+      glas: new THREE.MeshPhysicalMaterial({ color: lin(0x0a0c0f), metalness: 0.1, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2, transparent: true, opacity: 0.84 }), // v17.3.0: leicht durchsichtig – Innenraum sichtbar
       trim: new THREE.MeshPhysicalMaterial({ color: lin(0x0c0d10), metalness: 0.2, roughness: 0.35, clearcoat: 0.6, envMapIntensity: 0.9 }),
       matt: new THREE.MeshStandardMaterial({ color: lin(0x111214), metalness: 0, roughness: 0.85 }),
       grill: new THREE.MeshPhysicalMaterial({ color: lin(0x0b0c0f), metalness: 0.35, roughness: 0.4, clearcoat: 0.8, clearcoatRoughness: 0.1, envMapIntensity: 0.9, side: THREE.DoubleSide, map: wabenTextur(), bumpMap: wabenTextur(), bumpScale: 0.6 }),
@@ -99,7 +99,7 @@
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     const index = [];
-    gruppen.forEach((g, k) => { if (g.length) { geo.addGroup(index.length, g.length, k); for (const v of g) index.push(v); } }); // v17.1.0: ohne Spread (große Gitter sprengen sonst den Stack)
+    gruppen.forEach((g, k) => { if (g.length) { geo.addGroup(index.length, g.length, k); for (const v of g) index.push(v); } }); // v17.3.0: ohne Spread (große Gitter sprengen sonst den Stack)
     geo.setIndex(index);
     geo.computeVertexNormals();
     return new THREE.Mesh(geo, matListe);
@@ -109,7 +109,7 @@
    * Baut ein Auto. spec: { karosserie, laenge, hoehe, breite, radstand, rad, bremse, fluegel }.
    * Front zeigt nach +x, Boden y = 0, Mitte z = 0.
    */
-  // v17.1.0: Kevin – „Karosserie näher an die originale“. Modelle mit eigener Silhouette bekommen eigene Formwerte
+  // v17.3.0: Kevin – „Karosserie näher an die originale“. Modelle mit eigener Silhouette bekommen eigene Formwerte
   // (Lage von Frontscheibe/Dach/Heckscheibe, Haubenhöhe, Dachabfall) statt nur der Werte ihrer Karosserieform.
   const MODELL_FORM = [
     [/^(ferrari-(sf90|296|f80)|lambo-(revuelto|temerario|huracan)|bugatti-|audi-r8|porsche-718)/, { basis: "mittel" }],
@@ -128,7 +128,7 @@
     [/^(mb-s580|bmw-i7|audi-a8)/, { uWs: 0.7, uRf: 0.59, uRe: 0.33, haube: 0.68 }],
     [/^mb-eqs/, { uWs: 0.77, uRf: 0.66, uRe: 0.36, uRw: 0.08, nase: 0.47, haube: 0.6 }],
   ];
-  const umrissCache = new Map(); // v17.1.0: Vermessungen echter Autos (id → umriss)
+  const umrissCache = new Map(); // v17.3.0: Vermessungen echter Autos (id → umriss)
   function modellForm(spec) {
     const id = String(spec.id || "");
     for (const [re, wert] of MODELL_FORM) if (re.test(id)) return wert;
@@ -138,7 +138,7 @@
     // v10.2.0: erfundene Autos bringen eigene Form-Werte mit (autoerfinder.js) – jede Erfindung sieht anders aus
     const mf = spec.form ? null : modellForm(spec);
     const f = { ...(FORMEN[mf?.basis] || FORMEN[spec.karosserie] || FORMEN.limousine), ...(mf || {}), ...(spec.form || {}) };
-    // v17.1.0: Hat Friday das echte Auto auf Fotos vermessen (server/src/autoumriss.js), formt sie nach diesen Linien.
+    // v17.3.0: Hat Friday das echte Auto auf Fotos vermessen (server/src/autoumriss.js), formt sie nach diesen Linien.
     const umQ = spec.umriss || umrissCache.get(spec.id), um = umQ && Array.isArray(umQ.oben) ? umQ : null;
     const kurve = (pts) => (u) => { if (u <= pts[0][0]) return pts[0][1]; for (let k = 1; k < pts.length; k++) if (u <= pts[k][0]) { const [a0, b0] = pts[k - 1], [a1, b1] = pts[k]; return b0 + (b1 - b0) * ((u - a0) / Math.max(1e-6, a1 - a0)); } return pts.at(-1)[1]; };
     const umFo = um?.fenster_oben?.length >= 2 ? kurve(um.fenster_oben) : null;
@@ -162,7 +162,7 @@
 
     // Oberkante Unterbau (Haube, Gürtellinie, Heckdeckel)
     const ys = (u) => Math.max(ysGrund(u), kotfluegelOben(u));
-    // v17.1.0: Kotflügel wölben sich immer über die Räder (flache Mittelmotor-Hauben lagen sonst unter dem Reifen)
+    // v17.3.0: Kotflügel wölben sich immer über die Räder (flache Mittelmotor-Hauben lagen sonst unter dem Reifen)
     const kotfluegelOben = (u) => {
       const x = X(u); let y = 0;
       for (const xa of [xF, xH]) { const dx = x - xa, R2 = ra + 0.1; if (Math.abs(dx) < R2) y = Math.max(y, r + 0.035 + Math.sqrt(R2 * R2 - dx * dx) * (ra + 0.02) / R2); }
@@ -170,7 +170,7 @@
     };
     const ysGrund = (u) => {
       if (um) return H * (u >= f.uWs || u <= f.uRw || !umGurt ? umOben(u) : umGurt(u));
-      if (u >= f.uWs) { const t = (u - f.uWs) / (1 - f.uWs); return H * (f.nase + (f.haube - f.nase) * (1 - Math.pow(t, f.eckig ? 6 : (f.haubeK || 1.7)))); } // v17.1.0: Haube fällt gleichmäßig zur Nase ab (kein Buckel)
+      if (u >= f.uWs) { const t = (u - f.uWs) / (1 - f.uWs); return H * (f.nase + (f.haube - f.nase) * (1 - Math.pow(t, f.eckig ? 6 : (f.haubeK || 1.7)))); } // v17.3.0: Haube fällt gleichmäßig zur Nase ab (kein Buckel)
       if (u >= f.uRw) return H * (f.guertel + (f.haube - f.guertel) * ((u - f.uRw) / (f.uWs - f.uRw)));
       const t = u / f.uRw;
       // v10.4.0: Heckkante abgerundet statt senkrechter Kastenwand
@@ -184,7 +184,7 @@
       if (u >= f.uRf) { const t = (u - f.uRf) / (f.uWs - f.uRf); return H + (ys(f.uWs) - H) * Math.pow(t, f.eckig ? 1 : 1.25); }
       if (u <= f.uRe) { const t = (f.uRe - u) / (f.uRe - f.uRw), Hr = H * (1 - (f.dachFall || 0)); return Hr + (ys(f.uRw) - Hr) * Math.pow(t, f.eckig ? 1 : 1.35); }
       const m = (f.uRe + f.uRf) / 2, h = (f.uRf - f.uRe) / 2;
-      // v17.1.0: Dach fällt nach hinten leicht ab (Kombi/SUV wie das echte Auto, nicht wie ein Kasten)
+      // v17.3.0: Dach fällt nach hinten leicht ab (Kombi/SUV wie das echte Auto, nicht wie ein Kasten)
       const fall = (f.dachFall || 0) * H * smooth((f.uRf - u) / (f.uRf - f.uRe));
       return H - fall - (f.eckig ? 0.004 : 0.018) * H * Math.pow((u - m) / h, 2);
     };
@@ -199,31 +199,31 @@
     // Halbe Breite in der Draufsicht (vorn/hinten gerundet)
     const hw = (u) => {
       const t = Math.abs(u * 2 - 1);
-      // v17.1.0: Kevin – „sieht aus wie Spielzeug“. Flankenvoll bis kurz vor die Enden, Front/Heck mit engem Eckradius
+      // v17.3.0: Kevin – „sieht aus wie Spielzeug“. Flankenvoll bis kurz vor die Enden, Front/Heck mit engem Eckradius
       // (wie beim echten Blech) statt der runden „Seifenstück“-Draufsicht.
-      const p = f.eckig ? 9 : u < 0.5 ? (f.pHeck || 4.2) : (f.pFront || 3.4); // v17.1.0: Front/Heck in der Draufsicht rund (Kevin: „wie gegen die Wand gefahren“)
+      const p = f.eckig ? 9 : u < 0.5 ? (f.pHeck || 4.2) : (f.pFront || 3.4); // v17.3.0: Front/Heck in der Draufsicht rund (Kevin: „wie gegen die Wand gefahren“)
       if (f.eckig) return (B / 2) * Math.pow(Math.max(0, 1 - Math.pow(t, p)), 1 / p);
-      // v17.1.0: volle Breite bis über die Räder, dann eine große runde Ecke (Stoßfänger umschließt die Front)
+      // v17.3.0: volle Breite bis über die Räder, dann eine große runde Ecke (Stoßfänger umschließt die Front)
       const t0 = u < 0.5 ? 0.6 : 0.56, tt = Math.max(0, (t - t0) / (1 - t0)), q = u < 0.5 ? 3 : 2.5;
       return (B / 2) * Math.pow(Math.max(0, 1 - Math.pow(tt, q)), 1 / q);
     };
 
     // --- Unterbau ---
-    const S = 280, NU = 144; // v17.1.0: feinere Querschnitte, damit Schulterlinie und Sicke scharf werden
+    const S = 280, NU = 144; // v17.3.0: feinere Querschnitte, damit Schulterlinie und Sicke scharf werden
     // Querschnitt: abgerundetes Rechteck mit Schulterlinie (fängt das Licht) und Kotflügel-Wölbung über den Rädern.
     const superRing = (n, z0, y0, wz, hy, N, x) => {
       const pts = [];
       let fl = 0;
-      for (const xa of [xF, xH]) fl = Math.max(fl, smooth((ra * 1.5 - Math.abs(x - xa)) / (ra * 0.35))); // v17.1.0: Radlauf-Backen mit klarer Kante statt weichem Hügel
+      for (const xa of [xF, xH]) fl = Math.max(fl, smooth((ra * 1.5 - Math.abs(x - xa)) / (ra * 0.35))); // v17.3.0: Radlauf-Backen mit klarer Kante statt weichem Hügel
       for (let j = 0; j < N; j++) {
         const a = (j / N) * Math.PI * 2;
         const c = Math.cos(a), s = Math.sin(a);
         const ys2 = Math.sign(s) * Math.pow(Math.abs(s), 2 / n);
         const yAbs = y0 + hy * ys2;
         // v10.2.0: scharfe Schulterlinie (fängt das Licht wie beim echten Blech) und eine Sicke unten in den Türen
-        const dS = yAbs - (um?.schulter_y ? H * um.schulter_y : y0 + hy * 0.55); // v17.1.0: oben scharf abgesetzt, unten weich auslaufend – die Kante fängt einen klaren Lichtstreifen
+        const dS = yAbs - (um?.schulter_y ? H * um.schulter_y : y0 + hy * 0.55); // v17.3.0: oben scharf abgesetzt, unten weich auslaufend – die Kante fängt einen klaren Lichtstreifen
         const ende = smooth(Math.min(1, Math.min((x + L / 2) / L, 1 - (x + L / 2) / L) / 0.14)); // Kanten laufen vorn/hinten sanft aus (keine Dellen)
-        // v17.1.0: richtige Linien – scharfe Schulterkante (oben deutlich eingezogen), darunter gespannte Türfläche,
+        // v17.3.0: richtige Linien – scharfe Schulterkante (oben deutlich eingezogen), darunter gespannte Türfläche,
         // unten eine klare Sicke mit eingezogenem Schwellerbereich (Licht-/Schattenkante wie beim echten Blech)
         const ySk = (um?.sicke_y ? H * um.sicke_y : y0 - hy * 0.25 + 0.05 * clamp((xF - x) / (xF - xH), 0, 1)), dK = yAbs - ySk;
         const schulter = ende * (0.034 * Math.exp(-Math.pow(dS / (dS > 0 ? 0.012 : 0.09), 2)) - 0.012 * smooth(dS / 0.05))
@@ -231,19 +231,19 @@
         // v10.2.0: echte Karosserie statt Kasten – unten eingezogen (Schweller), oben zur Scheibe hin eingerollt,
         // ausgestellte Kotflügel über den Rädern und eine schmalere Taille dazwischen.
         const v = (ys2 + 1) / 2;
-        // v17.1.0: keine „Wespentaille“ mehr zwischen den Rädern – Flanke glatt, Kotflügel nur leicht ausgestellt
+        // v17.3.0: keine „Wespentaille“ mehr zwischen den Rädern – Flanke glatt, Kotflügel nur leicht ausgestellt
         const form = f.eckig ? 1 - 0.02 * smooth((0.2 - v) / 0.2) : 1 - 0.055 * smooth((0.28 - v) / 0.28) - 0.035 * smooth((v - 0.72) / 0.28);
-        // v17.1.0: Kotflügel deutlich ausgestellt mit Kante (Radlauf-Backen), auch an Limousinen sichtbar
+        // v17.3.0: Kotflügel deutlich ausgestellt mit Kante (Radlauf-Backen), auch an Limousinen sichtbar
         const kotfluegel = ende * (f.eckig ? 0.016 * fl : 0.03 * Math.pow(fl, 1.6) * smooth(1 - Math.abs(yAbs - r * 1.2) / 0.42));
         const zz = Math.sign(c) * Math.pow(Math.abs(c), 2 / n);
-        // v17.1.0: zwei Haubenlinien (Powerdome) auf der Motorhaube
+        // v17.3.0: zwei Haubenlinien (Powerdome) auf der Motorhaube
         const haube = s > 0 && x > X(f.uWs) + 0.05 && !f.eckig ? smooth((x - X(f.uWs) - 0.05) / 0.25) * ende * 0.009 * Math.exp(-Math.pow((Math.abs(zz) - 0.5) / 0.07, 2)) * smooth((ys2 - 0.8) / 0.2) : 0;
         pts.push([z0 + wz * (1 + schulter + kotfluegel) * form * zz, yAbs + haube]);
       }
       return pts;
     };
     const uOf = (i) => { const t = i / S; return 0.5 - 0.5 * Math.cos(Math.PI * t); }; // dichter an den Enden
-    const uBm = um?.saeulen?.b_saeule_x, uCm = um?.saeulen?.c_saeule_x; // v17.1.0: gemessene B-/C-Säule
+    const uBm = um?.saeulen?.b_saeule_x, uCm = um?.saeulen?.c_saeule_x; // v17.3.0: gemessene B-/C-Säule
     const xA = X(f.uWs) - 0.06, xBp = X(uBm ?? f.uRe + (f.uRf - f.uRe) * 0.45);
     const fugen = f.bPfosten ? [xA, xBp, uCm != null ? X(uCm) + 0.04 : X(f.uRe) + (f.dPfosten ? 0.25 : 0.05)] : [xA, uCm != null ? X(uCm) + 0.04 : X(f.uRe) + 0.25];
     const querFugen = f.eckig ? [] : [X(f.uWs + (1 - f.uWs) * 0.82), X(f.uRw * 0.3)];
@@ -256,7 +256,7 @@
       // v10.2.0: Seitenschweller in Schwarz glänzend zwischen den Rädern (streckt das Auto optisch)
       if (!f.eckig && s < -0.66 && c > 0.5) { const x = X((uOf(i) + uOf(i + 1)) / 2); if (x < xF - ra - 0.04 && x > xH + ra + 0.04) return 2; }
       // Türfugen: schmale dunkle Linien auf der Flanke
-      // v17.1.0: Türfugen kommen als feine Linien (fugeLinie) – kein 2 cm breiter schwarzer Streifen mehr
+      // v17.3.0: Türfugen kommen als feine Linien (fugeLinie) – kein 2 cm breiter schwarzer Streifen mehr
       // v10.4.0: Querfugen von Motorhaube und Heckdeckel oben auf dem Blech
       if (s > 0.5 && c < 0.8) { const x0 = X(uOf(i)), x1 = X(uOf(i + 1)); if (querFugen.some((xf) => xf >= x0 && xf < x1)) return 2; }
       if (f.beplankung && s < -0.55) { const u = uOf(i), x = X(u); if ([xF, xH].some((xa) => Math.abs(x - xa) < ra + 0.08)) return 1; }
@@ -267,11 +267,11 @@
 
     // --- Aufbau (Fenster, Dach, Säulen) ---
     const uB = uBm ?? f.uRe + (f.uRf - f.uRe) * 0.45;
-    const SG = 110, NG = 64, nG = f.eckig ? 8 : 5.5; // v17.1.0: kantigerer Glasaufbau – flache Seitenscheiben, schlanke A-Säule statt Glasblase
+    const SG = 110, NG = 64, nG = f.eckig ? 8 : 5.5; // v17.3.0: kantigerer Glasaufbau – flache Seitenscheiben, schlanke A-Säule statt Glasblase
     const uG = (i) => f.uRw + (f.uWs - f.uRw) * (i / SG);
     const aufbau = huelle(SG, NG, (i) => {
       const u = uG(i), y0 = ys(u) - 0.02, y1 = Math.max(yt(u), y0 + 0.004), w = hw(u);
-      const qs = um?.front?.querschnitt; // v17.1.0: Dach- und Schulterbreite aus der Frontansicht gemessen
+      const qs = um?.front?.querschnitt; // v17.3.0: Dach- und Schulterbreite aus der Frontansicht gemessen
       const wb = qs?.schulter_breite ? clamp(qs.schulter_breite * B / 2, w * 0.8, w * 0.98) : w * 0.93, wt = qs?.dach_breite ? clamp(qs.dach_breite * B / 2, w * 0.45, w * 0.95) : w * (f.eckig ? 0.86 : 0.7);
       const pts = [];
       for (let j = 0; j < NG; j++) {
@@ -291,28 +291,28 @@
       const dach = u > f.uRe + 0.005 && u < f.uRf - 0.005;
       if (dach && yv > 0.93) return 0; // Dach in Wagenfarbe
       if (yv < 0.07) return 2; // Fensterleiste unten
-      // v17.1.0: echte Fensterform – über der gemessenen Oberkante der Seitenscheiben Blech (mit Chromlinie)
+      // v17.3.0: echte Fensterform – über der gemessenen Oberkante der Seitenscheiben Blech (mit Chromlinie)
       if (umFo && c > 0.55 && u >= um.fenster_oben[0][0] - 0.005 && u <= um.fenster_oben.at(-1)[0] + 0.005) {
         const yy = ys(u) - 0.02 + yv * (Math.max(yt(u), ys(u) - 0.016) - (ys(u) - 0.02)), yF = H * umFo(u);
         if (yy > yF + 0.014) return 0;
         if (yy > yF && !f.eckig) return 3;
       }
-      if (u >= f.uRf) return Math.abs(c - 0.72) < (f.eckig ? 0.12 : 0.075) ? 0 : 1; // v17.1.0: schlanke A-Säule genau an der Ecke, davor Frontscheibe, dahinter Seitenscheibe
+      if (u >= f.uRf) return Math.abs(c - 0.72) < (f.eckig ? 0.12 : 0.075) ? 0 : 1; // v17.3.0: schlanke A-Säule genau an der Ecke, davor Frontscheibe, dahinter Seitenscheibe
       if (u <= f.uRe) {
-        // v17.1.0: Kombi/SUV mit dritter Seitenscheibe und schlanker D-Säule statt großer Blechfläche
+        // v17.3.0: Kombi/SUV mit dritter Seitenscheibe und schlanker D-Säule statt großer Blechfläche
         if (f.dPfosten) return u > f.uRw + (f.uRe - f.uRw) * 0.42 ? (Math.abs(c - 0.72) < 0.075 ? 0 : 1) : (c > 0.66 ? 0 : 1);
         return c > 0.72 ? 0 : 1;
       }
       if (f.bPfosten && Math.abs(X(u) - X(uB)) < 0.05 && c > 0.6) return 2; // B-Säule schwarz
-      if (f.dPfosten && Math.abs(u - f.uRe) < 0.011 && c > 0.6) return 2; // C-Säule schwarz glänzend (v17.1.0)
+      if (f.dPfosten && Math.abs(u - f.uRe) < 0.011 && c > 0.6) return 2; // C-Säule schwarz glänzend (v17.3.0)
       if (dach && yv > 0.89) return 2; // Dachkante
-      if (dach && yv > 0.855 && !f.eckig) return 3; // v17.1.0: Chrom-Fensterrahmen oben wie beim echten Auto
+      if (dach && yv > 0.855 && !f.eckig) return 3; // v17.3.0: Chrom-Fensterrahmen oben wie beim echten Auto
       return 1;
     }, [mat.lack, mat.glas, mat.trim, mat.chrom]);
     aufbau.castShadow = true;
     auto.add(aufbau);
 
-    // v17.1.0: Türfugen als feine dunkle Linien, die der Karosserie folgen (wie echte 4-mm-Spalte)
+    // v17.3.0: Türfugen als feine dunkle Linien, die der Karosserie folgen (wie echte 4-mm-Spalte)
     for (const xf of fugen) {
       const u = clamp((xf + L / 2) / L, 0, 1), top = ys(u), bot = Math.min(yb(u), top - 0.02);
       const ring = superRing(f.n, 0, (top + bot) / 2, hw(u) * 0.965, (top - bot) / 2, 160, xf);
@@ -323,7 +323,7 @@
         o.userData.zuKarosserie = true; auto.add(o);
       }
     }
-    // v17.1.0: Innenraum – durch die getönten Scheiben sieht man Sitze, Armaturenbrett und Lenkrad
+    // v17.3.0: Innenraum – durch die getönten Scheiben sieht man Sitze, Armaturenbrett und Lenkrad
     {
       const innen = new THREE.Group();
       innen.userData.teil = "Innenraum"; innen.userData.bauStufe = 2;
@@ -353,7 +353,7 @@
     }
 
     // --- Räder ---
-    // v17.1.0: Felgen-Design und -Farbe je Marke und Modell (fest, damit dasselbe Auto immer gleich aussieht)
+    // v17.3.0: Felgen-Design und -Farbe je Marke und Modell (fest, damit dasselbe Auto immer gleich aussieht)
     const hashS = [...String(spec.id || spec.name || spec.karosserie)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
     const famR = spec.familie || "", elektroR = /elektro/i.test(spec.motor || "");
     const STILE = /bmw/.test(famR) ? ["y5", "doppel5", "multi"] : /mercedes|amg/.test(famR) ? ["multi", "multi15", "doppel5"] : /porsche/.test(famR) ? ["fuenf", "rotor", "multi"]
@@ -404,7 +404,7 @@
       const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, dicke, 8, false);
       const o = new THREE.Mesh(geo, m); o.scale.y = 0.55; o.position.y = y * 0.45; auto.add(o); return o;
     };
-    // v17.1.0: Flächen, die sich an die Front/das Heck schmiegen (Grill, Scheinwerferglas, Lufteinlässe).
+    // v17.3.0: Flächen, die sich an die Front/das Heck schmiegen (Grill, Scheinwerferglas, Lufteinlässe).
     // zeile(y) → [zLinks, zRechts] oder null; jedes Gitter-Eck sitzt genau auf der Karosserie (kanteX) + abstand.
     const flaeche = (zeile, y0, y1, vorne, m, abstand = 0.004, nz = 28, ny = 10) => {
       const pos = [], idx = [];
@@ -431,8 +431,8 @@
     const yl = mitte(um?.scheinwerfer) ?? ys(0.93) - (f.eckig ? 0.13 : 0.075), yr = mitte(um?.rueckleuchte) ?? ys(0.03) - 0.075;
     for (const s of [-1, 1]) {
       // Scheinwerfer: schmales dunkles Glas, darin das Tagfahrlicht
-      // v17.1.0: Scheinwerfer als flaches Glas auf der Front (innen schmal, außen höher – wie beim echten Auto)
-      const sw = um?.front?.scheinwerfer; // v17.1.0: Scheinwerfer so breit, hoch und weit innen wie auf dem Foto gemessen
+      // v17.3.0: Scheinwerfer als flaches Glas auf der Front (innen schmal, außen höher – wie beim echten Auto)
+      const sw = um?.front?.scheinwerfer; // v17.3.0: Scheinwerfer so breit, hoch und weit innen wie auf dem Foto gemessen
       const swI = sw ? clamp(sw.x_innen, 0.15, 0.8) : 0.4, swA = sw ? clamp(sw.x_aussen, swI + 0.1, 0.97) : 0.93;
       const sy0 = sw ? H * sw.y_unten : yl - 0.05, sy1 = sw ? Math.max(H * sw.y_oben, sy0 + 0.025) : yl + 0.04;
       flaeche((y) => { const t = (y - sy0) / (sy1 - sy0); return s < 0 ? [-wF * swA, -wF * lerp(swI, swI + 0.1, t)] : [wF * lerp(swI, swI + 0.1, t), wF * swA]; }, sy0, sy1, true, mat.lichtGlas, 0.006, 16, 6);
@@ -440,7 +440,7 @@
       // Außenspiegel: flaches Gehäuse auf einem Arm (oder Kamera)
       const uS = f.uWs - 0.03, xS = X(uS), zS = hw(uS) * 0.93;
       const kamera = (spec.auto?.besonderheiten || []).some((t) => /Kamera/i.test(t));
-      // v17.1.0: echtes Spiegelgehäuse (vorn tropfenförmig gerundet, hinten flach mit Spiegelglas) statt einer Kugel
+      // v17.3.0: echtes Spiegelgehäuse (vorn tropfenförmig gerundet, hinten flach mit Spiegelglas) statt einer Kugel
       const sb = kamera ? 0.12 : 0.24, sh = kamera ? 0.06 : 0.12, st = kamera ? 0.07 : 0.1;
       const rund = (w, hh, rr) => { const q = new THREE.Shape(); q.moveTo(-w / 2 + rr, -hh / 2); q.lineTo(w / 2 - rr, -hh / 2); q.quadraticCurveTo(w / 2, -hh / 2, w / 2, -hh / 2 + rr); q.lineTo(w / 2, hh / 2 - rr * 1.6); q.quadraticCurveTo(w / 2, hh / 2, w / 2 - rr * 1.6, hh / 2); q.lineTo(-w / 2 + rr, hh / 2); q.quadraticCurveTo(-w / 2, hh / 2, -w / 2, hh / 2 - rr); q.lineTo(-w / 2, -hh / 2 + rr); q.quadraticCurveTo(-w / 2, -hh / 2, -w / 2 + rr, -hh / 2); return q; };
       const sGeo = new THREE.ExtrudeGeometry(rund(sb, sh, sh * 0.35), { depth: st, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 3, curveSegments: 8, steps: 4 });
@@ -463,7 +463,7 @@
       const wi = box([0.018, 0.014, B * 0.28], mat.trim, [X(f.uWs) + 0.03, ys(f.uWs) + 0.012, s * B * 0.13], [0, s * 0.12, 0]);
       wi.rotation.z = 0.25;
     }
-    // ---------- v17.1.0: Feinschliff wie beim Sammlermodell ----------
+    // ---------- v17.3.0: Feinschliff wie beim Sammlermodell ----------
     const rohr = (pts, dicke, m, seg = 6) => { const o = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(8, pts.length * 3), dicke, seg, false), m); auto.add(o); return o; };
     const topY = (u, frac) => { const top = ys(u), bot = Math.min(yb(u), top - 0.02), y0 = (top + bot) / 2, hy = (top - bot) / 2; return y0 + hy * Math.pow(1 - Math.pow(frac, f.n), 1 / f.n); };
     for (const s of [-1, 1]) {
@@ -527,18 +527,18 @@
       }
     }
     // Rückleuchten: durchgehendes Lichtband über das ganze Heck
-    // v17.1.0: Rückleuchten als rotes Glas auf dem Heck (außen höher), darin das leuchtende Band
+    // v17.3.0: Rückleuchten als rotes Glas auf dem Heck (außen höher), darin das leuchtende Band
     const rl = um?.heck?.rueckleuchte, rlI = rl ? clamp(rl.x_innen, 0.2, 0.85) : 0.6;
     const ry0 = rl ? H * rl.y_unten : yr - 0.045, ry1 = rl ? Math.max(H * rl.y_oben, ry0 + 0.025) : yr + 0.04, band2 = rl ? rl.band !== false : true;
     for (const sz of [-1, 1]) flaeche((y) => { const t = (y - ry0) / (ry1 - ry0), a = wR * lerp(rlI, rlI - 0.07, t); return sz < 0 ? [-wR * 0.92, -a] : [a, wR * 0.92]; }, ry0, ry1, false, mat.rueckGlas, 0.005, 12, 5);
     if (band2) { flaeche(() => [-wR * (rlI - 0.04), wR * (rlI - 0.04)], (ry0 + ry1) / 2 - 0.012, (ry0 + ry1) / 2 + 0.012, false, mat.rueckGlas, 0.005, 20, 2); band(-wR * 0.95, wR * 0.95, (ry0 + ry1) / 2, false, 0.012, mat.rueck, 0.012); }
     else for (const sz of [-1, 1]) band(sz * wR * rlI, sz * wR * 0.9, (ry0 + ry1) / 2, false, 0.012, mat.rueck, 0.012);
-    // v17.1.0: Gesicht nach Marke (Formen, keine Logos): Audi großer Achteck-Grill, BMW zwei Nieren, Mercedes breiter
+    // v17.3.0: Gesicht nach Marke (Formen, keine Logos): Audi großer Achteck-Grill, BMW zwei Nieren, Mercedes breiter
     // Grill mit Querstreben, VW schmale Leiste, Sportwagen/Tesla nur Lufteinlässe. Elektro: Grill geschlossen (glatt).
     const fam = spec.familie || "";
     const yG0 = f.boden + 0.17, yG1 = yl - 0.035, gm = elektrisch ? mat.trim : mat.grill;
     const sport = /coupe|elfer/.test(spec.karosserie) || /ferrari|lambo|bugatti|porsche/.test(fam);
-    const gr = um?.front?.grill; // v17.1.0: Grill so groß und so geformt wie auf dem Foto gemessen
+    const gr = um?.front?.grill; // v17.3.0: Grill so groß und so geformt wie auf dem Foto gemessen
     if (gr && !f.eckig) {
       const gy0 = H * gr.y_unten, gy1 = Math.max(H * gr.y_oben, gy0 + 0.04), gw = clamp(gr.breite, 0.15, 0.9) * wF, gmm = gr.form === "geschlossen" ? mat.trim : gm;
       if (gr.form === "nieren") for (const sz of [-1, 1]) flaeche((y) => { const t = (y - gy0) / (gy1 - gy0), r0 = Math.sin(Math.PI * clamp(t, 0, 1)) ** 0.25; return sz < 0 ? [-gw * (0.08 + 0.9 * r0) / 2 - 0.02, -0.02] : [0.02, gw * (0.08 + 0.9 * r0) / 2 + 0.02]; }, gy0, gy1, true, gmm, 0.006, 10, 12);
@@ -589,7 +589,7 @@
 
   // Ein Rad: Reifen, Felge mit Doppelspeichen, Bremsscheibe, Bremssattel in Markenfarbe. seite -1 = links (Kamera).
   function rad(r, tb, seite, mat, vorne, stil = "doppel5") {
-    // v17.1.0: Reifen als gedrehtes Profil (flache Lauffläche, schmale Flanke) statt dicker „Spielzeug-Donuts“,
+    // v17.3.0: Reifen als gedrehtes Profil (flache Lauffläche, schmale Flanke) statt dicker „Spielzeug-Donuts“,
     // große Leichtmetallfelge in Silber mit 5 Doppelspeichen, tiefem Felgenbett und gelochter Bremsscheibe.
     const g = new THREE.Group();
     const rr = r * 0.74, h = tb / 2;
@@ -611,7 +611,7 @@
     // Felgenhorn (glänzender Rand)
     const horn = new THREE.Mesh(new THREE.TorusGeometry(rr * 0.985, 0.012, 10, 72), mat.felge);
     horn.position.z = aussen; g.add(horn);
-    // v17.1.0: Felgen-Design je Marke/Modell (Kevin: „alle Autos haben dieselben Felgen“)
+    // v17.3.0: Felgen-Design je Marke/Modell (Kevin: „alle Autos haben dieselben Felgen“)
     // Speiche = Keil von r0 bis r1 (Breite w0 innen, w1 außen), konkav zur Mitte, Winkel a, optional verdreht (dreh).
     const geoCache = {};
     const speiche = (a, r0, r1, w0, w1, tiefe = 0.045, dreh = 0, dicke = 0.03) => {
@@ -895,14 +895,14 @@
         <span class="as-schluessel"><input type="password" autocomplete="off" placeholder="API-Schlüssel" aria-label="Sketchfab-Schlüssel"><button type="button" data-as-schluessel>Verbinden</button></span>`;
       return;
     }
-    // v17.1.0: Fremdes Modell nur zum Vergleich, klar als „nicht von Friday“ beschriftet
+    // v17.3.0: Fremdes Modell nur zum Vergleich, klar als „nicht von Friday“ beschriftet
     const fremdKnopf = `<button type="button" data-as-echt>Fremdes 3D-Modell zum Vergleich</button>`;
     if (aktuell.modus === "fotos" && !text) { box.innerHTML = `${aktuell.modell.frei ? "" : "Fotos = Vorbild. "}${fremdKnopf}`; karteMessen(); return; }
     box.innerHTML = `${text ? `${escapeHtml(text)} · ` : aktuell.modell.frei ? "" : "🛠 Von Friday selbst gebaut (nach den echten Maßen). "}${fremdKnopf}`;
   }
   async function echtHolen() {
     if (!aktuell || echtLaeuft) return;
-    if (aktuell.fremd && await echt(aktuell.fremd)) return; // v17.1.0: liegt schon bereit (Bibliothek/Sketchfab)
+    if (aktuell.fremd && await echt(aktuell.fremd)) return; // v17.3.0: liegt schon bereit (Bibliothek/Sketchfab)
     const fuer = aktuell.modell.id;
     echtLaeuft = true; echtHinweis();
     let r = null;
@@ -947,7 +947,7 @@
     if (modell.frei) { if (buehneLive.auto) { buehneLive.scene.remove(buehneLive.auto); buehneLive.scene.remove(buehneLive.spiegel); buehneLive.auto = null; } }
     else {
       setzeAuto(buehneLive, baueAuto(modell, aktuell.farbe));
-      // v17.1.0: neues Auto → Friday baut es sichtbar auf (Umlackieren baut nicht neu)
+      // v17.3.0: neues Auto → Friday baut es sichtbar auf (Umlackieren baut nicht neu)
       if (vorher?.modell?.id !== modell.id || vorher?.echt) aufbauStarten(modell, aktuell.farbe);
     }
     zeigeKarte();
@@ -956,7 +956,7 @@
     if (!modell.erfunden && !modell.frei) umrissAnwenden(aktuell);
   }
 
-  // ---------- v17.1.0: Friday guckt sich das echte Auto auf Fotos ab ----------
+  // ---------- v17.3.0: Friday guckt sich das echte Auto auf Fotos ab ----------
   // Kevin: „… dass sie sich bei echten Autos aus dem Netz Karosserie, Felgen, Scheiben, Türgriffe, Lichter abguckt und dann selbst baut“.
   // Bis zu 3 Fotos (verkleinert) → Server lässt Claude die Seitenansicht vermessen → baueAuto formt nach diesen Linien.
   function verkleinern(url, max = 1280) {
@@ -996,7 +996,7 @@
     if (lief) aufbauStarten(m, a.farbe); else meldung(`📐 ${m.name}: Form nach echten Fotos angepasst.`);
   }
 
-  // ---------- v17.1.0: Friday baut das Auto sichtbar auf (wie Windrad/Brücke in der Werkstatt) ----------
+  // ---------- v17.3.0: Friday baut das Auto sichtbar auf (wie Windrad/Brücke in der Werkstatt) ----------
   // 1 Räder & Bremsen → 2 Karosserie wächst vom Boden hoch → 3 Dach, Säulen & Scheiben → 4 Licht, Grill & Details → 5 Lack.
   let aufbau = null;
   const BAU_TEXTE = ["Räder, Felgen & Bremsen", "Karosserie aus Blech", "Dach, Säulen & Scheiben", "Licht, Grill & Details", "Lack & Klarlack"];
@@ -1175,7 +1175,7 @@
       <p class="as-reihe-fuss">Alle Autos hat Friday selbst gebaut (nach den echten Maßen) · Werte: Herstellerangaben, gerundet, je nach Ausstattung</p>`;
     inhalt.scrollTop = 0;
     const maxL = Math.max(...liste.map((m) => m.laenge));
-    // v17.1.0: Kevin will Fridays eigene Autos sehen, keine fremden Fotos – jedes Auto der Reihe baut Friday selbst.
+    // v17.3.0: Kevin will Fridays eigene Autos sehen, keine fremden Fotos – jedes Auto der Reihe baut Friday selbst.
     for (const [i, m] of liste.entries()) {
       await frame();
       if ($("as-reihe").classList.contains("hidden")) return;
@@ -1456,7 +1456,7 @@
       return true;
     }
     if (!studio?.marke?.modelle?.length) return false;
-    // v17.1.0: Marke ans Modell hängen – Friday baut damit das passende Gesicht (Grill-Form)
+    // v17.3.0: Marke ans Modell hängen – Friday baut damit das passende Gesicht (Grill-Form)
     const marke = { ...studio.marke, modelle: studio.marke.modelle.map((m) => ({ familie: studio.marke.familie || studio.marke.id, ...m })) };
     const farbe = studio.farbe ? FARBWORT[studio.farbe] : null;
     oeffnen();
@@ -1470,7 +1470,7 @@
       const m0 = marke.modelle.find((x) => x.id === studio.modell) || marke.modelle[0];
       const m = mitGeneration(m0, studio.gen ? (m0.generationen || []).find((g) => g.code === studio.gen) : null);
       zeigeModell(marke, m, farbe || m.farbe, wartet);
-      if (studio.jobId) eigenesGlbSenden(studio.jobId, m, farbe || m.farbe); // v17.1.0: Blender rendert Fridays eigenes Modell
+      if (studio.jobId) eigenesGlbSenden(studio.jobId, m, farbe || m.farbe); // v17.3.0: Blender rendert Fridays eigenes Modell
     }
     return true;
   }
@@ -1585,7 +1585,7 @@
     entsorge(auto);
     return daten instanceof ArrayBuffer ? daten : null;
   }
-  // v17.1.0: dasselbe für Studio-Autos aus der Datenbank (BMW, Audi …) – Blender bekommt Fridays eigenes Modell.
+  // v17.3.0: dasselbe für Studio-Autos aus der Datenbank (BMW, Audi …) – Blender bekommt Fridays eigenes Modell.
   async function eigenesGlbSenden(jobId, modell, farbe) {
     try {
       if (!(await exporterLaden())) return;
@@ -1642,7 +1642,7 @@
   // Gemeinsamer Name mit dem Schnitt-Team (schnitt.js): zusammenführen statt überschreiben.
   // v3.10.0 (Werkstatt-Zentrale): zuletzt gezeigtes Auto wieder aufmachen; false, wenn noch keins da war.
   const auf = () => { if (!aktuell) return false; oeffnen(); return true; };
-  // v17.1.0: fremdes 3D-Modell (Bibliothek/Sketchfab) NICHT mehr automatisch zeigen – nur merken, Knopf lädt es.
+  // v17.3.0: fremdes 3D-Modell (Bibliothek/Sketchfab) NICHT mehr automatisch zeigen – nur merken, Knopf lädt es.
   // Ausnahme: ein freies Auto ohne Datenbank-Eintrag – dafür hat Friday kein eigenes Modell.
   const fremdMerken = (datei) => { if (!aktuell || !datei) return; aktuell.fremd = datei; if (aktuell.modell.frei) echt(datei); };
   window.FridayStudio = Object.assign(window.FridayStudio || {}, { zeige, schliessen, baueAuto, echt, fremdMerken, auf, zerlegen, zerlegenEnde, filmBilder, alsGlb, blenderFotos });
