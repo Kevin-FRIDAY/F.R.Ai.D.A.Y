@@ -18,7 +18,7 @@ const A6 = {"sicher":0.8,"foto":1,
 "saeulen":{"heckscheibe_unten_x":0.045,"dach_hinten_x":0.12,"dach_vorne_x":0.585,"frontscheibe_unten_x":0.715,"b_saeule_x":0.45,"c_saeule_x":0.2},
 "schulter_y":0.6,"sicke_y":0.3,"scheinwerfer":{"y_unten":0.53,"y_oben":0.58,"laenge_x":0.07},"rueckleuchte":{"y_unten":0.62,"y_oben":0.68,"laenge_x":0.05,"durchgehend":true},
 "tuergriff_y":0.6,"tueren":4,"felge":{"speichen":10,"art":"doppel","farbe":"dunkel"},"grill":"gross","dachreling":true};
-A6.front = { grill: { breite: 0.5, y_unten: 0.15, y_oben: 0.5, form: "achteck" }, scheinwerfer: { x_innen: 0.45, x_aussen: 0.92, y_unten: 0.52, y_oben: 0.57 }, einlass: null };
+A6.front = { grill: { breite: 0.5, y_unten: 0.15, y_oben: 0.5, form: "achteck" }, scheinwerfer: { x_innen: 0.45, x_aussen: 0.92, y_unten: 0.52, y_oben: 0.57 }, einlass: null, querschnitt: { dach_breite: 0.68, schulter_breite: 0.93 } };
 A6.heck = { rueckleuchte: { x_innen: 0.55, y_unten: 0.62, y_oben: 0.68, band: true } };
 const bild = { data: "A".repeat(5000), mediaType: "image/jpeg" };
 
@@ -35,7 +35,8 @@ test("v17.1.0: Vermessung wird geprüft – Reihenfolge der Säulen, Räder, Pun
   assert.equal(u.front.scheinwerfer.x_aussen, 0.92);
   assert.equal(u.heck.rueckleuchte.band, true);
   assert.equal(pruefeUmriss({ ...A6, front: { grill: { breite: 0.5, y_unten: 0.6, y_oben: 0.2 } } }).front, null, "Grill unten über oben fliegt raus");
-  assert.equal(u.v, 2);
+  assert.equal(u.v, 3);
+  assert.equal(u.front.querschnitt.dach_breite, 0.68);
   assert.equal(pruefeUmriss("kaputt"), null);
 });
 

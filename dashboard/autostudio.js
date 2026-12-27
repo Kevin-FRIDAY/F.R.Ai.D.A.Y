@@ -141,6 +141,7 @@
     // v17.1.0: Hat Friday das echte Auto auf Fotos vermessen (server/src/autoumriss.js), formt sie nach diesen Linien.
     const umQ = spec.umriss || umrissCache.get(spec.id), um = umQ && Array.isArray(umQ.oben) ? umQ : null;
     const kurve = (pts) => (u) => { if (u <= pts[0][0]) return pts[0][1]; for (let k = 1; k < pts.length; k++) if (u <= pts[k][0]) { const [a0, b0] = pts[k - 1], [a1, b1] = pts[k]; return b0 + (b1 - b0) * ((u - a0) / Math.max(1e-6, a1 - a0)); } return pts.at(-1)[1]; };
+    const umFo = um?.fenster_oben?.length >= 2 ? kurve(um.fenster_oben) : null;
     const umOben = um ? kurve(um.oben) : null, umUnten = um?.unten ? kurve(um.unten) : null, umGurt = um?.fenster_unten ? kurve(um.fenster_unten) : null;
     if (um) {
       const sa = um.saeulen;
@@ -262,7 +263,8 @@
     const uG = (i) => f.uRw + (f.uWs - f.uRw) * (i / SG);
     const aufbau = huelle(SG, NG, (i) => {
       const u = uG(i), y0 = ys(u) - 0.02, y1 = Math.max(yt(u), y0 + 0.004), w = hw(u);
-      const wb = w * 0.93, wt = w * (f.eckig ? 0.86 : 0.7);
+      const qs = um?.front?.querschnitt; // v17.1.0: Dach- und Schulterbreite aus der Frontansicht gemessen
+      const wb = qs?.schulter_breite ? clamp(qs.schulter_breite * B / 2, w * 0.8, w * 0.98) : w * 0.93, wt = qs?.dach_breite ? clamp(qs.dach_breite * B / 2, w * 0.45, w * 0.95) : w * (f.eckig ? 0.86 : 0.7);
       const pts = [];
       for (let j = 0; j < NG; j++) {
         const a = (j / NG) * Math.PI * 2;
@@ -281,6 +283,12 @@
       const dach = u > f.uRe + 0.005 && u < f.uRf - 0.005;
       if (dach && yv > 0.93) return 0; // Dach in Wagenfarbe
       if (yv < 0.07) return 2; // Fensterleiste unten
+      // v17.1.0: echte Fensterform – über der gemessenen Oberkante der Seitenscheiben Blech (mit Chromlinie)
+      if (umFo && c > 0.55 && u >= um.fenster_oben[0][0] - 0.005 && u <= um.fenster_oben.at(-1)[0] + 0.005) {
+        const yy = ys(u) - 0.02 + yv * (Math.max(yt(u), ys(u) - 0.016) - (ys(u) - 0.02)), yF = H * umFo(u);
+        if (yy > yF + 0.014) return 0;
+        if (yy > yF && !f.eckig) return 3;
+      }
       if (u >= f.uRf) return Math.abs(c - 0.72) < (f.eckig ? 0.12 : 0.075) ? 0 : 1; // v17.1.0: schlanke A-Säule genau an der Ecke, davor Frontscheibe, dahinter Seitenscheibe
       if (u <= f.uRe) {
         // v17.1.0: Kombi/SUV mit dritter Seitenscheibe und schlanker D-Säule statt großer Blechfläche

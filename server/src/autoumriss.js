@@ -14,7 +14,7 @@ import { denke, jsonAus } from "./denker.js";
 const ORDNER = () => path.join(DATA_DIR, "auto-umriss");
 const ID = /^[a-z0-9][a-z0-9-]{1,59}$/;
 const MAX_BILDER = 3, MAX_B64 = 2_000_000;
-const STAND = 2; // v17.1.0: 2 = auch Front und Heck vermessen (ältere Vermessungen werden einmal neu gemacht)
+const STAND = 3; // v17.1.0: 2 = auch Front und Heck vermessen (ältere Vermessungen werden einmal neu gemacht)
 
 const SYSTEM = `Du bist Fridays Karosserie-Vermesser. Du bekommst Fotos eines echten Autos und misst dessen Form ab,
 damit Friday das Auto als eigenes 3D-Modell nachbauen kann. Antworte NUR mit JSON, ohne Text drumherum.`;
@@ -44,7 +44,8 @@ y von 0 = Straße bis 1 = höchster Punkt des Dachs (ohne Antenne/Reling). Gib Z
  "front": <nur wenn ein Foto die Front zeigt, sonst null> {
    "grill": {"breite": <halbe Grillbreite geteilt durch halbe Autobreite, 0..1>, "y_unten": , "y_oben": , "form": "achteck" | "nieren" | "rechteck" | "schmal" | "geschlossen"},
    "scheinwerfer": {"x_innen": <Abstand innere Scheinwerferkante von der Mitte / halbe Autobreite>, "x_aussen": <dasselbe für die äußere Kante>, "y_unten": , "y_oben": },
-   "einlass": {"breite": <halbe Breite des unteren Lufteinlasses / halbe Autobreite>, "y_unten": , "y_oben": } oder null
+   "einlass": {"breite": <halbe Breite des unteren Lufteinlasses / halbe Autobreite>, "y_unten": , "y_oben": } oder null,
+   "querschnitt": {"dach_breite": <Breite des Dachs / Breite des Autos>, "schulter_breite": <Breite an der Fensterunterkante / Breite des Autos>}
  },
  "heck": <nur wenn ein Foto das Heck zeigt, sonst null> {
    "rueckleuchte": {"x_innen": <innere Kante / halbe Autobreite>, "y_unten": , "y_oben": , "band": <true wenn ein Leuchtband beide Seiten verbindet>}
@@ -72,8 +73,10 @@ function frontTeil(fr) {
   if (!fr || typeof fr !== "object") return null;
   const grill = bereich(fr.grill, { breite: "muss" }), sw = bereich(fr.scheinwerfer, { x_innen: "muss", x_aussen: "muss" }), ein = bereich(fr.einlass, { breite: "muss" });
   if (grill) grill.form = ["achteck", "nieren", "rechteck", "schmal", "geschlossen"].includes(fr.grill.form) ? fr.grill.form : "rechteck";
-  if (sw && sw.x_aussen <= sw.x_innen) return grill || ein ? { grill, scheinwerfer: null, einlass: ein } : null;
-  return grill || sw || ein ? { grill, scheinwerfer: sw, einlass: ein } : null;
+  if (sw && sw.x_aussen <= sw.x_innen) return frontTeil({ ...fr, scheinwerfer: null });
+  const q = fr.querschnitt && typeof fr.querschnitt === "object" ? { dach_breite: zahl(fr.querschnitt.dach_breite, 0.4, 0.98), schulter_breite: zahl(fr.querschnitt.schulter_breite, 0.7, 1) } : null;
+  const querschnitt = q && (q.dach_breite || q.schulter_breite) ? q : null;
+  return grill || sw || ein || querschnitt ? { grill, scheinwerfer: sw, einlass: ein, querschnitt } : null;
 }
 function heckTeil(h) {
   const rl = bereich(h?.rueckleuchte, { x_innen: "muss" });
