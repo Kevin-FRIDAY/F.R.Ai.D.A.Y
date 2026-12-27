@@ -2587,6 +2587,20 @@
       setTimeout(zeigeRuhe, 1200);
       return;
     }
+    // v17.2.0: Antwort auf Fridays Klatsch-Begrüßung („Gut geschlafen?“ → „Super!“): kurz und passend
+    // antworten, ohne Claude, dann weiter zuhören. Ein richtiger Befehl („zeig mir das Wetter“) geht normal weiter.
+    if (ohr.klatschGruss) {
+      const g = ohr.klatschGruss; ohr.klatschGruss = null;
+      const antwort = !busy && Date.now() - g.zeit < 40000 ? window.FridayKlatschen?.antwort?.(cmd, g.art) : null;
+      if (antwort) {
+        addMessage("user", cmd);
+        diag.schritt(`👏 Antwort auf die Begrüßung: „${cmd.slice(0, 40)}“`);
+        ohr.jaOffen = true;
+        Promise.resolve(say(antwort, { hinweis: false }))
+          .finally(() => { if (ohr.jaOffen) { ohr.jaOffen = false; befehlModus({ frage: true }); } });
+        return;
+      }
+    }
     if (cmd.length < 2) { // nur "Friday": kurz antworten und auf den Befehl warten
       // Mit Whisper erst nach dem "Ja?" aufnehmen (sonst nimmt sie ihre eigene Stimme auf).
       if (!window.FridayHoeren?.soll()) befehlModus({});
@@ -2618,6 +2632,20 @@
   // v3.4.0 für das Whisper-Ohr (whisper-ohr.js). v11.4.0: ein offenes Nachhör-Fenster vorher schließen,
   // sonst hört Friday nach der nächsten Antwort nicht wieder weiter zu.
   window.Friday.sprachBefehl = (cmd) => { if (ohr.modus === "befehl" && !ohr.befehl?.whisper) befehlEnde(); ausfuehren(cmd); };
+  // v17.2.0 Doppelt klatschen (klatschen.js): wie „Friday“ allein, aber mit passender Begrüßung
+  // („Willkommen zuhause, Boss. Wie war dein Tag?“ beim ersten Mal, sonst kurz). Danach zählt dein nächster Satz.
+  window.Friday.klatschWeck = (gruss, { frage = false, art = "kurz" } = {}) => {
+    if (busy || speaking || ohr.modus === "befehl" || callActive) return false;
+    diag.schritt("👏 Geklatscht: Friday hört zu");
+    // Hat sie gefragt („Gut geschlafen?“), antwortet sie gleich passend auf deine Antwort (klatschen.js).
+    ohr.klatschGruss = frage ? { art, zeit: Date.now() } : null;
+    if (!window.FridayHoeren?.soll()) befehlModus({ frage });
+    clearTimeout(ohr.befehlTimer);
+    ohr.jaOffen = true;
+    Promise.resolve(say(String(gruss || "Ja, Boss?"), { hinweis: false }))
+      .finally(() => { if (ohr.jaOffen) { ohr.jaOffen = false; befehlModus({ frage }); } });
+    return true;
+  };
 
   $("reactor").addEventListener("click", () => {
     if (window.FridayHoeren?.nimmtAuf()) { window.FridayHoeren.fertig(); return; } // Tipp = fertig gesprochen
