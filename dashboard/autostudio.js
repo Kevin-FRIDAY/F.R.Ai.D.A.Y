@@ -954,13 +954,16 @@
       const bilder = [];
       for (const fo of liste.fotos.slice(0, 3)) { const url = await fotoUrl(fo); const data = url ? await verkleinern(url) : ""; if (data) bilder.push({ data, mediaType: "image/jpeg" }); }
       if (!bilder.length || aktuell !== a) return;
-      try { r = await (await window.Friday.api(`/api/autos/umriss/${encodeURIComponent(m.id)}`, { method: "POST", body: JSON.stringify({ name: `${a.marke?.marke || ""} ${m.name}`.trim(), bilder }) })).json(); } catch { r = null; }
+      try { r = await (await Promise.race([new Promise((_, nein) => setTimeout(() => nein(new Error("zu lange")), 90000)), window.Friday.api(`/api/autos/umriss/${encodeURIComponent(m.id)}`, { method: "POST", body: JSON.stringify({ name: `${a.marke?.marke || ""} ${m.name}`.trim(), bilder }) })])).json(); } catch { r = null; }
       if (!r?.ok) { if (aktuell === a) meldung(`📐 Vermessen ging nicht${r?.error ? `: ${r.error}` : ""} – Friday baut nach den Maßen.`); return; }
     }
     umrissCache.set(m.id, r.umriss);
     if (aktuell !== a || a.echt || buehneLive?.auto?.userData?.echt) return;
+    // Kevin: „nicht dass der Bau jetzt 10 Minuten dauert“ – das Auto steht sofort da, die Vermessung läuft nebenher;
+    // danach wird die Form nur still ausgetauscht (kein zweiter Aufbau). Beim nächsten Mal ist sie sofort da.
+    const lief = !!aufbau;
     setzeAuto(buehneLive, baueAuto(m, a.farbe));
-    aufbauStarten(m, a.farbe);
+    if (lief) aufbauStarten(m, a.farbe); else meldung(`📐 ${m.name}: Form nach echten Fotos angepasst.`);
   }
 
   // ---------- v16.10.0: Friday baut das Auto sichtbar auf (wie Windrad/Brücke in der Werkstatt) ----------
