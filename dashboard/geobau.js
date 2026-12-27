@@ -194,6 +194,7 @@
         ${skizze && !aktuell?.blaetter?.length ? `<button type="button" data-k="skizze">✏️ Skizze groß</button>` : ""}
         <button type="button" data-k="nochmal">🔄 Nochmal ansehen</button>
         ${e.art !== "abriss" && e.art !== "tunnel" ? `<button type="button" data-k="video">🎬 Zeitraffer-Video</button>` : ""}
+        ${e.art === "tunnel" && e.bau ? `<button type="button" data-k="tunnelbau">🚇 Bau &amp; von innen</button>` : ""}
         <button type="button" data-k="weg">✕ Entfernen</button>
       </div>
       <div class="gb-quelle">Daten: ${esc((e.quellen || []).join(", "))}</div>`;
@@ -204,6 +205,7 @@
       if (k === "werkstatt") werkstatt();
       if (k === "nochmal") hinfliegen(e);
       if (k === "video") zeitraffer();
+      if (k === "tunnelbau") window.FridayTunnelbau?.starte(e);
       if (k === "skizze") gross(skizze);
       if (k === "mappe") mappe(0);
       if (k === "bauherr") bauherr();
@@ -464,7 +466,7 @@
     if (boden.length > 1) ents.push(v.entities.add({ polyline: { positions: pos(boden), width: 2, material: new C.PolylineDashMaterialProperty({ color: C.Color.fromCssColorString("#4aa3ff") }), depthFailMaterial: new C.PolylineDashMaterialProperty({ color: C.Color.fromCssColorString("#4aa3ff").withAlpha(0.7) }) } }));
     await tunnelFlug(e);
     if (nr !== lauf || !aktuell) return;
-    const satz = sag(e.sprechen);
+    // Kurz zeigen, wo die Röhre liegt; die Ansage läuft dann im Bau-Fenster (wie beim Windpark)
     // Röhre wächst von beiden Portalen zur Mitte (wie die Bohrmaschinen)
     let anteil = 0;
     const alle = pos(linie);
@@ -483,7 +485,7 @@
         label: { text: `⬤ Portal ${p.name || ""}`, font: "600 14px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true, backgroundColor: C.Color.fromCssColorString("rgba(20,10,2,0.75)"), pixelOffset: new C.Cartesian2(0, -18), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
     }
     const tief = linie.reduce((a, b) => (b[2] < a[2] ? b : a));
-    const dauer = Math.min(14000, 5000 + linie.length * 60), t0 = performance.now();
+    const dauer = 4500, t0 = performance.now();
     await new Promise((ok) => {
       const schritt = () => {
         if (nr !== lauf || v.isDestroyed()) return ok();
@@ -499,7 +501,11 @@
       label: { text: `tiefste Stelle ${Math.round(-tief[2]).toLocaleString("de-DE")} m`, font: "600 13px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(0, 18), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
     ents.push(v.entities.add({ position: C.Cartesian3.fromDegrees(k.lon, k.lat, 400), label: { text: `${e.werte?.typName || "Tunnel"} · ${(e.werte.laenge / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} km`, font: "600 15px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true, backgroundColor: C.Color.fromCssColorString("rgba(20,10,2,0.7)"), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
     v.scene.requestRender();
-    await satz;
+    await warte(1200);
+    if (nr !== lauf || !aktuell) return;
+    const offen = window.FridayTunnelbau?.starte(e);
+    await sag(e.sprechen);
+    void offen;
   }
 
   // Sprechen und dabei weiterbauen: wartet, bis der Satz gesagt ist (höchstens so lange, wie er ungefähr dauert)

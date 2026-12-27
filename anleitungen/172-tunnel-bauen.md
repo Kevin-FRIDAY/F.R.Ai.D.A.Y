@@ -26,3 +26,17 @@ Bei kurzen Tunneln (unter 5 km) prüft Friday vorher auch den Standort (seltene 
 
 - Ist eine Strecke für Autos sehr lang (über 25 km), plant Friday einen Bahntunnel und sagt dir das, weil lange Autotunnel unter dem Meer zu gefährlich sind (Abgase, Brände).
 - Ohne Internet am Mac kommen keine Tiefendaten an. Dann sagt Friday Bescheid.
+
+## Bau-Fenster und Fahrt durch den Tunnel (v16.4.0)
+
+Nach dem kurzen Blick auf die Karte öffnet sich das Bau-Fenster, so wie beim Windpark. Friday erzählt, und das Bild läuft mit:
+
+1. **Strecke:** Meer und Boden im Schnitt, der Tunnel liegt davor frei.
+2. **Vermessen:** Eine orange Scan-Linie fährt über den Meeresboden.
+3. **Bauen:** Beim Absenktunnel wird der Graben ausgebaggert und das erste Element liegt. Beim Bohrtunnel fährt die gelbe Bohrmaschine, hinter ihr entstehen die Ringe.
+4. **Bauteile:** Das Bauteil groß und auseinandergezogen: das Betonelement mit seinen Kammern (Straßen, Fluchtgalerie, Gleise) oder der Tübbing-Ring mit Schlussstein und Bolzen. Danach schwimmt das nächste Element ein und sinkt ab.
+5. **Innen:** Fahrt durch den Tunnel mit Fahrstreifen, Gleis und Oberleitung, LED-Licht, Ventilatoren, Hydranten, Autos und Zug.
+6. **Notausgang:** Friday hält an einer Notausgangstür, die Tür geht auf.
+7. **Fertig:** Die Kamera fährt heraus, dazu Bauzeit und Kosten.
+
+Unten im Fenster kannst du jeden Schritt selbst antippen. Oben gibt es „🚗 Von innen“ und „🌊 Von außen“. Mit der Maus oder dem Finger drehst du die Ansicht. Im Geo-Bau-Fenster öffnet „🚇 Bau & von innen“ das Fenster jederzeit wieder.
