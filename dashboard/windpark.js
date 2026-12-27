@@ -41,7 +41,7 @@
     clearInterval(timer);
     timer = setInterval(() => {
       if (!plan) return clearInterval(timer);
-      if (Date.now() - sprachZuletzt > 7000 && schritt < REIHE.length - 1) zuSchritt(schritt + 1);
+      if (Date.now() - sprachZuletzt > 7000) { if (schritt < REIHE.length - 1) zuSchritt(schritt + 1); else windradZeigen(); }
     }, 6000);
   }
 
@@ -160,12 +160,33 @@
     stellen.forEach((x, i) => { if (x >= 0 && x <= s + 2) ziel = i; });
     if (d.ende) ziel = REIHE.length - 1;
     zuSchritt(ziel);
+    if (d.ende) windradZeigen();
   });
+
+  // v15.8.0: Nach dem Park baut Friday eine Anlage aus genau diesem Park Teil für Teil auf (Fenster „Windrad“)
+  let windradGezeigt = null;
+  async function windradZeigen() {
+    if (!plan || windradGezeigt === plan.id) return;
+    const id = windradGezeigt = plan.id;
+    await pause(2500);
+    while (window.Friday?.sprichtGerade?.()) await pause(300);
+    if (!plan || plan.id !== id) return;
+    try {
+      const r = await fetch(`/api/windrad/fuer/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token()}` } });
+      if (!r.ok) return;
+      const j = await r.json();
+      if (!plan || plan.id !== id || !window.FridayWindrad) return;
+      await window.FridayWindrad.starte(j.id);
+      if (stimmeAn()) window.Friday.say(j.text);
+    } catch { /* ohne Windrad weiter */ }
+  }
 
   addEventListener("friday-aktionen", (e) => {
     const acts = (e.detail?.actions || []).filter((x) => typeof x === "string");
     const su = acts.find((x) => x.startsWith("windpark-suche:"));
     if (su) { starteSuche(su.slice(15)); return; }
+    const so = acts.find((x) => x.startsWith("anlage-suche:")); // v15.8.0: Solarpark – gleicher Suchlauf, andere Daten
+    if (so) { starteSuche(so.slice(13), "solar"); return; }
     const a = acts.find((x) => x.startsWith("windpark:"));
     if (a) { starte(a.slice(9)); return; }
     if ((plan || suchlauf) && acts.some((x) => /^(fokus:|welttour|land:|steckbrief:|orte:)/.test(x))) weg();
@@ -298,17 +319,19 @@
 
   // =================================================================== Suchlauf: „Ich schaue mal, wo noch was frei ist“ (v15.6.0)
   let suchlauf = null; // { id, gesehen, warte: [], gebiete: [{ region, zellen, raster, t0, frei, poly }], gewaehlt, fertig }
-  async function starteSuche(id) {
+  async function starteSuche(id, art = "wind") {
     weg();
+    window.FridayAnlagen?.weg?.();
     if (!window.FridayLage?.offen?.()) window.FridayLage?.open?.({ stumm: true });
     await einrichten();
-    const s = suchlauf = { id, gesehen: 0, warte: [], gebiete: [], gewaehlt: null, fertig: false, aktiv: null };
+    const s = suchlauf = { id, art, gesehen: 0, warte: [], gebiete: [], gewaehlt: null, fertig: false, aktiv: null };
+    const pfad = art === "solar" ? "/api/anlagenplaner/suche/" : "/api/windpark/suche/";
     G()?.flug?.([-10.3, -51.2, 0], (G()?.basis?.() || 200) * 2.2, 1600);
     schild("Friday sucht freie Flächen …");
     const holen = async () => {
       if (suchlauf !== s) return;
       try {
-        const r = await fetch(`/api/windpark/suche/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token()}` } });
+        const r = await fetch(`${pfad}${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token()}` } });
         if (r.status === 404) { s.fertig = true; return; }
         if (r.ok) {
           const j = await r.json();
@@ -348,14 +371,21 @@
         G()?.flug?.([-R.mitte[1], -R.mitte[0], 0], (G()?.basis?.() || 200) * R.zoom, 1800);
         schild(`Prüfe ${R.name} …`);
         karte("such-" + R.id, `<div class="wp-k-titel">${esc(R.name)} · ${esc(R.staat)}</div><div class="wp-k-zahl">prüfe …</div>
-          <div class="wp-k-quelle">Windparks, Schifffahrt, Schutzgebiete, Kabel, Häuser, Wald, Tiefe/Höhe, Wind – aus öffentlichen Daten</div>`, "links");
+          <div class="wp-k-quelle">${s.art === "solar" ? "Acker und Wiesen, Häuser, Wald, Wasser, Schutzgebiete, Hangneigung, Solarparks, Umspannwerke (OpenStreetMap) · Sonnenjahr Stunde für Stunde (Open-Meteo)" : "Windparks, Schifffahrt, Schutzgebiete, Kabel, Häuser, Wald, Tiefe/Höhe, Wind – aus öffentlichen Daten"}</div>`, "links");
         await pause(1900);
       } else if (m.art === "gebiet") {
         const g = s.aktiv && s.aktiv.region.id === d.region?.id ? s.aktiv : (s.gebiete.push({ region: d.region }), s.gebiete[s.gebiete.length - 1]);
         g.zellen = d.zellen || []; g.raster = d.raster || d.region?.raster || NORDSEE_RASTER; g.t0 = performance.now(); g.frei = d.frei; g.poly = d.poly; g.ct = d.ct;
         const z = d.zaehl || {};
-        const land = d.region?.typ === "land";
-        const zeilen = !z.felder ? "" : land
+        const land = d.region?.typ === "land", solar = d.region?.art === "solar";
+        const zeilen = !z.felder ? "" : solar
+          ? `<div class="wp-k-zeile"><span>Sonne im Jahr</span><b>${de(d.sonne || 0)} kWh/m²</b></div>
+             <div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#ffffff"></i>belegt / Solarparks</span><b>${de(z.parks || 0)} · ${de(d.bestand || 0)} Parks</b></div>
+             <div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#ff5a8c"></i>Häuser + 150 m</span><b>${de(z.wohn || 0)}</b></div>
+             <div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#2e9a50"></i>Wald / <i class="wp-fleck" style="--c:#4da3ff"></i>Wasser</span><b>${de((z.wald || 0) + (z.wasser || 0))}</b></div>
+             <div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#b46cff"></i>Schutzgebiete</span><b>${de(z.schutz || 0)}</b></div>
+             <div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#ff5a5a"></i>steil / Nordhang</span><b>${de(z.hang || 0)}</b></div>`
+          : land
           ? `<div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#ffffff"></i>an Windrädern</span><b>${de(z.parks || 0)}</b></div>
              <div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#ff5a8c"></i>zu nah an Häusern</span><b>${de(z.wohn || 0)}</b></div>
              <div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#2e9a50"></i>Wald / <i class="wp-fleck" style="--c:#4da3ff"></i>Wasser</span><b>${de((z.wald || 0) + (z.wasser || 0))}</b></div>
@@ -364,8 +394,8 @@
              <div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#4da3ff"></i>Schifffahrtswege</span><b>${de(z.schifffahrt || 0)}</b></div>
              <div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#b46cff"></i>Schutzgebiete</span><b>${de(z.schutz || 0)}</b></div>
              <div class="wp-k-zeile"><span><i class="wp-fleck" style="--c:#ff5a5a"></i>zu flach / zu tief</span><b>${de((z.flach || 0) + (z.tief || 0))}</b></div>`;
-        karte("such-" + d.region.id, `<div class="wp-k-titel">${esc(d.region.name)} · ${de(z.felder || 0)} Felder</div>
-          <div class="wp-k-zahl">${d.frei ? `${de(z.frei || 0)} frei` : "nichts frei"}</div>${zeilen}
+        karte("such-" + d.region.id, `<div class="wp-k-titel">${esc(d.region.name)} · ${de(z.felder || 0)} ${solar ? "Hektar" : "Felder"}</div>
+          <div class="wp-k-zahl">${d.frei ? `${de(z.frei || 0)}${solar ? " ha" : ""} frei` : "nichts frei"}</div>${zeilen}
           ${d.ct != null && d.frei ? `<div class="wp-k-zeile gross"><span>Strom ab</span><b>${de(d.ct, 1)} ct/kWh</b></div>` : ""}`, "links");
         schild(d.frei ? `${d.region.name}: noch was frei` : `${d.region.name}: voll`);
         zeichneBald();
@@ -376,18 +406,24 @@
         s.gebiete.forEach((g) => karte("such-" + g.region.id, null));
         const freie = (d.regionen || []);
         // Alle Gebiete auf einmal zeigen: über den Atlantik, wenn die USA dabei sind
-        const usa = s.gebiete.some((g) => g.region?.id === "usa" && g.frei);
+        const usa = s.gebiete.some((g) => (g.region?.id === "usa" || g.region?.staat === "USA") && g.frei);
         if (usa) G()?.flug?.([30, -47, 0], (G()?.basis?.() || 200) * 1.3, 2000);
         else G()?.flug?.([-9.5, -54.6, 0], (G()?.basis?.() || 200) * 9, 2000);
         karte("vergleich", `<div class="wp-k-titel">Noch frei</div>
           ${freie.map((f) => `<div class="wp-k-zeile${f.region.id === s.gewaehlt ? " gross" : ""}"><span>${f.region.id === s.gewaehlt ? "★ " : ""}${esc(f.region.name)}</span><b>${de(f.ct, 1)} ct/kWh</b></div>`).join("")}
-          <div class="wp-k-quelle">Strompreis über 25 Jahre (See) bzw. 20 Jahre (Land) – Investition, Betrieb, Windjahr</div>`, "rechts");
+          <div class="wp-k-quelle">${s.art === "solar" ? "Strompreis über 30 Jahre – Module, Gestell, Wechselrichter, Pacht, echtes Sonnenjahr" : "Strompreis über 25 Jahre (See) bzw. 20 Jahre (Land) – Investition, Betrieb, Windjahr"}</div>`, "rechts");
         schild(s.gewaehlt ? `Gewählt: ${freie.find((f) => f.region.id === s.gewaehlt)?.region.name || ""}` : "Nichts frei");
         zeichneBald();
         await sagen(s, m.text);
       } else if (m.art === "plan") {
         const text = m.text;
         document.querySelector(".wp-such-schild")?.remove();
+        if (s.art === "solar") {
+          weg();
+          await window.FridayAnlagen?.starte?.(d.plan);
+          if (stimmeAn()) { while (window.Friday?.sprichtGerade?.()) await pause(250); try { window.Friday.say(text); } catch { /* egal */ } }
+          return;
+        }
         await starte(d.plan);
         if (plan && stimmeAn()) { while (window.Friday?.sprichtGerade?.()) await pause(250); try { window.Friday.say(text); } catch { /* egal */ } }
         return;
@@ -407,6 +443,12 @@
     const { ctx, dpr } = L;
     let weiter = false;
     for (const g of s.gebiete) if (g.zellen?.length) weiter = zellenZeichnen(p, g.zellen, g.raster || NORDSEE_RASTER, g.t0) || weiter;
+    // Suchgebiet umranden (an Land ist es klein auf dem Globus)
+    if (s.aktiv?.raster && !s.gewaehlt) {
+      const r = s.aktiv.raster; ctx.beginPath(); let ok = true;
+      [[r.la0, r.lo0], [r.la0, r.lo1], [r.la1, r.lo1], [r.la1, r.lo0]].forEach(([la, lo], i) => { if (!p(la, lo, out)) ok = false; else i ? ctx.lineTo(out[0], out[1]) : ctx.moveTo(out[0], out[1]); });
+      if (ok) { ctx.closePath(); ctx.strokeStyle = `rgba(255,138,31,${0.55 + 0.35 * Math.sin(performance.now() / 300)})`; ctx.lineWidth = 2 * dpr; ctx.shadowColor = OR; ctx.shadowBlur = 10 * dpr; ctx.stroke(); ctx.shadowBlur = 0; weiter = true; }
+    }
     // Freie Felder leuchten orange, das gewählte stärker
     const puls = 0.5 + 0.5 * Math.sin(performance.now() / 380);
     for (const g of s.gebiete) {

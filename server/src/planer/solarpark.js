@@ -45,7 +45,7 @@ export function erkenne(text) {
 }
 
 // ---------------------------------------------------------------- Wetterjahr
-async function sonnenjahr(lat, lon) {
+export async function sonnenjahr(lat, lon) {
   try {
     const h = await wetterJahr(lat, lon, ["shortwave_radiation", "direct_normal_irradiance", "diffuse_radiation", "temperature_2m"]);
     const t0 = Date.parse(h.time[0] + ":00Z");
@@ -149,7 +149,7 @@ function flaecheJeMWp(modul, gcr, neigung) {
   return (grund * 1.12) / 1e4; // + Wege, Zaunabstand, Trafostationen → ha je MWp
 }
 
-function auslegen(sj, lat, lon) {
+export function auslegen(sj, lat, lon) {
   const ergebnisse = [], ebenen = new Map();
   let gerechnet = 0;
   const neigungen = [10, 15, 20, 25, 30, 35], azimute = [150, 160, 170, 180, 190, 200, 210], gcrs = [0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65], verh = [1.0, 1.1, 1.2, 1.3, 1.4];

@@ -15,7 +15,10 @@
 //                erst die Standard-Bolzen, dann die leichteste Variante, die 25 Jahre hält
 //   Gehäuse    → Gondelverkleidung (GFK): Sturmdruck, Rippenabstand × Laminatdicke → leichteste
 // Rechnet ohne Claude. Alles, was angezeigt wird, steht mit Rechenweg im Ergebnis.
-import { letzterPlan, ANLAGE } from "./windpark.js";
+import { letzterPlan, holePlan, ANLAGE } from "./windpark.js";
+import { ANLAGE_LAND } from "./windsuche.js";
+// v15.8.0: Nach dem Windpark baut Friday eine Anlage aus genau diesem Park vor (Kevin: „zeig, wie sie wenigstens ein
+// Windrad baut“). An Land: 7-MW-Anlage auf einem Betonfundament (Flachgründung) statt Monopile, keine Wellen.
 
 const UA = { "User-Agent": "F.R.Ai.D.A.Y/1.0 (privater Assistent)" };
 let holen = (...a) => fetch(...a);
@@ -105,10 +108,10 @@ function eigenfrequenz(teile, kopf) {
   return Math.sqrt(a / b) / (2 * Math.PI);
 }
 
-export async function rechne() {
-  const park = letzterPlan();
-  const A = ANLAGE;
-  const W = Math.round(park?.mittelTiefe || 38);
+export async function rechne(park = letzterPlan()) {
+  const land = !!park?.land;
+  const A = land ? ANLAGE_LAND : ANLAGE;
+  const W = land ? 0 : Math.round(park?.mittelTiefe || 38);
   const lat = park?.wind?.mitte?.[0] ?? 54.9, lon = park?.wind?.mitte?.[1] ?? 6.1;
   const varianten = { fundament: 0, turm: 0, schrauben: 0, generator: 0, blaetter: 0, bolzen: 0, gehaeuse: 0 };
 
@@ -118,10 +121,10 @@ export async function rechne() {
   const v50Stunde = gumbel(monatsWind, 50);
   const vRef = Math.max(40, Math.round(v50Stunde * 1.05 * 10) / 10); // 10-Minuten-Mittel (Stundenmittel × 1,05)
   const vBoee = Math.round(vRef * 1.4 * 10) / 10; // 3-Sekunden-Böe
-  const wellen = await wellenJahr(lat, lon);
+  const wellen = land ? { max: Array(12).fill(0), tBeiMax: 0, quelle: "an Land keine Wellen" } : await wellenJahr(lat, lon);
   const hs50 = Math.round(gumbel(wellen.max, 50) * 10) / 10;
-  const hMax = Math.min(0.78 * W, 1.86 * hs50); // Einzelwelle, begrenzt durch Brechen (0,78 · Tiefe)
-  const tWelle = Math.max(wellen.tBeiMax || 0, 4.2 * Math.sqrt(hs50));
+  const hMax = land ? 0 : Math.min(0.78 * W, 1.86 * hs50); // Einzelwelle, begrenzt durch Brechen (0,78 · Tiefe)
+  const tWelle = land ? 0 : Math.max(wellen.tBeiMax || 0, 4.2 * Math.sqrt(hs50));
 
   // ---------------- Lasten aus der Luft (Rotor, Gondel)
   const flaecheRotor = Math.PI * (A.rotor / 2) ** 2;
@@ -129,15 +132,16 @@ export async function rechne() {
   const schubExtrem = schubNenn * 1.5;                              // Böe im Betrieb (extreme Turbulenz)
   const qSturm = 0.5 * RHO_L * vBoee ** 2;
   const fRotorSturm = qSturm * (3 * A.blatt * 1.6 * 1.0 + 20 * 9 * 1.2); // Blätter in Fahnenstellung + Gondel
-  const kopfMasse = 1017e3;                                              // Rotor + Gondel (15-MW-Klasse)
+  const kopfMasse = land ? 480e3 : 1017e3;                               // Rotor + Gondel (7-MW- bzw. 15-MW-Klasse)
   const nabeUeberGrund = W + A.nabe;
-  const tpOben = 25;
+  const tpOben = land ? 1 : 25;                                          // an Land: Turm steht auf dem Fundamentsockel
   const turmLaenge = A.nabe - tpOben - 4;
+  const drehzahl = land ? 9.5 : 7.56, drehMin = land ? 5.5 : 4.6;        // U/min (Nenn / kleinste)
 
   // ---------------- Fundament: Monopile – alle Varianten durchrechnen
-  const f1P = (7.56 / 60) * 1.1, f3P = ((3 * 4.6) / 60) * 0.9; // erlaubtes Fenster (weich-steif)
-  let bestF = null; const verworfen = { spannung: 0, beulen: 0, frequenz: 0 };
-  for (let D = 7; D <= 11.5001; D += 0.5) {
+  const f1P = (drehzahl / 60) * 1.1, f3P = ((3 * drehMin) / 60) * 0.9; // erlaubtes Fenster (weich-steif)
+  let bestF = null; const verworfen = { spannung: 0, beulen: 0, frequenz: 0, kippen: 0, boden: 0 };
+  for (let D = 7; !land && D <= 11.5001; D += 0.5) {
     const welle = morison(D, W, hMax, tWelle);
     const welleBetrieb = morison(D, W, hs50 * 0.6, tWelle * 0.85); // Betrieb bei kleinerer Welle
     for (let t = Math.ceil(D / 160 * 200) / 200; t <= D / 55; t += 0.005) {
@@ -172,11 +176,34 @@ export async function rechne() {
       if (!bestF || masse < bestF.pfahlMasse) bestF = { D, wand: t, einbinde: L, Lbroms: Lb, Lsteif: 4.5 * D, pfahlLaenge: L + W + 5, pfahlMasse: masse, tpOben, H, M, e, sigma: sigma / 1e6, fy: fyStahl(t) / 1.1e6, f0, welle, dT, tT };
     }
   }
+  // ---------------- An Land: Flachgründung (rundes Stahlbetonfundament) – Durchmesser × Dicke durchrechnen
+  if (land) {
+    const dT = 7.5, dTop = 4.5, BETON = 25, BODEN = 19, sigZul = 400; // kN/m³, kPa (Geschiebemergel, steif)
+    const mTurm = Math.PI * ((dT + dTop) / 2) * 0.035 * turmLaenge * STAHL * 1.08; // Turm grob (35 mm Mittel)
+    const fTurm = qSturm * 0.6 * ((dT + dTop) / 2) * turmLaenge;
+    const Mk = fRotorSturm * (A.nabe + 3) + fTurm * (turmLaenge / 2 + 4);   // charakteristisch am Fundamentboden
+    const Mb = schubExtrem * (A.nabe + 3);
+    const M = 1.35 * Math.max(Mk, Mb), H = 1.35 * Math.max(fRotorSturm + fTurm, schubExtrem);
+    for (let D = 16; D <= 36.0001; D += 0.5) for (let h = 2.4; h <= 4.2001; h += 0.2) {
+      varianten.fundament++;
+      const R = D / 2, Ab = Math.PI * R * R;
+      const beton = Ab * h * 0.62 + Math.PI * 3.2 * 3.2 * 1.2;           // Teller mit schräger Oberseite + Sockel
+      const G = beton * BETON + Ab * 0.6 * BODEN * 0.7;                   // Fundament + Erdauflast (kN)
+      const N = (G * 1000 + (kopfMasse + mTurm) * g);                     // N
+      const e = M / N;
+      if (e > 0.59 * R) { verworfen.kippen++; continue; }               // klaffende Fuge höchstens bis zur Mitte
+      const x = Math.min(0.999, e / R), Aeff = 2 * R * R * (Math.acos(x) - x * Math.sqrt(1 - x * x));
+      const sigma = N / Aeff / 1000;                                      // kPa
+      if (sigma > sigZul) { verworfen.boden++; continue; }
+      if (!bestF || beton < bestF.beton) bestF = { art: "flach", D, hoehe: Math.round(h * 10) / 10, beton, stahl: beton * 0.11, e, eMax: 0.59 * R, sigma, sigZul, einbinde: Math.round((h + 0.6) * 10) / 10, tpOben, H, M, dT, tT: 0.04, wand: 0, pfahlLaenge: 0, pfahlMasse: 0 };
+    }
+    if (!bestF) throw new Error("Für diesen Boden passt kein Flachfundament – hier bräuchte es Pfähle.");
+  }
   if (!bestF) throw new Error("Für diese Tiefe passt kein Monopile – hier bräuchte es ein Jacket-Fundament.");
   const F = bestF;
 
   // ---------------- Turm: 4 Sektionen, Wandstärke je Sektion, Flanschschrauben
-  const dUnten = F.dT, dOben = 6.5, sektion = turmLaenge / 4;
+  const dUnten = F.dT, dOben = land ? 4.5 : 6.5, sektion = turmLaenge / 4;
   // Zulässige Zusatzkraft je vorgespannter Schraube: 70 % der Vorspannkraft (0,7 · fub · As), Klasse 10.9
   const SCHRAUBEN = [{ name: "M64", d: 0.064, Ft: 0.49 * 1000e6 * 2676e-6, m: 26 }, { name: "M72", d: 0.072, Ft: 0.49 * 1000e6 * 3460e-6, m: 36 }, { name: "M80", d: 0.08, Ft: 0.49 * 1000e6 * 4344e-6, m: 48 }];
   const flansche = [], sektionen = [];
@@ -208,9 +235,15 @@ export async function rechne() {
     flansche.push({ hoehe: z, d, schrauben: bestS.n, groesse: bestS.name, art: bestS.art, kraft: Mz });
   }
   const schraubenTurm = flansche.reduce((s, f) => s + f.schrauben, 0);
+  if (land) {
+    // Eigenfrequenz Turm auf dem Fundament (Bodenfeder: Abminderung 8 %), Rayleigh
+    const teile = sektionen.map((x, i) => { const d = dUnten - (dUnten - dOben) * ((i + 0.5) / 4); return { l: sektion, EI: E_STAHL * Math.PI * d ** 3 * x.t / 8, m: Math.PI * d * x.t * STAHL * 1.08 }; });
+    F.f0 = eigenfrequenz(teile, kopfMasse) * 0.92;
+    F.fOk = F.f0 >= f1P && F.f0 <= f3P;
+  }
 
   // ---------------- Generator: Direktantrieb
-  const drehzahl = 7.56, wRot = (drehzahl * 2 * Math.PI) / 60;
+  const wRot = (drehzahl * 2 * Math.PI) / 60;
   const moment = (A.mw * 1e6) / (0.96 * wRot); // Nm
   const schub = 50e3; // Luftspalt-Schubspannung (Pa), üblich bei Permanentmagnet-Direktantrieben
   let bestG = null;
@@ -290,9 +323,9 @@ export async function rechne() {
   const gesamt = Object.values(varianten).reduce((s, x) => s + x, 0);
 
   return {
-    anlage: A, wasser: W, varianten, gesamt,
+    anlage: A, wasser: W, land, varianten, gesamt,
     standort: { lat, lon, vMittelJahr, v50Stunde, vRef, vBoee, hs50, hMax, tWelle, quelleWind: park?.wind?.quelle || "Windatlas Deutsche Bucht (Ersatz)", quelleWelle: wellen.quelle },
-    park: park ? { id: park.id, gebiet: park.gebiet, anzahl, haushalte, twh: park.ertrag.twh } : { anzahl, haushalte },
+    park: park ? { id: park.id, gebiet: park.gebiet, anzahl, haushalte, twh: park.ertrag.twh, region: park.region?.name || null } : { anzahl, haushalte },
     fundament: { ...F, verworfen, f1P, f3P },
     turm: { laenge: turmLaenge, sektion, dUnten, dOben, flansche, sektionen, schrauben: schraubenTurm, masse: turmMasse },
     generator: { drehzahl, pole, frequenz, durchmesser: bestG.durchmesser, laenge: bestG.laenge, masse: bestG.masse / 1000, moment, schub },
@@ -307,7 +340,20 @@ export async function rechne() {
 const zahl = (n, eins, viele) => (n === 1 ? eins : `${de(n)} ${viele}`);
 export function ansage(r) {
   const f = r.fundament, s = r.standort, v = r.verstaerkt, d = r.dauer;
-  const S = [
+  const frequenz = f.fOk === false ? `Der hohe Turm schwingt mit ${de(f.f0, 2)} Hertz, die Regelung fährt zügig an dieser Drehzahl vorbei.` : `Die ganze Anlage schwingt mit ${de(f.f0, 2)} Hertz, genau zwischen Rotor- und Blattfrequenz.`;
+  const haushalte = r.park.haushalte >= 1e6 ? `${de(r.park.haushalte / 1e6, 1)} Millionen Haushalte` : `${de(Math.round(r.park.haushalte / 100) * 100)} Haushalte`;
+  const S = r.land ? [
+    ["fundament", `Jetzt baue ich eine Anlage auf. Ich lege sie für den Standort aus: Sturm ${de(s.vRef)} Meter pro Sekunde, dafür rechne ich ${de(r.gesamt)} Varianten durch. Zuerst das Fundament: ${de(f.D, 1)} Meter Durchmesser, ${de(f.hoehe, 1)} Meter dick, ${de(f.beton)} Kubikmeter Beton und ${de(f.stahl)} Tonnen Stahl. So breit, dass der Sturm es nicht kippt.`],
+    ["turm", `Darauf ${de(r.turm.laenge)} Meter Turm in 4 Teilen, zusammengehalten von ${de(r.turm.schrauben)} Schrauben. ${frequenz}`],
+    ["generator", `Oben der Generator: Kupferwicklungen innen, außen drehen sich ${r.generator.pole} Magnete auf ${de(r.generator.durchmesser, 1)} Metern Durchmesser.`],
+    ["blaetter", `Kein Getriebe. Drei Blätter mit Gurten aus ${r.blaetter.werk}, jedes ${de(r.blaetter.laenge, 1)} Meter lang und ${r.blaetter.masse} Tonnen schwer.`],
+    ["sturm", `Jetzt der Test, ein 50-Jahres-Sturm: ${r.sturm.kmh} Sachen hält er, der Turm ist zu ${de(r.sturm.auslastung * 100)} Prozent ausgelastet.`],
+    ["dauer", `Und 25 Jahre Dauerbetrieb, das sind ${de(d.umdrehungen / 1e6)} Millionen Umdrehungen: ${d.jahreBruch < 25 ? `Da reißen die ${d.bolzen} Bolzen an der Blattwurzel nach ${d.jahreBruch < 2 ? "gut einem Jahr" : `${de(d.jahreBruch, 1)} Jahren`}.` : `Die ${d.bolzen} Bolzen an der Blattwurzel halten das aus.`}`],
+    ["verstaerkt", d.jahreBruch < 25
+      ? `Also ${v.reihen > 1 ? `${zahl(v.reihen, "eine Reihe", "Reihen")}` : "andere Bolzen"}: ${v.bolzen} Bolzen ${v.groesse} je Blatt, ${v.dauerfest ? "jetzt halten sie dauerhaft" : `jetzt halten sie ${de(v.jahre)} Jahre`}.`
+      : `Leichter geht es mit ${v.bolzen} Bolzen ${v.groesse} in ${zahl(v.reihen, "einer Reihe", "Reihen")}, die halten ${v.dauerfest ? "dauerhaft" : `${de(v.jahre)} Jahre`}.`],
+    ["park", `Davon ${r.park.anzahl} Anlagen: Strom für ${haushalte}.`],
+  ] : [
     ["fundament", `Ich lege das Windrad für den Standort aus: ${s.hs50 ? `50-Jahres-Welle ${de(s.hs50, 1)} Meter, ` : ""}Sturm ${de(s.vRef)} Meter pro Sekunde. Dafür rechne ich ${de(r.gesamt)} Varianten durch. Das Fundament: ein Stahlrohr mit ${de(f.D, 1)} Metern Durchmesser und ${de(f.wand * 1000)} Millimeter Wand. ${f.einbinde} Meter muss es in den Boden, sonst drückt es der Sturm schief.`],
     ["turm", `Darauf ${de(r.turm.laenge)} Meter Turm in 4 Teilen, zusammengehalten von ${de(r.turm.schrauben)} Schrauben. Die ganze Anlage schwingt mit ${de(f.f0, 2)} Hertz, genau zwischen Rotor- und Blattfrequenz.`],
     ["generator", `Oben der Generator: Kupferwicklungen innen, außen drehen sich ${r.generator.pole} Magnete auf ${de(r.generator.durchmesser, 1)} Metern Durchmesser.`],
@@ -317,13 +363,26 @@ export function ansage(r) {
     ["verstaerkt", d.jahreBruch < 25
       ? `Also ${v.reihen > 1 ? `${zahl(v.reihen, "eine Reihe", "Reihen")}` : "andere Bolzen"}: ${v.bolzen} Bolzen ${v.groesse} je Blatt, ${v.dauerfest ? "jetzt halten sie dauerhaft" : `jetzt halten sie ${de(v.jahre)} Jahre`}.`
       : `Leichter geht es mit ${v.bolzen} Bolzen ${v.groesse} in ${zahl(v.reihen, "einer Reihe", "Reihen")}, die halten ${v.dauerfest ? "dauerhaft" : `${de(v.jahre)} Jahre`}.`],
-    ["park", `Davon ${r.park.anzahl} Anlagen: Strom für ${de(r.park.haushalte / 1e6, 1)} Millionen Haushalte.`],
+    ["park", `Davon ${r.park.anzahl} Anlagen: Strom für ${haushalte}.`],
   ];
   return { text: S.map((x) => x[1]).join(" "), schritte: S.map(([art, satz]) => ({ art, start: satz.slice(0, 22) })) };
 }
 
 const ergebnisse = new Map();
 export function holeWindrad(id) { return ergebnisse.get(String(id)) || null; }
+
+/** v15.8.0: Eine Anlage aus einem fertigen Windpark-Plan aufbauen (nach der Windpark-Ansage). */
+export async function fuerPark(planId) {
+  const park = holePlan(planId);
+  if (!park) return null;
+  const r = await rechne(park);
+  const a = ansage(r);
+  r.id = Math.random().toString(36).slice(2, 10);
+  r.schritte = a.schritte;
+  ergebnisse.set(r.id, r);
+  if (ergebnisse.size > 10) ergebnisse.delete(ergebnisse.keys().next().value);
+  return { id: r.id, text: a.text };
+}
 
 export async function quickCommand(text) {
   if (!erkenne(text)) return null;
