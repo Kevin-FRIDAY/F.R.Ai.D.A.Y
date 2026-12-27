@@ -50,7 +50,7 @@ export async function denke({ system, text, image, images = [], stufe = "auto", 
   if (!config.anthropicKey && !ersatzBereit()) return { ok: false, leer: true, error: "Fridays Guthaben ist leer. Lade es auf console.anthropic.com auf und trag den Betrag im Energie-Fenster ein." };
   const routing = waehleModell(stufe, text);
   const content = [];
-  for (const b of [image, ...(images || [])]) if (b?.data) content.push({ type: "image", source: { type: "base64", media_type: b.mediaType || "image/jpeg", data: b.data } }); // v16.10.0: auch mehrere Fotos
+  for (const b of [image, ...(images || [])]) if (b?.data) content.push({ type: "image", source: { type: "base64", media_type: b.mediaType || "image/jpeg", data: b.data } }); // v17.1.0: auch mehrere Fotos
   content.push({ type: "text", text: String(text || "").slice(0, 60000) });
   const messages = [{ role: "user", content }];
   try {

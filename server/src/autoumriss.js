@@ -1,4 +1,4 @@
-// v16.10.0 Friday vermisst echte Autos auf Fotos und baut danach.
+// v17.1.0 Friday vermisst echte Autos auf Fotos und baut danach.
 // Kevin: „Kannst du nicht machen, dass sie sich bei echten Autos aus dem Netz die Karosserie, Felgen, Scheiben,
 // Türgriffe, Lichter und alles abguckt und dann selbst baut?“
 // Das Dashboard schickt bis zu 3 verkleinerte Fotos (Wikimedia Commons, aus autofotos.js). Claude schaut sie an und

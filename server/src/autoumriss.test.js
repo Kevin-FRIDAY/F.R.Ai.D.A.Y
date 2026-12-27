@@ -1,4 +1,4 @@
-// v16.10.0: Friday vermisst echte Autos auf Fotos (Claude schaut hin) und baut danach.
+// v17.1.0: Friday vermisst echte Autos auf Fotos (Claude schaut hin) und baut danach.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -20,7 +20,7 @@ const A6 = {"sicher":0.8,"foto":1,
 "tuergriff_y":0.6,"tueren":4,"felge":{"speichen":10,"art":"doppel","farbe":"dunkel"},"grill":"gross","dachreling":true};
 const bild = { data: "A".repeat(5000), mediaType: "image/jpeg" };
 
-test("v16.10.0: Vermessung wird geprüft – Reihenfolge der Säulen, Räder, Punkte", () => {
+test("v17.1.0: Vermessung wird geprüft – Reihenfolge der Säulen, Räder, Punkte", () => {
   const u = pruefeUmriss(A6);
   assert.ok(u);
   assert.equal(u.felge.art, "doppel");
@@ -32,7 +32,7 @@ test("v16.10.0: Vermessung wird geprüft – Reihenfolge der Säulen, Räder, Pu
   assert.equal(pruefeUmriss("kaputt"), null);
 });
 
-test("v16.10.0: umrissMessen fragt Claude mit den Fotos, merkt sich das Ergebnis und fragt nicht nochmal", async () => {
+test("v17.1.0: umrissMessen fragt Claude mit den Fotos, merkt sich das Ergebnis und fragt nicht nochmal", async () => {
   let aufrufe = 0, bekommen = null;
   const denkeFn = async (opt) => { aufrufe++; bekommen = opt; return { ok: true, text: "Hier:\n```json\n" + JSON.stringify(A6) + "\n```" }; };
   assert.equal((await umrissMessen("audi-a6-etron", { name: "Audi A6", bilder: [] }, { denkeFn })).ok, false, "ohne Fotos nichts");

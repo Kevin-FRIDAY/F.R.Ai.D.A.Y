@@ -149,6 +149,7 @@ import { funktionstestStart } from "./funktionstest.js";
 import { mark13Routen } from "./mark13.js";
 import { faceIntelligenceRouten } from "./face-intelligence.js";
 import { gesichtHaushaltRouten } from "./gesicht-haushalt.js";
+import { stimmHaushaltRouten } from "./stimm-haushalt.js";
 import { erweiterungsRouten } from "./erweiterungszentrum.js";
 
 const missing = checkConfig();
@@ -305,6 +306,7 @@ app.use("/api", requireAuth);
 faceIntelligenceRouten(app);
 // v4.0.0: Haushalts-Erkennung (nur angelernte Haushaltsmitglieder mit Zustimmung, Merkmale verschlüsselt, keine Bilder).
 gesichtHaushaltRouten(app);
+stimmHaushaltRouten(app);
 // v3.3.3 Geräte-Diagnose: Das iPhone schickt seine Diagnose-Schritte (Mikrofon, Weckwort, Fehler) hierher.
 // Steht VOR dem Aktivitäts-Merker, damit es Auto-Updates nicht blockiert.
 app.post("/api/diag/geraet", (req, res) => { geraeteDiag.speichern(req.body || {}, req.get("user-agent") || ""); res.json({ ok: true }); });
@@ -371,7 +373,7 @@ const validImage = (img) =>
     : undefined;
 
 app.post("/api/chat", asyncRoute(async (req, res) => {
-  const { text = "", image, mode, targetLang, standort, karte, lage } = req.body || {};
+  const { text = "", image, mode, targetLang, standort, karte, lage, sprecher } = req.body || {};
   if (!text.trim() && !validImage(image)) return res.status(400).json({ error: "Keine Nachricht" });
   // v10.3.0 Geo-Bau: Mitte der offenen 3D-Karte („bau mir hier eine Brücke“)
   const kartenBlick = karte && Number.isFinite(+karte.lat) && Number.isFinite(+karte.lon) && Math.abs(+karte.lat) <= 85 && Math.abs(+karte.lon) <= 180 ? { lat: +karte.lat, lon: +karte.lon, hoehe: Number(karte.hoehe) || null, punkte: gueltigePunkte(karte.punkte) } : null;
@@ -391,6 +393,7 @@ app.post("/api/chat", asyncRoute(async (req, res) => {
     channel: "web",
     standort: st,
     karte: kartenBlick,
+    sprecher: typeof sprecher === "string" ? sprecher.slice(0, 40) : undefined, // v17.0.0 Stimm-Erkennung (Kennung der Stimmprobe)
     lageOffen: lage === true, // v14.1.0: Lagezentrum ist offen → „zeig mir in den USA den Canyon“ fliegt in echtem 3D hin
   });
   res.json(result);
@@ -796,7 +799,7 @@ app.get("/api/werkstatt/quellen/suche", asyncRoute(async (req, res) => {
 }));
 // v1.125.0: Modell-Bibliothek (echte 3D-Modelle in ~/Friday-Modelle, optional frisch von Sketchfab).
 // v9.5.0: Echte Auto-Fotos (Wikimedia Commons) fürs Auto-Studio – statt gezeichneter Spielzeug-Autos.
-// v16.10.0: Friday vermisst echte Autos auf Fotos (Claude schaut hin) und baut danach
+// v17.1.0: Friday vermisst echte Autos auf Fotos (Claude schaut hin) und baut danach
 app.get("/api/autos/umriss/:id", (req, res) => { const u = umrissLesen(String(req.params.id || "")); res.json(u ? { ok: true, umriss: u } : { ok: false }); });
 app.post("/api/autos/umriss/:id", asyncRoute(async (req, res) => res.json(await umrissMessen(String(req.params.id || ""), { name: String(req.body?.name || "").slice(0, 80), bilder: req.body?.bilder }))));
 app.get("/api/autos/fotos", asyncRoute(async (req, res) => res.json(await autoFotos({ id: String(req.query.id || "").slice(0, 60), q: String(req.query.q || "").slice(0, 80), gen: String(req.query.gen || "").slice(0, 12) }))));
@@ -866,7 +869,7 @@ app.post("/api/erfinder/:id/glb", (req, res) => {
   if (!g.ok) return res.status(400).json(g);
   res.json(erfindungGlb(g.auto.id, g.pfad));
 });
-// v16.10.0: Fridays eigenes Modell eines Studio-Autos → Blender-Fotostudio (statt fremdem Sketchfab-Modell)
+// v17.1.0: Fridays eigenes Modell eines Studio-Autos → Blender-Fotostudio (statt fremdem Sketchfab-Modell)
 app.post("/api/werkstatt/job/:id/eigenes-auto", (req, res) => { const r = eigenesAutoGlb(req.params.id, req.body?.glb); res.status(r.ok ? 200 : 400).json(r); });
 app.post("/api/erfinder/:id/film", (req, res) => {
   const b = autoErfinder.speichereBilder(req.params.id, req.body?.bilder);

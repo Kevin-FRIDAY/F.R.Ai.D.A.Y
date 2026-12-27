@@ -103,7 +103,7 @@ test("v10.4.0: 3D-Datei des erfundenen Autos für das Blender-Fotostudio", async
   assert.equal(w.erfindungGlb("erf-unbekannt", g.pfad).ok, false);
 });
 
-test("v16.10.0: Studio-Auto – Blender bekommt Fridays eigenes Modell, nie das fremde", async () => {
+test("v17.1.0: Studio-Auto – Blender bekommt Fridays eigenes Modell, nie das fremde", async () => {
   const w = await import("./werkstatt.js");
   const r = w.quickCommand("Friday, zeig mir den Audi A6 Avant e-tron");
   assert.ok(r?.actions?.includes("werkstatt"), "Auto-Studio startet");
