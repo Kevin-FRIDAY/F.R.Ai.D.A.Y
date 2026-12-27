@@ -286,9 +286,16 @@
     }
 
     // --- Räder ---
+    // v16.6.0: Felgen-Design und -Farbe je Marke und Modell (fest, damit dasselbe Auto immer gleich aussieht)
+    const hashS = [...String(spec.id || spec.name || spec.karosserie)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+    const famR = spec.familie || "", elektroR = /elektro/i.test(spec.motor || "");
+    const STILE = /bmw/.test(famR) ? ["y5", "doppel5", "multi"] : /mercedes|amg/.test(famR) ? ["multi", "multi15", "doppel5"] : /porsche/.test(famR) ? ["fuenf", "rotor", "multi"]
+      : /audi/.test(famR) ? ["rotor", "doppel5", "fuenf"] : /vw/.test(famR) ? ["doppel5", "fuenf", "y5"] : /tesla/.test(famR) ? ["aero", "rotor"] : /ferrari|lambo|bugatti/.test(famR) ? ["fuenf", "y5", "multi15"] : ["doppel5", "fuenf", "multi", "y5"];
+    const felgenStil = spec.felgenStil || (elektroR && hashS % 3 === 0 ? "aero" : STILE[hashS % STILE.length]);
+    if (!spec.felge) mat.felge.color.copy(lin([0xa2a8b0, 0x50545b, 0xc6cbd1, 0x2a2c30][(hashS >>> 3) % 4]));
     const tb = 0.26 + (r - 0.35) * 0.4;
     for (const xa of [xF, xH]) for (const seite of [-1, 1]) {
-      const rd = rad(r, tb, seite, mat, xa === xF);
+      const rd = rad(r, tb, seite, mat, xa === xF, felgenStil);
       const uA = (xa + L / 2) / L, aussen = hw(uA) * 0.965 * (f.eckig ? 1.012 : 1.03) - 0.018; // Reifenflanke bündig mit dem Kotflügel
       rd.position.set(xa, r, seite * (aussen - tb / 2));
       auto.add(rd);
@@ -499,7 +506,7 @@
   }
 
   // Ein Rad: Reifen, Felge mit Doppelspeichen, Bremsscheibe, Bremssattel in Markenfarbe. seite -1 = links (Kamera).
-  function rad(r, tb, seite, mat, vorne) {
+  function rad(r, tb, seite, mat, vorne, stil = "doppel5") {
     // v16.6.0: Reifen als gedrehtes Profil (flache Lauffläche, schmale Flanke) statt dicker „Spielzeug-Donuts“,
     // große Leichtmetallfelge in Silber mit 5 Doppelspeichen, tiefem Felgenbett und gelochter Bremsscheibe.
     const g = new THREE.Group();
@@ -522,18 +529,33 @@
     // Felgenhorn (glänzender Rand)
     const horn = new THREE.Mesh(new THREE.TorusGeometry(rr * 0.985, 0.012, 10, 72), mat.felge);
     horn.position.z = aussen; g.add(horn);
-    // 5 Doppelspeichen: außen breit, zur Nabe schmal, leicht nach innen gewölbt (konkav)
-    const sp = new THREE.Shape();
-    sp.moveTo(0, -0.018); sp.lineTo(rr * 0.92, -0.03); sp.lineTo(rr * 0.92, 0.03); sp.lineTo(0, 0.018); sp.closePath(); // v16.6.0: kräftigere Speichen
-    const spGeo = new THREE.ExtrudeGeometry(sp, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.008, bevelSegments: 3, steps: 1, curveSegments: 1 });
-    { const pa = spGeo.attributes.position; for (let k = 0; k < pa.count; k++) { const t = pa.getX(k) / (rr * 0.92); pa.setZ(k, pa.getZ(k) + 0.045 * Math.pow(1 - Math.min(1, Math.max(0, t)), 1.5)); } spGeo.computeVertexNormals(); }
-    for (let k = 0; k < 10; k++) {
-      const a = (Math.floor(k / 2) * (Math.PI * 2 / 5)) + (k % 2 ? 0.17 : -0.17);
-      const m = new THREE.Mesh(spGeo, mat.felge);
-      m.rotation.set(0, seite > 0 ? Math.PI : 0, a); // links (−z) außen = −z, rechts gespiegelt
-      m.position.z = aussen;
-      g.add(m);
-    }
+    // v16.6.0: Felgen-Design je Marke/Modell (Kevin: „alle Autos haben dieselben Felgen“)
+    // Speiche = Keil von r0 bis r1 (Breite w0 innen, w1 außen), konkav zur Mitte, Winkel a, optional verdreht (dreh).
+    const geoCache = {};
+    const speiche = (a, r0, r1, w0, w1, tiefe = 0.045, dreh = 0, dicke = 0.03) => {
+      const key = [r0, r1, w0, w1, tiefe, dreh, dicke].map((v) => v.toFixed(4)).join("|");
+      let geo = geoCache[key];
+      if (!geo) {
+        const q = new THREE.Shape(); q.moveTo(r0, -w0 / 2); q.lineTo(r1, -w1 / 2 + dreh); q.lineTo(r1, w1 / 2 + dreh); q.lineTo(r0, w0 / 2); q.closePath();
+        geo = new THREE.ExtrudeGeometry(q, { depth: dicke, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 3, steps: 1, curveSegments: 1 });
+        const pa = geo.attributes.position; for (let k = 0; k < pa.count; k++) { const t = pa.getX(k) / (rr * 0.92); pa.setZ(k, pa.getZ(k) + tiefe * Math.pow(1 - Math.min(1, Math.max(0, t)), 1.5)); }
+        geo.computeVertexNormals(); geoCache[key] = geo;
+      }
+      const m = new THREE.Mesh(geo, mat.felge);
+      m.rotation.set(0, seite > 0 ? Math.PI : 0, a); m.position.z = aussen; g.add(m); return m;
+    };
+    const R1 = rr * 0.93, T = Math.PI * 2;
+    if (stil === "fuenf") for (let k = 0; k < 5; k++) { speiche(k * T / 5 - 0.055, 0, R1, 0.026, 0.034, 0.05); speiche(k * T / 5 + 0.055, 0, R1, 0.026, 0.034, 0.05); } // 5 kräftige Speichen mit Mittelnut
+    else if (stil === "y5") for (let k = 0; k < 5; k++) { const a = k * T / 5; speiche(a, 0, rr * 0.5, 0.032, 0.04); for (const d of [-1, 1]) { const m = speiche(a + d * 0.0, rr * 0.42, R1, 0.03, 0.026, 0.02, d * rr * 0.16, 0.026); m.position.z = aussen; } }
+    else if (stil === "multi") for (let k = 0; k < 10; k++) speiche(k * T / 10, 0, R1, 0.018, 0.026, 0.05);
+    else if (stil === "multi15") for (let k = 0; k < 15; k++) speiche(k * T / 15, 0, R1, 0.012, 0.02, 0.055);
+    else if (stil === "rotor") for (let k = 0; k < 7; k++) speiche(k * T / 7, 0, R1, 0.03, 0.07, 0.035, rr * 0.22);
+    else if (stil === "aero") {
+      // geschlossene Aero-Felge (Elektroautos): Scheibe mit schmalen Schlitzen
+      const sch = new THREE.Mesh(new THREE.CircleGeometry(R1, 64), mat.felge); sch.rotation.y = seite < 0 ? Math.PI : 0; sch.position.z = aussen + seite * 0.004; g.add(sch);
+      for (let k = 0; k < 10; k++) { const a = k * T / 10, sl = new THREE.Mesh(new THREE.PlaneGeometry(rr * 0.42, 0.022), mat.felgeTief); sl.rotation.set(0, seite < 0 ? Math.PI : 0, a + 0.25); sl.position.set(Math.cos(a) * rr * 0.6, Math.sin(a) * rr * 0.6, aussen + seite * 0.006); g.add(sl); }
+      for (let k = 0; k < 5; k++) speiche(k * T / 5 + T / 10, 0, R1, 0.03, 0.05, 0.0, 0, 0.012);
+    } else for (let k = 0; k < 10; k++) speiche((Math.floor(k / 2) * (T / 5)) + (k % 2 ? 0.17 : -0.17), 0, rr * 0.92, 0.036, 0.06); // 5 Doppelspeichen
     const nabe = new THREE.Mesh(new THREE.CylinderGeometry(rr * 0.2, rr * 0.24, 0.06, 32), mat.felge);
     nabe.rotation.x = Math.PI / 2; nabe.position.z = aussen - seite * 0.035; g.add(nabe);
     for (let k = 0; k < 5; k++) { // Radschrauben
