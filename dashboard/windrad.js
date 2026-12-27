@@ -28,7 +28,7 @@
     el = document.createElement("section");
     el.id = "windrad"; el.className = "sheet hidden wr-sheet"; el.setAttribute("aria-label", "Windrad");
     el.innerHTML = `<div class="sheet-box wr-box">
-      <header class="sheet-top"><h2>Windrad · 15 MW</h2><button id="windrad-x" class="ghost small" title="Schließen">✕</button></header>
+      <header class="sheet-top"><h2 id="wr-titel">Windrad</h2><button id="windrad-x" class="ghost small" title="Schließen">✕</button></header>
       <div class="wr-buehne"><canvas id="wr-canvas"></canvas><div id="wr-schilder"></div><div id="wr-karten"></div></div>
     </div>`;
     document.body.append(el);
@@ -50,6 +50,7 @@
     const el = fenster();
     el.classList.remove("hidden");
     $("wr-karten").innerHTML = ""; $("wr-schilder").innerHTML = "";
+    $("wr-titel").textContent = `Windrad · ${d.anlage?.mw || 15} MW${d.land ? " · an Land" : ""}`;
     szene();
     zuSchritt(0);
     timer = setInterval(() => { if (r && Date.now() - sprachZuletzt > 8000 && schritt < REIHE.length - 1) zuSchritt(schritt + 1); }, 6500);
@@ -96,7 +97,14 @@
   function betrete(art) {
     const f = r.fundament, t = r.turm, g = r.generator, s = r.sturm, d = r.dauer, v = r.verstaerkt;
     const st = r.standort || {}, vw = f.verworfen || {};
-    if (art === "fundament") karte(art, `<div class="wp-k-titel">Geotechnik · Monopile</div><div class="wp-k-zahl">${f.einbinde} m tief</div>
+    if (art === "fundament" && r.land) karte(art, `<div class="wp-k-titel">Geotechnik · Flachgründung</div><div class="wp-k-zahl">Ø ${de(f.D, 1)} m</div>
+      ${zeile("Standort: Wind 50 J.", `${de(st.vRef)} m/s · Böe ${de(st.vBoee)} m/s`)}
+      ${zeile("Varianten Fundament", `${de(r.varianten?.fundament || 0)} (${de((vw.kippen || 0) + (vw.boden || 0))} verworfen)`)}
+      ${zeile("Dicke / Beton / Stahl", `${de(f.hoehe, 1)} m / ${de(f.beton)} m³ / ${de(f.stahl)} t`)}
+      ${zeile("Kippen: Exzentrizität / erlaubt", `${de(f.e, 1)} / ${de(f.eMax, 1)} m`)}
+      ${zeile("Bodenpressung / zulässig", `${de(f.sigma)} / ${de(f.sigZul)} kPa`)}
+      <div class="wp-k-quelle">Klaffende Fuge höchstens bis zur Mitte (e ≤ 0,59 · R), wirksame Kreisfläche · Wind: ${esc(st.quelleWind || "")}</div>`);
+    else if (art === "fundament") karte(art, `<div class="wp-k-titel">Geotechnik · Monopile</div><div class="wp-k-zahl">${f.einbinde} m tief</div>
       ${zeile("Standort: Wind 50 J. / Welle 50 J.", `${de(st.vRef)} m/s / ${de(st.hs50, 1)} m`)}
       ${zeile("Varianten Pfahl", `${de(r.varianten?.fundament || 0)} (${de((vw.spannung || 0) + (vw.beulen || 0) + (vw.frequenz || 0))} verworfen)`)}
       ${zeile("Gewählt: Durchmesser / Wand", `${de(f.D, 1)} m / ${de(f.wand * 1000)} mm`)}${zeile("Wassertiefe", `${r.wasser} m`)}
@@ -107,7 +115,7 @@
     else if (art === "turm") karte(art, `<div class="wp-k-titel">Turm</div><div class="wp-k-zahl">${de(t.schrauben)} Schrauben</div>
       ${zeile("Länge", `${de(t.laenge)} m in 4 × ${de(t.sektion, 1)} m`)}${zeile("Durchmesser", `${de(t.dUnten, 1)} → ${de(t.dOben, 1)} m`)}
       ${t.flansche.map((x, i) => zeile(`Flansch ${i + 1} (Ø ${de(x.d, 1)} m, ${x.art || ""})`, `${x.schrauben} × ${x.groesse || "M72"}`)).join("")}
-      ${zeile("Eigenfrequenz", `${de(f.f0, 3)} Hz (erlaubt ${de(f.f1P, 3)}–${de(f.f3P, 3)})`)}
+      ${zeile("Eigenfrequenz", `${de(f.f0, 3)} Hz (${f.fOk === false ? "weicher Turm, Regelung meidet" : "erlaubt"} ${de(f.f1P, 3)}–${de(f.f3P, 3)})`)}
       <div class="wp-k-quelle">Schrauben = 4·M ÷ (Lochkreis · zulässige Kraft) × 1,3 Abstützung · ${de(r.varianten?.schrauben || 0)} Flansch-Varianten · Eigenfrequenz nach Rayleigh</div>`);
     else if (art === "generator") karte(art, `<div class="wp-k-titel">Direktantrieb</div><div class="wp-k-zahl">${g.pole} Magnete</div>
       ${zeile("Drehmoment", `${de(g.moment / 1e6, 1)} MNm bei ${de(g.drehzahl, 1)} U/min`)}
@@ -122,7 +130,7 @@
     else if (art === "sturm") karte(art, `<div class="wp-k-titel">50-Jahres-Sturm</div><div class="wp-k-zahl">${s.kmh} km/h</div>
       ${zeile("Böe", `${s.vBoee} m/s`)}${zeile("Moment Turmfuß", `${de(s.moment / 1e6)} MNm`)}${zeile("Spannung", `${de(s.sigma)} MPa`)}
       ${zeile("zulässig (S355 ÷ 1,1)", `${de(s.fy)} MPa`)}<div class="wp-k-zeile gross"><span>Auslastung</span><b>${de(s.auslastung * 100)} %</b></div>
-      <div class="wp-k-quelle">Wind auf Turm und stehende Blätter × 1,35 + Welle</div>`);
+      <div class="wp-k-quelle">Wind auf Turm und stehende Blätter × 1,35${r.land ? "" : " + Welle"}</div>`);
     else if (art === "dauer") karte(art, `<div class="wp-k-titel">${r.blaetter.bolzen} Bolzen je Blatt · ${d.jahre} Jahre</div><div class="wp-k-zahl">${de(d.umdrehungen / 1e6)} Mio. Umdrehungen</div>
       ${woehler(d.dsig, d.nBruch, d.umdrehungen, false)}
       ${d.dM ? zeile("Moment-Schwankung je Umdrehung", `${de(d.dM / 1e6)} MNm`) : ""}
@@ -134,7 +142,7 @@
       <div class="wp-k-quelle">${de(v.dsig, 1)} × ${de(d.gMf, 2)} = ${de(v.dsig * d.gMf, 1)} MPa liegt unter der Grenze ${de(d.dsigL || d.dsigD, 1)} MPa</div>`);
     else if (art === "park") karte(art, `<div class="wp-k-titel">${r.park.gebiet ? `Windpark ${esc(r.park.gebiet)}` : "Windpark"}</div><div class="wp-k-zahl">${r.park.anzahl} Anlagen</div>
       ${zeile("Leistung", `${de(r.park.anzahl * r.anlage.mw)} MW`)}${r.park.twh ? zeile("Strom im Jahr", `${de(r.park.twh, 1)} TWh`) : ""}
-      <div class="wp-k-zeile gross"><span>Haushalte</span><b>${de(r.park.haushalte / 1e6, 1)} Mio</b></div>`);
+      <div class="wp-k-zeile gross"><span>Haushalte</span><b>${r.park.haushalte >= 1e6 ? `${de(r.park.haushalte / 1e6, 1)} Mio` : de(Math.round(r.park.haushalte / 100) * 100)}</b></div>`);
   }
   // Kleine Schwingungs-Grafik wie im Video: Sinus der Bolzenspannung + Bruchgrenze
   function woehler(dsig, nBruch, n, gut) {
@@ -175,31 +183,48 @@
       if (loch) g.holes.push(new T.Path([new T.Vector2(-90, 0), new T.Vector2(-90, -90), new T.Vector2(90, -90), new T.Vector2(90, 0)]));
       const geo = new T.ShapeGeometry(g); geo.rotateX(-Math.PI / 2); return geo;
     };
+    const land = !!r.land;
+    if (land) { scene.background = new T.Color(0x0c1624); scene.fog = new T.Fog(0x1d2c3a, 1400, 7000); }
     const meerMat = new T.MeshStandardMaterial({ color: 0x0f3d5c, transparent: true, opacity: 0.82, roughness: 0.25, metalness: 0.35, depthWrite: false });
     const meer = new T.Mesh(ebene(false), meerMat), meerSchnitt = new T.Mesh(ebene(true), meerMat);
-    const grundMat = mat(0x8c7a55, { roughness: 1 });
+    const grundMat = mat(land ? 0x4f6b38 : 0x8c7a55, { roughness: 1 });
+    if (land) meer.visible = meerSchnitt.visible = false;
     const grund = new T.Mesh(ebene(false), grundMat), grundSchnitt = new T.Mesh(ebene(true), grundMat);
     grund.position.y = grundSchnitt.position.y = -W;
     scene.add(meer, meerSchnitt, grund, grundSchnitt);
     // Bodenblock (Schnitt) mit Schichten: hinter dem Pfahl, Schnittfläche zeigt zur Kamera
     const block = new T.Group();
-    const schichten = [[0, 6, 0xe3c98a, "Sand, locker"], [6, 24, 0xd2a85e, "Sand, dicht"], [24, 31, 0x7d7590, "Ton"], [31, 54, 0xc39a52, "Sand, sehr dicht"], [54, 95, 0x6f5d4a, "Geschiebemergel"]];
+    const schichten = land
+      ? [[0, 1, 0x5a4630, "Mutterboden"], [1, 7, 0xa8875a, "Geschiebelehm"], [7, 19, 0xdcc27a, "Schmelzwassersand"], [19, 40, 0x7d6a55, "Geschiebemergel"]]
+      : [[0, 6, 0xe3c98a, "Sand, locker"], [6, 24, 0xd2a85e, "Sand, dicht"], [24, 31, 0x7d7590, "Ton"], [31, 54, 0xc39a52, "Sand, sehr dicht"], [54, 95, 0x6f5d4a, "Geschiebemergel"]];
+    const tiefBlock = land ? 40 : 95;
     for (const [a, b, c] of schichten) {
       const m = new T.Mesh(new T.BoxGeometry(180, b - a, 90), mat(c, { roughness: 0.95 }));
       m.position.set(0, -W - (a + b) / 2, -45); block.add(m);
     }
-    const wasserBox = new T.Mesh(new T.BoxGeometry(180, W, 90), new T.MeshStandardMaterial({ color: 0x1d6fa8, transparent: true, opacity: 0.28, depthWrite: false }));
-    wasserBox.position.set(0, -W / 2, -45); block.add(wasserBox);
-    const kante = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(180, W + 95, 90)), new T.LineBasicMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0.5 }));
-    kante.position.set(0, -(W + 95) / 2, -45); block.add(kante);
+    const wasserBox = new T.Mesh(new T.BoxGeometry(180, Math.max(0.01, W), 90), new T.MeshStandardMaterial({ color: 0x1d6fa8, transparent: true, opacity: 0.28, depthWrite: false }));
+    wasserBox.position.set(0, -W / 2, -45); if (!land) block.add(wasserBox);
+    const kante = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(180, W + tiefBlock, 90)), new T.LineBasicMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0.5 }));
+    kante.position.set(0, -(W + tiefBlock) / 2, -45); block.add(kante);
     scene.add(block);
 
     // Monopile (rammt sich ein) + Übergangsstück
     const pfahl = new T.Group();
-    const rohr = new T.Mesh(new T.CylinderGeometry(F.D / 2, F.D / 2, F.pfahlLaenge, 48, 1, true), stahl);
-    rohr.position.y = -W - F.einbinde + F.pfahlLaenge / 2; pfahl.add(rohr);
-    const tp = new T.Mesh(new T.CylinderGeometry(F.D / 2 * 0.86, F.D / 2, F.tpOben + 5, 48), gelb);
-    tp.position.y = (F.tpOben - 5) / 2 + 0.01; pfahl.add(tp);
+    let rohr;
+    if (land) {
+      // Stahlbeton-Teller (unten zylindrisch, oben schräg zum Sockel) + Sockel mit Ankerkorb
+      const beton = mat(0xa9adb2, { roughness: 0.9 });
+      const teller = new T.Mesh(new T.CylinderGeometry(F.D / 2, F.D / 2, 1.2, 64), beton); teller.position.y = -F.einbinde + 0.6; pfahl.add(teller);
+      const kegel = new T.Mesh(new T.CylinderGeometry(3.4, F.D / 2, F.hoehe - 1.2, 64), beton); kegel.position.y = -F.einbinde + 1.2 + (F.hoehe - 1.2) / 2; pfahl.add(kegel);
+      const sockel = new T.Mesh(new T.CylinderGeometry(3.4, 3.4, F.einbinde - F.hoehe + F.tpOben, 48), beton); sockel.position.y = -F.einbinde + F.hoehe + (F.einbinde - F.hoehe + F.tpOben) / 2; pfahl.add(sockel);
+      const korb = new T.Mesh(new T.TorusGeometry(3.0, 0.18, 8, 48), gelb); korb.rotation.x = Math.PI / 2; korb.position.y = F.tpOben + 0.05; pfahl.add(korb);
+      rohr = teller;
+    } else {
+      rohr = new T.Mesh(new T.CylinderGeometry(F.D / 2, F.D / 2, F.pfahlLaenge, 48, 1, true), stahl);
+      rohr.position.y = -W - F.einbinde + F.pfahlLaenge / 2; pfahl.add(rohr);
+      const tp = new T.Mesh(new T.CylinderGeometry(F.D / 2 * 0.86, F.D / 2, F.tpOben + 5, 48), gelb);
+      tp.position.y = (F.tpOben - 5) / 2 + 0.01; pfahl.add(tp);
+    }
     scene.add(pfahl);
 
     // Turm aus 4 Sektionen mit Flansch-Ringen
@@ -248,7 +273,7 @@
     const mini = new T.Group();
     const mT = new T.Mesh(new T.CylinderGeometry(2.8, 4, A.nabe, 12), weiss); mT.position.y = A.nabe / 2; mini.add(mT);
     for (let i = 0; i < 3; i++) { const bl = new T.Mesh(new T.BoxGeometry(1.5, A.blatt, 3), weiss); bl.geometry.translate(0, A.blatt / 2, 0); bl.position.set(-6, A.nabe, 0); bl.rotation.x = (i * Math.PI * 2) / 3 + 0.3; mini.add(bl); }
-    const abst = 1050, reihen = 7, proReihe = Math.ceil((r.park.anzahl || 133) / reihen);
+    const abst = land ? 700 : 1050, reihen = land ? 3 : 7, proReihe = Math.ceil((r.park.anzahl || 133) / reihen);
     let n = 0;
     for (let a = 0; a < reihen && n < r.park.anzahl; a++) for (let b = 0; b < proReihe && n < r.park.anzahl; b++, n++) {
       if (a === 0 && b === 0) continue;
@@ -354,10 +379,11 @@
     S.parkGruppe.visible = tp >= 0;
     const schnitt = tt < 0 || tt < 1.2; // Schnitt nur beim Fundament und kurz danach
     S.block.visible = schnitt; S.meerSchnitt.visible = S.grundSchnitt.visible = schnitt; S.meer.visible = S.grund.visible = !schnitt;
+    if (r.land) S.meer.visible = S.meerSchnitt.visible = false;
     S.scene.fog.near = tp >= 0 ? 4000 : 1400; S.scene.fog.far = tp >= 0 ? 16000 : 7000;
 
     // --- Kamera je Schritt
-    let ziel = V(0, -W * 0.75, 0), dist = 250, hoch = 0.2, drehZiel = null;
+    let ziel = r.land ? V(0, -6, 0) : V(0, -W * 0.75, 0), dist = r.land ? 140 : 250, hoch = 0.2, drehZiel = null;
     if (tt < 0) drehZiel = 1.45; // beim Fundament auf die Schnittfläche schauen
     if (tt >= 0) { ziel = V(0, F.tpOben + Tu.laenge * 0.4, 0); dist = 330; hoch = 0.15; }
     if (tg >= 0 && tb < 0) { ziel = V(-10, A.nabe, 0); dist = 70; hoch = 0.12; }
@@ -375,10 +401,10 @@
     cam.lookAt(B.ziel);
 
     // --- Schilder
-    schild("einbinde", V(F.D / 2 + 1, -W - F.einbinde / 2, 0), `Einbindetiefe ${F.einbinde} m`, tf > 2 && tt < 0);
-    schild("wasser", V(-F.D / 2 - 1, -W / 2, 0), `Wassertiefe ${W} m`, tf > 1 && tt < 0);
+    schild("einbinde", V(F.D / 2 + 1, -W - F.einbinde / 2, 0), r.land ? `${de(F.einbinde, 1)} m tief · ${de(F.beton)} m³ Beton` : `Einbindetiefe ${F.einbinde} m`, tf > 2 && tt < 0);
+    schild("wasser", V(-F.D / 2 - 1, -W / 2, 0), `Wassertiefe ${W} m`, !r.land && tf > 1 && tt < 0);
     S.schichten.forEach(([a, b, , name], i) => schild(`sch${i}`, V(-88, -W - (a + b) / 2, 0.5), name, tf > 1.4 && schnitt && tt < 0));
-    schild("pfahl", V(-F.D / 2, -W - F.einbinde, 0), `Geotechnik – Monopile Ø ${F.D} m`, tf > 2.4 && tt < 0);
+    schild("pfahl", V(-F.D / 2, -W - F.einbinde, 0), r.land ? `Flachgründung Ø ${de(F.D, 1)} m` : `Geotechnik – Monopile Ø ${F.D} m`, tf > 2.4 && tt < 0);
     r.turm.flansche.forEach((f, i) => schild(`fl${i}`, V(f.d / 2 + 1, f.hoehe, 0), `${f.schrauben} × ${f.groesse || "M72"}`, tt > 1 + i * 0.6 && tg < 0));
     schild("turm", V(6, F.tpOben + Tu.laenge * 0.5, 0), `Turm ${de(Tu.laenge)} m · 4 Teile`, tt > 2.6 && tg < 0);
     schild("stator", V(-8 - 6 * explo, A.nabe + 5, 0), "Stator · Kupferwicklungen", tg > 1.2 && tb < 0);
