@@ -683,7 +683,7 @@
       setState("STUDIO", "done");
       $("werkstatt-step").textContent = "AUTO-STUDIO";
       setCaption("Auto-Studio: Farbe, Ansicht und Modellreihe unten wählen.");
-      if (window.FridayStudio.zeige(entry.plan.studio)) {
+      if (window.FridayStudio.zeige({ ...entry.plan.studio, jobId: entry.id })) {
         ansage(entry.plan.einleitung);
         ansage(entry.plan.fazit);
         // Echtes 3D-Modell: sofort (Bibliothek) oder sobald Sketchfab fertig ist (höchstens 90 s warten).
@@ -693,7 +693,8 @@
           await pause(1500);
           try { st = (await (await api(`/api/werkstatt/job/${entry.id}`)).json()).plan?.studio || {}; } catch { /* weiter warten */ }
         }
-        if (run === running && st.datei) window.FridayStudio.echt(st.datei);
+        // v16.4.0: Kevin will Fridays eigenes Auto sehen – ein fremdes Modell nur merken (Knopf „zum Vergleich“)
+        if (run === running && st.datei) (window.FridayStudio.fremdMerken || window.FridayStudio.echt)(st.datei);
         if (run === running) blenderWarten(entry.id, run); // v8.4.0: Blender baut das Studio-Auto mit Blaupause nach
         return;
       }

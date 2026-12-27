@@ -24,7 +24,7 @@ import { getStudio, starteStudio, listeVideos, zeigeImFinder, posterPfad } from 
 import { leseAnweisung } from "./regieplan.js";
 import { komponiere, STIMMUNG_IDS } from "./musik.js";
 import { getForecast } from "./markt.js";
-import { planBuild, getLatestBuild, getBuildJob, blenderBild, blenderVideo, freecadZeichnung, blenderSchrittBild, startModell as startWerkstattModell, erfindungGlb } from "./werkstatt.js";
+import { planBuild, getLatestBuild, getBuildJob, blenderBild, blenderVideo, freecadZeichnung, blenderSchrittBild, startModell as startWerkstattModell, erfindungGlb, eigenesAutoGlb } from "./werkstatt.js";
 import { listeWerkstattQuellen, sucheWerkstattQuellen } from "./werkstatt-quellen.js";
 import * as engine3d from "./engine3d.js";
 import { status as modelleStatus, modellDatei, sketchfabVerbinden, sketchfabTrennen, startmodelleLaden, autoModell } from "./modelle.js";
@@ -862,6 +862,8 @@ app.post("/api/erfinder/:id/glb", (req, res) => {
   if (!g.ok) return res.status(400).json(g);
   res.json(erfindungGlb(g.auto.id, g.pfad));
 });
+// v16.4.0: Fridays eigenes Modell eines Studio-Autos → Blender-Fotostudio (statt fremdem Sketchfab-Modell)
+app.post("/api/werkstatt/job/:id/eigenes-auto", (req, res) => { const r = eigenesAutoGlb(req.params.id, req.body?.glb); res.status(r.ok ? 200 : 400).json(r); });
 app.post("/api/erfinder/:id/film", (req, res) => {
   const b = autoErfinder.speichereBilder(req.params.id, req.body?.bilder);
   if (!b.ok) return res.status(404).json(b);

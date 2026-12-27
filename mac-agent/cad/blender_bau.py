@@ -334,7 +334,7 @@ def rendern(pfad, schnell=False, sc=None, aufloesung=(1600, 900), flach=False):
 AUTO_MATS = {  # Name: (Rauheit, Metall, Klarlack, Klarlack-Rauheit)
     "lack": (0.32, 0.55, 1.0, 0.02), "glas": (0.06, 0.0, 0.0, 0.0), "trim": (0.38, 0.05, 0.25, 0.1), "matt": (0.8, 0.0, 0, 0),
     "gummi": (0.86, 0.0, 0, 0), "felge": (0.22, 1.0, 0, 0), "felgeTief": (0.5, 0.6, 0, 0), "scheibe": (0.45, 1.0, 0, 0),
-    "sattel": (0.35, 0.1, 1.0, 0.05), "chrom": (0.06, 1.0, 0, 0), "kennzeichen": (0.4, 0.0, 0.3, 0.1), "blinker": (0.25, 0.0, 0.5, 0.05), "lichtGlas": (0.08, 0.1, 0.3, 0.05),
+    "sattel": (0.35, 0.1, 1.0, 0.05), "chrom": (0.06, 1.0, 0, 0), "kennzeichen": (0.4, 0.0, 0.3, 0.1), "blinker": (0.25, 0.0, 0.5, 0.05), "lichtGlas": (0.08, 0.1, 0.3, 0.05), "grill": (0.42, 0.3, 0.8, 0.1),
 }
 
 
