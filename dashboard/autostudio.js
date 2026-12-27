@@ -29,6 +29,8 @@
     suv: { nase: 0.57, haube: 0.64, guertel: 0.67, heck: 0.64, uRw: 0.045, uRe: 0.14, dachFall: 0.05, uRf: 0.63, uWs: 0.74, boden: 0.2, vorne: 0.47, n: 4.6, bPfosten: true, dPfosten: true, beplankung: true },
     suvcoupe: { nase: 0.55, haube: 0.63, guertel: 0.67, heck: 0.62, uRw: 0.04, uRe: 0.3, uRf: 0.62, uWs: 0.74, boden: 0.2, vorne: 0.47, n: 4.6, bPfosten: true, beplankung: true },
     gelaende: { nase: 0.56, haube: 0.6, guertel: 0.6, heck: 0.6, uRw: 0.012, uRe: 0.03, uRf: 0.78, uWs: 0.8, boden: 0.24, vorne: 0.5, n: 7, bPfosten: true, dPfosten: true, eckig: true },
+    // v16.8.0: Mittelmotor-Sportwagen (Ferrari, Lamborghini, Bugatti, R8): Kabine weit vorn, kurze Haube, langes Motorheck
+    mittel: { nase: 0.34, haube: 0.52, guertel: 0.7, heck: 0.72, uRw: 0.1, uRe: 0.4, uRf: 0.62, uWs: 0.77, boden: 0.1, vorne: 0.42, n: 4.6, bPfosten: false },
     elfer: { nase: 0.42, haube: 0.62, guertel: 0.68, heck: 0.63, uRw: 0.05, uRe: 0.44, uRf: 0.58, uWs: 0.7, boden: 0.11, vorne: 0.43, n: 4.6, bPfosten: false },
   };
 
@@ -107,9 +109,34 @@
    * Baut ein Auto. spec: { karosserie, laenge, hoehe, breite, radstand, rad, bremse, fluegel }.
    * Front zeigt nach +x, Boden y = 0, Mitte z = 0.
    */
+  // v16.8.0: Kevin – „Karosserie näher an die originale“. Modelle mit eigener Silhouette bekommen eigene Formwerte
+  // (Lage von Frontscheibe/Dach/Heckscheibe, Haubenhöhe, Dachabfall) statt nur der Werte ihrer Karosserieform.
+  const MODELL_FORM = [
+    [/^(ferrari-(sf90|296|f80)|lambo-(revuelto|temerario|huracan)|bugatti-|audi-r8|porsche-718)/, { basis: "mittel" }],
+    [/^ferrari-(12cilindri|roma)/, { uWs: 0.64, uRf: 0.53, uRe: 0.35, uRw: 0.12, nase: 0.42, haube: 0.62 }],
+    [/^tesla-model-y/, { basis: "suvcoupe", uWs: 0.77, uRf: 0.66, uRe: 0.3, uRw: 0.07, nase: 0.5, haube: 0.6, guertel: 0.64, dachFall: 0.05, beplankung: false }],
+    [/^tesla-model-3/, { uWs: 0.76, uRf: 0.64, uRe: 0.33, uRw: 0.13, nase: 0.46, haube: 0.6 }],
+    [/^tesla-model-s/, { uWs: 0.74, uRf: 0.62, uRe: 0.38, nase: 0.45, haube: 0.6 }],
+    [/^tesla-model-x/, { uWs: 0.78, uRf: 0.7, uRe: 0.22, uRw: 0.06, dPfosten: false, nase: 0.5, haube: 0.58 }],
+    [/^(porsche-taycan|audi-rs-etron-gt)/, { nase: 0.4, haube: 0.56, guertel: 0.68, uWs: 0.71, uRf: 0.6, uRe: 0.42, uRw: 0.08 }],
+    [/^porsche-panamera/, { nase: 0.44, haube: 0.6, uWs: 0.69, uRf: 0.58, uRe: 0.4, uRw: 0.07 }],
+    [/^audi-a6-etron/, { nase: 0.5, haube: 0.64, guertel: 0.7, uWs: 0.73, uRf: 0.62, uRe: 0.15, uRw: 0.045, dachFall: 0.07 }],
+    [/^(vw-golf|audi-a3|audi-rs3|amg-a45)/, { uWs: 0.735, uRf: 0.62 }],
+    [/^vw-id3/, { uWs: 0.8, uRf: 0.68, uRe: 0.2, nase: 0.52, haube: 0.6 }],
+    [/^vw-id(4|7)/, { uWs: 0.77, uRf: 0.65 }],
+    [/^bmw-ix\b|^bmw-ix$/, { uWs: 0.76, uRf: 0.64, dachFall: 0.06 }],
+    [/^(mb-s580|bmw-i7|audi-a8)/, { uWs: 0.7, uRf: 0.59, uRe: 0.33, haube: 0.68 }],
+    [/^mb-eqs/, { uWs: 0.77, uRf: 0.66, uRe: 0.36, uRw: 0.08, nase: 0.47, haube: 0.6 }],
+  ];
+  function modellForm(spec) {
+    const id = String(spec.id || "");
+    for (const [re, wert] of MODELL_FORM) if (re.test(id)) return wert;
+    return null;
+  }
   function baueAuto(spec, lackHex) {
     // v10.2.0: erfundene Autos bringen eigene Form-Werte mit (autoerfinder.js) – jede Erfindung sieht anders aus
-    const f = spec.form ? { ...(FORMEN[spec.karosserie] || FORMEN.limousine), ...spec.form } : FORMEN[spec.karosserie] || FORMEN.limousine;
+    const mf = spec.form ? null : modellForm(spec);
+    const f = { ...(FORMEN[mf?.basis] || FORMEN[spec.karosserie] || FORMEN.limousine), ...(mf || {}), ...(spec.form || {}) };
     const L = spec.laenge || 4.7, H = spec.hoehe || 1.42, B = spec.breite || 1.9, R = spec.radstand || 2.85, r = spec.rad || 0.36;
     const mat = materialien(spec, lackHex);
     const auto = new THREE.Group();
@@ -118,7 +145,14 @@
     const X = (u) => -L / 2 + u * L;
 
     // Oberkante Unterbau (Haube, Gürtellinie, Heckdeckel)
-    const ys = (u) => {
+    const ys = (u) => Math.max(ysGrund(u), kotfluegelOben(u));
+    // v16.8.0: Kotflügel wölben sich immer über die Räder (flache Mittelmotor-Hauben lagen sonst unter dem Reifen)
+    const kotfluegelOben = (u) => {
+      const x = X(u); let y = 0;
+      for (const xa of [xF, xH]) { const dx = x - xa, R2 = ra + 0.1; if (Math.abs(dx) < R2) y = Math.max(y, r + 0.035 + Math.sqrt(R2 * R2 - dx * dx) * (ra + 0.02) / R2); }
+      return y;
+    };
+    const ysGrund = (u) => {
       if (u >= f.uWs) { const t = (u - f.uWs) / (1 - f.uWs); return H * (f.nase + (f.haube - f.nase) * (1 - Math.pow(t, f.eckig ? 6 : (f.haubeK || 1.7)))); } // v16.8.0: Haube fällt gleichmäßig zur Nase ab (kein Buckel)
       if (u >= f.uRw) return H * (f.guertel + (f.haube - f.guertel) * ((u - f.uRw) / (f.uWs - f.uRw)));
       const t = u / f.uRw;
