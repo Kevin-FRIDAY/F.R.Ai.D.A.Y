@@ -32,7 +32,7 @@ test("Turbinenparameter werden auf sinnvolle Grenzen begrenzt", () => {
   assert.equal(plan.konstruktion.parameter.laenge, 18);
 });
 
-test("v15.7.0: Windkraftpark wird lokal gebaut statt leerem Bauplan", () => {
+test("v15.9.0: Windkraftpark wird lokal gebaut statt leerem Bauplan", () => {
   const p = planKonstruktion("Windkraftpark mit drei Windkraftanlagen");
   assert.match(p.titel, /Windpark mit 3 Windkraftanlagen/);
   const teile = p.schritte.flatMap((s) => s.teile);
