@@ -370,6 +370,9 @@
         leuchten(false); leuchten(true, R.landId);
         G()?.flug?.([-R.mitte[1], -R.mitte[0], 0], (G()?.basis?.() || 200) * R.zoom, 1800);
         schild(`Prüfe ${R.name} …`);
+        // v16.1.0: die nächste Gegend schon vorladen, dann ist sie beim Hinfliegen gleich scharf
+        const naechste = s.warte.find((x) => x.art === "gebiet_start")?.daten?.region;
+        if (naechste) setTimeout(() => G()?.vorladen?.([-naechste.mitte[1], -naechste.mitte[0], 0], (G()?.basis?.() || 200) * naechste.zoom), 1900);
         karte("such-" + R.id, `<div class="wp-k-titel">${esc(R.name)} · ${esc(R.staat)}</div><div class="wp-k-zahl">prüfe …</div>
           <div class="wp-k-quelle">${s.art === "solar" ? "Acker und Wiesen, Häuser, Wald, Wasser, Schutzgebiete, Hangneigung, Solarparks, Umspannwerke (OpenStreetMap) · Sonnenjahr Stunde für Stunde (Open-Meteo)" : "Windparks, Schifffahrt, Schutzgebiete, Kabel, Häuser, Wald, Tiefe/Höhe, Wind – aus öffentlichen Daten"}</div>`, "links");
         await pause(1900);
