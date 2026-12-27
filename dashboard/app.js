@@ -800,6 +800,8 @@
     const punkte = w3offen ? window.FridayWelt3d.punkte?.() || [] : (window.FridayGelaende?.blick?.() ? window.FridayGelaende.punkte?.() || [] : []);
     if (karte || punkte.length) body.karte = { ...(karte || { lat: punkte[punkte.length - 1].lat, lon: punkte[punkte.length - 1].lon }), punkte };
     if (window.FridayLage?.offen?.()) body.lage = true;
+    // v17.0.0 Stimm-Erkennung: Wer hat das gesagt? Stimmprobe des letzten Satzes mitschicken (höchstens 1,5 s warten).
+    if (opts.stimme && window.FridayStimmen?.probe) { try { const p = await window.FridayStimmen.probe(); if (p) body.sprecher = p; } catch { /* ohne Stimme weiter */ } }
     if ($("translate-toggle").checked) {
       body.mode = "translate";
       body.targetLang = $("translate-lang").value;

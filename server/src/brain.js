@@ -119,6 +119,7 @@ import { quickCommand as macQuick } from "./macsteuerung.js";
 import * as privatmodus from "./privatmodus.js";
 import { quickCommand as ueberMichQuick } from "./ueber-mich.js";
 import * as familie from "./familie.js";
+import * as stimmHaushalt from "./stimm-haushalt.js";
 import { quickCommand as nachtQuick } from "./nachtcheck.js";
 import { quickCommand as gewohnheitQuick } from "./gewohnheits-vorschlaege.js";
 import { knopfBefehl as uhrKnopfQuick } from "./uhr.js";
@@ -210,6 +211,7 @@ Mac verbunden: ${isoAgentText()}.
 ${dienstKurzinfo()}
 ${familie.istHauptProfil() ? profilKurzinfo() : ""}
 ${familie.istHauptProfil() ? kennenlernen.kontext() : familie.kontextZeile()}
+${(() => { try { return stimmHaushalt.kontextZeile(extra.channel || "web"); } catch { return ""; } })()}
 ${duFormFrei() ? 'Nachrichten an andere (anrufe): Schreib den Text so, wie Boss ihn dem Empfänger selbst sagen würde, direkt in der Du-Form. "Sag meiner Frau, dass ich sie liebe" → Text "Ich liebe dich.", nicht "Ich liebe sie."\n' : ""}Kanal: ${extra.channel === "uhr" ? "uhr (Apple Watch: Boss hört nur zu, antworte in höchstens zwei kurzen Sätzen; Fenster, Bilder und Karten erscheinen auf seinem Handy oder Mac)" : extra.channel || "web"}.
 
 ${kernKontext(extra.frage || "")}
@@ -250,7 +252,41 @@ function isoAgentText() {
  * @param {boolean} [opts.keepHistory] - Verlauf speichern (Standard: ja)
  */
 // Jede Frage und Antwort kommt in Fridays Datenbank (Fenster "Wissen"), egal über welchen Weg.
+// v17.0.0 Stimm-Erkennung: erkannte Familienmitglieder bekommen ihr Familien-Profil, der Besitzer das Hauptprofil.
+stimmHaushalt.verbinden({
+  profilWechsel(p) {
+    if (!p || p.rolle === "gast") return;
+    const a = familie.aktivesProfil();
+    if (p.rolle === "besitzer") { if (!a.haupt) familie.wechseln(familie.stand().haupt); return; }
+    if (a.name.toLowerCase() !== p.name.toLowerCase()) familie.wechseln(p.name);
+  },
+  profilAnlegen(p) {
+    const d = familie.stand();
+    if (!d.profile.some((x) => x.name.toLowerCase() === p.name.toLowerCase())) familie.profilSpeichern({ name: p.name });
+  },
+});
+
 export async function ask(opts) {
+  // v17.0.0 Stimm-Erkennung: Wer spricht? Unbekannte Stimme → „Hallo, wer sind Sie?“, Gäste nur mit Gäste-Schutz.
+  if (opts?.text && !opts._stimme) {
+    let sv = null;
+    try { sv = stimmHaushalt.vorab({ text: opts.text, kanal: opts.channel || "web", probe: opts.sprecher, mode: opts.mode }); } catch (err) { console.error("Stimm-Erkennung:", err.message); }
+    if (sv && typeof sv.answer === "string") {
+      const r = einfaerben({ answer: sv.answer, actions: sv.actions || [] }, opts);
+      logbuchBefehl(opts, r, 0);
+      return r;
+    }
+    if (sv) {
+      const weiter = { ...opts, text: sv.weiter || opts.text, _stimme: true };
+      const res = sv.gast && !gaeste.aktiv() ? await gaeste.alsGast(() => ask(weiter)) : await ask(weiter);
+      if (res && sv.vor) {
+        res.answer = `${sv.vor} ${res.answer || ""}`.trim();
+        if (typeof res.sprechen === "string") res.sprechen = res.sprechen.replace(/^(\[[^\]]*\]\s*)?/, (m) => `${m}${sv.vor} `);
+      }
+      if (res && sv.actions?.length) res.actions = [...(res.actions || []), ...sv.actions];
+      return res;
+    }
+  }
   const start = Date.now();
   if (opts?.text && opts.mode !== "translate") opts = { ...opts, text: verstehen.bereinigen(opts.text) };
   // Weckruf (v1.161.0): "… und ruf mich an, wenn du fertig bist" – Auftrag ausführen, danach klingeln.

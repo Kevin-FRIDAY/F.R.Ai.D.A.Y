@@ -103,8 +103,10 @@
     return new Blob([buf], { type: "audio/wav" });
   }
 
+  let letzter = null; // v17.0.0: letzter gehörter Satz (nur im Speicher) – für die Stimm-Erkennung
   async function schicke(teile) {
     if (unterwegs >= 2) return; // nicht stauen (z. B. laute S-Bahn)
+    letzter = { teile, zeit: Date.now() };
     unterwegs++;
     live("👂 …");
     try {
@@ -260,5 +262,6 @@
     laeuft: () => laeuft || pausiert,
     brauchtTipp: () => gewolltIOS() && (brauchtTipp || (!laeuft && !pausiert && !startet)),
     fehler: () => fehler,
+    letzterSatz: () => letzter,
   });
 })();
