@@ -14,6 +14,7 @@ import { denke, jsonAus } from "./denker.js";
 const ORDNER = () => path.join(DATA_DIR, "auto-umriss");
 const ID = /^[a-z0-9][a-z0-9-]{1,59}$/;
 const MAX_BILDER = 3, MAX_B64 = 2_000_000;
+const STAND = 2; // v17.1.0: 2 = auch Front und Heck vermessen (ältere Vermessungen werden einmal neu gemacht)
 
 const SYSTEM = `Du bist Fridays Karosserie-Vermesser. Du bekommst Fotos eines echten Autos und misst dessen Form ab,
 damit Friday das Auto als eigenes 3D-Modell nachbauen kann. Antworte NUR mit JSON, ohne Text drumherum.`;
@@ -39,8 +40,17 @@ y von 0 = Straße bis 1 = höchster Punkt des Dachs (ohne Antenne/Reling). Gib Z
  "tuergriff_y": , "tueren": <2 oder 4>,
  "felge": {"speichen": <Zahl>, "art": "doppel" | "einfach" | "y" | "viel" | "geschlossen" | "rotor", "farbe": "silber" | "hell" | "dunkel" | "schwarz"},
  "grill": "gross" | "nieren" | "breit" | "schmal" | "geschlossen" | "keiner",
- "dachreling": <true/false>
-}`;
+ "dachreling": <true/false>,
+ "front": <nur wenn ein Foto die Front zeigt, sonst null> {
+   "grill": {"breite": <halbe Grillbreite geteilt durch halbe Autobreite, 0..1>, "y_unten": , "y_oben": , "form": "achteck" | "nieren" | "rechteck" | "schmal" | "geschlossen"},
+   "scheinwerfer": {"x_innen": <Abstand innere Scheinwerferkante von der Mitte / halbe Autobreite>, "x_aussen": <dasselbe für die äußere Kante>, "y_unten": , "y_oben": },
+   "einlass": {"breite": <halbe Breite des unteren Lufteinlasses / halbe Autobreite>, "y_unten": , "y_oben": } oder null
+ },
+ "heck": <nur wenn ein Foto das Heck zeigt, sonst null> {
+   "rueckleuchte": {"x_innen": <innere Kante / halbe Autobreite>, "y_unten": , "y_oben": , "band": <true wenn ein Leuchtband beide Seiten verbindet>}
+ }
+}
+Für front/heck: y in denselben Einheiten wie oben (0 = Straße, 1 = Dach).`;
 
 const zahl = (v, lo = 0, hi = 1) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : null);
 const punkte = (arr, min, max) => {
@@ -49,6 +59,28 @@ const punkte = (arr, min, max) => {
   const ohneDoppelte = p.filter((q, i) => i === 0 || q[0] - p[i - 1][0] > 1e-4);
   return ohneDoppelte.length >= min ? ohneDoppelte.slice(0, max) : null;
 };
+
+const bereich = (o, extra = {}) => {
+  if (!o || typeof o !== "object") return null;
+  const y0 = zahl(o.y_unten), y1 = zahl(o.y_oben);
+  if (y0 == null || y1 == null || y1 <= y0) return null;
+  const aus = { y_unten: y0, y_oben: y1 };
+  for (const [k, def] of Object.entries(extra)) { const v = zahl(o[k]); if (v == null && def === "muss") return null; if (v != null) aus[k] = v; }
+  return aus;
+};
+function frontTeil(fr) {
+  if (!fr || typeof fr !== "object") return null;
+  const grill = bereich(fr.grill, { breite: "muss" }), sw = bereich(fr.scheinwerfer, { x_innen: "muss", x_aussen: "muss" }), ein = bereich(fr.einlass, { breite: "muss" });
+  if (grill) grill.form = ["achteck", "nieren", "rechteck", "schmal", "geschlossen"].includes(fr.grill.form) ? fr.grill.form : "rechteck";
+  if (sw && sw.x_aussen <= sw.x_innen) return grill || ein ? { grill, scheinwerfer: null, einlass: ein } : null;
+  return grill || sw || ein ? { grill, scheinwerfer: sw, einlass: ein } : null;
+}
+function heckTeil(h) {
+  const rl = bereich(h?.rueckleuchte, { x_innen: "muss" });
+  if (!rl) return null;
+  rl.band = h.rueckleuchte.band !== false;
+  return { rueckleuchte: rl };
+}
 
 /** Claude-Antwort prüfen und auf sichere Werte bringen. null = unbrauchbar. */
 export function pruefeUmriss(roh) {
@@ -74,13 +106,14 @@ export function pruefeUmriss(roh) {
     felge: { speichen: Math.max(0, Math.min(20, Math.round(+f.speichen || 5))), art: ["doppel", "einfach", "y", "viel", "geschlossen", "rotor"].includes(f.art) ? f.art : "doppel", farbe: ["silber", "hell", "dunkel", "schwarz"].includes(f.farbe) ? f.farbe : "silber" },
     grill: ["gross", "nieren", "breit", "schmal", "geschlossen", "keiner"].includes(roh.grill) ? roh.grill : null,
     dachreling: !!roh.dachreling,
+    front: frontTeil(roh.front), heck: heckTeil(roh.heck), v: STAND,
   };
 }
 
 /** Gemerkte Vermessung eines Modells (oder null). */
 export function umrissLesen(id) {
   if (!ID.test(String(id || ""))) return null;
-  try { return JSON.parse(fs.readFileSync(path.join(ORDNER(), `${id}.json`), "utf8")); } catch { return null; }
+  try { const u = JSON.parse(fs.readFileSync(path.join(ORDNER(), `${id}.json`), "utf8")); return (u.v || 1) >= STAND ? u : null; } catch { return null; }
 }
 
 const laeuft = new Map();

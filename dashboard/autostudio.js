@@ -222,7 +222,7 @@
         // v10.2.0: scharfe Schulterlinie (fängt das Licht wie beim echten Blech) und eine Sicke unten in den Türen
         const dS = yAbs - (um?.schulter_y ? H * um.schulter_y : y0 + hy * 0.55); // v17.1.0: oben scharf abgesetzt, unten weich auslaufend – die Kante fängt einen klaren Lichtstreifen
         const ende = smooth(Math.min(1, Math.min((x + L / 2) / L, 1 - (x + L / 2) / L) / 0.14)); // Kanten laufen vorn/hinten sanft aus (keine Dellen)
-        const schulter = ende * 0.022 * Math.exp(-Math.pow(dS / (dS > 0 ? 0.02 : 0.075), 2)) - (f.eckig ? 0 : 0.012 * Math.exp(-Math.pow((yAbs - (y0 - hy * 0.25)) / 0.06, 2)));
+        const schulter = ende * 0.022 * Math.exp(-Math.pow(dS / (dS > 0 ? 0.02 : 0.075), 2)) - (f.eckig ? 0 : 0.012 * Math.exp(-Math.pow((yAbs - (um?.sicke_y ? H * um.sicke_y : y0 - hy * 0.25)) / 0.06, 2)));
         // v10.2.0: echte Karosserie statt Kasten – unten eingezogen (Schweller), oben zur Scheibe hin eingerollt,
         // ausgestellte Kotflügel über den Rädern und eine schmalere Taille dazwischen.
         const v = (ys2 + 1) / 2;
@@ -234,8 +234,9 @@
       return pts;
     };
     const uOf = (i) => { const t = i / S; return 0.5 - 0.5 * Math.cos(Math.PI * t); }; // dichter an den Enden
-    const xA = X(f.uWs) - 0.06, xBp = X(f.uRe + (f.uRf - f.uRe) * 0.45);
-    const fugen = f.bPfosten ? [xA, xBp, X(f.uRe) + (f.dPfosten ? 0.25 : 0.05)] : [xA, X(f.uRe) + 0.25];
+    const uBm = um?.saeulen?.b_saeule_x, uCm = um?.saeulen?.c_saeule_x; // v17.1.0: gemessene B-/C-Säule
+    const xA = X(f.uWs) - 0.06, xBp = X(uBm ?? f.uRe + (f.uRf - f.uRe) * 0.45);
+    const fugen = f.bPfosten ? [xA, xBp, uCm != null ? X(uCm) + 0.04 : X(f.uRe) + (f.dPfosten ? 0.25 : 0.05)] : [xA, uCm != null ? X(uCm) + 0.04 : X(f.uRe) + 0.25];
     const querFugen = f.eckig ? [] : [X(f.uWs + (1 - f.uWs) * 0.82), X(f.uRw * 0.3)];
     const unterbau = huelle(S, NU, (i) => {
       const u = uOf(i), top = ys(u), bot = Math.min(yb(u), top - 0.02);
@@ -256,7 +257,7 @@
     auto.add(unterbau);
 
     // --- Aufbau (Fenster, Dach, Säulen) ---
-    const uB = f.uRe + (f.uRf - f.uRe) * 0.45;
+    const uB = uBm ?? f.uRe + (f.uRf - f.uRe) * 0.45;
     const SG = 110, NG = 64, nG = f.eckig ? 8 : 5.5; // v17.1.0: kantigerer Glasaufbau – flache Seitenscheiben, schlanke A-Säule statt Glasblase
     const uG = (i) => f.uRw + (f.uWs - f.uRw) * (i / SG);
     const aufbau = huelle(SG, NG, (i) => {
@@ -415,8 +416,11 @@
     for (const s of [-1, 1]) {
       // Scheinwerfer: schmales dunkles Glas, darin das Tagfahrlicht
       // v17.1.0: Scheinwerfer als flaches Glas auf der Front (innen schmal, außen höher – wie beim echten Auto)
-      flaeche((y) => { const t = (y - (yl - 0.045)) / 0.09; return s < 0 ? [-wF * 0.93, -wF * lerp(0.4, 0.5, t)] : [wF * lerp(0.4, 0.5, t), wF * 0.93]; }, yl - 0.05, yl + 0.04, true, mat.lichtGlas, 0.006, 16, 6);
-      band(s * wF * 0.42, s * wF * 0.95, yl + 0.008, true, 0.01, mat.licht, f.eckig ? 0.045 : 0.03);
+      const sw = um?.front?.scheinwerfer; // v17.1.0: Scheinwerfer so breit, hoch und weit innen wie auf dem Foto gemessen
+      const swI = sw ? clamp(sw.x_innen, 0.15, 0.8) : 0.4, swA = sw ? clamp(sw.x_aussen, swI + 0.1, 0.97) : 0.93;
+      const sy0 = sw ? H * sw.y_unten : yl - 0.05, sy1 = sw ? Math.max(H * sw.y_oben, sy0 + 0.025) : yl + 0.04;
+      flaeche((y) => { const t = (y - sy0) / (sy1 - sy0); return s < 0 ? [-wF * swA, -wF * lerp(swI, swI + 0.1, t)] : [wF * lerp(swI, swI + 0.1, t), wF * swA]; }, sy0, sy1, true, mat.lichtGlas, 0.006, 16, 6);
+      band(s * wF * (swI + 0.02), s * wF * Math.min(0.95, swA + 0.02), sw ? sy1 - 0.012 : yl + 0.008, true, 0.01, mat.licht, f.eckig ? 0.045 : 0.03);
       // Außenspiegel: flaches Gehäuse auf einem Arm (oder Kamera)
       const uS = f.uWs - 0.03, xS = X(uS), zS = hw(uS) * 0.93;
       const kamera = (spec.auto?.besonderheiten || []).some((t) => /Kamera/i.test(t));
@@ -508,15 +512,23 @@
     }
     // Rückleuchten: durchgehendes Lichtband über das ganze Heck
     // v17.1.0: Rückleuchten als rotes Glas auf dem Heck (außen höher), darin das leuchtende Band
-    for (const sz of [-1, 1]) flaeche((y) => { const t = (y - (yr - 0.045)) / 0.085, a = wR * lerp(0.62, 0.55, t); return sz < 0 ? [-wR * 0.92, -a] : [a, wR * 0.92]; }, yr - 0.045, yr + 0.04, false, mat.rueckGlas, 0.005, 12, 5);
-    flaeche(() => [-wR * 0.56, wR * 0.56], yr - 0.012, yr + 0.012, false, mat.rueckGlas, 0.005, 20, 2);
-    band(-wR * 0.95, wR * 0.95, yr, false, 0.012, mat.rueck, 0.012);
+    const rl = um?.heck?.rueckleuchte, rlI = rl ? clamp(rl.x_innen, 0.2, 0.85) : 0.6;
+    const ry0 = rl ? H * rl.y_unten : yr - 0.045, ry1 = rl ? Math.max(H * rl.y_oben, ry0 + 0.025) : yr + 0.04, band2 = rl ? rl.band !== false : true;
+    for (const sz of [-1, 1]) flaeche((y) => { const t = (y - ry0) / (ry1 - ry0), a = wR * lerp(rlI, rlI - 0.07, t); return sz < 0 ? [-wR * 0.92, -a] : [a, wR * 0.92]; }, ry0, ry1, false, mat.rueckGlas, 0.005, 12, 5);
+    if (band2) { flaeche(() => [-wR * (rlI - 0.04), wR * (rlI - 0.04)], (ry0 + ry1) / 2 - 0.012, (ry0 + ry1) / 2 + 0.012, false, mat.rueckGlas, 0.005, 20, 2); band(-wR * 0.95, wR * 0.95, (ry0 + ry1) / 2, false, 0.012, mat.rueck, 0.012); }
+    else for (const sz of [-1, 1]) band(sz * wR * rlI, sz * wR * 0.9, (ry0 + ry1) / 2, false, 0.012, mat.rueck, 0.012);
     // v17.1.0: Gesicht nach Marke (Formen, keine Logos): Audi großer Achteck-Grill, BMW zwei Nieren, Mercedes breiter
     // Grill mit Querstreben, VW schmale Leiste, Sportwagen/Tesla nur Lufteinlässe. Elektro: Grill geschlossen (glatt).
     const fam = spec.familie || "";
     const yG0 = f.boden + 0.17, yG1 = yl - 0.035, gm = elektrisch ? mat.trim : mat.grill;
     const sport = /coupe|elfer/.test(spec.karosserie) || /ferrari|lambo|bugatti|porsche/.test(fam);
-    if (!f.eckig && /audi/.test(fam)) {
+    const gr = um?.front?.grill; // v17.1.0: Grill so groß und so geformt wie auf dem Foto gemessen
+    if (gr && !f.eckig) {
+      const gy0 = H * gr.y_unten, gy1 = Math.max(H * gr.y_oben, gy0 + 0.04), gw = clamp(gr.breite, 0.15, 0.9) * wF, gmm = gr.form === "geschlossen" ? mat.trim : gm;
+      if (gr.form === "nieren") for (const sz of [-1, 1]) flaeche((y) => { const t = (y - gy0) / (gy1 - gy0), r0 = Math.sin(Math.PI * clamp(t, 0, 1)) ** 0.25; return sz < 0 ? [-gw * (0.08 + 0.9 * r0) / 2 - 0.02, -0.02] : [0.02, gw * (0.08 + 0.9 * r0) / 2 + 0.02]; }, gy0, gy1, true, gmm, 0.006, 10, 12);
+      else flaeche((y) => { const t = (y - gy0) / (gy1 - gy0), w = gr.form === "achteck" ? gw * (t > 0.8 ? lerp(1, 0.8, (t - 0.8) / 0.2) : t < 0.15 ? lerp(0.88, 1, t / 0.15) : 1) : gr.form === "schmal" ? gw : gw * (1 - 0.06 * t); return [-w, w]; }, gy0, gy1, true, gmm, 0.006, 24, 14);
+      if (fam.includes("mercedes") && !elektrisch) for (let k = 1; k < 4; k++) band(-gw * 0.95, gw * 0.95, gy0 + (gy1 - gy0) * k / 4, true, 0.006, mat.chrom, 0.012);
+    } else if (!f.eckig && /audi/.test(fam)) {
       flaeche((y) => { const t = (y - yG0) / (yG1 - yG0), w = wF * (t > 0.82 ? lerp(0.44, 0.36, (t - 0.82) / 0.18) : t < 0.15 ? lerp(0.4, 0.46, t / 0.15) : 0.46); return [-w, w]; }, yG0, yG1, true, gm, 0.006, 24, 14);
     } else if (!f.eckig && /bmw/.test(fam)) {
       for (const sz of [-1, 1]) flaeche((y) => { const t = (y - yG0) / (yG1 - yG0), r0 = Math.sin(Math.PI * clamp(t, 0, 1)) ** 0.25; return sz < 0 ? [-wF * (0.02 + 0.22 * r0), -wF * 0.03] : [wF * 0.03, wF * (0.02 + 0.22 * r0)]; }, yG0 + 0.03, yG1 + 0.01, true, gm, 0.006, 10, 12);
@@ -529,8 +541,10 @@
     }
     if (f.eckig && !elektrisch) band(-wF * 0.36, wF * 0.36, H * f.nase * 0.66, true, H * 0.08, mat.trim, 0.002);
     // Lufteinlässe unten: Mitte (nicht bei Audi/BMW/Mercedes-Grill bis unten) + seitliche Einlässe
-    const grossGrill = /audi|mercedes/.test(fam) && !f.eckig;
-    if (!grossGrill) flaeche((y) => { const t = (y - (f.boden + 0.07)) / 0.12, w = wF * lerp(0.48, 0.42, t); return [-w, w]; }, f.boden + 0.07, f.boden + 0.19, true, mat.grill, 0.005, 20, 4);
+    const grossGrill = gr ? H * gr.y_unten < f.boden + 0.2 : /audi|mercedes/.test(fam) && !f.eckig;
+    const ei = um?.front?.einlass;
+    if (ei && ei.y_oben > ei.y_unten) { const ew = clamp(ei.breite, 0.2, 0.95) * wF, e0 = H * ei.y_unten, e1 = Math.max(H * ei.y_oben, e0 + 0.03); flaeche((y) => { const t = (y - e0) / (e1 - e0), w = ew * lerp(1, 0.92, t); return [-w, w]; }, e0, e1, true, mat.grill, 0.005, 20, 4); }
+    else if (!grossGrill) flaeche((y) => { const t = (y - (f.boden + 0.07)) / 0.12, w = wF * lerp(0.48, 0.42, t); return [-w, w]; }, f.boden + 0.07, f.boden + 0.19, true, mat.grill, 0.005, 20, 4);
     for (const sz of [-1, 1]) flaeche((y) => { const t = (y - (f.boden + 0.08)) / 0.16, a = wF * lerp(0.62, 0.66, t), b = wF * lerp(0.9, 0.84, t); return sz < 0 ? [-b, -a] : [a, b]; }, f.boden + 0.08, f.boden + 0.24, true, mat.grill, 0.005, 10, 6);
     band(-wR * 0.8, wR * 0.8, f.boden + 0.12, false, 0.1, mat.trim, -0.075); // Diffusor
     if (!elektrisch) {

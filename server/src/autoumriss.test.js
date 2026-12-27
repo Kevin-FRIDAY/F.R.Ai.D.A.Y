@@ -18,6 +18,8 @@ const A6 = {"sicher":0.8,"foto":1,
 "saeulen":{"heckscheibe_unten_x":0.045,"dach_hinten_x":0.12,"dach_vorne_x":0.585,"frontscheibe_unten_x":0.715,"b_saeule_x":0.45,"c_saeule_x":0.2},
 "schulter_y":0.6,"sicke_y":0.3,"scheinwerfer":{"y_unten":0.53,"y_oben":0.58,"laenge_x":0.07},"rueckleuchte":{"y_unten":0.62,"y_oben":0.68,"laenge_x":0.05,"durchgehend":true},
 "tuergriff_y":0.6,"tueren":4,"felge":{"speichen":10,"art":"doppel","farbe":"dunkel"},"grill":"gross","dachreling":true};
+A6.front = { grill: { breite: 0.5, y_unten: 0.15, y_oben: 0.5, form: "achteck" }, scheinwerfer: { x_innen: 0.45, x_aussen: 0.92, y_unten: 0.52, y_oben: 0.57 }, einlass: null };
+A6.heck = { rueckleuchte: { x_innen: 0.55, y_unten: 0.62, y_oben: 0.68, band: true } };
 const bild = { data: "A".repeat(5000), mediaType: "image/jpeg" };
 
 test("v17.1.0: Vermessung wird geprüft – Reihenfolge der Säulen, Räder, Punkte", () => {
@@ -29,6 +31,11 @@ test("v17.1.0: Vermessung wird geprüft – Reihenfolge der Säulen, Räder, Pun
   assert.equal(pruefeUmriss({ ...A6, oben: A6.oben.slice(0, 5) }), null, "zu wenige Punkte");
   assert.equal(pruefeUmriss({ ...A6, raeder: { hinten_x: 0.4, vorne_x: 0.5 } }), null, "Radstand unmöglich");
   assert.equal(pruefeUmriss({ ...A6, felge: { art: "<script>", farbe: "lila" } }).felge.art, "doppel");
+  assert.equal(u.front.grill.form, "achteck");
+  assert.equal(u.front.scheinwerfer.x_aussen, 0.92);
+  assert.equal(u.heck.rueckleuchte.band, true);
+  assert.equal(pruefeUmriss({ ...A6, front: { grill: { breite: 0.5, y_unten: 0.6, y_oben: 0.2 } } }).front, null, "Grill unten über oben fliegt raus");
+  assert.equal(u.v, 2);
   assert.equal(pruefeUmriss("kaputt"), null);
 });
 
@@ -46,6 +53,9 @@ test("v17.1.0: umrissMessen fragt Claude mit den Fotos, merkt sich das Ergebnis 
   const nochmal = await umrissMessen("audi-a6-etron", { bilder: [bild] }, { denkeFn });
   assert.equal(nochmal.gemerkt, true);
   assert.equal(aufrufe, 1, "gemerkt – kein zweiter Claude-Aufruf");
+  // alte Vermessung ohne Front/Heck (Stand 1) wird einmal neu gemacht
+  fs.writeFileSync(path.join(tmp, "auto-umriss", "vw-golf.json"), JSON.stringify({ ...A6, v: undefined }));
+  assert.equal(umrissLesen("vw-golf"), null);
   const schlecht = await umrissMessen("bmw-x5", { bilder: [bild] }, { denkeFn: async () => ({ ok: true, text: "weiß nicht" }) });
   assert.equal(schlecht.ok, false);
   assert.equal(umrissLesen("bmw-x5"), null);
