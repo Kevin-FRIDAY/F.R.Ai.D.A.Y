@@ -43,6 +43,22 @@
     if (!plan || i <= schritt || i >= plan.schritte.length) return;
     for (let k = schritt + 1; k <= i; k++) betrete(k);
     schritt = i;
+    if (i === plan.schritte.length - 1 && plan.typ === "solarpark") solarZeigen();
+  }
+  // v16.3.0 (Kevin: „Friday soll auch zeigen, wie sie so ein Solarpanel baut“): nach dem Plan EIN Modultisch,
+  // Teil für Teil aufgebaut (dashboard/solartisch.js), mit eigener Ansage.
+  let solarGezeigt = null;
+  const pauseMs = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function solarZeigen() {
+    if (!plan || solarGezeigt === plan.id || !window.FridaySolartisch) return;
+    const id = solarGezeigt = plan.id;
+    await pauseMs(3000);
+    while (window.Friday?.sprichtGerade?.()) await pauseMs(300);
+    if (!sprachZuletzt) await pauseMs(4000); // ohne Ton: den letzten Schritt kurz stehen lassen
+    if (!plan || plan.id !== id) return;
+    const text = window.FridaySolartisch.starte(plan);
+    const stimme = !!document.getElementById("voice-toggle")?.checked && !!window.Friday?.say;
+    if (text && stimme) window.Friday.say(text);
   }
   function betrete(k) {
     const s = plan.schritte[k];
@@ -219,8 +235,35 @@
     el.classList.remove("an");
     setTimeout(() => el.remove(), 500);
   }
+  // v16.3.0 (Kevins Foto: „Warum sind die Ränder schwarz?“): Umland rund um den Plan-Ausschnitt – dasselbe
+  // Satellitenbild, gröber und größer (links/rechts je 2 Breiten, nach hinten 4 Höhen), damit der Boden bis zum
+  // Horizont reicht statt an der Kante ins Schwarze abzubrechen.
+  const UM = { u0: -2, u1: 3, v0: -4, v1: 1.6 };
+  function umland(n0) {
+    const bw = n0.x1 - n0.x0, bh = n0.y1 - n0.y0;
+    const ux0 = n0.x0 + UM.u0 * bw, ux1 = n0.x0 + UM.u1 * bw, uy0 = n0.y0 + UM.v0 * bh, uy1 = n0.y0 + UM.v1 * bh;
+    const UW = handy() ? 1100 : 1600, UH = Math.round(UW * (uy1 - uy0) / (ux1 - ux0));
+    const c = document.createElement("canvas"); c.width = UW; c.height = UH;
+    const g = c.getContext("2d");
+    g.fillStyle = "#1c2416"; g.fillRect(0, 0, UW, UH);
+    n0.umland = c;
+    let z = Math.max(8, Math.min(17, Math.round(Math.log2(UW / ((ux1 - ux0) * 256)))));
+    const zahl = (zz) => { const n = 2 ** zz; return (Math.floor(ux1 * n) - Math.floor(ux0 * n) + 1) * (Math.floor(uy1 * n) - Math.floor(uy0 * n) + 1); };
+    while (z > 8 && zahl(z) > 90) z--;
+    const n = 2 ** z;
+    for (let ty = Math.floor(uy0 * n); ty <= Math.floor(uy1 * n); ty++) for (let tx = Math.floor(ux0 * n); tx <= Math.floor(ux1 * n); tx++) {
+      const img = new Image();
+      img.onload = () => {
+        if (nah !== n0) return;
+        const dx = (tx / n - ux0) / (ux1 - ux0) * UW, dy = (ty / n - uy0) / (uy1 - uy0) * UH, sz = UW / ((ux1 - ux0) * n);
+        g.drawImage(img, dx, dy, sz + 0.6, sz + 0.6);
+      };
+      img.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${((ty % n) + n) % n}/${((tx % n) + n) % n}`;
+    }
+  }
   // Satellitenbild (Esri World Imagery) als Boden; bis es da ist: dunkles Gelände
   function luftbild(n0) {
+    umland(n0);
     const g = n0.basis.getContext("2d");
     g.fillStyle = "#1c2416"; g.fillRect(0, 0, n0.BW, n0.BH);
     const z = Math.max(10, Math.min(18, Math.round(Math.log2(n0.BW / ((n0.x1 - n0.x0) * 256)))));
@@ -347,6 +390,18 @@
     const tw = n.wechsel ? Math.min(1, (jetzt - n.wechsel) / 900) : 1;
     const neig = Math.min(1, t / 2.2), theta = (48 * (neig * neig * (3 - 2 * neig))) * RAD;
     const proj = perspektive(W, H, n.BW, n.BH, theta);
+    // Umland zuerst (etwas dunkler, damit der Plan-Ausschnitt hervorsticht)
+    if (n.umland) {
+      ctx.globalAlpha = tw * 0.82;
+      const U = n.umland, us = 240;
+      for (let i = 0; i < us; i++) {
+        const f0 = i / us, f1 = (i + 1) / us;
+        const v0 = UM.v0 + (UM.v1 - UM.v0) * f0, v1 = UM.v0 + (UM.v1 - UM.v0) * f1;
+        const a = proj(UM.u0, v0), c = proj(UM.u1, v0), d = proj(UM.u0, v1);
+        if (!a || !c || !d || d[1] < -40 || a[1] > H + 40 || d[1] - a[1] < 0.05) continue;
+        ctx.drawImage(U, 0, f0 * U.height, U.width, U.height / us + 0.8, a[0], a[1], c[0] - a[0], d[1] - a[1] + 0.8);
+      }
+    }
     ctx.globalAlpha = tw;
     const streifen = 200;
     for (let i = 0; i < streifen; i++) {
