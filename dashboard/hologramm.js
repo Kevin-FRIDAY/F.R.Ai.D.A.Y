@@ -15,6 +15,7 @@
   const BILD_B = 620, BILD_H = 1740;
 
   let kopfUi = null;
+  const ringZustand = { zustand: "", text: "" };
   let buehne = null, gl = null, laeuft = false, gebaut = false, ladeFehler = false;
 
   function ladeSkript(src) {
@@ -38,6 +39,7 @@
       <div class="hg-linie"></div>
       <button type="button" id="hg-tippen" aria-label="Mit Friday sprechen"></button>
       <div class="hg-status" id="hg-status"><i></i><span>BEREIT</span></div>
+      <button type="button" class="hg-hinweis" id="hg-hinweis" hidden><i></i><span></span><b title="Hinweis ausblenden">✕</b></button>
       <div class="hg-ecke hg-e1"></div><div class="hg-ecke hg-e2"></div>`;
     document.body.prepend(buehne);
     // Bedienung im Kopf (Nervensystem): Kopfzeile, Legende, Info-Karte, Knöpfe
@@ -75,6 +77,23 @@
     const los = (e) => { if (!zug) return; const kurz = zug.weg < 8; zug = null; if (gl) gl.ziehen = false; if (kurz) gl?.kopfTippen?.(e.clientX, e.clientY); };
     kd.addEventListener("pointerup", los); kd.addEventListener("pointercancel", () => { zug = null; if (gl) gl.ziehen = false; });
     $("hg-tippen").addEventListener("click", () => $("reactor")?.click());
+    // Hinweis vom Status-Ring (Update, Fehler …) unter dem Zustand; Antippen = wie das Schild am Kopf
+    const hinweis = $("hg-hinweis");
+    const ringNeu = (d) => {
+      Object.assign(ringZustand, d || {});
+      const sch = document.querySelector("#reactor .ring-schild");
+      const an = sch?.classList.contains("an") && ringZustand.zustand && ringZustand.zustand !== "spricht";
+      hinweis.hidden = !an;
+      if (an) { hinweis.dataset.stufe = sch.dataset.stufe || ""; hinweis.querySelector("span").textContent = sch.querySelector(".rs-text")?.textContent || "";
+        hinweis.querySelector("b").hidden = sch.querySelector(".rs-x")?.hidden !== false; }
+    };
+    addEventListener("friday-ring", (e) => ringNeu(e.detail));
+    hinweis.addEventListener("click", (e) => {
+      const sch = document.querySelector("#reactor .ring-schild"); if (!sch) return;
+      if (e.target.closest("b")) sch.querySelector(".rs-x")?.click(); else sch.click();
+      setTimeout(() => ringNeu(), 50);
+    });
+    setTimeout(() => { const r = $("reactor"); ringNeu({ zustand: r?.dataset.ring || "", text: r?.title || "" }); }, 1500);
     uhr(); setInterval(() => { if (istAn() && !document.hidden) uhr(); }, 5000);
     // Zustand aus #state / Klasse am Reaktor übernehmen
     const st = $("state"), re = $("reactor");
@@ -268,8 +287,10 @@
     const BLAU = 0x7cc4ff;
     // Sockel mit Ringen, Strich-Kranz und drehendem Bogen
     const sockel = new THREE.Group(); scene.add(sockel);
+    const sockelMats = []; // färben sich wie der Status-Ring: grün spricht, rot Fehler, gelb Hinweis/Update
     const add = (geo, a, farbe = 0xffffff) => {
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: a, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+      m.material.userData.grund = new THREE.Color(farbe); sockelMats.push(m.material);
       m.rotation.x = -Math.PI / 2; sockel.add(m); return m;
     };
     add(new THREE.RingGeometry(0.42, 0.425, 128), 0.9);
@@ -280,6 +301,7 @@
     for (let i = 0; i < 72; i++) {
       const lang = i % 6 === 0, w = i / 72 * Math.PI * 2;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(0.003, lang ? 0.05 : 0.022), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: lang ? 0.8 : 0.4, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      m.material.userData.grund = new THREE.Color(0xffffff); sockelMats.push(m.material);
       m.position.set(Math.cos(w) * 0.54, 0, Math.sin(w) * 0.54); m.rotation.x = -Math.PI / 2; m.rotation.z = -w + Math.PI / 2;
       striche.add(m);
     }
@@ -500,6 +522,9 @@
     groesse();
     addEventListener("resize", () => { if (istAn()) groesse(); });
 
+    const RINGFARBE = { spricht: 0x38e08c, bad: 0xff4646, warn: 0xffc44d };
+    const ringZiel = new THREE.Color(0xffffff);
+    let ringMisch = 0;
     const t0 = performance.now();
     let zuletzt = 0, staerke = 1, mund = 0, silbe = 0, silbeBis = 0;
     const ss = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -612,6 +637,12 @@
         punkte.rotation.y = Math.sin(t * 0.4) * 0.08;
         koerper.position.y = Math.sin(t * 1.2) * 0.008;
         striche.rotation.y = t * (this.modus === "thinking" ? 0.6 : 0.15);
+        // Sockel-Kreis in der Farbe des Status-Rings (wie früher der Kreis um den Kopf)
+        const rz = ringZustand.zustand, rf = RINGFARBE[rz];
+        ringMisch += ((rf ? 1 : 0) - ringMisch) * Math.min(1, dt * 4);
+        if (rf) ringZiel.set(rf);
+        const puls = rz === "bad" || rz === "warn" ? 0.75 + 0.25 * Math.sin(t * 4) : 1;
+        for (const m of sockelMats) m.color.copy(m.userData.grund).lerp(ringZiel, ringMisch * 0.9).multiplyScalar(ringMisch > 0.01 ? puls * (1 + ringMisch * 0.3) : 1);
         bogen.rotation.z = -t * 0.6;
         for (let i = 0; i < N; i++) tp[i * 3 + 1] = (tp[i * 3 + 1] + tv[i] * dt) % 2;
         tg.attributes.position.needsUpdate = true;
