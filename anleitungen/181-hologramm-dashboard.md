@@ -35,4 +35,4 @@ Das Menü (runder Knopf unten rechts) und alle Untermenüs sehen in diesem Desig
 
 ## v17.8.1: flüssiger
 
-Die Figur läuft jetzt mit bis zu 60 Bildern pro Sekunde, auch auf dem iPhone (vorher 30). Friday misst dabei laufend mit: schafft das Gerät es nicht, rechnet sie erst mit etwas weniger Pixeln und erst ganz am Ende mit 30 Bildern pro Sekunde. So bleibt die Bewegung gleichmäßig, statt zu ruckeln.
+Die Figur läuft jetzt mit bis zu 60 Bildern pro Sekunde, auch auf dem iPhone (vorher 30). Friday misst dabei laufend mit: schafft das Gerät es nicht, rechnet sie erst mit etwas weniger Pixeln und erst ganz am Ende mit 30 Bildern pro Sekunde. So bleibt die Bewegung gleichmäßig, statt zu ruckeln. Außerdem ist die Lichtsäule um Friday breiter, mit mehr aufsteigenden Lichtpunkten.

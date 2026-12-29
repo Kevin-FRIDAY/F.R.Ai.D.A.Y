@@ -290,7 +290,7 @@
       fragmentShader: `varying vec2 u; void main(){ float d = length(u - .5) * 2.; gl_FragColor = vec4(.75, .88, 1., pow(1. - d, 3.) * .2); }`,
     }));
     glanz.rotation.x = -Math.PI / 2; glanz.position.y = 0.001; sockel.add(glanz);
-    const kegel = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 1.95, 64, 1, true), new THREE.ShaderMaterial({
+    const kegel = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.62, 1.95, 64, 1, true), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       vertexShader: `varying float h; void main(){ h = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
       fragmentShader: `varying float h; void main(){ gl_FragColor = vec4(.8, .9, 1., pow(1. - h, 3.) * .035); }`,
@@ -298,9 +298,9 @@
     kegel.position.y = 0.975; scene.add(kegel);
 
     // aufsteigende Lichtpunkte
-    const N = 380, tp = new Float32Array(N * 3), tv = new Float32Array(N);
+    const N = 520, tp = new Float32Array(N * 3), tv = new Float32Array(N);
     for (let i = 0; i < N; i++) {
-      const w = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 0.42;
+      const w = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 0.6;
       tp[i * 3] = Math.cos(w) * r; tp[i * 3 + 1] = Math.random() * 2; tp[i * 3 + 2] = Math.sin(w) * r; tv[i] = 0.05 + Math.random() * 0.15;
     }
     const tg = new THREE.BufferGeometry(); tg.setAttribute("position", new THREE.BufferAttribute(tp, 3));
