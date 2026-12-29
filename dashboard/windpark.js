@@ -41,7 +41,7 @@
     clearInterval(timer);
     timer = setInterval(() => {
       if (!plan) return clearInterval(timer);
-      if (Date.now() - sprachZuletzt > 7000) { if (schritt < REIHE.length - 1) zuSchritt(schritt + 1); else windradZeigen(); }
+      if (Date.now() - sprachZuletzt > 7000 && schritt < REIHE.length - 1) zuSchritt(schritt + 1);
     }, 6000);
   }
 
@@ -160,26 +160,10 @@
     stellen.forEach((x, i) => { if (x >= 0 && x <= s + 2) ziel = i; });
     if (d.ende) ziel = REIHE.length - 1;
     zuSchritt(ziel);
-    if (d.ende) windradZeigen();
   });
 
-  // v15.8.0: Nach dem Park baut Friday eine Anlage aus genau diesem Park Teil für Teil auf (Fenster „Windrad“)
-  let windradGezeigt = null;
-  async function windradZeigen() {
-    if (!plan || windradGezeigt === plan.id) return;
-    const id = windradGezeigt = plan.id;
-    await pause(2500);
-    while (window.Friday?.sprichtGerade?.()) await pause(300);
-    if (!plan || plan.id !== id) return;
-    try {
-      const r = await fetch(`/api/windrad/fuer/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token()}` } });
-      if (!r.ok) return;
-      const j = await r.json();
-      if (!plan || plan.id !== id || !window.FridayWindrad) return;
-      await window.FridayWindrad.starte(j.id);
-      if (stimmeAn()) window.Friday.say(j.text);
-    } catch { /* ohne Windrad weiter */ }
-  }
+  // v17.5.0 (Kevin): Nach dem Park zeigt Friday NICHT mehr von selbst, wie ein Windrad gebaut wird. Erst auf Nachfrage
+  // („zeig mir, wie du so eine Windturbine gebaut hast“, server/src/bauanleitung.js → Aktion windrad:<id>).
 
   addEventListener("friday-aktionen", (e) => {
     const acts = (e.detail?.actions || []).filter((x) => typeof x === "string");

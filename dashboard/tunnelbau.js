@@ -168,7 +168,7 @@
     const B = e.bau, W = e.werte || {}, ring = B.art === "ring", I = B.innen;
     const unter = (W.wasserLaenge || 0) > 0;
     const mat = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.7, metalness: 0.05, ...o });
-    const FT = window.FridayFeinteile; // v17.6.0 Feinteile
+    const FT = window.FridayFeinteile; // v17.7.0 Feinteile
     const beton = mat(0xc4c7ca, FT ? { map: FT.textur(T, "beton", [8, 1]) } : {}), betonDunkel = mat(0x8e9398, FT ? { map: FT.textur(T, "beton", [40, 1]) } : {}), weiss = new T.MeshBasicMaterial({ color: 0xf4f4f4 });
     const asphalt = FT ? mat(0xffffff, { roughness: 0.95, map: FT.textur(T, "asphalt", [60, 2]) }) : mat(0x2a2d31, { roughness: 0.95 });
     const wandMat = FT ? mat(0xffffff, { roughness: 0.6, map: FT.textur(T, "tunnelwand", [24, 1]) }) : null;
@@ -302,7 +302,7 @@
     }
     function hydranten(z, yBoden) { kat = "hydrant"; reihe(new T.BoxGeometry(0.6, 1.0, 0.25), rot, alle(40, 125), (o, x) => o.position.set(x, yBoden + 1.2, z)); }
     const tuerXs = () => { const xs = alle(25, I.notAbstand); return xs.length ? xs : [25]; };
-    // v17.6.0 Wand-Ausstattung je Fahrraum: Kabeltrasse mit Konsolen und Kabeln, SOS-Notrufnischen, Fluchtweg-Schilder
+    // v17.7.0 Wand-Ausstattung je Fahrraum: Kabeltrasse mit Konsolen und Kabeln, SOS-Notrufnischen, Fluchtweg-Schilder
     // mit Entfernung zum nächsten Notausgang, LED-Leitlichter im Bord, Fahrstreifen-Signale, Halter der Ventilatoren.
     // dir = +1: die Wand schaut nach +z (Schilder ohne Drehung)
     function wandFein(zWand, dir, yBoden, yDecke, { signale = true, zMitte = null } = {}) {

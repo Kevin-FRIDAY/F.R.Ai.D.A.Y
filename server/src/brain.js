@@ -17,6 +17,7 @@ import { quickCommand as beamerQuick, merkeKontext as beamerMerke, letzterOrt as
 import { quickCommand as welt3dQuick } from "./welt3d.js";
 import { quickCommand as windparkQuick } from "./windpark.js";
 import { quickCommand as windradQuick } from "./windrad.js";
+import { quickCommand as bauanleitungQuick } from "./bauanleitung.js";
 import { quickCommand as geobauQuick, setzeWerkstatt as geobauWerkstatt, geobauFertig } from "./geobau.js";
 import { quickCommand as dienstQuick, dienstKurzinfo } from "./dienste.js";
 import { offlineAnswer, notfallText, normalize } from "./offline.js";
@@ -612,6 +613,17 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
 
   // Windpark-Planer (v12.10.0, Kevins Video): „bau mir in Deutschland einen Windpark“ → freie Nordsee-Fläche, Vermessung,
   // Bohrungen, Aufstellung, Kosten – ohne Claude. Vor dem Geo-Bau und der Werkstatt (die „bau mir …“ sonst nehmen).
+  // v17.5.0 Bauanleitung nur auf Nachfrage: „zeig mir, wie du so eine Windturbine gebaut hast“ / „wie wird so ein Brückenteil
+  // aufgebaut“ → Aufbau zum zuletzt Gebauten. Vor dem Windpark/Windrad, sonst plant „Windturbine … zeig“ eine neue Anlage.
+  if (mode !== "translate" && !image && text) {
+    try {
+      const ba = await bauanleitungQuick(text);
+      if (ba) { actions.push(...ba.actions); return finish(ba.answer); }
+    } catch (err) {
+      console.error("Bauanleitung:", err.message);
+    }
+  }
+
   if (mode !== "translate" && !image && text) {
     try {
       const wp = await windparkQuick(text) || await windradQuick(text); // v13.0.0: „bau mir ein einzelnes Windrad“

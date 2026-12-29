@@ -68,6 +68,18 @@ DESIGN (Pflicht, das macht den Unterschied)
 ABSCHNITTE (in dieser Reihenfolge, passend zur Branche)
 1 Hero · 2 Laufband · 3 drei Kennzahlen-Karten (Versprechen statt erfundener Fakten, z. B. „24 h Antwortzeit“) · 4 Leistungen als 4 Karten mit Inline-SVG-Symbol und Preis „ab …“ · 5 Über uns mit Foto und Haken-Liste · 6 Ablauf in 3–4 nummerierten Schritten · 7 Galerie (asymmetrisches Raster) · 8 Preise als 3 Pakete, das mittlere hervorgehoben („Beliebt“) · 9 Kundenstimmen als klar markierte Platzhalter · 10 FAQ als <details>-Akkordeon · 11 großes Abschluss-Band mit Aufruf · 12 Kontakt: Formular (öffnet mailto) + Telefon, Mail, Öffnungszeiten, Adresse · Fußbereich mit Impressum- und Datenschutz-Platzhalter.
 
+FEINSCHLIFF (v17.6.0 – das trennt „gut“ von „Agentur für 10.000 €“)
+- Zurückhaltung statt Effekt-Feuerwerk: wenige, perfekt gesetzte Elemente, viel Weißraum, feine 1-px-Haarlinien statt dicker Rahmen, keine Emojis, ein einheitlicher Symbol-Stil.
+- Typografie wie ein Magazin: klare Größen-Stufen (h1 ≫ h2 ≫ h3), Überschriften mit text-wrap: balance, Fließtext max. ~65 Zeichen breit, Großbuchstaben-Marken mit weitem Zeichenabstand. Bei Serifen-Stilen das Akzent-Wort kursiv statt im Farbverlauf.
+- Kapitel-Nummern über den Abschnitts-Überschriften („01 — Leistungen“, „02 — Über uns“ …) mit kurzer Linie in der Akzentfarbe.
+- Kurzer Vorhang beim Laden (Firmenname erscheint, dann gleitet der Vorhang nach oben, unter 2 s, reine CSS-Animation, nur mit JS-Klasse, damit ohne JS nichts verdeckt ist).
+- h1 Wort für Wort von unten einblenden (jedes Wort in overflow:hidden-Hülle). Fotos per clip-path enthüllen und beim Scrollen leicht gegenläufig bewegen (Tiefe).
+- Ein „Manifest“-Abschnitt: ein großer Satz über den Anspruch der Firma, dessen Wörter beim Scrollen nacheinander aufleuchten, 2–4 Akzent-Wörter in der Akzentfarbe.
+- Menü markiert den Abschnitt, in dem man gerade ist. Hauptknöpfe folgen leicht der Maus (nur bei Maus, nicht am Handy). Galerie-Bilder öffnen per Klick groß in einem <dialog>.
+- Feines Filmkorn über der ganzen Seite (SVG-Rauschen, Deckkraft 4–7 %, pointer-events: none), weiche innere Lichtkante oben an Karten, ::selection in der Akzentfarbe, sichtbarer :focus-visible-Ring.
+- Fußbereich mit sehr großer, nur umrandeter Wortmarke des Firmennamens.
+- Prüfe vor der Ausgabe selbst: Nichts steht seitlich über (auch nicht bei 360 px), alle Abschnitte sind gleich sorgfältig, Abstände folgen einem Raster (8 px), jede Animation ist bei prefers-reduced-motion aus.
+
 TEXTE
 - Echte, glaubwürdige, kurze deutsche Texte mit Persönlichkeit, Du-Form (außer Kanzlei/Praxis wirkt Sie besser). Überschriften als Nutzen, nicht als Etikett.
 - Erfinde keine echten Kundenbewertungen, Auszeichnungen, Jahreszahlen oder Kundenzahlen: Platzhalter wie [Telefonnummer], [Adresse] oder [Kundenstimme] klar markieren.

@@ -1,4 +1,4 @@
-# Bauten mit Feinteilen (v17.6.0)
+# Bauten mit Feinteilen (v17.7.0)
 
 Windrad, Solartisch, Tunnel und Brücke sehen jetzt nicht mehr wie glatte Klötze aus. Friday baut die kleinen Teile mit,
 die man an echten Anlagen sieht. Du musst nichts einstellen, es ist einfach da, wenn Friday etwas baut.

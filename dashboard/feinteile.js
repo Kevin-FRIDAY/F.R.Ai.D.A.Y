@@ -1,4 +1,4 @@
-// F.R.Ai.D.A.Y Feinteile (v17.6.0) – Kevin: „Windrad, Brücke, Tunnel und Solarpark sollen echte Feinteile bekommen,
+// F.R.Ai.D.A.Y Feinteile (v17.7.0) – Kevin: „Windrad, Brücke, Tunnel und Solarpark sollen echte Feinteile bekommen,
 // Schrauben, Kabel, Geländer, Beleuchtung, Oberflächen – schön detailliert statt glatter Blöcke.“
 // Gemeinsamer Baukasten für die Three.js-Bauszenen (windrad.js, solartisch.js, tunnelbau.js):
 //   textur(T, art)        → Oberflächen aus dem Canvas (Beton mit Schalungsfugen, Stahl, Asphalt, Kies, Wiese,

@@ -159,7 +159,7 @@
     const t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
   }
 
-  // v17.6.0 Feinteile ------------------------------------------------------------------------------
+  // v17.7.0 Feinteile ------------------------------------------------------------------------------
   // Rammpfosten als C-Profil (120 × 60 mm, 2,5 mm Blech, sichtbar etwas dicker), Länge senkrecht
   function cProfil(T, len) {
     const b = 0.12, t = 0.06, w = 0.008, sh = new T.Shape();
@@ -244,7 +244,7 @@
     scene.add(new T.HemisphereLight(0xdfe9ff, 0x2b3a22, 0.9));
     const sonne = new T.DirectionalLight(0xfff1dd, 1.05); sonne.position.set(-30, 60, 40); scene.add(sonne);
     const mat = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.2, ...o });
-    const FT = window.FridayFeinteile; // v17.6.0 Feinteile
+    const FT = window.FridayFeinteile; // v17.7.0 Feinteile
     const stahl = mat(0xb9c2cb, FT ? { metalness: 0.45, roughness: 0.42, map: FT.textur(T, "verzinkt", [1, 4]) } : { metalness: 0.25, roughness: 0.4 });
 
     const sinN = Math.sin(D.neigung * RAD), cosN = Math.cos(D.neigung * RAD);

@@ -174,7 +174,7 @@
 
     const W = r.wasser, F = r.fundament, Tu = r.turm, A = r.anlage;
     const mat = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.15, ...o });
-    const FT = window.FridayFeinteile; // v17.6.0 Feinteile (Schrauben, Geländer, Lampen, Oberflächen)
+    const FT = window.FridayFeinteile; // v17.7.0 Feinteile (Schrauben, Geländer, Lampen, Oberflächen)
     const weiss = mat(0xf3f5f7, FT ? { map: FT.textur(T, "lack", [3, 6]), roughness: 0.42 } : {}), gelb = mat(0xf2c21b), stahl = mat(0x6b7480, { metalness: 0.6 }), dunkel = mat(0x2b3138);
 
     // Meer (halb durchsichtig) und Meeresboden im Schnitt
@@ -323,7 +323,7 @@
     return geo;
   }
 
-  // v17.6.0 Feinteile: Flansch-Schrauben, Schweißnähte, Turmtür, Plattform mit Geländer, Bootsanleger, Kabel,
+  // v17.7.0 Feinteile: Flansch-Schrauben, Schweißnähte, Turmtür, Plattform mit Geländer, Bootsanleger, Kabel,
   // Kolkschutz, Gondel mit Kühler/Messmast/Flugbefeuerung, Blattlager mit Muttern, Generator-Nuten
   function feinteile(T, FT, o) {
     const { mat, weiss, gelb, stahl, dunkel, sektionen, kopf, rotor, pfahl, scene, land, W, F, Tu, A } = o;
@@ -529,7 +529,7 @@
     let ziel = r.land ? V(0, -6, 0) : V(0, -W * 0.75, 0), dist = r.land ? 140 : 250, hoch = 0.2, drehZiel = null;
     if (tt < 0) drehZiel = 1.45; // beim Fundament auf die Schnittfläche schauen
     if (tt >= 0) { ziel = V(0, F.tpOben + Tu.laenge * 0.4, 0); dist = 330; hoch = 0.15; }
-    // v17.6.0: kurz an den untersten Flansch heran (Schrauben + Tür), dann wieder den ganzen Turm
+    // v17.7.0: kurz an den untersten Flansch heran (Schrauben + Tür), dann wieder den ganzen Turm
     if (tt > 2.8 && tt < 9.5 && tg < 0 && S.fein?.leuchten) { ziel = V(0, F.tpOben + 1.5, Tu.dUnten / 2); dist = 26; hoch = 0.18; drehZiel = 1.25; }
     if (tg >= 0 && tb < 0) { ziel = V(-10, A.nabe, 0); dist = 70; hoch = 0.12; }
     if (tb >= 0) { ziel = V(0, A.nabe * 0.62, 0); dist = 420; hoch = 0.1; }

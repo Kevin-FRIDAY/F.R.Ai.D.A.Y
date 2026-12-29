@@ -410,7 +410,7 @@ test("v12.9.0: „bau mir hier eine Talbrücke“ wird verstanden", () => {
   assert.equal(w.art, "bruecke"); assert.equal(w.typ, "talbruecke");
 });
 
-test("v17.6.0 Feinteile an der ganzen Brücke: Fußplatten, Mast-Anker, Fallrohre, Lager-Bolzen", () => {
+test("v17.7.0 Feinteile an der ganzen Brücke: Fußplatten, Mast-Anker, Fallrohre, Lager-Bolzen", () => {
   const b = G.bemesseBruecke({ breiteWasser: 28, uferHoehe: [3, 3], schiff: { h: 4 }, nutzung: "strasse" });
   const plan = G.planBruecke({ gewaesser: { breite: 28, name: "Spree" }, schiff: {}, strassen: [{}] }, b);
   const teile = plan.schritte.flatMap((s) => s.teile || []);

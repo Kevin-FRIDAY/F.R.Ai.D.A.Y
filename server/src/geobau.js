@@ -593,14 +593,14 @@ function geländer(x0, x1, y, z, hoehe, seite) {
   for (let i = 0; i <= n; i++) {
     const x = x0 + (i * L) / n;
     t.push(box("Geländerpfosten", [x, y + hoehe / 2, z], [0.08, hoehe, 0.06], "grau", "stahl_grau"));
-    // v17.6.0 Feinteile: Fußplatte mit 2 Ankerschrauben M16 je Pfosten
+    // v17.7.0 Feinteile: Fußplatte mit 2 Ankerschrauben M16 je Pfosten
     t.push(box("Geländer Fußplatte", [x, y + 0.008, z], [0.2, 0.016, 0.16], "grau", "stahl_grau"));
     for (const dx of [-0.065, 0.065]) t.push(zyl("Ankerschraube M16", [x + dx, y + 0.026, z], 0.016, 0.02, "y", "grau", "edelstahl"));
   }
   return t;
 }
 
-/** v17.6.0 Kappe: Scheinfugen alle 5 m, Kabelschacht-Deckel alle 50 m (Leerrohre für Licht/Telekom liegen in der Kappe). */
+/** v17.7.0 Kappe: Scheinfugen alle 5 m, Kabelschacht-Deckel alle 50 m (Leerrohre für Licht/Telekom liegen in der Kappe). */
 function kappeFein(x0, x1, yOben, zk, breite, seite) {
   const t = [], Lg = x1 - x0;
   const nf = Math.min(80, Math.floor(Lg / 5));
@@ -610,7 +610,7 @@ function kappeFein(x0, x1, yOben, zk, breite, seite) {
   return t;
 }
 
-/** v17.6.0 Entwässerung: Fallrohr unter jedem Straßenablauf in die Sammelleitung unter dem Kragarm (DN 200, mit Schellen). */
+/** v17.7.0 Entwässerung: Fallrohr unter jedem Straßenablauf in die Sammelleitung unter dem Kragarm (DN 200, mit Schellen). */
 function entwaesserung(x0, x1, y, zAblauf, zLeitung, seite) {
   const t = [], Lg = x1 - x0, na = Math.min(30, Math.floor(Lg / 15));
   if (!na) return t;
@@ -707,7 +707,7 @@ function widerlagerAusbau(b, Bp) {
       const z = -Bp / 2 + 2 + (k * (Bp - 4)) / Math.max(1, nl - 1);
       t.push(box("Lagersockel", [xw - s * 3.2, D - b.bauhoehe - 0.35, z], [1.2, 0.3, 1.2], "grau", "beton_hell"));
       t.push(box("Kalottenlager", [xw - s * 3.2, D - b.bauhoehe - 0.12, z], [0.9, 0.16, 0.9], "grau", "stahl_grau"));
-      // v17.6.0: Lager-Oberplatte, 4 Ankerbolzen M30 unten + 4 Kopfbolzen oben, Verschiebungsanzeiger
+      // v17.7.0: Lager-Oberplatte, 4 Ankerbolzen M30 unten + 4 Kopfbolzen oben, Verschiebungsanzeiger
       t.push(box("Lager-Oberplatte", [xw - s * 3.2, D - b.bauhoehe - 0.025, z], [1.0, 0.03, 1.0], "grau", "stahl_grau"));
       for (const [dx, dz] of [[-0.52, -0.52], [0.52, -0.52], [-0.52, 0.52], [0.52, 0.52]]) {
         t.push(zyl("Lager-Ankerbolzen M30", [xw - s * 3.2 + dx * 0.95, D - b.bauhoehe - 0.18, z + dz * 0.95], 0.03, 0.06, "y", "grau", "edelstahl"));
