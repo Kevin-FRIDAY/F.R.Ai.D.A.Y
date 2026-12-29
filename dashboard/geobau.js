@@ -72,6 +72,9 @@
   // ---------- Zustand ----------
   let lauf = 0, aktuell = null; // { id, ergebnis, modelle[], entities[] }
   const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+  // v17.4.0: Cesium-Aufgaben (Foto-3D laden, Höhen abfragen, Modell bauen) können ewig warten, wenn Kacheln nicht kommen.
+  // Dann hing das Bild und es wurde nie gebaut. Jetzt wartet Friday höchstens ms und baut mit dem Ersatzwert weiter.
+  const bis = (p, ms, ersatz = null) => Promise.race([Promise.resolve(p).catch(() => ersatz), warte(ms).then(() => ersatz)]);
 
   function zeigeLaden(job) {
     bauen().classList.remove("hidden");
@@ -139,7 +142,7 @@
 
   // v12.9.0 Bauherrenmodus: unten im Tal stehen und hochschauen, Abendlicht, langsamer Schwenk
   async function bauherr() {
-    const C = window.Cesium, v = await viewerBereit(), e = aktuell?.ergebnis, b = aktuell?.blick;
+    const v = await viewerBereit(), C = window.Cesium, e = aktuell?.ergebnis, b = aktuell?.blick;
     if (!v || !e || !b) { F().say?.("Erst bauen, dann zeige ich sie dir von unten."); return; }
     W3()?.rundflugStopp?.();
     try {
@@ -445,7 +448,7 @@
 
   // ---------- v16.2.0 Tunnel: Röhre unter Meer und Erde, sichtbar durch den Boden (Röntgenblick) ----------
   async function tunnelFlug(e) {
-    const C = window.Cesium, v = await viewerBereit();
+    const v = await viewerBereit(), C = window.Cesium;
     if (!v) return;
     const pts = (e.karte.linie || []).map(([lo, la, z]) => C.Cartesian3.fromDegrees(lo, la, Math.max(z, 0)));
     if (!pts.length) return;
@@ -454,7 +457,7 @@
     await new Promise((ok) => v.camera.flyToBoundingSphere(kugel, { offset: new C.HeadingPitchRange(C.Math.toRadians((e.karte.achse || 0) + 90), C.Math.toRadians(-32), Math.max(2500, kugel.radius * 2.4)), duration: 3, complete: ok, cancel: ok }));
   }
   async function tunnelZeigen(e, nr) {
-    const C = window.Cesium, v = await viewerBereit();
+    const v = await viewerBereit(), C = window.Cesium;
     if (!v || nr !== lauf || !aktuell) return;
     const k = e.karte, ents = aktuell.entities;
     const linie = (k.linie || []).filter((p) => p.every(Number.isFinite));
@@ -528,7 +531,7 @@
       polygon: {
         hierarchy: new C.PolygonHierarchy(ecken), perPositionHeight: true,
         extrudedHeight: new C.CallbackProperty(() => h + 0.6 + zustand.hebe * oben, false),
-        material: new C.GridMaterialProperty({ color: new C.CallbackProperty(farbe, false), cellAlpha: 0.06, lineCount: new C.Cartesian2(Math.round(L / 8), Math.round(Bq / 8)), lineThickness: new C.Cartesian2(1.4, 1.4) }),
+        material: new C.GridMaterialProperty({ color: new C.CallbackProperty(farbe, false), cellAlpha: 0.06, lineCount: new C.Cartesian2(Math.min(240, Math.round(L / 8)), Math.min(120, Math.round(Bq / 8))), lineThickness: new C.Cartesian2(1.4, 1.4) }),
         outline: true, outlineColor: new C.CallbackProperty(farbe, false),
       },
     });
@@ -624,7 +627,7 @@
   }
 
   // Kamera nah an die Teile eines Bauschritts (lokale Koordinaten: x = Brückenachse, y = oben, z = quer)
-  function zumBauteil(v, mm, teile, achse) {
+  function zumBauteil(v, mm, teile, achse, maxAbstand = 400) {
     const C = window.Cesium;
     const boxen = teile.map(teilBox).filter(Boolean);
     if (!boxen.length) return Promise.resolve();
@@ -635,7 +638,7 @@
     const welt = C.Matrix4.multiplyByPoint(mm, new C.Cartesian3(c[0] * sb + c[2] * cb, c[0] * cb - c[2] * sb, c[1]), new C.Cartesian3());
     // von der Seite schräg drauf schauen, auf der Seite des Bauteils
     const heading = achse + (c[0] < -2 ? -55 : c[0] > 2 ? 55 : 35) + 90;
-    return flug(v, new C.BoundingSphere(welt, groesse / 2), heading, -22, Math.min(400, Math.max(18, groesse * 1.5 + 10)), handy() ? 1.4 : 1.8);
+    return flug(v, new C.BoundingSphere(welt, groesse / 2), heading, -22, Math.min(maxAbstand, Math.max(18, groesse * 1.5 + 10)), handy() ? 1.4 : 1.8);
   }
   async function vorfuehren(v, nr, kugel, achse, gr) {
     const C = window.Cesium;
@@ -668,25 +671,27 @@
   }
 
   async function aufbauen(e, nr) {
-    const C = window.Cesium, v = await viewerBereit();
-    if (!v || nr !== lauf) return;
+    const v = await viewerBereit(), C = window.Cesium; // v17.4.0: Cesium erst NACH dem Warten holen – vorher war C noch leer, der Bau brach ab und das Bild blieb stehen
+    if (nr !== lauf) return;
+    if (!v) { zeigeFehler("Die 3D-Karte startet nicht. Lade Friday einmal neu und sag es nochmal."); return; }
     const k = e.karte;
     // v10.5.0: echte Fotos – Foto-3D (Google) als Umgebung, Foto-Oberflächen fürs Bauwerk
-    await aktuell.vorladen;
-    await Promise.all([W3()?.fotoWelt?.().catch(() => null), fotoTexturen()]); // schon geladen = sofort fertig
+    await bis(aktuell.vorladen, 12000);
+    await bis(Promise.all([W3()?.fotoWelt?.().catch(() => null), fotoTexturen()]), 12000); // schon geladen = sofort fertig
     if (nr !== lauf) return;
     if (k.abriss?.length) W3()?.verstecke(k.abriss);
-    let h = await bodenHoehe(v, k.lat, k.lon, e.art === "bruecke" ? k.wasserHoehe : null);
-    const hFoto = await W3()?.fotoHoehe?.(k.lat, k.lon).catch(() => null);
+    const hErsatz = e.art === "bruecke" ? k.wasserHoehe : null;
+    let h = await bis(bodenHoehe(v, k.lat, k.lon, hErsatz), 8000, Number.isFinite(hErsatz) ? hErsatz : 0);
+    const hFoto = await bis(W3()?.fotoHoehe?.(k.lat, k.lon), 8000);
     if (Number.isFinite(hFoto)) h = hFoto; // auf der echten Wasser-/Bodenfläche des Foto-3D aufsetzen
     if (nr !== lauf) return;
     let anpassung = { hub: 0, ohne: new Set() };
-    if (e.art === "bruecke" && e.werte && !k.anker) { try { anpassung = await anGelaendeAnpassen(v, k, h, e.werte); } catch (err) { console.warn("Geo-Bau Gelände:", err); } }
+    if (e.art === "bruecke" && e.werte && !k.anker && !k.meer) { try { anpassung = (await bis(anGelaendeAnpassen(v, k, h, e.werte), 10000)) || anpassung; } catch (err) { console.warn("Geo-Bau Gelände:", err); } }
     if (anpassung.hub > 0.05) h += anpassung.hub; // ganze Brücke höher setzen, damit sie auf dem echten Ufer aufliegt
     if (nr !== lauf) return;
     let mm = C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(k.lon, k.lat, h));
     // v14.1.0: Bau zwischen zwei Punkten – Anfang und Ende genau auf die echte 3D-Oberfläche legen (leichte Scherung, Teile bleiben senkrecht)
-    if (k.anker?.length === 2) { try { mm = await ankerAnpassen(v, k, h, mm); } catch (err) { console.warn("Geo-Bau Anker:", err); } }
+    if (k.anker?.length === 2) { try { mm = (await bis(ankerAnpassen(v, k, h, mm), 8000)) || mm; } catch (err) { console.warn("Geo-Bau Anker:", err); } }
     licht(v, mm);
     // Überblick: Flussbreite / Abriss-Umrisse
     const ents = aktuell.entities;
@@ -715,14 +720,14 @@
       ents.push(v.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArrayHeights([...g.polygon, g.polygon[0]].flatMap(([la, lo]) => [lo, la, h + 0.6])), width: 2.5, material: C.Color.fromCssColorString("#ff5a4a") } }));
     }
     const titelHoehe = e.art === "hochhaus" ? (e.werte?.hoehe || 60) + 12 : e.art === "bruecke" || e.art === "seilbahn" ? (e.werte?.deck || 8) + 30 : 25;
-    ents.push(v.entities.add({ position: C.Cartesian3.fromDegrees(k.lon, k.lat, h + titelHoehe), label: { text: e.art === "seilbahn" ? `${e.werte.typName} · ${Number(e.werte.laenge).toLocaleString("de-DE")} m · ${Number(e.werte.hoehe).toLocaleString("de-DE")} Hm` : e.art === "bruecke" ? `${e.werte.typName} · ${e.werte.spannweite} m` : e.art === "hochhaus" ? `${e.werte.etagen} Etagen · ${String(e.werte.hoehe).replace(".", ",")} m` : "Abriss", font: "600 15px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true, backgroundColor: C.Color.fromCssColorString("rgba(20,10,2,0.7)"), pixelOffset: new C.Cartesian2(0, -10), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
+    ents.push(v.entities.add({ position: C.Cartesian3.fromDegrees(k.lon, k.lat, h + titelHoehe), label: { text: e.art === "seilbahn" ? `${e.werte.typName} · ${Number(e.werte.laenge).toLocaleString("de-DE")} m · ${Number(e.werte.hoehe).toLocaleString("de-DE")} Hm` : e.art === "bruecke" ? (k.meer ? `${e.werte.typName} · ${(e.werte.spannweite / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} km` : `${e.werte.typName} · ${e.werte.spannweite} m`) : e.art === "hochhaus" ? `${e.werte.etagen} Etagen · ${String(e.werte.hoehe).replace(".", ",")} m` : "Abriss", font: "600 15px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true, backgroundColor: C.Color.fromCssColorString("rgba(20,10,2,0.7)"), pixelOffset: new C.Cartesian2(0, -10), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
     v.scene.requestRender();
     // v10.6.0: vor dem Scan nah an den Bauplatz (Kevin: „nicht aus 20 Kilometer Entfernung“)
     try {
       const lang = e.art === "seilbahn" ? Math.min(2500, e.werte?.spannweite || 600) : e.art === "bruecke" ? (e.werte?.spannweite || 40) + Math.max(0, ...(e.werte?.rampen || [0])) : Math.max(40, (e.werte?.hoehe || 60));
       const nahMitte = C.Cartesian3.fromDegrees(k.lon, k.lat, h + (e.art === "bruecke" || e.art === "seilbahn" ? (e.werte?.deck || 4) / 2 : (e.werte?.hoehe || 40) / 3));
       W3()?.rundflugStopp?.();
-      await flug(v, new C.BoundingSphere(nahMitte, lang / 2), (k.achse || 0) + 40, -24, Math.min(900, Math.max(55, lang * 1.4 + 30)), 2.6);
+      await flug(v, new C.BoundingSphere(nahMitte, lang / 2), (k.achse || 0) + 40, -24, Math.min(k.meer ? 30000 : 900, Math.max(55, lang * 1.4 + 30)), 2.6);
     } catch { /* egal */ }
     if (nr !== lauf) return;
     // v10.5.0: Raster drüberlegen, scannen, in 3D anheben – und dabei erzählen
@@ -754,14 +759,15 @@
     }
     for (const s of folge) {
       if (nr !== lauf || !W3()?.offen?.()) return;
-      if (e.art === "bruecke" || e.art === "seilbahn") { try { await zumBauteil(v, mm, s.teile, k.achse || 0); } catch (err) { console.warn("Geo-Bau Kamera:", err); } }
+      if (e.art === "bruecke" || e.art === "seilbahn") { try { await bis(zumBauteil(v, mm, s.teile, k.achse || 0, k.meer ? 8000 : 400), 6000); } catch (err) { console.warn("Geo-Bau Kamera:", err); } }
       if (nr !== lauf) return;
       const daten = glb(s.teile, k.achse);
       if (!daten) continue;
       const url = URL.createObjectURL(new Blob([daten], { type: "model/gltf-binary" }));
       const satz = e.ansage ? sag(s.sagen) : null;
       try {
-        const m = await C.Model.fromGltfAsync({ url, modelMatrix: mm, upAxis: C.Axis.Z, forwardAxis: C.Axis.X, shadows: handy() ? C.ShadowMode.DISABLED : C.ShadowMode.ENABLED });
+        const m = await bis(C.Model.fromGltfAsync({ url, modelMatrix: mm, upAxis: C.Axis.Z, forwardAxis: C.Axis.X, shadows: handy() ? C.ShadowMode.DISABLED : C.ShadowMode.ENABLED }), 20000);
+        if (!m) throw new Error("Modell kam nicht rechtzeitig");
         if (nr !== lauf || v.isDestroyed()) { URL.revokeObjectURL(url); return; }
         v.scene.primitives.add(m);
         aktuell.modelle.push({ m, url });
@@ -772,7 +778,8 @@
     // Zum Schluss nah ranfliegen, damit man die Details sieht
     if (nr !== lauf || v.isDestroyed()) return;
     try {
-      const gr = e.art === "bruecke" || e.art === "seilbahn" ? (e.werte?.spannweite || 60) : Math.max(40, (e.werte?.hoehe || 60) * 0.8);
+      // v17.4.0 Meeresbrücke (18 km): die Runde geht um die Hauptbrücke mit den Pylonen, sonst wäre alles nur ein Strich
+      const gr = k.meer && e.werte?.hauptfeld ? e.werte.hauptfeld + 2 * (e.werte.seitenfeld || 0) : e.art === "bruecke" || e.art === "seilbahn" ? (e.werte?.spannweite || 60) : Math.max(40, (e.werte?.hoehe || 60) * 0.8);
       const mitte = C.Cartesian3.fromDegrees(k.lon, k.lat, h + (e.art === "bruecke" || e.art === "seilbahn" ? (e.werte?.deck || 8) : (e.werte?.hoehe || 60) / 2));
       W3()?.rundflugStopp?.();
       if (ras) ras.weg();
@@ -851,7 +858,7 @@
   // die Kamera kreist dabei einmal herum, der 3D-Bildschirm wird aufgenommen (MediaRecorder) und am Mac gespeichert.
   let filmt = false;
   async function zeitraffer() {
-    const C = window.Cesium, v = await viewerBereit();
+    const v = await viewerBereit(), C = window.Cesium;
     const a = aktuell;
     if (filmt) return;
     if (!v || !a?.ergebnis || !a.modelle.length || !a.blick) { F().say?.("Warte, bis der Bau fertig ist, dann mache ich das Video."); return; }

@@ -24,6 +24,7 @@ import { statikHochhaus } from "./statik-hochhaus.js";
 import { pfeilerBemessen, ueberbauBemessen, brueckenNachweise } from "./statik-tal.js";
 import { pruefeStandort } from "./standortpruefung.js";
 import { erkenneTunnel, planeTunnel } from "./tunnel.js";
+import { erkenneMeerBruecke, planeMeerBruecke } from "./meerbruecke.js";
 import { baugrundSchaetzen, windzone, nachweis, bemesseBisEsHaelt, nachweisGruppe } from "./ingenieur.js";
 import { bogenSuchen, bemesseBogen, teileBogen, statikBogen, planmappe, ansageBogen } from "./talbogen.js";
 import { BRUECKEN, box, zyl, rohr, profil, fahrbahn, pfeiler, auto, baeume, fmt, r3, ergebnis } from "./bauwerke.js";
@@ -1742,10 +1743,17 @@ async function analysePunktBruecke(job, wunsch, A, B) {
   const l0 = strecke(A, B);
   schritt(job, `Punkt A und B: ${de(l0.L)} m auseinander`);
   if (l0.L < 12) throw Object.assign(new Error(`Die beiden Punkte liegen nur ${de(l0.L)} Meter auseinander. Tipp zwei Stellen an, zwischen denen ein Tal, ein Fluss oder eine Schlucht liegt.`), { nett: true });
+  // v17.4.0: Punkte auf zwei Küsten (Meer dazwischen) → Meeresbrücke mit Pfeilern im Meer
+  const meer = async () => {
+    try { return await planeMeerBruecke({ ...wunsch, punkte: [A, B] }, { finden: ortFinden, ortsname, schritt: (t) => schritt(job, t) }); }
+    catch (err) { if (err.nett && /Tunnel/.test(err.message)) throw err; return null; } // zu tief/zu weit: ehrlich sagen, sonst normal weiter
+  };
+  if (l0.L > 12000) { const e = await meer(); if (e) return e; }
   if (l0.L > 12000) throw Object.assign(new Error(`Zwischen den Punkten liegen ${de(l0.L / 1000, 1)} Kilometer. Tipp die beiden Kanten näher an der Stelle an, die überbrückt werden soll.`), { nett: true });
   schritt(job, "Vermesse das Gelände zwischen den Punkten");
   const p = await profilZwischen(A, B, 20, 21, 241);
   const tal = talZwischen(p);
+  if (tal.tiefe < 10 && l0.L > 3000) { const e = await meer(); if (e) return e; }
   if (tal.laenge > 2100 && wunsch.oderSeilbahn) { schritt(job, "Zu weit für eine Brücke – ich baue die Seilbahn"); return analyseSeilbahn(job, { ...wunsch, art: "seilbahn", typ: null }, A, B); }
   if (tal.laenge > 2100) throw Object.assign(new Error(`Von Kante zu Kante sind es ${de(tal.laenge / 1000, 1)} Kilometer. So weit trägt keine Brücke der Welt, die längste Hängebrücke schafft 2.023 Meter. Sag: „Friday, spann eine Seilbahn drüber“, die schafft das.`), { nett: true });
   const M = p.pr.von(...add(mul(sub(p.pb, p.pa), 0.5 + tal.verschub / Math.max(1, p.L)), p.pa));
@@ -2103,7 +2111,9 @@ let pruefungAn = true;
 export function setzeStandortPruefung(an) { pruefungAn = Boolean(an); }
 export function starte(wunsch, ort, text = "") {
   seq += 1;
-  const job = { id: seq, art: wunsch.art, status: "laeuft", schritt: "Schaue mir die Stelle an", schritte: [], start: Date.now(), ort: { lat: ort.lat, lon: ort.lon, name: ort.name || "" } };
+  // v17.4.0: Länder verbinden (Tunnel/Meeresbrücke) kennt die Stelle erst nach der Suche → nicht vorher nach 0°/0° fliegen
+  const unbekannt = !ort || (ort.lat === 0 && ort.lon === 0);
+  const job = { id: seq, art: wunsch.art, status: "laeuft", schritt: "Schaue mir die Stelle an", schritte: [], start: Date.now(), ort: unbekannt ? null : { lat: ort.lat, lon: ort.lon, name: ort.name || "" } };
   jobs.set(seq, job);
   for (const id of jobs.keys()) if (id < seq - 8) jobs.delete(id);
   (async () => {
@@ -2120,7 +2130,8 @@ export function starte(wunsch, ort, text = "") {
       }
       if (standort) schritt(job, standort.kurz);
     }
-    const ergebnisRoh = wunsch.art === "tunnel" ? await planeTunnel({ ...wunsch, punkte: B ? [A, B] : wunsch.punkte }, { finden: ortFinden, ortsname, schritt: (t) => schritt(job, t) })
+    const ergebnisRoh = wunsch.art === "bruecke" && wunsch.meer ? await planeMeerBruecke({ ...wunsch, punkte: B ? [A, B] : wunsch.punkte }, { finden: ortFinden, ortsname, schritt: (t) => schritt(job, t) })
+      : wunsch.art === "tunnel" ? await planeTunnel({ ...wunsch, punkte: B ? [A, B] : wunsch.punkte }, { finden: ortFinden, ortsname, schritt: (t) => schritt(job, t) })
       : wunsch.art === "seilbahn" ? await (B ? analyseSeilbahn(job, wunsch, A, B) : seilbahnAmOrt(job, wunsch, ort))
       : wunsch.art === "bruecke" && B ? await analysePunktBruecke(job, wunsch, A, B)
         : wunsch.art === "bruecke" ? await analyseBruecke(job, wunsch, ort) : await analyseHochhaus(job, wunsch, ort);
@@ -2200,6 +2211,13 @@ export async function quickCommand(text, opts = {}) {
     if (lj.ergebnis.bogenTal) lj.amtOffen = false; // etwas anderes gesagt: die Frage nach dem Straßenbauamt ist vorbei
   }
   if (R_WERKSTATT.test(t) && letzterJob()?.ergebnis?.werkstattId) return { answer: "Hier Schritt für Schritt.", actions: ["geobau_werkstatt"] };
+  // v17.4.0 Meeresbrücke: „verbinde Deutschland und Dänemark mit einer Brücke“ (vorher ging das an Claude und es kam nichts)
+  const mb = erkenneMeerBruecke(text);
+  if (mb) {
+    const gross = (x) => String(x).replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase());
+    const mj = starte(mb, { lat: 0, lon: 0, name: "" }, text);
+    return { answer: `Ich verbinde ${gross(mb.von)} und ${gross(mb.nach)} mit einer Brücke. Ich suche die beste Stelle und vermesse den Meeresboden.`, actions: ["welt3d", `geobau:${mj.id}`] };
+  }
   // v16.2.0 Tunnel: „verbinde Deutschland und Dänemark mit einem Tunnel“ oder zwei angetippte Punkte + „bau hier einen Tunnel“
   const tw = erkenneTunnel(text);
   if (tw) {

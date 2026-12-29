@@ -89,7 +89,7 @@ export function erkenneTunnel(text) {
 }
 
 // ---------- Höhen und Tiefen ----------
-async function profilHolen(A, B, n, opts = {}) {
+export async function profilHolen(A, B, n, opts = {}) {
   const pts = Array.from({ length: n }, (_, i) => zwischen(A, B, i / (n - 1)));
   const qs = pts.map((p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`).join("|");
   const [gebco, om] = await Promise.allSettled([
