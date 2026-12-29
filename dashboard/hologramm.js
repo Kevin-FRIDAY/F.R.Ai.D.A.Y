@@ -14,6 +14,7 @@
   const BILD = "designs/hologramm-figur.jpg"; // 620×1740, Füße 25 px über der Unterkante
   const BILD_B = 620, BILD_H = 1740;
 
+  let kopfUi = null;
   let buehne = null, gl = null, laeuft = false, gebaut = false, ladeFehler = false;
 
   function ladeSkript(src) {
@@ -39,6 +40,40 @@
       <div class="hg-status" id="hg-status"><i></i><span>BEREIT</span></div>
       <div class="hg-ecke hg-e1"></div><div class="hg-ecke hg-e2"></div>`;
     document.body.prepend(buehne);
+    // Bedienung im Kopf (Nervensystem): Kopfzeile, Legende, Info-Karte, Knöpfe
+    const kd = document.createElement("div");
+    kd.id = "hg-kopf"; kd.hidden = true;
+    kd.innerHTML = `
+      <div class="hk-titel"><b>FRIDAYS GEHIRN</b><span id="hk-zahl">Daten werden geladen …</span></div>
+      <div class="hk-legende"><span><i style="background:#4fb8ff"></i>Wissen</span><span><i style="background:#38e08c"></i>Verbindungen</span><span><i style="background:#ffc44d"></i>Apps</span></div>
+      <div class="hk-tipp">Tippe auf einen großen Punkt</div>
+      <div id="hk-info" hidden><button type="button" class="hk-zu" aria-label="Info schließen">✕</button><small></small><b></b><p></p></div>
+      <div class="hk-knoepfe"><button type="button" id="hk-fenster">Fenster öffnen</button><button type="button" id="hk-raus">✕ Zurück</button></div>`;
+    document.body.appendChild(kd);
+    kopfUi = {
+      zeigen(an) { kd.hidden = !an; html.classList.toggle("hg-imkopf", an); if (!an) $("hk-info").hidden = true; },
+      zahlen(z) { $("hk-zahl").textContent = `${z.wissen} Daten · ${z.verbindung} Verbindungen · ${z.app} Apps`; },
+      info(d) {
+        const box = $("hk-info");
+        if (!d) { box.hidden = true; return; }
+        box.querySelector("small").textContent = d.kicker; box.querySelector("b").textContent = d.titel; box.querySelector("p").textContent = d.text || "";
+        box.style.setProperty("--hk-farbe", `#${d.farbe.getHexString()}`); box.hidden = false;
+      },
+    };
+    kd.querySelector(".hk-zu").addEventListener("click", () => { kopfUi.info(null); gl?.kopfWahl?.(-1); });
+    $("hk-raus").addEventListener("click", () => { const el = gl?.kopfFenster; if (el) el.classList.add("hidden"); else gl?.kopfRaus?.(); });
+    $("hk-fenster").addEventListener("click", () => {
+      const el = gl?.kopfFenster; if (!el) return;
+      kopfUi.zeigen(false);
+      html.style.setProperty("--hg-x", "50%"); html.style.setProperty("--hg-y", "50%");
+      el.classList.remove("hg-versteckt"); el.classList.add("hg-auf"); setTimeout(() => el.classList.remove("hg-auf"), 1100);
+    });
+    // Ziehen dreht das Nervensystem, kurzes Tippen wählt einen Punkt
+    let zug = null;
+    kd.addEventListener("pointerdown", (e) => { if (e.target.closest("button, #hk-info")) return; zug = { x: e.clientX, y: e.clientY, weg: 0 }; if (gl) gl.ziehen = true; });
+    kd.addEventListener("pointermove", (e) => { if (!zug || !gl) return; const dx = e.clientX - zug.x, dy = e.clientY - zug.y; zug.weg += Math.abs(dx) + Math.abs(dy); zug.x = e.clientX; zug.y = e.clientY; gl.kopfDrehen?.(dx, dy); });
+    const los = (e) => { if (!zug) return; const kurz = zug.weg < 8; zug = null; if (gl) gl.ziehen = false; if (kurz) gl?.kopfTippen?.(e.clientX, e.clientY); };
+    kd.addEventListener("pointerup", los); kd.addEventListener("pointercancel", () => { zug = null; if (gl) gl.ziehen = false; });
     $("hg-tippen").addEventListener("click", () => $("reactor")?.click());
     uhr(); setInterval(() => { if (istAn() && !document.hidden) uhr(); }, 5000);
     // Zustand aus #state / Klasse am Reaktor übernehmen
@@ -380,15 +415,65 @@
             vec3 c = mix(vec3(.35, .7, 1.), vec3(1., .6, .25), step(.78, f));
             gl_FragColor = vec4(c, (.32 + puls * .8) * a); }`,
       })));
+      // Knoten: kleine Füll-Neuronen + große Daten-Neuronen (Wissen, Verbindungen, Apps) in eigener Farbe, antippbar
       const pg2 = new THREE.BufferGeometry(); pg2.setFromPoints(kn);
+      const farbeA = new Float32Array(N3 * 3).fill(0.7), grossA = new Float32Array(N3).fill(1);
+      pg2.setAttribute("farbe", new THREE.BufferAttribute(farbeA, 3)); pg2.setAttribute("gross", new THREE.BufferAttribute(grossA, 1));
+      pg2.setAttribute("idx", new THREE.BufferAttribute(Float32Array.from({ length: N3 }, (_, i) => i), 1));
+      netzUni.wahl = { value: -1 };
       netz.add(new THREE.Points(pg2, new THREE.ShaderMaterial({
-        uniforms: { a: netzUni.a, t: uni.t, pGr: uni.pGr }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-        vertexShader: `uniform float pGr; uniform float t; varying float h; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.);
+        uniforms: { a: netzUni.a, t: uni.t, pGr: uni.pGr, wahl: netzUni.wahl }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: `uniform float pGr; uniform float t; uniform float wahl; attribute vec3 farbe; attribute float gross; attribute float idx; varying float h; varying vec3 fc; varying float dg;
+          void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.);
           h = pow(.5 + .5 * sin(t * 3. + position.x * 300. + position.z * 200.), 8.);
-          gl_PointSize = clamp(.0012 * pGr / -mv.z, 1.5, 7.) * (1. + h); gl_Position = projectionMatrix * mv; }`,
-        fragmentShader: `uniform float a; varying float h; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard;
-          gl_FragColor = vec4(mix(vec3(.6, .85, 1.), vec3(1.), h), smoothstep(.5, .1, d) * (.7 + h) * a); }`,
+          float gew = abs(idx - wahl) < .5 ? 2.2 : 1.;
+          fc = farbe; dg = step(1.5, gross);
+          gl_PointSize = clamp(.0012 * pGr / -mv.z, 1.5, 7.) * (1. + h * (1. - dg)) * gross * gew; gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `uniform float a; varying float h; varying vec3 fc; varying float dg; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard;
+          vec3 c = mix(mix(vec3(.6, .85, 1.), vec3(1.), h), fc, dg);
+          float ring = dg * smoothstep(.5, .42, d) * smoothstep(.3, .38, d);
+          gl_FragColor = vec4(mix(c, vec3(1.), ring * .6), (smoothstep(.5, .1, d) * mix(.55 + h, 1.1, dg) + ring) * a); }`,
       })));
+      netz.userData = { kn, farbeA, grossA, pg2, daten: new Array(N3).fill(null) };
+    }
+    // echte Daten auf die Knoten verteilen (Wissen überall, Verbindungen linke Hälfte, Apps rechte Hälfte)
+    async function kopfDatenLaden() {
+      const H = window.FridayHelfer, nd = netz.userData;
+      if (!H?.json || nd.geladen) return;
+      nd.geladen = true;
+      const hex = (f, ers) => { const c = new THREE.Color(); try { c.set(f || ers); } catch { c.set(ers); } return c; };
+      const [db, ue, di, ap] = await Promise.all([H.json("/api/wissen/datenbank?limit=160").catch(() => null), H.json("/api/wissen/uebersicht").catch(() => null),
+        H.json("/api/dienste").catch(() => null), H.json("/api/apps").catch(() => null)]);
+      const q = ue?.quellen || {};
+      const liste = [];
+      for (const e of db?.eintraege || []) liste.push({ art: "wissen", bereich: 0, farbe: hex(q[e.typ]?.farbe, "#4fb8ff"),
+        kicker: `${q[e.typ]?.icon || "•"} ${q[e.typ]?.name || e.typ}${e.at ? " · " + new Date(e.at).toLocaleDateString("de-DE") : ""}`, titel: e.text, text: [e.inhalt, e.info].filter(Boolean).join(" – ") });
+      for (const d of di?.dienste || []) liste.push({ art: "verbindung", bereich: -1, farbe: hex(d.eingerichtet ? "#38e08c" : "#7b8794"),
+        kicker: `🔌 Verbindung · ${d.eingerichtet ? "eingerichtet" : "noch nicht eingerichtet"}`, titel: `${d.emoji || ""} ${d.name}`.trim(), text: d.kurz || "" });
+      for (const a of ap?.apps || []) liste.push({ art: "app", bereich: 1, farbe: hex(a.farbe, "#ffc44d"),
+        kicker: `🧩 App · ${a.artText || ""}`, titel: a.name, text: a.kann || "" });
+      const frei = { "-1": [], 0: [], 1: [] };
+      nd.kn.forEach((k, i) => { frei[k.x < -0.02 ? -1 : k.x > 0.02 ? 1 : 0].push(i); });
+      for (const b of Object.values(frei)) b.sort(() => Math.random() - 0.5);
+      const zaehl = { wissen: 0, verbindung: 0, app: 0 };
+      for (const d of liste) {
+        const topf = d.bereich === 0 ? [frei[0], frei[-1], frei[1]].sort((x, y) => y.length - x.length)[0] : frei[d.bereich];
+        const i = topf.pop(); if (i == null) continue;
+        nd.daten[i] = d; nd.farbeA.set([d.farbe.r, d.farbe.g, d.farbe.b], i * 3); nd.grossA[i] = 3.4; zaehl[d.art]++;
+      }
+      nd.pg2.attributes.farbe.needsUpdate = nd.pg2.attributes.gross.needsUpdate = true;
+      kopfUi?.zahlen(zaehl);
+    }
+    // Antippen im Kopf: nächster Daten-Knoten auf dem Bildschirm (bis 28 px)
+    function kopfTreffer(cx, cy) {
+      const nd = netz.userData, r = cv.getBoundingClientRect(), v = new THREE.Vector3();
+      let best = -1, bd = 28 * 28;
+      netz.updateMatrixWorld();
+      nd.daten.forEach((d, i) => { if (!d) return;
+        v.copy(nd.kn[i]).applyMatrix4(netz.matrixWorld).project(cam); if (v.z > 1) return;
+        const dx = (v.x + 1) / 2 * r.width + r.left - cx, dy = (1 - v.y) / 2 * r.height + r.top - cy, dd = dx * dx + dy * dy;
+        if (dd < bd) { bd = dd; best = i; } });
+      return best;
     }
 
     let comp = null, bloom = null;
@@ -417,6 +502,17 @@
     let zuletzt = 0, staerke = 1, mund = 0, silbe = 0, silbeBis = 0;
     const ss = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
     gl = {
+      kopfLaden: () => kopfDatenLaden(),
+      kopfRaus() { if (!this.rausSeit) this.rausSeit = performance.now(); kopfUi?.zeigen(false); weiter(); },
+      kopfWahl(i) { netzUni.wahl.value = i; },
+      kopfDrehen(dx, dy) { netz.rotation.y += dx * 0.006; netz.rotation.x = Math.max(-0.8, Math.min(0.8, netz.rotation.x + dy * 0.004)); },
+      _kopfZiele() { // nur für Tests: Bildschirm-Lage der Daten-Punkte
+        const nd = netz.userData, r = cv.getBoundingClientRect(), v = new THREE.Vector3(), out = []; netz.updateMatrixWorld();
+        nd.daten.forEach((d, i) => { if (!d) return; v.copy(nd.kn[i]).applyMatrix4(netz.matrixWorld).project(cam);
+          if (Math.abs(v.x) < 0.8 && Math.abs(v.y) < 0.6 && v.z < 1) out.push({ x: (v.x + 1) / 2 * r.width + r.left, y: (1 - v.y) / 2 * r.height + r.top, art: d.art }); });
+        return out;
+      },
+      kopfTippen(x, y) { const i = kopfTreffer(x, y); netzUni.wahl.value = i; kopfUi?.info(i >= 0 ? netz.userData.daten[i] : null); },
       modus: "", intro: 0, // intro = Startzeit (ms) der Globus-Szene, 0 = aus
       bild(jetzt) {
         const t = (jetzt - t0) / 1000, dt = zuletzt ? Math.min(0.05, (jetzt - zuletzt) / 1000) : 0.016;
@@ -439,14 +535,17 @@
         const s = this.festS != null ? this.festS : this.intro ? (jetzt - this.intro) / 1000 : -1; // festS nur für Test-Bilder
         let camFahrt = 0;
         if (s >= 0 && this.szene === "kopf") {
-          // Augen leuchten kurz → Kamera fährt in den Kopf → Nervensystem → Fenster geht aus der Mitte auf
+          // Augen leuchten kurz → Kamera fährt in den Kopf → sie bleibt drin: Nervensystem mit allen Daten zum Antippen.
+          // Raus (✕/Esc/Fenster zu): Kamera fährt zurück. „Fenster öffnen“ zeigt das normale Fenster darüber.
+          const raus = this.rausSeit ? (jetzt - this.rausSeit) / 1000 : 0;
+          const sk = Math.min(s, 2.4);
           uni.augen.value = ss(0, 0.35, s) * (1 - ss(0.8, 1.3, s));
-          camFahrt = ss(0.5, 2.3, s) * (1 - ss(3.4, 4.3, s));
+          camFahrt = ss(0.5, 2.3, sk) * (1 - ss(0, 1.3, raus));
           netz.visible = true;
-          netzUni.a.value = ss(1.2, 2.0, s) * (1 - ss(3.0, 3.6, s));
-          netz.rotation.y = Math.sin(t * 0.3) * 0.25;
-          if (s > 2.6 && !this.aufGemeldet) { this.aufGemeldet = true; this.beiAuf?.(new THREE.Vector3(0, 0, 0)); }
-          if (s > 4.4) { this.intro = 0; this.aufGemeldet = false; uni.augen.value = 0; netz.visible = false; camFahrt = 0; }
+          netzUni.a.value = ss(1.2, 2.0, sk) * (1 - ss(0, 0.6, raus));
+          if (!this.ziehen) netz.rotation.y += dt * 0.05;
+          if (s > 2.2 && !this.aufGemeldet) { this.aufGemeldet = true; this.imKopf = true; kopfUi?.zeigen(true); }
+          if (this.rausSeit && raus > 1.4) { this.intro = 0; this.rausSeit = 0; this.aufGemeldet = false; this.imKopf = false; uni.augen.value = 0; netz.visible = false; camFahrt = 0; netzUni.wahl.value = -1; }
         } else if (s >= 0) {
           const rechts = this.szene === "markt" || this.szene === "werkstatt";
           const handA = ss(0, 0.6, s) * (1 - ss(3.0, 3.6, s));
@@ -517,10 +616,10 @@
   }
 
   // Pause, wenn ein Fenster offen ist (verdeckt die Startseite) oder die Seite im Hintergrund liegt
-  const SZENEN = { lage: "globus", markt: "markt", werkstatt: "werkstatt", brain: "kopf", wissen: "kopf", wachstum: "kopf", cockpit: "kopf" };
+  const SZENEN = { lage: "globus", markt: "markt", werkstatt: "werkstatt", brain: "kopf", wissen: "kopf", wachstum: "kopf", cockpit: "kopf", dienste: "kopf", apps: "kopf" };
   const beobachtet = new Set();
-  const fensterOffen = () => (Boolean(document.querySelector(".sheet:not(.hidden):not(.set-mini)")) && !(gl && gl.intro)) ||
-    (Object.keys(SZENEN).some((id) => $(id) && !$(id).classList.contains("hidden")) && !(gl && gl.intro));
+  const sichtbar = (el) => el && !el.classList.contains("hidden") && !el.classList.contains("hg-versteckt") && !el.classList.contains("hg-auf");
+  const fensterOffen = () => [...document.querySelectorAll(".sheet:not(.set-mini)")].some(sichtbar) || Object.keys(SZENEN).some((id) => sichtbar($(id)));
   const pausiert = () => !istAn() || document.hidden || fensterOffen();
 
   // Lagezentrum / Markt / Werkstatt geht auf → erst die Szene über der Hand, dann öffnet sich das Fenster daraus.
@@ -536,7 +635,8 @@
         if (offen && !warOffen && istAn() && gl && !gl.intro) {
           el.classList.add("hg-versteckt");
           el.classList.remove("hg-auf");
-          gl.szene = szene; gl.intro = performance.now(); gl.aufGemeldet = false;
+          gl.szene = szene; gl.intro = performance.now(); gl.aufGemeldet = false; gl.rausSeit = 0; gl.kopfFenster = szene === "kopf" ? el : null;
+          if (szene === "kopf") { gl.kopfLaden?.(); weiter(); warOffen = offen; return; }   // bleibt im Kopf, bis „Fenster öffnen“ oder ✕
           gl.beiAuf = (ndc) => {
             html.style.setProperty("--hg-x", `${((ndc.x + 1) / 2 * 100).toFixed(1)}%`);
             html.style.setProperty("--hg-y", `${((1 - ndc.y) / 2 * 100).toFixed(1)}%`);
@@ -544,11 +644,15 @@
             el.classList.add("hg-auf");
             setTimeout(() => el.classList.remove("hg-auf"), 1100);
           };
-          // Sicherheitsnetz: spätestens nach 4 s ist das Fenster sichtbar
+          // Sicherheitsnetz: spätestens nach 4 s ist das Fenster sichtbar (nicht beim Kopf: dort entscheidet Kevin)
           setTimeout(() => el.classList.remove("hg-versteckt"), 4000);
           weiter();
         }
-        if (!offen && warOffen) { el.classList.remove("hg-versteckt", "hg-auf"); if (gl && gl.szene === szene) gl.intro = 0; weiter(); }
+        if (!offen && warOffen) {
+          el.classList.remove("hg-versteckt", "hg-auf");
+          if (gl && gl.szene === szene) { if (szene === "kopf" && gl.intro) { gl.kopfRaus?.(); } else gl.intro = 0; }
+          weiter();
+        }
         warOffen = offen;
       }).observe(el, { attributes: true, attributeFilter: ["class"] });
     }

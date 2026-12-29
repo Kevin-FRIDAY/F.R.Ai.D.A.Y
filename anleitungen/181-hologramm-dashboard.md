@@ -19,7 +19,10 @@ Beim ersten Start nach dem Update stellt Friday einmal von selbst auf dieses Des
 - **Alles mit dem Globus** („Friday, zeig mir, was in der Welt passiert“, Lagezentrum, Länder, Welt-Runde …): sie hebt ihren linken Arm, die Hand dreht sich flach nach oben und leuchtet, ein Globus erscheint und schwebt darüber, sie dreht den Kopf zum Globus, schaut ihn an und ihre Augen leuchten etwas auf. Danach geht der Globus auf und das Lagezentrum öffnet sich wie immer. Das dauert etwa 3 Sekunden.
 - **Markt** („Friday, zeig mir den Markt“, Traden): Friday öffnet ihre rechte Hand, darüber schwebt eine Kurs-Tafel mit Kerzen und steigender Linie. Sie schaut sie an, die Augen leuchten etwas auf, dann öffnet sich der Markt daraus.
 - **Werkstatt** („Friday, öffne die Werkstatt“): genauso mit der rechten Hand, nur schweben dort zwei Zahnräder, die sich drehen.
-- **Gehirn, Wissen, Datenbank** („Friday, zeig mir dein Gehirn“, „zeig mir deinen Wissensstand“, Datenbank, Wissens-Wachstum, Gehirn-Cockpit): ihre Augen leuchten kurz auf, dann fährt die Kamera tief in ihren Kopf, bis der Kopf verschwindet. Dann siehst du nur noch ihr Nervensystem aus leuchtenden Neuronen und Bahnen, in denen Signale laufen. Danach öffnet sich das Fenster aus der Mitte.
+- **Gehirn, Wissen, Datenbank, Verbindungen, Apps** („Friday, zeig mir dein Gehirn“, „zeig mir deinen Wissensstand“, Datenbank, Wissens-Wachstum, Gehirn-Cockpit, Verbindungen, App-Zentrale): ihre Augen leuchten kurz auf, dann fährt die Kamera tief in ihren Kopf, bis nur noch ihr Nervensystem zu sehen ist. Du bleibst im Kopf:
+  - Die großen farbigen Punkte sind echte Daten: blau/bunt = Wissen aus der Datenbank, grün = eingerichtete Verbindung (grau = noch nicht eingerichtet), Apps in ihrer App-Farbe. Antippen zeigt, was dahintersteckt.
+  - Ziehen dreht das Nervensystem.
+  - **Fenster öffnen** zeigt das normale Fenster, **✕ Zurück** (oder Esc) fährt wieder aus dem Kopf heraus.
 
 ## Gut zu wissen
 

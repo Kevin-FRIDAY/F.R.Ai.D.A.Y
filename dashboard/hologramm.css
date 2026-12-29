@@ -78,3 +78,33 @@ html[data-design="hologramm"] .hg-auf { animation: hg-auf 1s cubic-bezier(.3, .6
   to { clip-path: circle(150% at var(--hg-x, 60%) var(--hg-y, 45%)); filter: none; }
 }
 @media (prefers-reduced-motion: reduce) { html[data-design="hologramm"] .hg-auf { animation: none; } }
+
+/* v17.8.0 Im Kopf: Nervensystem mit Daten-Punkten (Wissen, Verbindungen, Apps) */
+#hg-kopf { position: fixed; inset: 0; z-index: 60; touch-action: none; color: #fff; font-family: inherit; cursor: crosshair; }
+#hg-kopf[hidden] { display: none; }
+html[data-design="hologramm"].hg-imkopf #hg-buehne .hg-status, html[data-design="hologramm"].hg-imkopf .menu-fab { opacity: 0; pointer-events: none; }
+#hg-kopf .hk-titel { position: absolute; top: 104px; left: 34px; letter-spacing: .3em; font-size: 12px; }
+#hg-kopf .hk-titel b { display: block; font-weight: 400; font-size: 15px; margin-bottom: 6px; }
+#hg-kopf .hk-titel span { opacity: .6; letter-spacing: .12em; }
+#hg-kopf .hk-legende { position: absolute; top: 104px; right: 34px; display: flex; gap: 16px; font-size: 11px; letter-spacing: .12em; opacity: .8; }
+#hg-kopf .hk-legende i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 8px currentColor; }
+#hg-kopf .hk-tipp { position: absolute; bottom: 92px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .25em; opacity: .45; text-transform: uppercase; pointer-events: none; }
+#hg-kopf .hk-knoepfe { position: absolute; bottom: 32px; left: 0; right: 0; display: flex; justify-content: center; gap: 12px; }
+#hg-kopf .hk-knoepfe button { all: unset; cursor: pointer; padding: 11px 20px; border-radius: 999px; font-size: 12px; letter-spacing: .14em;
+  border: 1px solid rgba(143, 208, 255, .45); background: rgba(10, 30, 50, .55); color: #dff1ff; box-shadow: 0 0 18px rgba(95, 180, 255, .18); }
+#hg-kopf .hk-knoepfe button:hover { border-color: #8fd0ff; }
+#hk-info { --hk-farbe: #4fb8ff; position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); width: min(420px, calc(100vw - 32px));
+  padding: 16px 18px 14px; border-radius: 14px; background: rgba(4, 14, 26, .82); border: 1px solid color-mix(in srgb, var(--hk-farbe) 60%, transparent);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--hk-farbe) 25%, transparent); cursor: default; }
+#hk-info[hidden] { display: none; }
+#hk-info small { display: block; font-size: 11px; letter-spacing: .1em; color: var(--hk-farbe); margin-bottom: 6px; padding-right: 26px; }
+#hk-info b { display: block; font-size: 16px; font-weight: 500; margin-bottom: 6px; }
+#hk-info p { margin: 0; font-size: 13px; line-height: 1.5; opacity: .82; max-height: 30vh; overflow: auto; }
+#hk-info .hk-zu { all: unset; cursor: pointer; position: absolute; top: 10px; right: 12px; font-size: 14px; opacity: .7; }
+@media (max-width: 600px) {
+  #hg-kopf .hk-titel { top: 96px; left: 18px; }
+  #hg-kopf .hk-legende { top: auto; bottom: calc(86px + env(safe-area-inset-bottom)); right: 0; left: 0; justify-content: center; }
+  #hg-kopf .hk-tipp { display: none; }
+  #hg-kopf .hk-knoepfe { bottom: calc(26px + env(safe-area-inset-bottom)); }
+  #hk-info { bottom: calc(120px + env(safe-area-inset-bottom)); }
+}
