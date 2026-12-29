@@ -65,3 +65,4 @@ html:has(.sheet:not(.hidden):not(.set-mini)) #bm-knopf.bm-frei { display: none !
   #app .menu-pop .wz-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; overflow-wrap: anywhere; }
   .wz-gruppe > .menu-row:last-child:nth-child(even) { grid-column: 1 / -1; }
 }
+.dz-bild-hologramm.dz-foto { background: url("designs/vorschau-hologramm.jpg") center top / cover no-repeat, #000 !important; }

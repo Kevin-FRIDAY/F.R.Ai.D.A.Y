@@ -1,0 +1,190 @@
+/* 08 Hologramm (v17.8.0) – Kevins neues Dashboard: nur Schwarz + blaue Hologramm-Figur (hologramm.js).
+   Alles andere der Startseite ist ausgeblendet; Fenster, Menü, Update-Balken usw. funktionieren wie immer. */
+#hg-buehne { display: none; }
+html[data-design="hologramm"] { --bg: #000; --cyan: #5fb4ff; --cyan-soft: rgba(95, 180, 255, .35); --akzent-rgb: 95, 180, 255; }
+html[data-design="hologramm"] body { background: #000 !important; }
+html[data-design="hologramm"] body::before,
+html[data-design="hologramm"] body::after,
+html[data-design="hologramm"] .grid-bg,
+html[data-design="hologramm"] .scanline { display: none !important; }
+
+/* Startseite leer räumen (nur wenn angemeldet, Login bleibt wie es ist) */
+html[data-design="hologramm"] #app > .sidebar,
+html[data-design="hologramm"] #app > .center,
+html[data-design="hologramm"] #app > .rightcol { visibility: hidden !important; pointer-events: none !important; }
+html[data-design="hologramm"] #app { background: none !important; z-index: 1; pointer-events: none; }
+html[data-design="hologramm"] #app:not(.hidden) { position: relative; }
+html[data-design="hologramm"] #app > :not(.sidebar):not(.center):not(.rightcol) { pointer-events: auto; }
+
+html[data-design="hologramm"] #hg-buehne {
+  display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; color: #fff;
+  font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+}
+html[data-design="hologramm"] body:has(#app.hidden) #hg-buehne { display: none; }
+#hg-leinwand { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#hg-buehne .hg-logo { position: absolute; top: 28px; left: 34px; letter-spacing: .42em; font-size: 14px; font-weight: 300; }
+#hg-buehne .hg-logo small { display: block; margin-top: 6px; font-size: 9px; letter-spacing: .35em; opacity: .45; }
+#hg-buehne .hg-zeit { position: absolute; top: 24px; right: 34px; text-align: right; }
+#hg-buehne .hg-zeit b { display: block; font-weight: 200; font-size: 34px; letter-spacing: .06em; }
+#hg-buehne .hg-zeit span { font-size: 10px; letter-spacing: .3em; opacity: .5; }
+#hg-buehne .hg-linie { position: absolute; left: 34px; right: 34px; top: 82px; height: 1px;
+  background: linear-gradient(90deg, rgba(255,255,255,.35), rgba(255,255,255,.05) 40%, rgba(255,255,255,.05) 60%, rgba(255,255,255,.35)); }
+#hg-buehne .hg-status { position: absolute; bottom: 34px; left: 0; right: 0; text-align: center; font-size: 10px; letter-spacing: .5em; opacity: .65; transition: opacity .3s; }
+#hg-buehne .hg-status i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #fff; margin-right: 12px; vertical-align: 1px; box-shadow: 0 0 8px #fff; }
+#hg-buehne .hg-status[data-modus="listening"] i, #hg-buehne .hg-status[data-modus="speaking"] i { background: #5fb4ff; box-shadow: 0 0 10px #5fb4ff; animation: hg-puls 1s ease-in-out infinite; }
+#hg-buehne .hg-status[data-modus="thinking"] i { animation: hg-puls .6s ease-in-out infinite; }
+#hg-buehne .hg-status:not([data-modus=""]) { opacity: 1; }
+@keyframes hg-puls { 50% { transform: scale(1.7); opacity: .5; } }
+#hg-buehne .hg-ecke { position: absolute; width: 18px; height: 18px; border: 1px solid rgba(255,255,255,.35); }
+#hg-buehne .hg-e1 { left: 16px; bottom: 16px; border-right: 0; border-top: 0; }
+#hg-buehne .hg-e2 { right: 16px; bottom: 16px; border-left: 0; border-top: 0; }
+/* Tipp-Fläche über der Figur = Sprechen */
+#hg-tippen { position: absolute; left: 50%; top: 13%; width: min(300px, 40vw); height: 74%; transform: translateX(-50%);
+  background: none !important; border: 0 !important; padding: 0; margin: 0; box-shadow: none !important; border-radius: 0 !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important; animation: none !important;
+  pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#hg-tippen::before, #hg-tippen::after { display: none !important; }
+#hg-tippen:focus-visible { outline: 1px dashed rgba(255,255,255,.4); outline-offset: 6px; }
+
+/* Menü-Knopf: schlicht, Glas, unten rechts */
+html[data-design="hologramm"] .menu-fab {
+  top: auto !important; left: auto !important; right: 26px !important; bottom: 26px !important; transform: none !important;
+  width: 46px !important; height: 46px !important; border-radius: 50% !important; z-index: 19;
+  background: rgba(255,255,255,.04) !important; color: #fff !important;
+  border: 1px solid rgba(255,255,255,.3) !important; box-shadow: 0 0 18px rgba(95,180,255,.18) !important; backdrop-filter: blur(8px);
+}
+html[data-design="hologramm"] .menu-fab:hover { border-color: #5fb4ff !important; box-shadow: 0 0 22px rgba(95,180,255,.45) !important; }
+html[data-design="hologramm"] .menu-fab svg { width: 20px; height: 20px; }
+@media (min-width: 901px) {
+  html[data-design="hologramm"] .menu-pop { top: auto !important; left: auto !important; right: 26px !important; bottom: 84px !important; }
+}
+
+@media (max-width: 600px) {
+  #hg-buehne .hg-logo { top: calc(env(safe-area-inset-top) + 20px); left: 22px; font-size: 12px; }
+  #hg-buehne .hg-zeit { top: calc(env(safe-area-inset-top) + 16px); right: 22px; }
+  #hg-buehne .hg-zeit b { font-size: 26px; }
+  #hg-buehne .hg-linie { left: 22px; right: 22px; top: calc(env(safe-area-inset-top) + 70px); }
+  #hg-buehne .hg-status { bottom: calc(env(safe-area-inset-bottom) + 30px); }
+  html[data-design="hologramm"] .menu-fab { right: 18px !important; bottom: calc(env(safe-area-inset-bottom) + 18px) !important; }
+  #hg-tippen { width: 52vw; }
+}
+@media (prefers-reduced-motion: reduce) { #hg-buehne .hg-status i { animation: none !important; } }
+
+/* Globus-Szene (hologramm.js): Lagezentrum wartet unsichtbar, bis der Globus über Fridays Hand „aufgeht“ */
+html[data-design="hologramm"] .hg-versteckt { opacity: 0 !important; pointer-events: none !important; }
+html[data-design="hologramm"] .hg-auf { animation: hg-auf 1s cubic-bezier(.3, .6, .2, 1) both; }
+@keyframes hg-auf {
+  from { clip-path: circle(0% at var(--hg-x, 60%) var(--hg-y, 45%)); filter: brightness(1.8); }
+  to { clip-path: circle(150% at var(--hg-x, 60%) var(--hg-y, 45%)); filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { html[data-design="hologramm"] .hg-auf { animation: none; } }
+
+/* v17.8.0 Im Kopf: Nervensystem mit Daten-Punkten (Wissen, Verbindungen, Apps) */
+#hg-kopf { position: fixed; inset: 0; z-index: 60; touch-action: none; color: #fff; font-family: inherit; cursor: crosshair; }
+#hg-kopf[hidden] { display: none; }
+html[data-design="hologramm"].hg-imkopf #hg-buehne .hg-status, html[data-design="hologramm"].hg-imkopf .menu-fab { opacity: 0; pointer-events: none; }
+#hg-kopf .hk-titel { position: absolute; top: 104px; left: 34px; letter-spacing: .3em; font-size: 12px; }
+#hg-kopf .hk-titel b { display: block; font-weight: 400; font-size: 15px; margin-bottom: 6px; }
+#hg-kopf .hk-titel span { opacity: .6; letter-spacing: .12em; }
+#hg-kopf .hk-legende { position: absolute; top: 104px; right: 34px; display: flex; gap: 16px; font-size: 11px; letter-spacing: .12em; opacity: .8; }
+#hg-kopf .hk-legende i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 8px currentColor; }
+#hg-kopf .hk-tipp { position: absolute; bottom: 92px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .25em; opacity: .45; text-transform: uppercase; pointer-events: none; }
+#hg-kopf .hk-knoepfe { position: absolute; bottom: 32px; left: 0; right: 0; display: flex; justify-content: center; gap: 12px; }
+#hg-kopf .hk-knoepfe button { all: unset; cursor: pointer; padding: 11px 20px; border-radius: 999px; font-size: 12px; letter-spacing: .14em;
+  border: 1px solid rgba(143, 208, 255, .45); background: rgba(10, 30, 50, .55); color: #dff1ff; box-shadow: 0 0 18px rgba(95, 180, 255, .18); }
+#hg-kopf .hk-knoepfe button:hover { border-color: #8fd0ff; }
+#hk-info { --hk-farbe: #4fb8ff; position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); width: min(420px, calc(100vw - 32px));
+  padding: 16px 18px 14px; border-radius: 14px; background: rgba(4, 14, 26, .82); border: 1px solid color-mix(in srgb, var(--hk-farbe) 60%, transparent);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--hk-farbe) 25%, transparent); cursor: default; }
+#hk-info[hidden] { display: none; }
+#hk-info small { display: block; font-size: 11px; letter-spacing: .1em; color: var(--hk-farbe); margin-bottom: 6px; padding-right: 26px; }
+#hk-info b { display: block; font-size: 16px; font-weight: 500; margin-bottom: 6px; }
+#hk-info p { margin: 0; font-size: 13px; line-height: 1.5; opacity: .82; max-height: 30vh; overflow: auto; }
+#hk-info .hk-zu { all: unset; cursor: pointer; position: absolute; top: 10px; right: 12px; font-size: 14px; opacity: .7; }
+@media (max-width: 600px) {
+  #hg-kopf .hk-titel { top: 96px; left: 18px; }
+  #hg-kopf .hk-legende { top: auto; bottom: calc(86px + env(safe-area-inset-bottom)); right: 0; left: 0; justify-content: center; }
+  #hg-kopf .hk-tipp { display: none; }
+  #hg-kopf .hk-knoepfe { bottom: calc(26px + env(safe-area-inset-bottom)); }
+  #hk-info { bottom: calc(120px + env(safe-area-inset-bottom)); }
+}
+
+/* v17.8.0 Menü + Untermenüs im Hologramm-Stil: Schwarz, feine blaue Linien, weiße Schrift – alle Bereiche gleich */
+html[data-design="hologramm"] #menu-pop,
+html[data-design="hologramm"] #menu-pop *,
+html[data-design="hologramm"] #sammel,
+html[data-design="hologramm"] #sammel * {
+  --c: #8fd0ff !important; --wz-c: #8fd0ff !important; --gs-c: #8fd0ff !important; --mc: #8fd0ff !important; --e-akz: #8fd0ff !important;
+  --cyan: #8fd0ff !important; --akzent-rgb: 143, 208, 255 !important; --glas-rgb: 4, 10, 18 !important; --tief-rgb: 0, 0, 0 !important;
+  --line: rgba(143, 208, 255, .2) !important; --u-rand-soft: rgba(143, 208, 255, .2) !important;
+  font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif !important;
+  text-shadow: none !important;
+}
+html[data-design="hologramm"] #menu-pop {
+  background: rgba(0, 0, 0, .88) !important; border: 1px solid rgba(143, 208, 255, .28) !important; border-radius: 20px !important;
+  box-shadow: 0 0 60px rgba(95, 180, 255, .12), inset 0 0 0 1px rgba(255, 255, 255, .02) !important;
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+html[data-design="hologramm"] #menu-pop::before, html[data-design="hologramm"] #menu-pop::after { display: none !important; }
+html[data-design="hologramm"] #menu-pop .wz-kopf { border-bottom: 1px solid rgba(143, 208, 255, .14) !important; background: none !important; }
+html[data-design="hologramm"] #menu-pop .wz-titel b {
+  font-weight: 300 !important; letter-spacing: .42em !important; color: #fff !important; -webkit-text-fill-color: #fff !important; background: none !important; filter: none !important;
+}
+html[data-design="hologramm"] #menu-pop .wz-titel small, html[data-design="hologramm"] #menu-pop .wz-titel span { color: rgba(255, 255, 255, .45) !important; letter-spacing: .15em; }
+html[data-design="hologramm"] #menu-pop .wz-suche {
+  background: rgba(255, 255, 255, .03) !important; border: 1px solid rgba(143, 208, 255, .25) !important; border-radius: 999px !important; box-shadow: none !important;
+}
+html[data-design="hologramm"] #menu-pop .wz-suche input { color: #fff !important; }
+html[data-design="hologramm"] #menu-pop .wz-suche svg { color: #8fd0ff !important; stroke: #8fd0ff !important; }
+html[data-design="hologramm"] #menu-pop .wz-gruppe {
+  background: rgba(143, 208, 255, .025) !important; border: 1px solid rgba(143, 208, 255, .14) !important; border-radius: 14px !important; box-shadow: none !important;
+}
+html[data-design="hologramm"] #menu-pop .wz-gruppe::before, html[data-design="hologramm"] #menu-pop .wz-gruppe::after { display: none !important; }
+html[data-design="hologramm"] #menu-pop .menu-sep { color: rgba(255, 255, 255, .55) !important; font-weight: 400 !important; letter-spacing: .38em !important; }
+html[data-design="hologramm"] #menu-pop .menu-row { background: transparent !important; border-radius: 10px !important; box-shadow: none !important; border-color: transparent !important; }
+html[data-design="hologramm"] #menu-pop .menu-row:hover, html[data-design="hologramm"] #menu-pop .menu-row:focus-visible { background: rgba(143, 208, 255, .08) !important; }
+html[data-design="hologramm"] #menu-pop .menu-row > svg, html[data-design="hologramm"] #sammel .md-f > svg, html[data-design="hologramm"] #sammel .md-ring {
+  color: #d6eeff !important; stroke: #d6eeff !important; background: rgba(143, 208, 255, .05) !important;
+  border: 1px solid rgba(143, 208, 255, .3) !important; box-shadow: none !important; filter: none !important;
+}
+html[data-design="hologramm"] #menu-pop .wz-name { color: #fff !important; font-weight: 400 !important; }
+html[data-design="hologramm"] #menu-pop .wz-hint { color: rgba(255, 255, 255, .42) !important; }
+html[data-design="hologramm"] #menu-pop .wz-zahl {
+  background: none !important; border: 1px solid rgba(143, 208, 255, .35) !important; color: #cfe9ff !important; box-shadow: none !important; font-style: normal;
+}
+html[data-design="hologramm"] #menu-pop .wz-zu, html[data-design="hologramm"] #sammel .gs-zu {
+  background: transparent !important; border: 1px solid rgba(143, 208, 255, .35) !important; color: #fff !important; box-shadow: none !important; border-radius: 50% !important;
+}
+
+/* Untermenü (#sammel, wird für alle Bereiche benutzt) */
+html[data-design="hologramm"] #sammel .sheet-box {
+  background: rgba(0, 0, 0, .9) !important; background-image: none !important; border: 1px solid rgba(143, 208, 255, .3) !important; border-radius: 20px !important;
+  box-shadow: 0 0 70px rgba(95, 180, 255, .14) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+html[data-design="hologramm"] #sammel .sheet-box::before, html[data-design="hologramm"] #sammel .sheet-box::after,
+html[data-design="hologramm"] #sammel .gs-kopf::before, html[data-design="hologramm"] #sammel .gs-kopf::after,
+html[data-design="hologramm"] #sammel .md-detail::before, html[data-design="hologramm"] #sammel .md-detail::after { display: none !important; }
+html[data-design="hologramm"] #sammel .gs-kopf { background: none !important; border-bottom: 1px solid rgba(143, 208, 255, .14) !important; box-shadow: none !important; border-radius: 0 !important; }
+html[data-design="hologramm"] #sammel .gs-kopf h2, html[data-design="hologramm"] #sammel .md-kopf-t b, html[data-design="hologramm"] #sammel .md-kopf-t strong {
+  font-weight: 300 !important; letter-spacing: .32em !important; color: #fff !important; -webkit-text-fill-color: #fff !important; background: none !important;
+}
+html[data-design="hologramm"] #sammel .gs-kicker, html[data-design="hologramm"] #sammel .md-kopf-t small { color: rgba(255, 255, 255, .5) !important; letter-spacing: .3em !important; }
+html[data-design="hologramm"] #sammel .gs-kern { filter: grayscale(1) brightness(1.4); }
+html[data-design="hologramm"] #sammel .gs-live { background: none !important; border: 1px solid rgba(143, 208, 255, .25) !important; color: rgba(255, 255, 255, .7) !important; }
+html[data-design="hologramm"] #sammel .md-kopf, html[data-design="hologramm"] #sammel .md-detail {
+  background: none !important; border-color: rgba(143, 208, 255, .14) !important; box-shadow: none !important;
+}
+html[data-design="hologramm"] #sammel .md-f {
+  background: rgba(143, 208, 255, .025) !important; border: 1px solid rgba(143, 208, 255, .16) !important; border-radius: 12px !important; box-shadow: none !important;
+}
+html[data-design="hologramm"] #sammel .md-f:hover, html[data-design="hologramm"] #sammel .md-f:focus-visible { border-color: rgba(143, 208, 255, .55) !important; background: rgba(143, 208, 255, .07) !important; }
+html[data-design="hologramm"] #sammel .md-f, html[data-design="hologramm"] #sammel .md-f * { color: #fff !important; }
+html[data-design="hologramm"] #sammel .md-ft small, html[data-design="hologramm"] #sammel .md-ft span { color: rgba(255, 255, 255, .45) !important; }
+html[data-design="hologramm"] #sammel .md-pfeil { color: #8fd0ff !important; }
+html[data-design="hologramm"] #sammel .md-kopf-t > :not(small):not(b):not(strong) { color: rgba(255, 255, 255, .55) !important; border-color: rgba(143, 208, 255, .18) !important; }
+html[data-design="hologramm"] #sammel .gs-uhr { color: rgba(255, 255, 255, .7) !important; }
+html[data-design="hologramm"] #menu-pop { background: rgba(0, 0, 0, .95) !important; }
+@media (max-width: 600px) {
+  html[data-design="hologramm"] #sammel .gs-kopf h2 { letter-spacing: .14em !important; font-size: 17px !important; }
+  html[data-design="hologramm"] #menu-pop .wz-titel b { letter-spacing: .24em !important; }
+}
