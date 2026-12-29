@@ -96,7 +96,8 @@
     const pos = Number(d.stelle) || 0;
     let ziel = 0;
     stellen.forEach((x, i) => { if (x >= 0 && x <= pos + 2) ziel = i; });
-    if (d.ende) ziel = plan.schritte.length - 1;
+    // v17.5.1: Bricht die Stimme vorzeitig ab (stumm, kein Ton), nicht alles überspringen – der Takt baut weiter.
+    if (d.ende) { if (schritt >= plan.schritte.length - 1 - 1) ziel = plan.schritte.length - 1; else { ziel = schritt; sprachZuletzt = 0; } }
     zuSchritt(ziel);
   });
   addEventListener("friday-aktionen", (e) => {
