@@ -153,3 +153,50 @@ test("Vorstellungen verstehen", () => {
   assert.equal(v("Licht an"), null);
   assert.equal(v("ja"), null);
 });
+
+// v17.3.1: Kevin – „die ganze Zeit redet sie von allein, sagt, sie kennt die Stimme nicht, und fragt, wer da ist“
+test("v17.3.1: Friday fragt höchstens einmal pro halbe Stunde, nur bei ganzen Sätzen", () => {
+  s._fragePauseWeg();
+  const tv1 = stimme(), tv2 = stimme(), tv3 = stimme();
+  // Satzfetzen (Fernseher, „hm ja“) → nie nachfragen
+  let r = sag("hm ja", tv1);
+  assert.equal(r.answer, undefined);
+  assert.equal(r.gast, true);
+  // Erste klar fremde Stimme mit ganzem Satz → eine Frage
+  r = sag("Und jetzt das Wetter für morgen", tv1);
+  assert.match(r.answer, /wer sind Sie/);
+  // Antwort ist keine Vorstellung (Fernseher redet weiter) → still aufhören, nicht nachhaken, Satz nicht ausführen
+  r = sag("Im Norden bleibt es trocken und kühl", tv1);
+  assert.equal(r.answer, "Okay.");
+  assert.equal(r.actions.includes("zuhoeren"), false);
+  assert.equal(r.weiter, undefined);
+  // Andere fremde Stimmen gleich danach → keine neue Frage, nur Gast
+  for (const v of [tv2, tv3]) {
+    r = sag("Das ist eine ganz normale Sendung heute", v);
+    assert.equal(r.answer, undefined);
+    assert.deepEqual([r.gast, r.weiter], [true, "Das ist eine ganz normale Sendung heute"]);
+  }
+});
+
+test("v17.3.1: knapp unter der Schwelle (z. B. Boss mit anderem Mikro) → keine Frage, normal weiter", () => {
+  s._fragePauseWeg();
+  // Kevins Stimme stark verrauscht: nicht sicher erkannt, aber auch nicht klar fremd
+  const halb = kevin.map((x, i) => x * 0.3 + fremd[i] * 0.7);
+  const id = s._probeAusAbdruck(halb);
+  const sc = s.vergleichen(halb.map((x) => x)).score;
+  assert.ok(sc < 0.5 && sc >= 0.3, `Testwert liegt nicht im Zwischenbereich: ${sc}`);
+  const r = s.vorab({ text: "Wie wird das Wetter morgen?", kanal: "web", probe: id });
+  assert.ok(r === null || r.weiter === "Wie wird das Wetter morgen?");
+  assert.equal(r?.answer, undefined);
+});
+
+test("v17.3.1: „Friday, frag nicht mehr, wer da ist“ schaltet das Nachfragen ab", () => {
+  s._fragePauseWeg();
+  let r = sag("Frag nicht mehr nach fremden Stimmen", kevin);
+  assert.match(r.answer, /nicht mehr/);
+  assert.equal(s.einstellungen().fremdeFragen, false);
+  r = sag("Wie spät ist es eigentlich gerade?", stimme());
+  assert.deepEqual([r.answer, r.gast], [undefined, true]);
+  r = sag("Frag wieder nach fremden Stimmen", kevin);
+  assert.equal(s.einstellungen().fremdeFragen, true);
+});

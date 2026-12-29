@@ -24,6 +24,13 @@ Friday: *„… Darf ich mir deine Stimme merken?“* → **Ja**: gespeichert, d
 
 Du kannst auch für die Person antworten („Das ist meine Schwester Lisa“) – das **Ja** muss sie aber selbst sagen.
 
+Seit v17.3.1 fragt Friday nur noch, wenn
+- jemand wirklich mit ihr spricht (gesagt, nicht geklickt), und zwar einen ganzen Satz (mindestens 3 Wörter),
+- die Stimme **klar** fremd klingt (knapp daneben, z. B. du mit anderem Mikrofon: kein Nachfragen),
+- in der letzten halben Stunde noch keine Frage kam (egal von welcher Stimme).
+
+Kommt auf „Wer sind Sie?“ keine Vorstellung (zum Beispiel weil der Fernseher weiterredet), sagt Friday nur „Okay.“ und hört auf. Den Satz davor führt sie dann nicht aus. Ihre eigene Stimme und der Nachhall danach zählen nie als Stimmprobe.
+
 ## Was wer darf
 
 - 👑 **Besitzer** (du): alles wie bisher.
@@ -36,6 +43,7 @@ Du kannst auch für die Person antworten („Das ist meine Schwester Lisa“) �
 - „Friday, wer spricht gerade?“
 - „Friday, welche Stimmen kennst du?“
 - „Friday, vergiss die Stimme von Lisa“ (nur der Besitzer)
+- „Friday, frag nicht mehr nach fremden Stimmen“ / „Friday, frag wieder nach fremden Stimmen“
 - „Friday, Stimm-Erkennung aus / an“
 
 ## Datenschutz

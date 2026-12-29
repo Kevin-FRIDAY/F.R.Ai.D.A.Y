@@ -35,6 +35,11 @@ const UNSICHER_ABSTAND = 0.12;       // knapp darunter: unsicher → weder begr�
 const PROBE_GUELTIG_MS = 2 * 60 * 1000;
 const DIALOG_MS = 3 * 60 * 1000;
 const ABGELEHNT_MS = 30 * 60 * 1000;
+// v17.3.1: Friday fragte ständig „wer sind Sie?“ – bei Fernseher, Geräuschen oder wenn die Probe schlecht war.
+// Jetzt fragt sie nur noch bei einer klar fremden Stimme, bei einem richtigen Satz, und danach eine ganze Weile nicht mehr.
+const FRAGE_ABSTAND = 0.2;            // nur nachfragen, wenn der Abdruck klar unter der Schwelle liegt (Standard < 0,30)
+const FRAGE_PAUSE_MS = 30 * 60 * 1000; // nach einer Frage ohne Ergebnis: 30 Min. niemanden mehr fragen
+const FRAGE_MIN_WOERTER = 3;          // „hm“, „ja“, Satzfetzen vom Fernseher → nie nachfragen
 const GRUSS_PAUSE_MS = 3 * 3600 * 1000;
 
 export const MODELL = {
@@ -362,6 +367,8 @@ export function verbinden(h = {}) { hooks = { ...hooks, ...h }; }
 
 const istAbgelehnt = (emb) => { const t = Date.now(); for (let i = abgelehnt.length - 1; i >= 0; i--) if (abgelehnt[i].bis < t) abgelehnt.splice(i, 1); return emb && abgelehnt.some((a) => cos(a.emb, emb) >= 0.5); };
 const merkeAbgelehnt = (emb) => { if (emb) abgelehnt.push({ emb, bis: Date.now() + ABGELEHNT_MS }); };
+let fragePauseBis = 0;              // bis dahin fragt Friday keine fremde Stimme mehr (gilt für alle Stimmen)
+const fragePause = (ms = FRAGE_PAUSE_MS) => { fragePauseBis = Math.max(fragePauseBis, Date.now() + ms); };
 const gleicheStimme = (a, b) => a && b && cos(a, b) >= Math.max(0.4, einstellungen().schwelle - 0.08);
 const antwort = (answer, actions = []) => ({ answer, actions: ["stimme", ...actions] });
 
@@ -389,7 +396,7 @@ export function vorab({ text = "", kanal = "web", probe = null, mode = "normal" 
   const erg = pr?.ergebnis || null;
   const fertig = bereit();
   let d = dialoge.get(kanal);
-  if (d && Date.now() - d.zeit > DIALOG_MS) { dialoges(kanal); d = null; }
+  if (d && Date.now() - d.zeit > DIALOG_MS) { if (d.schritt === "wer" || d.schritt === "zustimmung") fragePause(); dialoges(kanal); d = null; }
 
   // 1. Ausdrückliche Befehle rund um Stimmen
   const befehl = sprachBefehl(t, { kanal, emb, erg, fertig });
@@ -420,7 +427,11 @@ export function vorab({ text = "", kanal = "web", probe = null, mode = "normal" 
   if (erg?.art === "unbekannt" && emb) {
     const hatBesitzer = lesen().personen.some((x) => x.rolle === "besitzer");
     if (!hatBesitzer) return null;
-    if (!e.fremdeFragen || istAbgelehnt(emb)) return { weiter: text, vor: "", gast: true };
+    // Nicht klar fremd (z. B. Boss mit anderem Mikro, Hall, Fernseher im Hintergrund): einfach normal weitermachen.
+    if ((erg.score ?? 0) >= e.schwelle - FRAGE_ABSTAND) return null;
+    const woerter = t.split(/\s+/).filter((w) => /[a-zäöüß]{2,}/.test(w)).length;
+    if (!e.fremdeFragen || istAbgelehnt(emb) || Date.now() < fragePauseBis || woerter < FRAGE_MIN_WOERTER) return { weiter: text, vor: "", gast: true };
+    fragePause(); // höchstens eine Frage pro halbe Stunde, egal was danach passiert
     dialoge.set(kanal, { schritt: "wer", abdruecke: [emb], ref: emb, name: "", beziehung: "", rolle: "gast", befehl: text, zeit: Date.now(), versuche: 0 });
     eintragen({ bereich: "sicherheit", titel: "Unbekannte Stimme", text: "Friday fragt nach, wer spricht." });
     return antwort("Oh, Boss, diese Stimme kenne ich nicht. Hallo, wer sind Sie?", ["zuhoeren", "stimme_fremd"]);
@@ -482,8 +493,11 @@ function dialogSchritt(d, { t, text, kanal, emb, erg }) {
     if (!vonFremd) { dialoges(kanal); return null; }
     if (NEIN.test(t)) return abbrechenAlsGast("Alles klar, dann ohne Namen. Ich merke mir nichts.");
     if (!v) {
-      if (++d.versuche >= 2) return abbrechenAlsGast("Ich habe den Namen nicht verstanden. Kein Problem, ich merke mir nichts.");
-      return antwort("Entschuldigung, das habe ich nicht verstanden. Wie heißt du?", ["zuhoeren", "stimme_fremd"]);
+      // Keine Vorstellung (oft Fernseher oder Leute, die miteinander reden): nicht noch mal fragen,
+      // den zurückgehaltenen Satz auch nicht ausführen – einfach still aufhören.
+      dialoges(kanal);
+      merkeAbgelehnt(d.ref);
+      return antwort("Okay.");
     }
     if (emb) d.abdruecke.push(emb);
     d.name = v.name || d.name;
@@ -506,7 +520,7 @@ function dialogSchritt(d, { t, text, kanal, emb, erg }) {
     if (!vonFremd && (ja || nein)) return antwort(`Das muss ${anzeigeName(d.name, d.beziehung)} bitte selbst sagen.`, ["zuhoeren", "stimme_frage"]);
     if (nein) return abbrechenAlsGast("Kein Problem, ich merke mir deine Stimme nicht.");
     if (!ja) {
-      if (++d.versuche >= 3) return abbrechenAlsGast("Dann lasse ich es. Ich merke mir nichts.");
+      if (++d.versuche >= 2) return abbrechenAlsGast("Dann lasse ich es. Ich merke mir nichts.");
       return antwort("Sag bitte einfach ja oder nein.", ["zuhoeren", "stimme_frage"]);
     }
     if (emb && vonFremd) d.abdruecke.push(emb);
@@ -521,6 +535,7 @@ function dialogSchritt(d, { t, text, kanal, emb, erg }) {
       return d.befehl ? { weiter: d.befehl, vor: satz, gast: true } : antwort(satz);
     }
     if (rolle === "familie") { try { hooks.profilAnlegen?.(p); } catch { /* egal */ } }
+    fragePauseBis = 0;
     aktuell.set(kanal, { person: p, zeit: Date.now() });
     zuletztGesehen.set(p.id, Date.now());
     const satz = `Danke, ${p.name}! Ab jetzt erkenne ich deine Stimme.`;
@@ -591,6 +606,17 @@ function sprachBefehl(t, { kanal, emb, erg, fertig }) {
     return antwort(`Erledigt. Die Stimme von ${p.name} ist gelöscht.`, ["stimmen_neu"]);
   }
 
+  if (/^(frag|frage) (nicht mehr|nie mehr|niemanden mehr)( nach)?( fremden| unbekannten)?( stimmen)?$|^(hör|hoer|hör) auf( zu fragen)?,? wer (da ist|spricht|das ist)$|^frag nicht( mehr)?,? wer (da ist|spricht)$/.test(t)) {
+    if (besitzer && !istBesitzer && erg?.art === "bekannt") return antwort(`Das darf nur ${besitzer.name}.`);
+    einstellen({ fremdeFragen: false });
+    dialoges(kanal);
+    return antwort("Alles klar. Ich frage fremde Stimmen nicht mehr, wer sie sind. Sie dürfen trotzdem mit mir reden, nur ohne Privates.", ["stimmen_neu"]);
+  }
+  if (/^(frag|frage) (wieder|ruhig) (nach )?(fremden |unbekannten )?stimmen( nach)?$|^frag wieder,? wer (da ist|spricht)$/.test(t)) {
+    if (besitzer && !istBesitzer) return antwort(`Das darf nur ${besitzer.name}.`);
+    einstellen({ fremdeFragen: true });
+    return antwort("Gut. Bei fremden Stimmen frage ich wieder nach, aber höchstens einmal pro halbe Stunde.", ["stimmen_neu"]);
+  }
   if (/^stimm(-| )?erkennung (aus|ausschalten|abschalten)$|^(schalte |schalt )?(die )?stimm(-| )?erkennung aus$/.test(t)) {
     if (besitzer && !istBesitzer) return antwort(`Das darf nur ${besitzer.name}.`);
     einstellen({ an: false });
@@ -604,7 +630,8 @@ function sprachBefehl(t, { kanal, emb, erg, fertig }) {
 }
 
 /** Für Tests */
-export function _reset() { zustand = null; dialoge.clear(); abgelehnt.length = 0; aktuell.clear(); zuletztGesehen.clear(); proben.clear(); }
+export function _fragePauseWeg() { fragePauseBis = 0; }
+export function _reset() { fragePauseBis = 0; zustand = null; dialoge.clear(); abgelehnt.length = 0; aktuell.clear(); zuletztGesehen.clear(); proben.clear(); }
 
 // ---------------- API ----------------
 function rohKoerper(req, max = 1024 * 1024) {
