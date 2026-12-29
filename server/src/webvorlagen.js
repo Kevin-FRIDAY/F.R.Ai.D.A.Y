@@ -1,13 +1,19 @@
 // v1.158.0 Profi-Vorlagen der Webseiten-Werkstatt: 6 Stile × 14 Branchen.
+// v17.6.0 Edel-Schliff: 2 neue Luxus-Stile (Editorial, Noir), Vorhang-Intro, Wort-für-Wort-Überschrift,
+// Bild-Enthüllung mit Tiefe, Manifest das beim Scrollen aufleuchtet, nummerierte Kapitel, Galerie-Großansicht,
+// magnetische Knöpfe, Menü zeigt den aktuellen Abschnitt, feines Filmkorn, große Wortmarke im Fuß.
 // Baut ohne Claude in unter einer Sekunde eine hochwertige, animierte, responsive Seite mit 11 Abschnitten.
 // Dient als Sofort-Vorlage, als Rettung, wenn Claude ausfällt, und als Design-Vorgabe für Claude.
 
 export const STILE = {
   neon: { name: "Neon Future", dunkel: true, bg: "#05060a", bg2: "#0b0f18", card: "rgba(255,255,255,.045)", line: "rgba(255,255,255,.10)", text: "#eef2f8", muted: "#9aa6ba", a1: "#ff8a1e", a2: "#22d3ee", kopf: "Space Grotesk", fliess: "Inter", radius: 18, beschreibung: "dunkel, Neon-Orange und Cyan, Glas-Optik, leuchtende Kanten" },
-  elegant: { name: "Elegant Gold", dunkel: true, bg: "#0e0c0a", bg2: "#17130f", card: "rgba(255,240,220,.04)", line: "rgba(233,213,167,.16)", text: "#f4ede3", muted: "#b9ad9b", a1: "#c9a86a", a2: "#f0dcae", kopf: "Playfair Display", fliess: "Inter", radius: 6, beschreibung: "edel, fast schwarz mit Gold, große Serifenschrift, viel Luft" },
+  elegant: { name: "Elegant Gold", dunkel: true, bg: "#0e0c0a", bg2: "#17130f", card: "rgba(255,240,220,.04)", line: "rgba(233,213,167,.16)", text: "#f4ede3", muted: "#b9ad9b", a1: "#c9a86a", a2: "#f0dcae", kopf: "Playfair Display", fliess: "Inter", radius: 6, serif: true, beschreibung: "edel, fast schwarz mit Gold, große Serifenschrift, viel Luft" },
   hell: { name: "Clean Modern", dunkel: false, bg: "#f7f9fc", bg2: "#edf1f7", card: "#ffffff", line: "rgba(15,23,42,.09)", text: "#0f172a", muted: "#556074", a1: "#2563eb", a2: "#7c3aed", kopf: "Plus Jakarta Sans", fliess: "Inter", radius: 16, beschreibung: "hell, klar, Blau-Violett-Verlauf, weiße Karten mit weichen Schatten" },
-  natur: { name: "Natur & Wärme", dunkel: false, bg: "#faf6ef", bg2: "#f1eadd", card: "#fffdf8", line: "rgba(60,45,25,.12)", text: "#26211a", muted: "#6f665a", a1: "#3f7d4f", a2: "#c0843d", kopf: "Fraunces", fliess: "Inter", radius: 22, beschreibung: "warm, Creme mit Waldgrün und Honig, runde Formen, freundlich" },
+  natur: { name: "Natur & Wärme", dunkel: false, bg: "#faf6ef", bg2: "#f1eadd", card: "#fffdf8", line: "rgba(60,45,25,.12)", text: "#26211a", muted: "#6f665a", a1: "#3f7d4f", a2: "#c0843d", kopf: "Fraunces", fliess: "Inter", radius: 22, serif: true, beschreibung: "warm, Creme mit Waldgrün und Honig, runde Formen, freundlich" },
   kraft: { name: "Kraft & Stahl", dunkel: true, bg: "#0d0d0d", bg2: "#171717", card: "rgba(255,255,255,.04)", line: "rgba(255,255,255,.12)", text: "#f5f5f5", muted: "#a8a8a8", a1: "#facc15", a2: "#f97316", kopf: "Archivo", fliess: "Inter", radius: 6, beschreibung: "kräftig, Anthrazit mit Signalgelb, große fette Schrift, kantig" },
+  // v17.6.0: Luxus-Stile wie von einer Top-Agentur – viel Weißraum, feine Haarlinien, kursive Serifen-Akzente.
+  editorial: { name: "Editorial Luxus", dunkel: false, bg: "#f6f2ea", bg2: "#ede6d9", card: "#fbf8f2", line: "rgba(40,30,18,.14)", text: "#1b1713", muted: "#6c6256", a1: "#9a7440", a2: "#3b2f22", kopf: "Cormorant Garamond", fliess: "Manrope", radius: 3, serif: true, beschreibung: "zeitlos edel wie ein Magazin, Elfenbein mit Bronze, große Serifen, feine Linien" },
+  noir: { name: "Noir Champagner", dunkel: true, bg: "#08090b", bg2: "#101216", card: "rgba(255,248,235,.035)", line: "rgba(232,214,180,.14)", text: "#f3efe7", muted: "#a39b8e", a1: "#d9bb85", a2: "#9fb3cc", kopf: "Bodoni Moda", fliess: "Manrope", radius: 4, serif: true, beschreibung: "Mitternachts-Schwarz mit Champagner, Bodoni-Schrift, ruhig und exklusiv" },
   verspielt: { name: "Bunt & Fröhlich", dunkel: false, bg: "#fff7f3", bg2: "#ffece4", card: "#ffffff", line: "rgba(80,30,50,.10)", text: "#2b1b24", muted: "#7a6470", a1: "#ff5c8a", a2: "#7c5cff", kopf: "Poppins", fliess: "Nunito", radius: 26, beschreibung: "fröhlich, Pastell mit Pink und Violett, sehr runde Formen, verspielt" },
 };
 
@@ -118,7 +124,7 @@ export const BRANCHEN = {
     bilder: { hero: "gym fitness training", about: "personal trainer gym", galerie: ["weights gym", "yoga class", "fitness workout"] }, zeiten: [["Mo–Fr", "6–23 Uhr"], ["Sa–So", "8–20 Uhr"], ["Feiertage", "9–18 Uhr"]], preis: 1290,
   },
   fotograf: {
-    name: "Fotograf", re: /foto|photo|video(?:graf)?|film|kamera|hochzeitsfoto/, stil: "elegant", beispiel: "Lichtwerk", icons: ["kamera", "herz", "stern", "funke"],
+    name: "Fotograf", re: /foto|photo|video(?:graf)?|film|kamera|hochzeitsfoto/, stil: "noir", beispiel: "Lichtwerk", icons: ["kamera", "herz", "stern", "funke"],
     kicker: "Fotografie", h1: "Momente, die bleiben.", sub: "Natürliche Bilder mit Gefühl für Licht und Menschen. Für Hochzeiten, Porträts, Familien und Marken, die gesehen werden wollen.",
     cta: "Shooting anfragen", stats: [["48", " h", "Vorschau-Galerie"], ["4", " Wochen", "bis zur fertigen Galerie"], ["100", " %", "bearbeitet in Handarbeit"]],
     leistungen: [["Hochzeit", "Vom Getting Ready bis zum ersten Tanz.", "ab 1.490 €"], ["Porträt", "Natürliche Porträts drinnen oder draußen.", "ab 189 €"], ["Business", "Teamfotos und Bildwelten für deine Marke.", "ab 390 €"], ["Familie", "Entspannte Shootings, gern bei euch zu Hause.", "ab 249 €"]],
@@ -138,7 +144,7 @@ export const BRANCHEN = {
     bilder: { hero: "modern house exterior", about: "real estate agent keys", galerie: ["living room interior", "apartment kitchen modern", "house garden"] }, zeiten: [["Mo–Fr", "9–18 Uhr"], ["Sa", "nach Vereinbarung"], ["Besichtigungen", "auch abends"]], preis: 1490,
   },
   kanzlei: {
-    name: "Kanzlei", re: /kanzlei|anwalt|rechtsanw|notar|steuerber|steuerkanzlei|buchhalt|versicherung|finanzber/, stil: "elegant", beispiel: "Kanzlei Weber", icons: ["waage", "schild", "chart", "uhr"],
+    name: "Kanzlei", re: /kanzlei|anwalt|rechtsanw|notar|steuerber|steuerkanzlei|buchhalt|versicherung|finanzber/, stil: "editorial", beispiel: "Kanzlei Weber", icons: ["waage", "schild", "chart", "uhr"],
     kicker: "Kanzlei", h1: "Klarer Rat. Starke Vertretung.", sub: "Wir erklären verständlich, handeln entschlossen und behalten deine Ziele im Blick. Persönlich, diskret und erreichbar.",
     cta: "Erstberatung anfragen", stats: [["24", " h", "Rückmeldung"], ["1", "", "feste Ansprechperson"], ["100", " %", "Diskretion"]],
     leistungen: [["Beratung", "Einschätzung deiner Lage und klare Handlungsoptionen.", "nach RVG / Vereinbarung"], ["Vertretung", "Außergerichtlich und vor Gericht.", "nach RVG"], ["Verträge", "Prüfen, verhandeln und rechtssicher aufsetzen.", "nach Vereinbarung"], ["Unternehmen", "Laufende Betreuung für Selbstständige und Firmen.", "Pauschale möglich"]],
@@ -232,6 +238,8 @@ export function istEigeneSeite(text) {
 }
 
 const STIL_WOERTER = [
+  ["noir", /noir|mitternacht|champagner|schwarz[\s-]*(?:und\s*)?champagner|exklusiv\w*\s+dunkel/],
+  ["editorial", /editorial|magazin|zeitlos|stilvoll|boutique|elfenbein|creme|beige|bronze|edel\w*\s+hell|hell\w*\s+(?:und\s+)?edel/],
   ["neon", /neon|futur|dunkel|schwarz|tech|cyber|gaming|iron ?man|jarvis|2050/],
   ["elegant", /elegant|edel|luxus|luxuriös|gold|premium|exklusiv|klassisch|vornehm/],
   ["kraft", /kräftig|robust|industri|stahl|stark|männlich|bold|kantig/],
@@ -282,8 +290,8 @@ function css(s) {
   const dunkel = s.dunkel;
   return `:root{--bg:${s.bg};--bg2:${s.bg2};--card:${s.card};--line:${s.line};--text:${s.text};--muted:${s.muted};--a1:${s.a1};--a2:${s.a2};--r:${s.radius}px;--kopf:"${s.kopf}",ui-sans-serif,system-ui,sans-serif;--fliess:"${s.fliess}",ui-sans-serif,system-ui,sans-serif;--schatten:${dunkel ? "0 20px 60px rgba(0,0,0,.45)" : "0 18px 50px rgba(30,40,70,.10)"};--glas:${dunkel ? "rgba(10,12,18,.62)" : "rgba(255,255,255,.72)"};--max:1180px}
 *{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--text);font:400 clamp(15px,1.05vw,17px)/1.65 var(--fliess);overflow-x:hidden;-webkit-font-smoothing:antialiased}
-img{max-width:100%;display:block}a{color:inherit}h1,h2,h3{font-family:var(--kopf);line-height:1.08;margin:0;letter-spacing:${s.kopf === "Playfair Display" || s.kopf === "Fraunces" ? "-.01em" : "-.03em"}}
-h1{font-size:clamp(40px,6.4vw,84px);font-weight:${s.kopf === "Archivo" ? 900 : 700}}h2{font-size:clamp(30px,4vw,52px);font-weight:700}h3{font-size:20px;font-weight:650}
+img{max-width:100%;display:block}a{color:inherit}h1,h2,h3{font-family:var(--kopf);line-height:1.08;margin:0;letter-spacing:${s.serif ? "-.01em" : "-.03em"}}
+h1{font-size:clamp(40px,6.4vw,${s.serif ? 96 : 84}px);font-weight:${s.kopf === "Archivo" ? 900 : s.serif ? 500 : 700}}h2{font-size:clamp(30px,4vw,${s.serif ? 60 : 52}px);font-weight:${s.serif ? 500 : 700}}h3{font-size:20px;font-weight:650}
 p{margin:0}.wrap{width:min(var(--max),100% - 40px);margin-inline:auto}.muted{color:var(--muted)}
 .verlauf{background:linear-gradient(100deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .fortschritt{position:fixed;inset:0 auto auto 0;height:3px;width:0;background:linear-gradient(90deg,var(--a1),var(--a2));z-index:60}
@@ -348,13 +356,42 @@ footer{padding:64px 0 40px;border-top:1px solid var(--line);background:var(--bg2
 .fb-art:after{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:32px 32px;opacity:.6}.fb-art .ic{position:relative;z-index:1;width:30%;max-width:120px;height:auto;opacity:.8;stroke-width:1.1;filter:drop-shadow(0 0 18px var(--a1))}
 .js .rv{opacity:0;transform:translateY(34px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i,0) * 90ms)}.js .rv.in{opacity:1;transform:none}
 .oben{position:fixed;right:18px;bottom:18px;z-index:40;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--glas);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--text);text-decoration:none;opacity:0;pointer-events:none;transition:opacity .3s}.oben.zeig{opacity:1;pointer-events:auto}.oben .ic{transform:rotate(-90deg)}
+/* v17.6.0 Edel-Schliff */
+::selection{background:color-mix(in srgb,var(--a1) 32%,transparent);color:var(--text)}
+h1,h2,h3{text-wrap:balance}p,li,figcaption{text-wrap:pretty}body{font-kerning:normal;font-feature-settings:"kern","liga"}
+:focus-visible{outline:2px solid var(--a1);outline-offset:3px;border-radius:6px}
+${s.serif ? `.verlauf{font-style:italic;font-weight:400;padding-right:.06em}` : ""}
+body:after{content:"";position:fixed;inset:0;z-index:80;pointer-events:none;opacity:${dunkel ? ".07" : ".045"};mix-blend-mode:${dunkel ? "overlay" : "multiply"};background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.vorhang{display:none}.js .vorhang{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:var(--bg);pointer-events:none;animation:vorhangWeg 1s cubic-bezier(.7,0,.2,1) .75s forwards}
+.vorhang span{font:${s.serif ? "italic 500" : "700"} clamp(30px,5vw,56px) var(--kopf);letter-spacing:${s.serif ? ".01em" : "-.02em"};opacity:0;animation:vorhangText 1.1s ease forwards}
+.vorhang span:after{content:"";display:block;height:1px;margin-top:14px;background:linear-gradient(90deg,transparent,var(--a1),transparent);transform:scaleX(0);animation:linieAuf .7s .25s ease forwards}
+@keyframes vorhangText{0%{opacity:0;transform:translateY(14px)}35%,75%{opacity:1;transform:none}100%{opacity:0}}@keyframes linieAuf{to{transform:none}}@keyframes vorhangWeg{to{clip-path:inset(0 0 100% 0);visibility:hidden}}
+.marke{display:flex;align-items:center;gap:14px}.marke em{font-style:normal;font-family:var(--fliess);font-variant-numeric:lining-nums tabular-nums;letter-spacing:.08em;color:var(--muted)}.marke em:after{content:"";display:inline-block;width:42px;height:1px;margin-left:14px;vertical-align:middle;background:color-mix(in srgb,var(--a1) 70%,transparent)}
+.kopf h2{max-width:16ch}${s.serif ? `.hero-bild{padding:1px;background:linear-gradient(160deg,var(--a1),transparent 45%,color-mix(in srgb,var(--a1) 60%,transparent))}.hero-bild>.hero-foto{border-radius:calc(var(--r) * 1.6)}` : ""}
+.js .zeilen .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}.js .zeilen .w>span{display:inline-block;transform:translateY(108%);transition:transform 1.1s cubic-bezier(.2,.75,.15,1);transition-delay:calc(.95s + var(--w,0) * 70ms)}.js .zeilen.in .w>span{transform:none}
+.hero-foto{width:100%;height:100%;overflow:hidden;border-radius:calc(var(--r) * 1.3)}.hero-foto>img,.hero-foto>.fb-art{width:100%;height:100%;object-fit:cover}
+.js .hero-foto>img{clip-path:inset(100% 0 0 0);transition:clip-path 1.4s cubic-bezier(.7,0,.2,1) 1.1s,transform .2s linear}.js .hero-bild.rv.in .hero-foto>img{clip-path:inset(0 0 0 0)}
+.js .ueber-bild.rv>img{clip-path:inset(0 0 100% 0);transition:clip-path 1.3s cubic-bezier(.7,0,.2,1) .15s,transform .2s linear}.js .ueber-bild.rv.in>img{clip-path:inset(0 0 0 0)}
+[data-tiefe]{transform:scale(1.12);will-change:transform}
+.entdecken{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);display:grid;justify-items:center;gap:10px;font:600 11px var(--fliess);letter-spacing:.28em;text-transform:uppercase;color:var(--muted);text-decoration:none}.entdecken i{display:block;width:1px;height:46px;background:linear-gradient(var(--a1),transparent);transform-origin:top;animation:tropfen 2.2s ease-in-out infinite}@keyframes tropfen{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+.manifest{padding:clamp(90px,12vw,170px) 0;text-align:center}.manifest .marke{justify-content:center}.manifest p{max-width:980px;margin:0 auto;font:${s.serif ? "400" : "600"} clamp(28px,4.2vw,58px)/1.18 var(--kopf);letter-spacing:${s.serif ? "-.005em" : "-.025em"}}
+.manifest p span{opacity:.16;transition:opacity .5s ease,color .5s}.manifest p span.an{opacity:1}.manifest p span.akz.an{color:var(--a1)${s.serif ? ";font-style:italic" : ""}}.no-js .manifest p span,html:not(.js) .manifest p span{opacity:1}
+.manifest small{display:block;margin-top:34px;font:600 13px var(--fliess);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.links a.aktiv{color:var(--text)}.links a{position:relative}.links a:after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:1px;background:var(--a1);transform:scaleX(0);transition:transform .35s}.links a.aktiv:after,.links a:hover:after{transform:none}
+.galerie figure{cursor:zoom-in}.galerie figure:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line);pointer-events:none}
+.grossbild{max-width:min(1200px,94vw);max-height:90vh;padding:0;border:0;border-radius:calc(var(--r) * 1.2);background:var(--bg2);box-shadow:0 40px 120px rgba(0,0,0,.6);overflow:hidden}.grossbild::backdrop{background:rgba(0,0,0,.78);backdrop-filter:blur(6px)}
+.grossbild img{display:block;max-width:100%;max-height:82vh;object-fit:contain;margin:auto}.grossbild p{padding:12px 18px;font-size:14px;color:var(--muted)}.grossbild button{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--glas);color:var(--text);font-size:22px;cursor:pointer}
+.wortmarke{margin:46px 0 0;font:${s.serif ? "italic 500" : "800"} clamp(56px,15vw,230px)/.85 var(--kopf);letter-spacing:${s.serif ? "-.02em" : "-.05em"};white-space:nowrap;overflow:hidden;text-overflow:clip;color:transparent;-webkit-text-stroke:1px color-mix(in srgb,var(--a1) 55%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--a1) 22%,transparent),transparent 85%);-webkit-background-clip:text;background-clip:text;user-select:none}
+.knopf[data-magnet]{transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .25s}
+.zahl,.karte,.paket,.formular,.info-k,.stimme{box-shadow:inset 0 1px 0 ${dunkel ? "rgba(255,255,255,.06)" : "rgba(255,255,255,.8)"}${dunkel ? "" : ",0 6px 24px rgba(30,40,70,.06)"}}
 @media (max-width:1024px){.karten{grid-template-columns:repeat(2,1fr)}.schritte{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:860px){.links,.nav .knopf{display:none}.burger{display:block}.nav.auf .links{display:flex;position:absolute;top:calc(100% + 10px);left:0;right:0;flex-direction:column;gap:4px;padding:16px;border:1px solid var(--line);border-radius:22px;background:var(--glas);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--schatten)}
 .nav.auf .links a{padding:12px 10px;font-size:18px;color:var(--text)}.nav .wrap{position:relative}.nav.auf .burger span:nth-child(1){transform:translateY(6px) rotate(45deg)}.nav.auf .burger span:nth-child(2){opacity:0}.nav.auf .burger span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
 .hero{padding-top:120px;min-height:auto}.hero-grid,.ueber,.kontakt{grid-template-columns:1fr;gap:40px}.hero-bild{aspect-ratio:4/3;transform:none;max-width:560px}.schwebe.s1{left:8px;bottom:-18px}.schwebe.s2{right:8px;top:-14px}
 .zahlen,.pakete,.stimmen{grid-template-columns:1fr}.zahlen{margin-top:32px}.paket.top{transform:none}.galerie{grid-template-columns:1fr 1fr;grid-auto-rows:180px}.galerie figure:first-child{grid-column:span 2;grid-row:span 1}.galerie figure:last-child{grid-column:span 2}.fuss{grid-template-columns:1fr}}
 @media (max-width:560px){.karten,.schritte,.formular .zwei{grid-template-columns:1fr}.wrap{width:calc(100% - 32px)}.aktionen .knopf{flex:1 1 auto;justify-content:center;padding:14px 18px;white-space:nowrap}.band{text-align:left}}
-@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js .rv{opacity:1;transform:none}}`;
+@media (max-width:860px){.entdecken{display:none}.wortmarke{font-size:clamp(48px,18vw,120px)}.manifest p{font-size:clamp(26px,7vw,40px)}}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js .rv{opacity:1;transform:none}.js .vorhang{display:none}.js .zeilen .w>span{transform:none}.js .hero-foto>img,.js .ueber-bild.rv>img{clip-path:none}.manifest p span{opacity:1}[data-tiefe]{transform:none}}`;
 }
 
 const JS = `(()=>{const d=document,nav=d.querySelector(".nav"),bar=d.querySelector(".fortschritt"),hoch=d.querySelector(".oben");
@@ -362,10 +399,17 @@ const scroll=()=>{const y=scrollY,h=d.documentElement.scrollHeight-innerHeight;n
 d.querySelector(".burger").addEventListener("click",e=>{const auf=nav.classList.toggle("auf");e.currentTarget.setAttribute("aria-expanded",auf)});d.querySelectorAll(".links a").forEach(a=>a.addEventListener("click",()=>nav.classList.remove("auf")));
 const zaehle=el=>{const ziel=+el.dataset.zahl,t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/1400);el.textContent=Math.round(ziel*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
 const io="IntersectionObserver"in window?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add("in");e.target.querySelectorAll("[data-zahl]").forEach(zaehle);io.unobserve(e.target)}),{threshold:.15,rootMargin:"0px 0px -40px"}):null;
-d.querySelectorAll(".rv").forEach(el=>io?io.observe(el):el.classList.add("in"));
+d.querySelectorAll(".rv,.zeilen").forEach(el=>io?io.observe(el):el.classList.add("in"));
 d.querySelectorAll(".karte").forEach(k=>k.addEventListener("pointermove",e=>{const r=k.getBoundingClientRect();k.style.setProperty("--mx",e.clientX-r.left+"px");k.style.setProperty("--my",e.clientY-r.top+"px")}));
 const f=d.querySelector(".formular");f&&f.addEventListener("submit",e=>{e.preventDefault();const v=n=>(f.elements[n]||{}).value||"";location.href="mailto:"+f.dataset.mail+"?subject="+encodeURIComponent("Anfrage über die Webseite")+"&body="+encodeURIComponent("Name: "+v("name")+"\\nE-Mail: "+v("email")+"\\nTelefon: "+v("tel")+"\\n\\n"+v("nachricht"))});
-d.querySelectorAll("[data-jahr]").forEach(el=>el.textContent=new Date().getFullYear())})();`;
+d.querySelectorAll("[data-jahr]").forEach(el=>el.textContent=new Date().getFullYear());
+const ruhig=matchMedia("(prefers-reduced-motion: reduce)").matches,tief=[...d.querySelectorAll("[data-tiefe]")],man=d.querySelector(".manifest p"),worte=man?[...man.querySelectorAll("span")]:[];
+let wartet=false;const tick=()=>{wartet=false;const H=innerHeight;if(!ruhig)tief.forEach(el=>{const r=el.parentElement.getBoundingClientRect();if(r.bottom<0||r.top>H)return;const g=r.height*.05,t=Math.max(-g,Math.min(g,(r.top+r.height/2-H/2)*-.07));el.style.transform="translate3d(0,"+t.toFixed(1)+"px,0) scale(1.12)"});
+if(man){const r=man.getBoundingClientRect(),k=ruhig?1:Math.max(0,Math.min(1,(H*.82-r.top)/(r.height+H*.3))),n=Math.round(k*worte.length);worte.forEach((w,i)=>w.classList.toggle("an",i<n))}};
+addEventListener("scroll",()=>{if(!wartet){wartet=true;requestAnimationFrame(tick)}},{passive:true});addEventListener("resize",tick);tick();
+if(!ruhig&&matchMedia("(pointer:fine)").matches)d.querySelectorAll("[data-magnet]").forEach(k=>{k.addEventListener("pointermove",e=>{const r=k.getBoundingClientRect();k.style.transform="translate("+((e.clientX-r.left-r.width/2)*.22).toFixed(1)+"px,"+((e.clientY-r.top-r.height/2)*.32).toFixed(1)+"px)"});k.addEventListener("pointerleave",()=>{k.style.transform=""})});
+const links=[...d.querySelectorAll(".links a[href^='#']")];if("IntersectionObserver"in window&&links.length){const spy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle("aktiv",a.getAttribute("href")==="#"+e.target.id))}),{rootMargin:"-45% 0px -50% 0px"});links.forEach(a=>{const z=d.querySelector(a.getAttribute("href"));z&&spy.observe(z)})}
+const dlg=d.querySelector(".grossbild");if(dlg&&dlg.showModal){const bi=dlg.querySelector("img"),bt=dlg.querySelector("p");d.querySelectorAll(".galerie figure").forEach(f=>f.addEventListener("click",()=>{const im=f.querySelector("img");if(!im||!im.src)return;bi.src=im.src;bi.alt=im.alt;bt.textContent=(f.querySelector("figcaption")||{}).textContent||"";dlg.showModal()}));dlg.addEventListener("click",e=>{if(e.target===dlg||e.target.closest("button"))dlg.close()})}})();`;
 
 /** Baut die komplette Seite. Bilder kommen als <img data-bild="…"> und werden danach von webbilder.js gefüllt. */
 export function bauVorlage({ auftrag = "", stil, branche, name, ort, eigen } = {}) {
@@ -381,10 +425,20 @@ export function bauVorlage({ auftrag = "", stil, branche, name, ort, eigen } = {
   const F = esc(firma), O = esc(stadt);
   const initial = esc(firma.replace(/^(salon|studio|praxis|kanzlei|haus|café|cafe|garage|meisterbetrieb)\s+/i, "").charAt(0).toUpperCase() || "F");
   const ic = (i) => b.icons[i % b.icons.length];
-  const fonts = [...new Set([s.kopf, s.fliess])].map((f) => `family=${f.replace(/ /g, "+")}:wght@400;500;600;700${f === "Archivo" ? ";800;900" : ""}`).join("&");
+  const fonts = [...new Set([s.kopf, s.fliess])].map((f) => (s.serif && f === s.kopf ? `family=${f.replace(/ /g, "+")}:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500` : `family=${f.replace(/ /g, "+")}:wght@400;500;600;700${f === "Archivo" ? ";800;900" : ""}`)).join("&");
+  // v17.6.0: Kapitel-Nummern (01, 02 …), Überschrift Wort für Wort, Manifest-Sätze mit *Akzent*-Wörtern.
+  let kap = 0;
+  const marke = (t) => `<span class="marke"><em>${String(++kap).padStart(2, "0")}</em>${esc(t)}</span>`;
+  const worte = String(b.h1).split(/\s+/).filter(Boolean);
+  const h1Html = worte.map((w, i) => `<span class="w"><span style="--w:${i}"${i === worte.length - 1 ? ' class="verlauf"' : ""}>${esc(w)}</span></span>`).join(" ");
+  const manifestRoh = privat
+    ? "Wir glauben an *Neugier,* an gute Ideen und daran, dass die *schönsten Dinge* entstehen, wenn man sie *gemeinsam* baut."
+    : `Bei ${firma.replace(/\*/g, "")} zählt nicht, wie viel wir machen, sondern *wie gut.* ${b.leistungen.slice(0, 3).map((l) => l[0]).join(", ")}: immer mit *Zeit,* *Sorgfalt* und einem Anspruch, den man *sieht.*`;
+  let akz = false;
+  const manifestHtml = manifestRoh.split(/\s+/).map((w) => { const an = w.startsWith("*"); if (an) akz = true; const t = w.replace(/\*/g, ""); const k = akz; if (w.endsWith("*")) akz = false; return `<span${k ? ' class="akz"' : ""}>${esc(t)}</span>`; }).join(" ");
   const titel = privat ? `${firma}${firma === b.beispiel ? "" : " – Das sind wir"}${stadt ? ` · ${stadt}` : ""}` : `${firma}${stadt ? ` – ${b.name} in ${stadt}` : ` – ${b.name}`}`;
   const beschreibung = `${b.sub.split(".")[0]}. ${firma}${stadt ? ` in ${stadt}` : ""}.`;
-  const bild = (q, alt, cls = "") => `<img data-bild="${esc(q)}" data-icon="${ic(0)}" alt="${esc(alt)}"${cls ? ` class="${cls}"` : ""}>`;
+  const bild = (q, alt, cls = "", extra = "") => `<img data-bild="${esc(q)}" data-icon="${ic(0)}" alt="${esc(alt)}"${cls ? ` class="${cls}"` : ""}${extra}>`;
   const reihe = (arr) => arr.map((x, i) => x.replace("{i}", String(i)));
   const laufband = b.leistungen.map((l) => `<span>${esc(l[0])}</span>`).join("") + (stadt ? `<span>${O}</span>` : "") + `<span>${esc(b.cta)}</span>`;
 
@@ -409,6 +463,7 @@ ${css(s)}
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": privat ? "WebSite" : "LocalBusiness", name: firma, description: beschreibung, address: stadt ? { "@type": "PostalAddress", addressLocality: stadt } : undefined }).replace(/</g, "\\u003c")}</script>
 </head>
 <body data-stil="${sId}" data-branche="${bId}">
+<div class="vorhang" aria-hidden="true"><span>${F}</span></div>
 <div class="fortschritt" aria-hidden="true"></div>
 <header class="nav" id="top">
   <div class="wrap">
@@ -425,17 +480,18 @@ ${css(s)}
   <div class="wrap hero-grid">
     <div>
       <span class="kicker rv">${esc(b.kicker)}${stadt ? ` · ${O}` : ""}</span>
-      <h1 class="rv" style="--i:1">${esc(b.h1).replace(/\s(\S+)\.?$/, (m, w) => ` <span class="verlauf">${w}</span>`)}</h1>
+      <h1 class="zeilen">${h1Html}</h1>
       <p class="sub rv" style="--i:2">${esc(b.sub)}</p>
-      <div class="aktionen rv" style="--i:3"><a class="knopf" href="#kontakt">${esc(b.cta)} ${svg("pfeil")}</a><a class="knopf leer" href="#leistungen">${privat ? "Mehr über uns" : "Leistungen ansehen"}</a></div>
+      <div class="aktionen rv" style="--i:3"><a class="knopf" data-magnet href="#kontakt">${esc(b.cta)} ${svg("pfeil")}</a><a class="knopf leer" href="#leistungen">${privat ? "Mehr über uns" : "Leistungen ansehen"}</a></div>
       <div class="vertrauen rv" style="--i:4">${b.stats.map((x) => `<span>${svg("check")}${esc(x[2])}</span>`).slice(0, 3).join("")}</div>
     </div>
     <div class="hero-bild rv" style="--i:2">
-      ${bild(b.bilder.hero, `${b.name} ${firma}`)}
+      <div class="hero-foto">${bild(b.bilder.hero, `${b.name} ${firma}`, "", " data-tiefe")}</div>
       <div class="schwebe s1">${svg(ic(0))}<div><b>${esc(b.stats[0][0] + b.stats[0][1])}</b>${esc(b.stats[0][2])}</div></div>
       <div class="schwebe s2">${svg(ic(1))}<div><b>${esc(b.leistungen[0][0])}</b>${esc(privat ? "persönlich" : b.leistungen[0][2])}</div></div>
     </div>
   </div>
+  <a class="entdecken" href="#leistungen" aria-label="Weiter nach unten">Entdecken<i></i></a>
 </section>
 
 <div class="laufband" aria-hidden="true"><div>${laufband}${laufband}</div></div>
@@ -446,18 +502,26 @@ ${css(s)}
 
 <section id="leistungen" aria-label="${privat ? "Das sind wir" : "Leistungen"}">
   <div class="wrap">
-    <div class="kopf rv">${privat ? `<span class="marke">Das sind wir</span><h2>Was uns ausmacht</h2><p>Ein kleiner Einblick in unser Leben, unsere Ideen und unsere Projekte.</p>` : `<span class="marke">Leistungen</span><h2>Was wir für dich tun</h2><p>Alles aus einer Hand, klar erklärt und mit fairen Preisen.</p>`}</div>
+    <div class="kopf rv">${privat ? `${marke("Das sind wir")}<h2>Was uns ausmacht</h2><p>Ein kleiner Einblick in unser Leben, unsere Ideen und unsere Projekte.</p>` : `${marke("Leistungen")}<h2>Was wir für dich tun</h2><p>Alles aus einer Hand, klar erklärt und mit fairen Preisen.</p>`}</div>
     <div class="karten">
       ${b.leistungen.map((l, i) => `<article class="karte rv" style="--i:${i}"><div class="sym">${svg(ic(i))}</div><h3>${esc(l[0])}</h3><p>${esc(l[1])}</p>${l[2] ? `<span class="preis">${esc(l[2])}</span>` : ""}</article>`).join("\n      ")}
     </div>
   </div>
 </section>
 
+<section class="manifest" aria-label="${privat ? "Was uns antreibt" : "Unser Anspruch"}">
+  <div class="wrap">
+    <div class="rv">${marke(privat ? "Was uns antreibt" : "Unser Anspruch")}</div>
+    <p>${manifestHtml}</p>
+    <small class="rv">— ${F}${stadt ? ` · ${O}` : ""}</small>
+  </div>
+</section>
+
 <section id="ueber-uns" aria-label="Über uns" style="background:var(--bg2)">
   <div class="wrap ueber">
-    <div class="ueber-bild rv">${bild(b.bilder.about, `Team von ${firma}`)}</div>
+    <div class="ueber-bild rv">${bild(b.bilder.about, `Team von ${firma}`, "", " data-tiefe")}</div>
     <div class="rv" style="--i:1">
-      <span class="marke">Über uns</span>
+      ${marke("Über uns")}
       <h2>${F}${stadt ? ` – mitten in ${O}` : ""}</h2>
       ${privat ? `<p class="muted" style="margin-top:18px;font-size:18px">[Erzählt hier eure Geschichte: Wer seid ihr, wie habt ihr euch gefunden, was liebt ihr?] Wir sind neugierig, bauen gern Neues und freuen uns über jeden, der vorbeischaut.</p>
       <ul class="haken"><li>${svg("check")}<span>Echte Menschen, keine Werbung</span></li><li>${svg("check")}<span>Neugierig auf Technik und neue Ideen</span></li><li>${svg("check")}<span>[Was euch noch wichtig ist]</span></li></ul>` : `<p class="muted" style="margin-top:18px;font-size:18px">[Kurz erzählen: Wer steckt dahinter, seit wann gibt es euch, was ist euch wichtig?] Wir nehmen uns Zeit, hören zu und machen nur, was wirklich zu dir passt.</p>
@@ -468,7 +532,7 @@ ${css(s)}
 
 <section id="ablauf" aria-label="Ablauf">
   <div class="wrap">
-    <div class="kopf rv">${privat ? `<span class="marke">Unsere Geschichte</span><h2>Wie alles kam</h2>` : `<span class="marke">So einfach geht's</span><h2>In ${b.ablauf.length} Schritten zum Ziel</h2>`}</div>
+    <div class="kopf rv">${privat ? `${marke("Unsere Geschichte")}<h2>Wie alles kam</h2>` : `${marke("So einfach geht's")}<h2>In ${b.ablauf.length} Schritten zum Ziel</h2>`}</div>
     <div class="schritte" style="--n:${b.ablauf.length}">
       ${b.ablauf.map((a, i) => `<div class="schritt rv" style="--i:${i}"><h3>${esc(a[0])}</h3><p>${esc(a[1])}</p></div>`).join("\n      ")}
     </div>
@@ -477,7 +541,7 @@ ${css(s)}
 
 <section id="galerie" aria-label="Einblicke" style="padding-top:0">
   <div class="wrap">
-    <div class="kopf rv"><span class="marke">Einblicke</span><h2>${privat ? "Momente, die uns wichtig sind" : "Ein Blick hinter die Kulissen"}</h2></div>
+    <div class="kopf rv">${marke("Einblicke")}<h2>${privat ? "Momente, die uns wichtig sind" : "Ein Blick hinter die Kulissen"}</h2></div>
     <div class="galerie">
       ${reihe([b.bilder.hero, ...b.bilder.galerie].map((q, i) => `<figure class="rv" style="--i:{i}">${bild(i === 0 ? `${q} detail` : q, `${b.name}: Eindruck ${i + 1}`)}<figcaption>${esc([b.leistungen[0][0], b.leistungen[1][0], b.leistungen[2][0], b.leistungen[3][0]][i] || b.name)}</figcaption></figure>`)).join("\n      ")}
     </div>
@@ -486,7 +550,7 @@ ${css(s)}
 
 ${privat ? "" : `<section id="preise" aria-label="Preise" style="background:var(--bg2)">
   <div class="wrap">
-    <div class="kopf rv"><span class="marke">Preise</span><h2>Klare Pakete. Keine Überraschungen.</h2><p>Alle Preise sind Richtwerte. Du bekommst vorher immer ein verbindliches Angebot.</p></div>
+    <div class="kopf rv">${marke("Preise")}<h2>Klare Pakete. Keine Überraschungen.</h2><p>Alle Preise sind Richtwerte. Du bekommst vorher immer ein verbindliches Angebot.</p></div>
     <div class="pakete">
       ${b.pakete.map((p, i) => `<div class="paket rv${i === 1 ? " top" : ""}" style="--i:${i}"><h3>${esc(p[0])}</h3><div class="betrag">${esc(p[1])}</div><ul>${p[2].map((x) => `<li>${svg("check")}${esc(x)}</li>`).join("")}</ul><a class="knopf${i === 1 ? "" : " leer"}" href="#kontakt">Anfragen</a></div>`).join("\n      ")}
     </div>
@@ -495,7 +559,7 @@ ${privat ? "" : `<section id="preise" aria-label="Preise" style="background:var(
 
 <section id="stimmen" aria-label="Kundenstimmen">
   <div class="wrap">
-    <div class="kopf rv"><span class="marke">Kundenstimmen</span><h2>Was Kunden sagen</h2></div>
+    <div class="kopf rv">${marke("Kundenstimmen")}<h2>Was Kunden sagen</h2></div>
     <div class="stimmen">
       ${[1, 2, 3].map((n, i) => `<figure class="stimme rv" style="--i:${i}"><div class="sterne" aria-hidden="true">★★★★★</div><p>„[Echte Kundenstimme ${n} hier einfügen – zum Beispiel aus Google-Bewertungen, mit Erlaubnis.]“</p><small>[Vorname, Ort]</small></figure>`).join("\n      ")}
     </div>
@@ -505,16 +569,16 @@ ${privat ? "" : `<section id="preise" aria-label="Preise" style="background:var(
 
 `}<section id="faq" aria-label="Häufige Fragen" style="padding-top:0">
   <div class="wrap faq">
-    <div class="kopf rv"><span class="marke">Fragen</span><h2>Häufige Fragen</h2></div>
+    <div class="kopf rv">${marke("Fragen")}<h2>Häufige Fragen</h2></div>
     ${b.faq.map((f, i) => `<details class="rv" style="--i:${i}"${i === 0 ? " open" : ""}><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join("\n    ")}
   </div>
 </section>
 
-<div class="wrap"><div class="band rv">${privat ? `<h2>Lust, Hallo zu sagen?</h2><p>Wir freuen uns über jede Nachricht, ob Idee, Frage oder einfach ein Gruß.</p>` : `<h2>Bereit für den nächsten Schritt?</h2><p>Schreib uns kurz, was du brauchst. Wir melden uns innerhalb von 24 Stunden mit einem klaren Vorschlag.</p>`}<a class="knopf" href="#kontakt">${esc(b.cta)} ${svg("pfeil")}</a></div></div>
+<div class="wrap"><div class="band rv">${privat ? `<h2>Lust, Hallo zu sagen?</h2><p>Wir freuen uns über jede Nachricht, ob Idee, Frage oder einfach ein Gruß.</p>` : `<h2>Bereit für den nächsten Schritt?</h2><p>Schreib uns kurz, was du brauchst. Wir melden uns innerhalb von 24 Stunden mit einem klaren Vorschlag.</p>`}<a class="knopf" data-magnet href="#kontakt">${esc(b.cta)} ${svg("pfeil")}</a></div></div>
 
 <section id="kontakt" aria-label="Kontakt">
   <div class="wrap">
-    <div class="kopf rv"><span class="marke">Kontakt</span><h2>Wir freuen uns auf dich</h2></div>
+    <div class="kopf rv">${marke("Kontakt")}<h2>Wir freuen uns auf dich</h2></div>
     <div class="kontakt">
       <form class="formular rv" data-mail="[email@firma.de]">
         <div class="zwei"><label>Name<input name="name" autocomplete="name" required></label><label>Telefon<input name="tel" type="tel" autocomplete="tel"></label></div>
@@ -541,9 +605,11 @@ ${privat ? "" : `<section id="preise" aria-label="Preise" style="background:var(
       <div><h4>Seiten</h4>${privat ? `<a href="#leistungen">Wir</a><a href="#ablauf">Geschichte</a><a href="#galerie">Einblicke</a><a href="#kontakt">Kontakt</a>` : `<a href="#leistungen">Leistungen</a><a href="#preise">Preise</a><a href="#faq">Fragen</a><a href="#kontakt">Kontakt</a>`}</div>
       <div><h4>Rechtliches</h4><a href="#impressum">Impressum [Platzhalter]</a><a href="#datenschutz">Datenschutz [Platzhalter]</a></div>
     </div>
+    <div class="wortmarke" aria-hidden="true">${F}</div>
     <div class="unten"><span>© <span data-jahr></span> ${F}. Alle Rechte vorbehalten.</span><span class="fb-credits" data-bildnachweis></span></div>
   </div>
 </footer>
+<dialog class="grossbild" aria-label="Bild in groß"><button type="button" aria-label="Schließen">×</button><img alt=""><p></p></dialog>
 <a class="oben" href="#start" aria-label="Nach oben">${svg("pfeil")}</a>
 <script>
 ${JS}

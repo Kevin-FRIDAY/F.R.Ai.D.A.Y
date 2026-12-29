@@ -363,7 +363,7 @@ export const toolDefinitions = [
       properties: {
         auftrag: { type: "string" },
         aendern_id: { type: "string", description: "optional: id eines bestehenden Projekts" },
-        stil: { type: "string", enum: ["neon", "elegant", "hell", "natur", "kraft", "verspielt"], description: "optional: Design-Stil, nur wenn der Nutzer einen nennt (neon=dunkel futuristisch, elegant=schwarz-gold, hell=clean modern, natur=warm grün, kraft=anthrazit-gelb, verspielt=bunt pastell)" },
+        stil: { type: "string", enum: ["neon", "elegant", "editorial", "noir", "hell", "natur", "kraft", "verspielt"], description: "optional: Design-Stil, nur wenn der Nutzer einen nennt (neon=dunkel futuristisch, elegant=schwarz-gold, editorial=edel hell wie ein Magazin, noir=schwarz-champagner exklusiv, hell=clean modern, natur=warm grün, kraft=anthrazit-gelb, verspielt=bunt pastell)" },
         sofort: { type: "boolean", description: "true, wenn der Nutzer ausdrücklich eine Sofort-Vorlage/ohne Claude/kostenlos will" },
         eigen: { type: "boolean", description: "true, wenn die Seite für den Nutzer selbst ist (stellt ihn/seine Familie/sein Team vor) und nicht für einen Kunden – ohne Angebot und Preis" },
       },
