@@ -24,6 +24,10 @@ Beim ersten Start nach dem Update stellt Friday einmal von selbst auf dieses Des
   - Ziehen dreht das Nervensystem.
   - **Fenster öffnen** zeigt das normale Fenster, **✕ Zurück** (oder Esc) fährt wieder aus dem Kopf heraus.
 
+## Menü
+
+Das Menü (runder Knopf unten rechts) und alle Untermenüs sehen in diesem Design gleich aus wie Friday: schwarzes Glas, feine blaue Linien, weiße Schrift. Alle Bereiche haben dieselbe Farbe.
+
 ## Gut zu wissen
 
 - Das Skelett steckt in deinem Bild (Schulter, Ellbogen, Handgelenk, Kopf). Darum sieht sie genauso aus wie vorher. Einzelne Finger bewegen sich nicht, und sie kann sich nicht ganz umdrehen.
