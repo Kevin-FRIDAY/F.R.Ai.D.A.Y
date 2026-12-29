@@ -168,7 +168,10 @@
     const B = e.bau, W = e.werte || {}, ring = B.art === "ring", I = B.innen;
     const unter = (W.wasserLaenge || 0) > 0;
     const mat = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.7, metalness: 0.05, ...o });
-    const beton = mat(0xc4c7ca), betonDunkel = mat(0x8e9398), asphalt = mat(0x2a2d31, { roughness: 0.95 }), weiss = new T.MeshBasicMaterial({ color: 0xf4f4f4 });
+    const FT = window.FridayFeinteile; // v17.7.0 Feinteile
+    const beton = mat(0xc4c7ca, FT ? { map: FT.textur(T, "beton", [8, 1]) } : {}), betonDunkel = mat(0x8e9398, FT ? { map: FT.textur(T, "beton", [40, 1]) } : {}), weiss = new T.MeshBasicMaterial({ color: 0xf4f4f4 });
+    const asphalt = FT ? mat(0xffffff, { roughness: 0.95, map: FT.textur(T, "asphalt", [60, 2]) }) : mat(0x2a2d31, { roughness: 0.95 });
+    const wandMat = FT ? mat(0xffffff, { roughness: 0.6, map: FT.textur(T, "tunnelwand", [24, 1]) }) : null;
     const stahl = mat(0x8a929b, { metalness: 0.7, roughness: 0.35 }), gelb = mat(0xf2b81b, { metalness: 0.3 }), orange = mat(0xff8a1e, { metalness: 0.4 });
     const leuchte = new T.MeshBasicMaterial({ color: 0xfff3d6 }), gruen = new T.MeshBasicMaterial({ color: 0x23d36b }), rot = mat(0xd02a2a);
 
@@ -280,6 +283,7 @@
           const f = new T.Group(); const m = new T.Mesh(rohr, mat(0x9ba3ab, { metalness: 0.7, side: T.DoubleSide })); f.add(m);
           const fluegel = new T.Mesh(new T.BoxGeometry(0.05, 1.1, 0.18), mat(0x333333)); fluegel.userData.dreht = true; f.add(fluegel);
           const f2 = fluegel.clone(); f2.rotation.x = Math.PI / 2; f2.userData.dreht = true; f.add(f2);
+          if (FT) { for (const hx of [-1, 1]) { const h = new T.Mesh(new T.BoxGeometry(0.08, 0.35, 0.08), stahl); h.position.set(hx, 0.75, 0); f.add(h); } const gitter = new T.Mesh(new T.TorusGeometry(0.62, 0.02, 4, 24), stahl); gitter.rotation.y = Math.PI / 2; gitter.position.x = 1.6; f.add(gitter); }
           f.position.set(x, yDecke - 0.9, zMitte + dz); add(f); (S0.luefter ||= []).push(fluegel, f2);
         }
       }
@@ -298,6 +302,50 @@
     }
     function hydranten(z, yBoden) { kat = "hydrant"; reihe(new T.BoxGeometry(0.6, 1.0, 0.25), rot, alle(40, 125), (o, x) => o.position.set(x, yBoden + 1.2, z)); }
     const tuerXs = () => { const xs = alle(25, I.notAbstand); return xs.length ? xs : [25]; };
+    // v17.7.0 Wand-Ausstattung je Fahrraum: Kabeltrasse mit Konsolen und Kabeln, SOS-Notrufnischen, Fluchtweg-Schilder
+    // mit Entfernung zum nächsten Notausgang, LED-Leitlichter im Bord, Fahrstreifen-Signale, Halter der Ventilatoren.
+    // dir = +1: die Wand schaut nach +z (Schilder ohne Drehung)
+    function wandFein(zWand, dir, yBoden, yDecke, { signale = true, zMitte = null } = {}) {
+      if (!FT) return;
+      const zi = zWand + dir * 0.02, rotY = dir > 0 ? 0 : Math.PI, yT = Math.min(yDecke - 0.9, yBoden + 4.2);
+      kat = "licht";
+      const konsole = mat(0x9aa3ab, { metalness: 0.6, roughness: 0.4 }), zinkMat = mat(0xb8bfc4, { metalness: 0.6, roughness: 0.4, map: FT.textur(T, "verzinkt", [80, 1]) });
+      reihe(new T.BoxGeometry(0.06, 0.06, 0.5), konsole, alle(0.5, 1.5), (o, x) => o.position.set(x, yT - 0.05, zi + dir * 0.25));
+      const rinne = new T.Mesh(new T.BoxGeometry(LEN, 0.06, 0.42), zinkMat); rinne.position.set(0, yT, zi + dir * 0.27); add(rinne);
+      const rand = new T.Mesh(new T.BoxGeometry(LEN, 0.1, 0.02), zinkMat); rand.position.set(0, yT + 0.05, zi + dir * 0.48); add(rand);
+      [[0x1a1c1f, 0.05], [0xd1471b, 0.035], [0x1f5fa8, 0.03], [0x1a1c1f, 0.045]].forEach(([c, r], k) => {
+        const g = new T.Mesh(new T.CylinderGeometry(r, r, LEN, 8).rotateZ(Math.PI / 2), mat(c, { roughness: 0.5 })); g.position.set(0, yT + 0.03 + r, zi + dir * (0.12 + k * 0.1)); add(g);
+      });
+      kat = "markierung";
+      reihe(new T.BoxGeometry(0.12, 0.05, 0.02), new T.MeshBasicMaterial({ color: 0xffe9a8 }), alle(3, 12.5), (o, x) => o.position.set(x, yBoden + 0.75, zi + dir * 1.02));
+      kat = "tuer";
+      const tueren = tuerXs();
+      for (const x of alle(12, 25)) {
+        const vor = tueren.filter((t) => t > x).map((t) => t - x)[0], zur = tueren.filter((t) => t <= x).map((t) => x - t).slice(-1)[0];
+        const text = `${zur != null ? `← ${Math.round(zur)} m` : ""}  🏃  ${vor != null ? `${Math.round(vor)} m →` : ""}`;
+        const t = FT.tafel(T, text, { b: 1.4, h: 0.35, hinten: "#169a4c", vorn: "#ffffff", beide: false }); t.position.set(x, yBoden + 1.25, zi); t.rotation.y = rotY; add(t);
+      }
+      for (const x of alle(75, 150)) {
+        const n = new T.Group(); n.position.set(x, yBoden, zi); n.rotation.y = rotY; add(n);
+        const ni = new T.Mesh(new T.BoxGeometry(1.6, 2.3, 0.04), mat(0x234a8c, { emissive: 0x0c2148, emissiveIntensity: 0.8 })); ni.position.y = 1.35; n.add(ni);
+        const tf = FT.tafel(T, "SOS ☎", { b: 1.2, h: 0.4, hinten: "#ffffff", vorn: "#1f4ea8", rand: "#1f4ea8", beide: false }); tf.position.set(0, 2.75, 0.03); n.add(tf);
+        const fl = FT.tafel(T, "🧯", { b: 0.35, h: 0.35, hinten: "#c81e1e", vorn: "#ffffff", beide: false }); fl.position.set(-0.4, 1.4, 0.04); n.add(fl);
+        const tel = new T.Mesh(new T.BoxGeometry(0.35, 0.5, 0.12), mat(0xf2c21b)); tel.position.set(0.35, 1.4, 0.06); n.add(tel);
+        const l = FT.leuchte(T, 0x6aa8ff, 0.06, { gross: 18 }); l.position.set(0, 3.05, 0.1); n.add(l);
+      }
+      if (signale && zMitte != null) {
+        kat = "licht";
+        const nS = I.fahrstreifen || 2, sb = I.streifenBreite || 3.5, z0 = zMitte - (nS * sb) / 2;
+        for (const x of [X0 + LEN * 0.3, X0 + LEN * 0.8]) {
+          const bruecke = new T.Mesh(new T.BoxGeometry(0.35, 0.35, nS * sb + 1), mat(0x5b636b, { metalness: 0.6 })); bruecke.position.set(x, yDecke - 0.35, zMitte); add(bruecke);
+          for (let k = 0; k < nS; k++) {
+            const sig = FT.tafel(T, k === nS - 1 && x > 0 ? "✕" : "↓", { b: 0.7, h: 0.7, hinten: "#0b0c0d", vorn: k === nS - 1 && x > 0 ? "#ff2a2a" : "#2bff6a", gross: 0.9 });
+            sig.position.set(x - 0.2, yDecke - 0.9, z0 + sb * (k + 0.5)); sig.rotation.y = -Math.PI / 2; add(sig);
+            const kasten = new T.Mesh(new T.BoxGeometry(0.3, 0.85, 0.85), mat(0x1c1f22)); kasten.position.set(x, yDecke - 0.9, z0 + sb * (k + 0.5)); add(kasten);
+          }
+        }
+      }
+    }
 
     if (!ring) {
       // ---------- Absenktunnel: Elemente mit Kammern, Graben
@@ -315,7 +363,7 @@
         const sohle = new T.Mesh(new T.BoxGeometry(len, El.sohle, Bw), beton); sohle.position.y = yBot + El.sohle / 2; g.add(sohle);
         const dk = new T.Mesh(new T.BoxGeometry(len, El.decke, Bw), beton); dk.position.y = yTop - El.decke / 2; g.add(dk);
         const wz = [-Bw / 2 + wand / 2, ...kam.map((k) => k.z1 + wand / 2)];
-        for (const zw of wz) { const w = new T.Mesh(new T.BoxGeometry(len, yIn1 - yIn0, wand), beton); w.position.set(0, (yIn0 + yIn1) / 2, zw); g.add(w); }
+        for (const zw of wz) { const w = new T.Mesh(new T.BoxGeometry(len, yIn1 - yIn0, wand), wandMat || beton); w.position.set(0, (yIn0 + yIn1) / 2, zw); g.add(w); }
         return g;
       }
       const elemente = [elementBauen(El.laenge - 0.4), elementBauen(El.laenge - 0.4)];
@@ -326,7 +374,7 @@
       elemente[1].add(pontons);
       // Innenausbau je Kammer
       for (const k of kam) {
-        if (k.typ === "strasse") { fahrbahn(k.zm, k.breite, yIn0, k.name.includes("Süd") ? -1 : 1); decke(k.zm, yIn1, k.breite, true); hydranten(k.z0 + 0.15, yIn0); }
+        if (k.typ === "strasse") { fahrbahn(k.zm, k.breite, yIn0, k.name.includes("Süd") ? -1 : 1); decke(k.zm, yIn1, k.breite, true); hydranten(k.z0 + 0.15, yIn0); wandFein(k.z0, 1, yIn0, yIn1, { zMitte: k.zm }); }
         else if (k.typ === "bahn") { gleis(k.zm, yIn0, yIn1 - 0.6, k.name.includes("Ost") ? -1 : 1); decke(k.zm, yIn1, k.breite, false); }
         else { kat = "fahrbahn"; const b = new T.Mesh(new T.BoxGeometry(LEN, 0.1, k.breite), betonDunkel); b.position.set(0, yIn0 + 0.05, k.zm); add(b); kat = "licht"; reihe(new T.BoxGeometry(0.8, 0.1, 0.3), gruen, alle(4, 8), (o, x) => o.position.set(x, yIn1 - 0.1, k.zm)); }
       }
@@ -391,6 +439,8 @@
         for (const x of tuerXs()) notausgang(x, zw, yB + (strasse ? 0.9 : 0.6), seite);
         kat = "hydrant";
         reihe(new T.BoxGeometry(0.6, 1.0, 0.25), rot, alle(40, 125), (o, x) => o.position.set(x, yB + 1.8, rr.z - seite * (hb - 0.2)));
+        const hw = rr.r * Math.sqrt(Math.max(0, 1 - ((yB + 2.2 - yA) / rr.r) ** 2)); // Wand in Schildhöhe (Röhre ist rund)
+        wandFein(rr.z - seite * (hw - 0.1), seite, yB + (strasse ? 0.9 : 0.6), yA + rr.r * 0.75, { signale: strasse, zMitte: rr.z });
       }
       innen.visible = false;
       // Bauteil-Vorführung: ein Ring, auseinandergezogen, mit Schlussstein und Bolzen

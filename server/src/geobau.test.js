@@ -409,3 +409,17 @@ test("v12.9.0: „bau mir hier eine Talbrücke“ wird verstanden", () => {
   const w = G.erkenne("bau mir hier eine Talbrücke");
   assert.equal(w.art, "bruecke"); assert.equal(w.typ, "talbruecke");
 });
+
+test("v17.7.0 Feinteile an der ganzen Brücke: Fußplatten, Mast-Anker, Fallrohre, Lager-Bolzen", () => {
+  const b = G.bemesseBruecke({ breiteWasser: 28, uferHoehe: [3, 3], schiff: { h: 4 }, nutzung: "strasse" });
+  const plan = G.planBruecke({ gewaesser: { breite: 28, name: "Spree" }, schiff: {}, strassen: [{}] }, b);
+  const teile = plan.schritte.flatMap((s) => s.teile || []);
+  const n = (re) => teile.filter((p) => re.test(p.name)).length;
+  assert.equal(n(/^Geländer Fußplatte$/), n(/^Geländerpfosten$/));
+  assert.equal(n(/^Ankerschraube M16$/), 2 * n(/^Geländerpfosten$/));
+  assert.ok(n(/^Mast-Anker M24$/) >= 8);
+  assert.ok(n(/^Fallrohr DN 150$/) >= 2 && n(/^Sammelleitung DN 200/) === 2);
+  assert.equal(n(/^Lager-Ankerbolzen M30$/), 4 * n(/^Kalottenlager$/));
+  assert.ok(n(/^Kappe Scheinfuge/) > 5);
+  for (const p of teile) if (p.pos) assert.ok(p.pos.every(Number.isFinite), p.name);
+});
