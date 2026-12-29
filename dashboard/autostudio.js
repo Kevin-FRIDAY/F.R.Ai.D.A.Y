@@ -896,9 +896,55 @@
       return;
     }
     // v17.3.0: Fremdes Modell nur zum Vergleich, klar als „nicht von Friday“ beschriftet
-    const fremdKnopf = `<button type="button" data-as-echt>Fremdes 3D-Modell zum Vergleich</button>`;
+    if (kiLaeuft) { box.innerHTML = `⏳ ${escapeHtml(kiLaeuft)}`; return; }
+    if (text === "ki-frage") {
+      box.innerHTML = `<span>✨ Eine KI baut dieses Auto als echt aussehendes 3D-Modell. Kostet einmal ${escapeHtml(aktuell.ki?.preis || "etwa 40 Cent")} Tripo-Guthaben, danach ist es gespeichert.</span> <button type="button" data-as-ki-ja>Ja, echt bauen</button> <button type="button" data-as-ki-nein>Nein</button>`;
+      return;
+    }
+    // v17.3.0: Kevin will alle Autos so echt wie den KI-A6 → Knopf „Echt bauen lassen“ (fragt vorher mit Preis)
+    const kiKnopf = aktuell.modell.frei || aktuell.modell.erfunden ? "" : `<button type="button" data-as-ki>✨ Echt bauen lassen</button> `;
+    const fremdKnopf = `${kiKnopf}<button type="button" data-as-echt>Fremdes 3D-Modell zum Vergleich</button>`;
     if (aktuell.modus === "fotos" && !text) { box.innerHTML = `${aktuell.modell.frei ? "" : "Fotos = Vorbild. "}${fremdKnopf}`; karteMessen(); return; }
     box.innerHTML = `${text ? `${escapeHtml(text)} · ` : aktuell.modell.frei ? "" : "🛠 Von Friday selbst gebaut (nach den echten Maßen). "}${fremdKnopf}`;
+  }
+  // ---------- v17.3.0: echte KI-3D-Autos (Tripo) ----------
+  let kiLaeuft = "";
+  const kiDatei = (m) => ({ id: `ki-${m.id}`, url: `/api/autos/ki/${encodeURIComponent(m.id)}/glb`, name: `${aktuell?.marke?.marke || ""} ${m.name}`.trim(), laenge: m.laenge, ki: true });
+  async function kiPruefen(a) {
+    let r = null;
+    try { r = await (await window.Friday.api(`/api/autos/ki/${encodeURIComponent(a.modell.id)}`)).json(); } catch { r = null; }
+    if (aktuell !== a) return;
+    if (!r?.ok) { umrissAnwenden(a); return; }
+    a.ki = r;
+    if (r.da && await echt(kiDatei(a.modell))) return; // fertiges KI-Modell → gleich zeigen
+    umrissAnwenden(a);
+    if (r.auftrag && !r.auftrag.ende) kiVerfolgen(a);
+    else echtHinweis();
+  }
+  async function kiBestellen() {
+    const a = aktuell;
+    if (!a) return;
+    kiLaeuft = "Friday bestellt das Modell …"; echtHinweis();
+    let r = null;
+    try { r = await (await window.Friday.api(`/api/autos/ki/${encodeURIComponent(a.modell.id)}`, { method: "POST", body: JSON.stringify({ ja: true, name: `${a.marke.marke} ${a.modell.name}` }) })).json(); } catch { r = { ok: false, error: "Friday ist gerade nicht erreichbar." }; }
+    kiLaeuft = "";
+    if (aktuell !== a) return;
+    if (!r?.ok) { echtHinweis(r?.grund === "kein-schluessel" ? "Tripo ist noch nicht verbunden: Werkzeuge → Verbindungen → 🚗 Tripo" : r?.error || "Das hat nicht geklappt."); return; }
+    if (r.da) { await echt(kiDatei(a.modell)); return; }
+    kiVerfolgen(a);
+  }
+  async function kiVerfolgen(a) {
+    kiLaeuft = "Die KI baut das Auto (meist 3–6 Minuten) …"; echtHinweis();
+    for (let i = 0; i < 240 && aktuell === a; i++) {
+      await new Promise((ok) => setTimeout(ok, 5000));
+      let r = null;
+      try { r = await (await window.Friday.api(`/api/autos/ki/${encodeURIComponent(a.modell.id)}`)).json(); } catch { continue; }
+      if (aktuell !== a) break;
+      if (r?.da) { kiLaeuft = ""; await echt(kiDatei(a.modell)); return; }
+      if (r?.auftrag?.ende) { kiLaeuft = ""; echtHinweis(r.auftrag.text); return; }
+      if (r?.auftrag?.text) { kiLaeuft = r.auftrag.text; echtHinweis(); }
+    }
+    kiLaeuft = "";
   }
   async function echtHolen() {
     if (!aktuell || echtLaeuft) return;
@@ -915,6 +961,9 @@
   }
   el.addEventListener("click", async (e) => {
     if (e.target.closest("[data-as-echt]")) { echtHolen(); return; }
+    if (e.target.closest("[data-as-ki]")) { echtHinweis("ki-frage"); return; }
+    if (e.target.closest("[data-as-ki-nein]")) { echtHinweis(); return; }
+    if (e.target.closest("[data-as-ki-ja]")) { kiBestellen(); return; }
     const k = e.target.closest("[data-as-schluessel]");
     if (!k) return;
     const token = k.parentElement.querySelector("input")?.value || "";
@@ -953,8 +1002,11 @@
     zeigeKarte();
     modusSetzen(modell.erfunden ? "3d" : modus);
     if (!modell.erfunden) fotosZeigen(aktuell); // v10.2.0: eine Erfindung hat keine Fotos, nur Fridays 3D-Modell
-    if (!modell.erfunden && !modell.frei) umrissAnwenden(aktuell);
+    // v17.3.0: liegt ein KI-Modell bereit, wird es gezeigt (kein Vermessen nötig), sonst vermisst Friday nach Fotos
+    if (!modell.erfunden && !modell.frei) { if (kiAus) umrissAnwenden(aktuell); else kiPruefen(aktuell); }
+    kiAus = false;
   }
+  let kiAus = false; // „Fridays eigenes Modell zeigen“ → einmal ohne KI-Modell
 
   // ---------- v17.3.0: Friday guckt sich das echte Auto auf Fotos ab ----------
   // Kevin: „… dass sie sich bei echten Autos aus dem Netz Karosserie, Felgen, Scheiben, Türgriffe, Lichter abguckt und dann selbst baut“.
@@ -1118,7 +1170,7 @@
     $("as-fotobuehne").classList.toggle("hidden", !fotos);
     el.querySelectorAll("[data-modus]").forEach((b) => b.classList.toggle("on", b.dataset.modus === modus));
     const k3d = el.querySelector('[data-modus="3d"]');
-    k3d.textContent = aktuell.echt ? "🧊 Fremdes 3D" : "🛠 Friday baut";
+    k3d.textContent = aktuell.echt ? (aktuell.echt.ki ? "✨ KI-3D" : "🧊 Fremdes 3D") : "🛠 Friday baut";
     k3d.classList.toggle("hidden", Boolean(aktuell.modell.frei && !aktuell.echt));
     el.querySelector('[data-modus="fotos"]')?.classList.toggle("hidden", Boolean(aktuell.modell.erfunden));
     if (fotos) zerlegenEnde();
@@ -1479,7 +1531,7 @@
     if (!datei?.id || !aktuell || !THREE.GLTFLoader) return false;
     const fuer = aktuell.modell.id;
     try {
-      const res = await window.Friday.api(`/api/modelle/datei/${encodeURIComponent(datei.id)}`);
+      const res = await window.Friday.api(datei.url || `/api/modelle/datei/${encodeURIComponent(datei.id)}`);
       if (!res.ok) return false;
       const gltf = await new Promise(async (ok, fail) => new THREE.GLTFLoader().parse(await res.arrayBuffer(), "", ok, fail));
       if (!aktuell || aktuell.modell.id !== fuer) return false; // inzwischen anderes Auto gewählt
@@ -1499,7 +1551,10 @@
       if (tief != null && Math.abs(tief) < 0.5) { obj.position.y -= tief; wrap.updateMatrixWorld(true); }
       bb = new THREE.Box3().setFromObject(wrap); size = bb.getSize(new THREE.Vector3());
       const foto = window.FridayFoto;
-      if (foto) {
+      if (foto && datei.ki) {
+        foto.modellAufbereiten(obj); // KI-Modell: Lack steckt in der Textur, nicht umlackieren
+        aktuell.lackTeile = [];
+      } else if (foto) {
         foto.modellAufbereiten(obj);
         // Lack erkennen und in der gewünschten Farbe lackieren (die Farbknöpfe wirken auch hier)
         aktuell.lackTeile = foto.lackFaerben(obj, foto.lackTeile(obj), aktuell.farbe);
@@ -1513,7 +1568,9 @@
         });
       }
       wrap.userData.masse = { L: size.x, H: size.y, B: size.z };
+      if (datei.ki) aufbau = null; // KI-Modell ersetzt Fridays Aufbau-Animation
       setzeAuto(buehneLive, wrap);
+      if (datei.ki) { if (buehneLive.spiegel) buehneLive.spiegel.visible = true; meldung(`✨ ${datei.name}: KI-3D-Modell.`); }
       // v6.0.0: Daten an die Generation des echten Modells anpassen (z. B. "BMW M5 (E34)" → 340 PS statt 727)
       const basis = aktuell.marke.modelle?.find((x) => x.id === aktuell.modell.id) || aktuell.modell;
       const gen = generationZu(basis, datei.name);
@@ -1526,7 +1583,7 @@
       $("as-echt")?.remove();
       const q = document.createElement("div");
       q.className = "as-quelle";
-      q.innerHTML = `⚠ Fremdes 3D-Modell (nicht von Friday gebaut): ${escapeHtml(datei.name || "")}${datei.autor ? ` · ${escapeHtml(datei.autor)}` : ""}${datei.lizenz ? ` · ${escapeHtml(datei.lizenz)}` : ""}${/^https:\/\//.test(datei.link || "") ? ` · <a href="${escapeHtml(datei.link)}" target="_blank" rel="noopener">Quelle</a>` : ""} · <button type="button" data-friday-modell>🛠 Zurück zu Fridays Modell</button>`;
+      q.innerHTML = datei.ki ? `✨ KI-3D-Modell (von Friday bei Tripo in Auftrag gegeben) · <button type="button" data-friday-modell>🛠 Fridays eigenes Modell zeigen</button>` : `⚠ Fremdes 3D-Modell (nicht von Friday gebaut): ${escapeHtml(datei.name || "")}${datei.autor ? ` · ${escapeHtml(datei.autor)}` : ""}${datei.lizenz ? ` · ${escapeHtml(datei.lizenz)}` : ""}${/^https:\/\//.test(datei.link || "") ? ` · <a href="${escapeHtml(datei.link)}" target="_blank" rel="noopener">Quelle</a>` : ""} · <button type="button" data-friday-modell>🛠 Zurück zu Fridays Modell</button>`;
       $("as-karte").appendChild(q);
       return true;
     } catch (err) {
@@ -1534,7 +1591,7 @@
       return false;
     }
   }
-  el.addEventListener("click", (e) => { if (e.target.closest("[data-friday-modell]") && aktuell && !aktuell.modell.frei) zeigeModell(aktuell.marke, aktuell.modell, aktuell.farbe, false, "3d"); });
+  el.addEventListener("click", (e) => { if (e.target.closest("[data-friday-modell]") && aktuell && !aktuell.modell.frei) (kiAus = true, zeigeModell(aktuell.marke, aktuell.modell, aktuell.farbe, false, "3d")); });
 
   // ---------- v10.2.0: Fotos für den Kurzfilm (8 Blickwinkel, 16:9, dunkle Studio-Bühne) ----------
   async function filmBilder(a, { breite = 1600, hoehe = 900, nur = null } = {}) {

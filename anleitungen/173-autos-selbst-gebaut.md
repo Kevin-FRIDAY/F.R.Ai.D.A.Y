@@ -28,3 +28,14 @@ Felgen-Art. Danach baut Friday das Auto neu – nach diesen Linien statt nach gr
 - Das kostet einmal pro Modell ein paar Cent Claude-Guthaben. Das Ergebnis wird in `server/data/auto-umriss/` gemerkt.
 - Ohne Internet oder ohne Guthaben baut Friday wie bisher nach den Maßen.
 - Gebaut wird weiter von Friday selbst: Aus den Fotos werden nur Linien abgemessen, nichts ausgeschnitten.
+
+## Echt aussehende KI-Autos (v17.3.0)
+
+Fridays selbst gerechnete Autos bleiben Modelle. Für den echten Look kann eine KI (Tripo, dieselbe wie bei deinem Higgsfield-Test) das Auto als richtiges 3D-Modell bauen.
+
+1. Einmalig: Auf developers.tripo3d.com anmelden → Console → API Keys → neuen Schlüssel erstellen. Unter Billing etwas Guthaben aufladen.
+2. In Friday: Werkzeuge → Verbindungen → 🚗 Tripo → Schlüssel einfügen.
+3. Im Auto-Studio beim Auto auf „✨ Echt bauen lassen“ tippen. Friday fragt mit Preis nach (etwa 40 Cent pro Auto). Erst nach „Ja, echt bauen“ wird bestellt.
+4. Nach 3–6 Minuten ist das Auto fertig. Es wird gespeichert und danach immer automatisch gezeigt, ohne neue Kosten.
+
+Mit „🛠 Fridays eigenes Modell zeigen“ siehst du jederzeit wieder Fridays eigenen Bau. Der Audi A6 Avant e-tron ist schon fertig dabei.

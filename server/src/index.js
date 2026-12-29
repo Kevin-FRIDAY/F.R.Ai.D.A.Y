@@ -5,6 +5,7 @@ import { holeJob as holeGeobau, videoSpeichern as geobauVideoSpeichern, gueltige
 import { ortFinden as geobauOrt } from "./welt3d.js";
 import { fotosFuer as autoFotos, bild as autoBild } from "./autofotos.js";
 import { umrissLesen, umrissMessen } from "./autoumriss.js";
+import { kiStatus, bestellen as kiBestellen, modellDatei as kiDatei } from "./autoki.js";
 import { textur as texturFoto } from "./texturen.js";
 import { getTiefenlage } from "./tiefenlage.js";
 import * as dateisuche from "./dateisuche.js";
@@ -802,6 +803,17 @@ app.get("/api/werkstatt/quellen/suche", asyncRoute(async (req, res) => {
 // v17.1.0: Friday vermisst echte Autos auf Fotos (Claude schaut hin) und baut danach
 app.get("/api/autos/umriss/:id", (req, res) => { const u = umrissLesen(String(req.params.id || "")); res.json(u ? { ok: true, umriss: u } : { ok: false }); });
 app.post("/api/autos/umriss/:id", asyncRoute(async (req, res) => res.json(await umrissMessen(String(req.params.id || ""), { name: String(req.body?.name || "").slice(0, 80), bilder: req.body?.bilder }))));
+// v17.3.0: echte KI-3D-Autos (Tripo) – Status/Bestellen (nur nach Kevins Ja im Dashboard) und die fertige GLB-Datei
+app.get("/api/autos/ki/:id", (req, res) => res.json(kiStatus(String(req.params.id || ""))));
+app.post("/api/autos/ki/:id", asyncRoute(async (req, res) => {
+  if (req.body?.ja !== true) return res.status(400).json({ ok: false, error: "Ohne Ja bestellt Friday nichts." });
+  res.json(await kiBestellen(String(req.params.id || ""), { name: String(req.body?.name || "").slice(0, 80), farbe: typeof req.body?.farbe === "string" ? req.body.farbe.slice(0, 30) : undefined }));
+}));
+app.get("/api/autos/ki/:id/glb", (req, res) => {
+  const p = kiDatei(String(req.params.id || ""));
+  if (!p) return res.status(404).json({ ok: false });
+  res.type("model/gltf-binary").set("Cache-Control", "private, max-age=86400").sendFile(p);
+});
 app.get("/api/autos/fotos", asyncRoute(async (req, res) => res.json(await autoFotos({ id: String(req.query.id || "").slice(0, 60), q: String(req.query.q || "").slice(0, 80), gen: String(req.query.gen || "").slice(0, 12) }))));
 app.get("/api/autos/bild/:id", asyncRoute(async (req, res) => {
   const b = await autoBild(req.params.id).catch(() => null);
