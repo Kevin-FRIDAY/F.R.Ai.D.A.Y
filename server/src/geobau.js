@@ -590,7 +590,38 @@ function geländer(x0, x1, y, z, hoehe, seite) {
   t.push(box(`Geländer Untergurt ${seite}`, [xm, y + 0.12, z], [L, 0.08, 0.06], "grau", "stahl_grau"));
   t.push(box(`Geländer Füllstäbe ${seite}`, [xm, y + hoehe / 2 + 0.05, z], [L, hoehe - 0.15, 0.025], "grau", "gitter"));
   const n = Math.min(90, Math.max(2, Math.round(L / 2.5)));
-  for (let i = 0; i <= n; i++) t.push(box("Geländerpfosten", [x0 + (i * L) / n, y + hoehe / 2, z], [0.08, hoehe, 0.06], "grau", "stahl_grau"));
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + (i * L) / n;
+    t.push(box("Geländerpfosten", [x, y + hoehe / 2, z], [0.08, hoehe, 0.06], "grau", "stahl_grau"));
+    // v17.6.0 Feinteile: Fußplatte mit 2 Ankerschrauben M16 je Pfosten
+    t.push(box("Geländer Fußplatte", [x, y + 0.008, z], [0.2, 0.016, 0.16], "grau", "stahl_grau"));
+    for (const dx of [-0.065, 0.065]) t.push(zyl("Ankerschraube M16", [x + dx, y + 0.026, z], 0.016, 0.02, "y", "grau", "edelstahl"));
+  }
+  return t;
+}
+
+/** v17.6.0 Kappe: Scheinfugen alle 5 m, Kabelschacht-Deckel alle 50 m (Leerrohre für Licht/Telekom liegen in der Kappe). */
+function kappeFein(x0, x1, yOben, zk, breite, seite) {
+  const t = [], Lg = x1 - x0;
+  const nf = Math.min(80, Math.floor(Lg / 5));
+  for (let i = 1; i < nf; i++) t.push(box(`Kappe Scheinfuge ${seite}`, [x0 + (i * Lg) / nf, yOben + 0.002, zk], [0.012, 0.004, breite * 0.96], "grau", "metall_schwarz"));
+  const nk = Math.min(10, Math.max(1, Math.floor(Lg / 50)));
+  for (let i = 0; i < nk; i++) t.push(box("Kabelschacht-Deckel", [x0 + ((i + 0.5) * Lg) / nk, yOben + 0.004, zk], [0.6, 0.008, 0.4], "grau", "stahl_grau"));
+  return t;
+}
+
+/** v17.6.0 Entwässerung: Fallrohr unter jedem Straßenablauf in die Sammelleitung unter dem Kragarm (DN 200, mit Schellen). */
+function entwaesserung(x0, x1, y, zAblauf, zLeitung, seite) {
+  const t = [], Lg = x1 - x0, na = Math.min(30, Math.floor(Lg / 15));
+  if (!na) return t;
+  const yL = y - 1.15;
+  t.push(rohr(`Sammelleitung DN 200 ${seite}`, [[x0 + 1, yL, zLeitung], [x1 - 1, yL - Lg * 0.005, zLeitung]], 0.2, "grau", "stahl_grau"));
+  for (let i = 1; i <= na; i++) {
+    const x = x0 + (i * Lg) / (na + 1), yh = yL - ((x - x0 - 1) / Lg) * Lg * 0.005;
+    t.push(rohr("Fallrohr DN 150", [[x, y - 0.25, zAblauf], [x, yh + 0.35, zAblauf], [x, yh, zLeitung]], 0.15, "grau", "stahl_grau"));
+  }
+  const ns = Math.min(60, Math.floor(Lg / 4));
+  for (let i = 1; i < ns; i++) { const x = x0 + (i * Lg) / ns; t.push(box("Rohrschelle", [x, yL + 0.2 - ((x - x0) / Lg) * Lg * 0.005, zLeitung], [0.06, 0.4, 0.05], "grau", "metall_schwarz")); }
   return t;
 }
 
@@ -609,6 +640,8 @@ function ausbauStrasse(x0, x1, y, Bp, q, L) {
       t.push(box(`Radweg Linie ${seite}`, [xm, y + 0.252, zi + s * (0.2 + q.rad)], [Lg, 0.006, 0.12], "weiss", "markierung"));
     }
     t.push(box(`Randlinie ${seite}`, [xm, y + 0.085, zi - s * 0.375], [Lg, 0.008, 0.25], "weiss", "markierung"));
+    t.push(...kappeFein(x0, x1, y + 0.22, zk, q.rest, seite));
+    t.push(...entwaesserung(x0, x1, y, zi - s * 0.3, s * (Bp / 2 - 1.1), seite));
     t.push(...geländer(x0, x1, y + 0.22, s * (Bp / 2 - 0.2), q.rad ? 1.3 : 1.1, seite));
     // Straßenabläufe am Bord, alle 15 m
     const na = Math.min(30, Math.floor(Lg / 15));
@@ -632,6 +665,9 @@ function ausbauStrasse(x0, x1, y, Bp, q, L) {
   for (let i = 0; i < nl; i++) {
     const s = i % 2 ? 1 : -1, x = x0 + ((i + 0.5) * Lg) / nl, zl = s * (Bp / 2 - 0.7);
     t.push(zyl("Lichtmast", [x, y + 0.22 + 4.5, zl], 0.1, 9, "y", "grau", "stahl_grau", { radius2: 0.065 }));
+    t.push(box("Lichtmast Fußplatte", [x, y + 0.235, zl], [0.4, 0.03, 0.4], "grau", "stahl_grau"));
+    for (const [dx, dz] of [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]]) t.push(zyl("Mast-Anker M24", [x + dx, y + 0.27, zl + dz], 0.024, 0.05, "y", "grau", "edelstahl"));
+    t.push(box("Mast-Klappe", [x, y + 0.22 + 0.9, zl + s * 0.1], [0.08, 0.35, 0.02], "grau", "metall_schwarz"));
     t.push(box("Lichtmast Ausleger", [x, y + 9.1, zl - s * 0.8], [0.1, 0.08, 1.6], "grau", "stahl_grau"));
     t.push(box("LED-Leuchte", [x, y + 9.02, zl - s * 1.55], [0.7, 0.1, 0.32], "grau", "metall_schwarz"));
     t.push(box("LED-Leuchtfläche", [x, y + 8.965, zl - s * 1.55], [0.6, 0.01, 0.26], "weiss", "licht"));
@@ -647,6 +683,7 @@ function ausbauFuss(x0, x1, y, Bp, q) {
     const seite = s < 0 ? "links" : "rechts";
     t.push(box(`Kappe ${seite}`, [xm, y + 0.08, s * (Bp / 2 - q.kappe / 2)], [Lg, 0.16, q.kappe], "grau", "beton_hell"));
     t.push(...geländer(x0, x1, y + 0.16, s * (Bp / 2 - 0.15), 1.3, seite));
+    t.push(...kappeFein(x0, x1, y + 0.16, s * (Bp / 2 - q.kappe / 2), q.kappe, seite));
     const nl = q.laendlich ? 0 : Math.max(2, Math.round(Lg / 12));
     for (let i = 0; i < nl; i++) t.push(zyl("Pollerleuchte", [x0 + ((i + 0.5) * Lg) / nl, y + 0.16 + 0.5, s * (Bp / 2 - 0.4)], 0.1, 1, "y", "grau", "stahl_grau"));
   }
@@ -670,6 +707,13 @@ function widerlagerAusbau(b, Bp) {
       const z = -Bp / 2 + 2 + (k * (Bp - 4)) / Math.max(1, nl - 1);
       t.push(box("Lagersockel", [xw - s * 3.2, D - b.bauhoehe - 0.35, z], [1.2, 0.3, 1.2], "grau", "beton_hell"));
       t.push(box("Kalottenlager", [xw - s * 3.2, D - b.bauhoehe - 0.12, z], [0.9, 0.16, 0.9], "grau", "stahl_grau"));
+      // v17.6.0: Lager-Oberplatte, 4 Ankerbolzen M30 unten + 4 Kopfbolzen oben, Verschiebungsanzeiger
+      t.push(box("Lager-Oberplatte", [xw - s * 3.2, D - b.bauhoehe - 0.025, z], [1.0, 0.03, 1.0], "grau", "stahl_grau"));
+      for (const [dx, dz] of [[-0.52, -0.52], [0.52, -0.52], [-0.52, 0.52], [0.52, 0.52]]) {
+        t.push(zyl("Lager-Ankerbolzen M30", [xw - s * 3.2 + dx * 0.95, D - b.bauhoehe - 0.18, z + dz * 0.95], 0.03, 0.06, "y", "grau", "edelstahl"));
+        t.push(zyl("Lager-Kopfbolzen M30", [xw - s * 3.2 + dx * 0.82, D - b.bauhoehe - 0.002, z + dz * 0.82], 0.028, 0.025, "y", "grau", "edelstahl"));
+      }
+      t.push(box("Lager-Verschiebungsanzeiger", [xw - s * 3.2, D - b.bauhoehe - 0.12, z + 0.47], [0.3, 0.06, 0.01], "gelb", "lack"));
     }
     const np = kl ? 2 : Math.max(3, Math.round((Bp + 4) / 3));
     for (const dx of kl ? [-1.5] : [-2.2, 2.2]) for (let k = 0; k < np; k++) {

@@ -174,7 +174,8 @@
 
     const W = r.wasser, F = r.fundament, Tu = r.turm, A = r.anlage;
     const mat = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.15, ...o });
-    const weiss = mat(0xf3f5f7), gelb = mat(0xf2c21b), stahl = mat(0x6b7480, { metalness: 0.6 }), dunkel = mat(0x2b3138);
+    const FT = window.FridayFeinteile; // v17.6.0 Feinteile (Schrauben, Geländer, Lampen, Oberflächen)
+    const weiss = mat(0xf3f5f7, FT ? { map: FT.textur(T, "lack", [3, 6]), roughness: 0.42 } : {}), gelb = mat(0xf2c21b), stahl = mat(0x6b7480, { metalness: 0.6 }), dunkel = mat(0x2b3138);
 
     // Meer (halb durchsichtig) und Meeresboden im Schnitt
     // Meer und Meeresboden: ganz, und für das Fundament mit Schnitt vorne (Blick in den Boden wie im Video)
@@ -261,13 +262,16 @@
     const bolzenRinge = [];
     const blaetter = [];
     const blattGeo = blattForm(T, A.blatt);
+    const blattMat = FT ? mat(0xffffff, { vertexColors: true, map: FT.textur(T, "gfk"), roughness: 0.35 }) : weiss;
     for (let i = 0; i < 3; i++) {
       const arm = new T.Group(); arm.rotation.x = (i * Math.PI * 2) / 3; rotor.add(arm);
-      const b = new T.Mesh(blattGeo, weiss); b.position.y = 3; arm.add(b); blaetter.push(b);
+      const b = new T.Mesh(blattGeo, blattMat); b.position.y = 3; arm.add(b); blaetter.push(b);
       const ring = boltRing(T, r.blaetter.bolzen, 2.3, 0xd8262e); ring.position.y = 3.05; arm.add(ring);
       const ring2 = boltRing(T, r.blaetter.bolzen, 2.0, 0x22c55e); ring2.position.y = 3.05; ring2.visible = false; arm.add(ring2);
       bolzenRinge.push({ ring, ring2 });
     }
+    const fein = FT ? feinteile(T, FT, { mat, weiss, gelb, stahl, dunkel, sektionen, kopf, rotor, pfahl, scene, land, W, F, Tu, A, stator, blaetter, bolzen: r.blaetter.bolzen }) : { leuchten: [], turmLicht: null };
+
     // Park (Instanzen, erst am Ende sichtbar)
     const parkGruppe = new T.Group(); parkGruppe.visible = false; scene.add(parkGruppe);
     const mini = new T.Group();
@@ -286,7 +290,7 @@
     tGeo.setAttribute("position", new T.BufferAttribute(tPos, 3));
     const teilchen = new T.LineSegments(tGeo, new T.LineBasicMaterial({ color: 0x55606e, transparent: true, opacity: 0 })); scene.add(teilchen);
 
-    S = { T, renderer, scene, cam, meer, meerSchnitt, grund, grundSchnitt, schichten, pfahl, rohr, sektionen, kopf, gen, stator, laeufer, lager, rotor, blaetter, bolzenRinge, parkGruppe, teilchen, tPos, turm, block, raf: 0, blick: { ziel: new T.Vector3(0, -W, 0), dist: 260, hoch: 0.25, dreh: 1.3 }, ziehen: null };
+    S = { fein, T, renderer, scene, cam, meer, meerSchnitt, grund, grundSchnitt, schichten, pfahl, rohr, sektionen, kopf, gen, stator, laeufer, lager, rotor, blaetter, bolzenRinge, parkGruppe, teilchen, tPos, turm, block, raf: 0, blick: { ziel: new T.Vector3(0, -W, 0), dist: 260, hoch: 0.25, dreh: 1.3 }, ziehen: null };
     // Ziehen dreht die Kamera
     canvas.addEventListener("pointerdown", (e) => { S && (S.ziehen = { x: e.clientX, y: e.clientY, d: S.blick.dreh, h: S.blick.hoch }); });
     addEventListener("pointerup", () => { if (S) S.ziehen = null; });
@@ -309,8 +313,146 @@
       p.setXYZ(i, xx * Math.cos(tw) - zz * Math.sin(tw), y, xx * Math.sin(tw) + zz * Math.cos(tw));
     }
     geo.computeVertexNormals();
+    // Tageskennzeichnung: von der Spitze aus 3 Streifen rot – weiß – rot, je 6 m (wie an echten Anlagen über 100 m)
+    const col = new Float32Array(p.count * 3), b6 = Math.min(0.06, 6 / L);
+    for (let i = 0; i < p.count; i++) {
+      const f = p.getY(i) / L, rot = f > 1 - b6 || (f > 1 - 3 * b6 && f <= 1 - 2 * b6);
+      col.set(rot ? [0.82, 0.08, 0.1] : [1, 1, 1], i * 3);
+    }
+    geo.setAttribute("color", new T.BufferAttribute(col, 3));
     return geo;
   }
+
+  // v17.6.0 Feinteile: Flansch-Schrauben, Schweißnähte, Turmtür, Plattform mit Geländer, Bootsanleger, Kabel,
+  // Kolkschutz, Gondel mit Kühler/Messmast/Flugbefeuerung, Blattlager mit Muttern, Generator-Nuten
+  function feinteile(T, FT, o) {
+    const { mat, weiss, gelb, stahl, dunkel, sektionen, kopf, rotor, pfahl, scene, land, W, F, Tu, A } = o;
+    const leuchten = [];
+    const mm = (g) => (Number(String(g || "M72").replace(/\D/g, "")) || 72) / 1000;
+    const naht = mat(0xd5d9de, { roughness: 0.5 });
+    // --- Turm: Flansch-Platte mit allen Schrauben je Stoß, 3 Rundnähte je Sektion, Tür unten
+    sektionen.forEach((g, i) => {
+      const d0 = Tu.dUnten - (Tu.dUnten - Tu.dOben) * (i / 4), d1 = Tu.dUnten - (Tu.dUnten - Tu.dOben) * ((i + 1) / 4), fl = Tu.flansche[i] || {};
+      const platte = new T.Mesh(new T.CylinderGeometry(d0 / 2 + 0.34, d0 / 2 + 0.34, 0.22, 72), mat(0x4a5058, { metalness: 0.7, roughness: 0.4 }));
+      platte.position.y = 0.11; g.add(platte);
+      const d = mm(fl.groesse);
+      g.add(FT.muttern(T, FT.kranz(fl.schrauben || 120, d0 / 2 + 0.2, 0.22), { d, farbe: 0x3c4249 }));
+      for (const f of [0.25, 0.5, 0.75]) {
+        const rr = (d0 + (d1 - d0) * f) / 2;
+        const n = new T.Mesh(new T.TorusGeometry(rr + 0.005, 0.035, 6, 72), naht); n.rotation.x = Math.PI / 2; n.position.y = Tu.sektion * f; g.add(n);
+      }
+      if (i === 0) {
+        // Tür mit Rahmen, Griff, Lüftungsgitter und Typenschild, davor Podest mit Treppe
+        const tuer = new T.Group(); tuer.position.set(0, land ? 1.4 : 1.6, d0 / 2 - 0.05); g.add(tuer);
+        const rahmen = new T.Mesh(new T.BoxGeometry(1.3, 2.5, 0.3), mat(0xcfd4d9)); rahmen.position.y = 1.25; tuer.add(rahmen);
+        const blatt = new T.Mesh(new T.BoxGeometry(1.0, 2.15, 0.08), mat(0x8e979f, { metalness: 0.5, roughness: 0.4 })); blatt.position.set(0, 1.15, 0.16); tuer.add(blatt);
+        const griff = new T.Mesh(new T.BoxGeometry(0.18, 0.04, 0.05), mat(0x222222, { metalness: 0.8 })); griff.position.set(0.34, 1.1, 0.22); tuer.add(griff);
+        for (let k = 0; k < 6; k++) { const l = new T.Mesh(new T.BoxGeometry(0.7, 0.025, 0.03), dunkel); l.position.set(0, 0.3 + k * 0.07, 0.21); tuer.add(l); }
+        const ts = FT.tafel(T, `${A.mw || 15} MW · Nr. 1\nFRIDAY WIND`, { b: 0.6, h: 0.3, hinten: "#f4f6f7", vorn: "#1c2b3a", rand: "#1c2b3a" }); ts.position.set(-1.0, 1.7, 0.03); tuer.add(ts);
+        const lampe = FT.leuchte(T, 0xfff1c8, 0.07, { gross: 10 }); lampe.position.set(0, 2.6, 0.25); tuer.add(lampe);
+        const podest = new T.Mesh(new T.BoxGeometry(2.6, 0.08, 1.8), FT ? mat(0x9ea6ae, { map: FT.textur(T, "verzinkt", [3, 2]), metalness: 0.6 }) : stahl); podest.position.set(0, -0.04, 1.05); tuer.add(podest);
+        const gl = FT.gelaender(T, 2.6, { hoehe: 1.1, abstand: 0.65, farbe: 0xb9c1c8 }); gl.position.set(0, 0, 1.92); tuer.add(gl);
+        for (const sx of [-1, 1]) { const st = FT.gelaender(T, 1.8, { hoehe: 1.1, abstand: 0.6, farbe: 0xb9c1c8 }); st.rotation.y = Math.PI / 2; st.position.set(sx * 1.28, 0, 1.0); if (sx > 0) tuer.add(st); }
+        const stufen = Math.max(4, Math.round(((land ? 1.4 : 1.6) + 0.0) / 0.2));
+        for (let k = 0; k < stufen; k++) { const st = new T.Mesh(new T.BoxGeometry(1.0, 0.04, 0.28), stahl); st.position.set(-1.9 - k * 0.24, -0.2 - k * 0.2, 1.4); tuer.add(st); }
+      }
+    });
+    // Turmkopf: Azimutlager-Kranz unter der Gondel
+    const oben = Tu.dOben / 2;
+    const azi = new T.Mesh(new T.CylinderGeometry(oben + 0.2, oben + 0.2, 0.5, 64), mat(0x3a4047, { metalness: 0.7 })); azi.position.y = -5.0; kopf.add(azi);
+    kopf.add(Object.assign(FT.muttern(T, FT.kranz(Tu.flansche[3]?.schrauben || 100, oben + 0.05, -4.75), { d: 0.064, farbe: 0x30353b }), {}));
+    // Hindernisfeuer in halber Nabenhöhe (4 rote Lampen rund um den Turm)
+    const turmLicht = new T.Group(); turmLicht.position.y = A.nabe * 0.5; o.sektionen[0].parent.add(turmLicht);
+    const dMitte = Tu.dUnten - (Tu.dUnten - Tu.dOben) * ((A.nabe * 0.5 - F.tpOben) / Tu.laenge);
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + Math.PI / 4, l = FT.leuchte(T, 0xff2420, 0.22, { gross: 14, blink: 0.5 });
+      l.position.set(Math.cos(a) * (dMitte / 2 + 0.25), 0, Math.sin(a) * (dMitte / 2 + 0.25)); turmLicht.add(l); leuchten.push(l);
+      const h = new T.Mesh(new T.BoxGeometry(0.5, 0.12, 0.3), dunkel); h.position.copy(l.position).multiplyScalar(0.97); turmLicht.add(h);
+    }
+
+    // --- Gondel: Fugen, Dachluke, Kühler mit Lamellen, Messmast (Anemometer + Fahne), Flugbefeuerung, Geländer am Heck
+    const gx = 4, gl = 20, gh = 9, gb = 10;
+    const fuge = mat(0xc4cad0);
+    for (const x of [-3, 2, 7, 11]) for (const s of [-1, 1]) { const f = new T.Mesh(new T.BoxGeometry(0.06, gh + 0.02, 0.02), fuge); f.position.set(x, 0, s * (gb / 2 + 0.005)); kopf.add(f); }
+    for (const x of [-3, 2, 7, 11]) { const f = new T.Mesh(new T.BoxGeometry(0.06, 0.02, gb + 0.02), fuge); f.position.set(x, gh / 2 + 0.005, 0); kopf.add(f); }
+    const luke = new T.Mesh(new T.BoxGeometry(2.2, 0.12, 1.6), mat(0xd9dee3)); luke.position.set(-1, gh / 2 + 0.06, -2.4); kopf.add(luke);
+    const kuehler = new T.Group(); kuehler.position.set(gx + 4.5, gh / 2, 0); kopf.add(kuehler);
+    const kRahmen = mat(0xe6e9ec);
+    for (const s of [-1, 1]) { const w = new T.Mesh(new T.BoxGeometry(5.0, 2.6, 0.15), kRahmen); w.position.set(0, 1.3, s * 3); kuehler.add(w); }
+    kuehler.add(FT.viele(T, new T.BoxGeometry(0.04, 2.3, 5.8), mat(0x9aa3ab, { metalness: 0.6 }), 40, (q, i) => q.position.set(-2.4 + i * 0.123, 1.3, 0)));
+    const kDach = new T.Mesh(new T.BoxGeometry(5.0, 0.1, 6.15), kRahmen); kDach.position.y = 2.6; kuehler.add(kDach);
+    const heck = FT.gelaender(T, 6, { hoehe: 1.1, abstand: 1, farbe: 0xf2c21b }); heck.position.set(gx + gl / 2 - 3.2, gh / 2, -gb / 2 + 0.3); kopf.add(heck);
+    const heck2 = FT.gelaender(T, 9.4, { hoehe: 1.1, abstand: 1, farbe: 0xf2c21b }); heck2.rotation.y = Math.PI / 2; heck2.position.set(gx + gl / 2 - 0.2, gh / 2, 0); kopf.add(heck2);
+    const mast = new T.Group(); mast.position.set(gx + gl / 2 - 1.2, gh / 2, 0); kopf.add(mast);
+    const stange = new T.Mesh(new T.CylinderGeometry(0.06, 0.08, 4, 10), stahl); stange.position.y = 2; mast.add(stange);
+    const quer = new T.Mesh(new T.BoxGeometry(0.06, 0.06, 3.2), stahl); quer.position.y = 3.6; mast.add(quer);
+    const anemo = new T.Group(); anemo.position.set(0, 4.1, 1.5); mast.add(anemo);
+    const sch = mat(0x222222);
+    for (let k = 0; k < 3; k++) { const arm = new T.Mesh(new T.BoxGeometry(0.4, 0.02, 0.02), sch); const a = (k / 3) * Math.PI * 2; arm.position.set(Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2); arm.rotation.y = -a; anemo.add(arm); const becher = new T.Mesh(new T.SphereGeometry(0.07, 10, 6, 0, Math.PI), sch); becher.position.set(Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4); becher.rotation.y = -a; anemo.add(becher); }
+    const ast = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 0.5, 6), stahl); ast.position.set(0, 3.85, 1.5); mast.add(ast);
+    const fahne = new T.Group(); fahne.position.set(0, 4.0, -1.5); mast.add(fahne);
+    const fStiel = new T.Mesh(new T.BoxGeometry(0.7, 0.02, 0.02), sch); fStiel.position.x = 0.3; fahne.add(fStiel);
+    const fBlatt = new T.Mesh(new T.BoxGeometry(0.02, 0.22, 0.3), sch); fBlatt.position.x = 0.62; fahne.add(fBlatt);
+    for (const z of [-1.5, 1.5]) { const l = FT.leuchte(T, 0xff2420, 0.18, { gross: 16, blink: 0.5 }); l.position.set(0, 3.75, z * 0.55); mast.add(l); leuchten.push(l); }
+    // --- Rotor: Spinner-Naht, Blattlager-Ringe mit allen Muttern
+    const spinnerNaht = new T.Mesh(new T.TorusGeometry(3.38, 0.03, 6, 64), naht); spinnerNaht.rotation.y = Math.PI / 2; rotor.add(spinnerNaht);
+    o.blaetter.map((b) => b.parent).forEach((arm) => {
+      const lagerRing = new T.Mesh(new T.CylinderGeometry(2.55, 2.55, 0.35, 64), mat(0x3a4047, { metalness: 0.7, roughness: 0.4 })); lagerRing.position.y = 2.85; arm.add(lagerRing);
+      arm.add(FT.muttern(T, FT.kranz(o.bolzen || 128, 2.3, 3.02), { d: 0.048, farbe: 0x2e3338 }));
+    });
+    // --- Fundament
+    let kolk = null;
+    if (!land) {
+      const tpR = (F.D / 2) * 0.86;
+      // Plattform (Gitterrost) mit Geländer, Kran (Davit), Bootsanleger mit Fendern und Leiter, J-Rohre für die Kabel
+      const rost = new T.Mesh(new T.CylinderGeometry(tpR + 3.2, tpR + 3.2, 0.3, 64, 1, false), mat(0x9ea6ae, { map: FT.textur(T, "verzinkt", [10, 1]), metalness: 0.6 })); rost.position.y = F.tpOben - 0.15; pfahl.add(rost);
+      for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2, kon = new T.Mesh(new T.BoxGeometry(3.3, 0.3, 0.25), gelb); kon.position.set(Math.cos(a) * (tpR + 1.6), F.tpOben - 0.5, Math.sin(a) * (tpR + 1.6)); kon.rotation.y = -a; kon.rotation.z = 0; pfahl.add(kon); }
+      const ring = FT.ringGelaender(T, tpR + 3.05, { farbe: 0xf2c21b }); ring.position.y = F.tpOben; pfahl.add(ring);
+      const davit = new T.Group(); davit.position.set(-(tpR + 1.6), F.tpOben, 0.8); pfahl.add(davit);
+      const dS = new T.Mesh(new T.CylinderGeometry(0.15, 0.2, 4.5, 12), gelb); dS.position.y = 2.25; davit.add(dS);
+      const dA = new T.Mesh(new T.BoxGeometry(3.2, 0.25, 0.25), gelb); dA.position.set(-1.4, 4.4, 0); davit.add(dA);
+      const dSeil = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 3, 6), dunkel); dSeil.position.set(-2.9, 2.9, 0); davit.add(dSeil);
+      const anleger = new T.Group(); anleger.rotation.y = -Math.PI / 2 + 0.25; pfahl.add(anleger);
+      const fender = mat(0x1d1f22, { roughness: 0.9 });
+      for (const dx of [-0.8, 0.8]) {
+        const r0 = F.D / 2 + 1.3, h = F.tpOben + 2;
+        const rohr = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, h, 12), gelb); rohr.position.set(dx, -3 + h / 2 - 2, r0); anleger.add(rohr);
+        for (const y of [-2, 3, 8]) { const f2 = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 1.8, 14), fender); f2.position.set(dx, y, r0); anleger.add(f2); }
+        for (const y of [0, F.tpOben - 6]) { const st = new T.Mesh(new T.BoxGeometry(0.2, 0.2, 1.3), gelb); st.position.set(dx, y, r0 - 0.65); anleger.add(st); }
+      }
+      anleger.add(FT.viele(T, new T.CylinderGeometry(0.03, 0.03, 1.6, 6).rotateZ(Math.PI / 2), gelb, Math.round((F.tpOben + 3) / 0.3), (q, i) => q.position.set(0, -3 + i * 0.3, F.D / 2 + 1.3)));
+      const kabelMat = { r: 0.16, farbe: 0x1a1c1f };
+      for (const [k, a] of [[0, 2.4], [1, 2.75]]) {
+        const rx = Math.cos(a) * (F.D / 2 + 0.6), rz = Math.sin(a) * (F.D / 2 + 0.6);
+        const jt = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, F.tpOben - 2 + W, 12), gelb); jt.position.set(rx, (F.tpOben - 2 - W) / 2, rz); pfahl.add(jt);
+        const pts = [new T.Vector3(rx, -W + 0.6, rz), new T.Vector3(rx * 1.6, -W + 0.3, rz * 1.6), new T.Vector3(rx * 3 - 30, -W + 0.25, rz * 2 + k * 6), new T.Vector3(-260, -W + 0.25, rz * 2 + k * 18)];
+        pfahl.add(FT.kabel(T, pts, kabelMat));
+      }
+      // Kolkschutz: Steinschüttung rund um den Pfahl auf dem Meeresboden
+      const r0 = zufallsReihe(91);
+      kolk = FT.viele(T, new T.DodecahedronGeometry(0.7, 0), mat(0x6f6a62, { roughness: 1, flatShading: true }), 420, (q, i) => {
+        const a = r0() * Math.PI * 2, rr = F.D / 2 + 0.6 + Math.pow(r0(), 0.8) * 13;
+        q.position.set(Math.cos(a) * rr, -W + 0.2 + r0() * 0.4, Math.sin(a) * rr); q.rotation.set(r0() * 3, r0() * 3, r0() * 3); const s = 0.5 + r0() * 0.9; q.scale.set(s, s * 0.7, s);
+      });
+      scene.add(kolk);
+    } else {
+      // Trafostation neben dem Turm, Kabel im Graben dorthin, Kranstellfläche aus Schotter
+      const trafo = new T.Group(); trafo.position.set(14, 0, 9); trafo.rotation.y = -0.4; scene.add(trafo);
+      const haus = new T.Mesh(new T.BoxGeometry(4.5, 2.8, 2.6), mat(0xb9b4a6, { map: FT.textur(T, "betonhell"), roughness: 0.9 })); haus.position.y = 1.4; trafo.add(haus);
+      const dach = new T.Mesh(new T.BoxGeometry(4.8, 0.2, 2.9), mat(0x5b5f63)); dach.position.y = 2.9; trafo.add(dach);
+      for (const x of [-1.3, 0.2]) { const t2 = new T.Mesh(new T.BoxGeometry(1.0, 2.0, 0.06), mat(0x7f878e, { metalness: 0.5 })); t2.position.set(x, 1.1, 1.31); trafo.add(t2); }
+      trafo.add(FT.viele(T, new T.BoxGeometry(0.8, 0.03, 0.05), dunkel, 8, (q, i) => q.position.set(1.6, 0.6 + i * 0.12, 1.32)));
+      const warn = FT.tafel(T, "⚡ 20 kV", { b: 0.5, h: 0.4, hinten: "#f2c21b", vorn: "#111111", rand: "#111111" }); warn.position.set(-0.55, 1.6, 1.34); trafo.add(warn);
+      const flaeche = new T.Mesh(new T.PlaneGeometry(40, 24), mat(0xffffff, { map: FT.textur(T, "kies", [10, 6]), roughness: 1 })); flaeche.rotation.x = -Math.PI / 2; flaeche.position.set(-14, 0.03, 18); scene.add(flaeche);
+      const graben = FT.kabel(T, [new T.Vector3(0, 0.05, F.D / 2 * 0.4), new T.Vector3(6, 0.05, 6), new T.Vector3(13, 0.05, 8.4)], { r: 0.25, farbe: 0x3a2c1c, glanz: 1 }); scene.add(graben);
+    }
+    // --- Generator: Nuten/Zähne im Stator (sieht man beim Auseinanderfahren)
+    const stator = o.stator;
+    if (stator) stator.add(FT.viele(T, new T.BoxGeometry(0.18, 0.5, 1.4), mat(0x8c5a2b, { metalness: 0.8, roughness: 0.35 }), 96, (q, i) => { const a = (i / 96) * Math.PI * 2; q.position.set(Math.cos(a) * 4.2, Math.sin(a) * 4.2, 0); q.rotation.z = a; }));
+    return { leuchten, turmLicht, kolk };
+  }
+  function zufallsReihe(s) { let x = s; return () => ((x = (x * 16807) % 2147483647) / 2147483647); }
+
   function boltRing(T, n, rad, farbe) {
     const m = new T.InstancedMesh(new T.CylinderGeometry(0.06, 0.06, 0.5, 6), new T.MeshStandardMaterial({ color: farbe, emissive: farbe, emissiveIntensity: 0.4 }), n);
     const d = new T.Object3D();
@@ -380,12 +522,15 @@
     const schnitt = tt < 0 || tt < 1.2; // Schnitt nur beim Fundament und kurz danach
     S.block.visible = schnitt; S.meerSchnitt.visible = S.grundSchnitt.visible = schnitt; S.meer.visible = S.grund.visible = !schnitt;
     if (r.land) S.meer.visible = S.meerSchnitt.visible = false;
+    if (window.FridayFeinteile && S.fein) { window.FridayFeinteile.blinken(S.fein.leuchten, t); if (S.fein.turmLicht) S.fein.turmLicht.visible = tt > 2.4; }
     S.scene.fog.near = tp >= 0 ? 4000 : 1400; S.scene.fog.far = tp >= 0 ? 16000 : 7000;
 
     // --- Kamera je Schritt
     let ziel = r.land ? V(0, -6, 0) : V(0, -W * 0.75, 0), dist = r.land ? 140 : 250, hoch = 0.2, drehZiel = null;
     if (tt < 0) drehZiel = 1.45; // beim Fundament auf die Schnittfläche schauen
     if (tt >= 0) { ziel = V(0, F.tpOben + Tu.laenge * 0.4, 0); dist = 330; hoch = 0.15; }
+    // v17.6.0: kurz an den untersten Flansch heran (Schrauben + Tür), dann wieder den ganzen Turm
+    if (tt > 2.8 && tt < 9.5 && tg < 0 && S.fein?.leuchten) { ziel = V(0, F.tpOben + 1.5, Tu.dUnten / 2); dist = 26; hoch = 0.18; drehZiel = 1.25; }
     if (tg >= 0 && tb < 0) { ziel = V(-10, A.nabe, 0); dist = 70; hoch = 0.12; }
     if (tb >= 0) { ziel = V(0, A.nabe * 0.62, 0); dist = 420; hoch = 0.1; }
     if (ts >= 0) { ziel = V(0, A.nabe * 0.6, 0); dist = 470; hoch = 0.08; }
@@ -406,6 +551,7 @@
     S.schichten.forEach(([a, b, , name], i) => schild(`sch${i}`, V(-88, -W - (a + b) / 2, 0.5), name, tf > 1.4 && schnitt && tt < 0));
     schild("pfahl", V(-F.D / 2, -W - F.einbinde, 0), r.land ? `Flachgründung Ø ${de(F.D, 1)} m` : `Geotechnik – Monopile Ø ${F.D} m`, tf > 2.4 && tt < 0);
     r.turm.flansche.forEach((f, i) => schild(`fl${i}`, V(f.d / 2 + 1, f.hoehe, 0), `${f.schrauben} × ${f.groesse || "M72"}`, tt > 1 + i * 0.6 && tg < 0));
+    schild("tuer", V(0, F.tpOben + 4.8, Tu.dUnten / 2 + 0.5), `Turmtür · Flansch ${r.turm.flansche[0]?.schrauben || ""} × ${r.turm.flansche[0]?.groesse || "M72"}`, tt > 3.4 && tt < 9.5 && tg < 0);
     schild("turm", V(6, F.tpOben + Tu.laenge * 0.5, 0), `Turm ${de(Tu.laenge)} m · 4 Teile`, tt > 2.6 && tg < 0);
     schild("stator", V(-8 - 6 * explo, A.nabe + 5, 0), "Stator · Kupferwicklungen", tg > 1.2 && tb < 0);
     schild("laeufer", V(-8 - 14 * explo, A.nabe - 6, 0), `Rotor · ${r.generator.pole} Magnete`, tg > 1.2 && tb < 0);
