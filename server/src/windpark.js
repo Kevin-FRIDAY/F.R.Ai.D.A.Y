@@ -304,6 +304,8 @@ const SCHICHTEN_LAND = [
 const plaene = new Map();
 export function holePlan(id) { return plaene.get(String(id)) || null; }
 /** Letzter geplanter Park (für das einzelne Windrad: Wassertiefe, Boden, Anzahl). */
+/** v17.5.0: Letzter Park überhaupt (See oder Land) – für die Bauanleitung auf Nachfrage. */
+export function letzterPark() { let p = null; for (const v of plaene.values()) p = v; return p; }
 export function letzterPlan() { let p = null; for (const v of plaene.values()) if (!v.land) p = v; return p; } // nur See: das Einzel-Windrad ist eine Offshore-Anlage
 
 export async function planen(gebietId = "suche", mwWunsch = 2000, { flaeche = null } = {}) {
@@ -427,6 +429,7 @@ export async function planen(gebietId = "suche", mwWunsch = 2000, { flaeche = nu
     kosten: { teile: kosten, gesamt: invest, jeAnlage: invest / anzahl, ct: ctKWh, betrieb, wacc, jahre }, haushalte,
     mittelTiefe, freisuche: g.suche || null,
   };
+  plan.erstellt = Date.now(); // v17.5.0: für „zeig mir, wie du so ein Windrad gebaut hast“ (bauanleitung.js)
   plaene.set(id, plan);
   if (plaene.size > 10) plaene.delete(plaene.keys().next().value);
   return plan;

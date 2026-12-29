@@ -646,7 +646,7 @@
     const halt = () => { stopp = true; };
     const el = v.canvas;
     for (const t of ["pointerdown", "wheel", "touchstart"]) el.addEventListener(t, halt, { once: true, passive: true });
-    const weiter = () => !stopp && nr === lauf && !v.isDestroyed() && W3()?.offen?.();
+    const weiter = () => !stopp && nr === lauf && !aktuell?.teilAn && !v.isDestroyed() && W3()?.offen?.();
     W3()?.rundflugStopp?.();
     await flug(v, kugel, achse + 58, -17, gr * 1.05 + 45, 3.2);
     if (!weiter()) return;
@@ -693,6 +693,7 @@
     // v14.1.0: Bau zwischen zwei Punkten – Anfang und Ende genau auf die echte 3D-Oberfläche legen (leichte Scherung, Teile bleiben senkrecht)
     if (k.anker?.length === 2) { try { mm = (await bis(ankerAnpassen(v, k, h, mm), 8000)) || mm; } catch (err) { console.warn("Geo-Bau Anker:", err); } }
     licht(v, mm);
+    aktuell.bau = { v, mm, k, e, nr }; // v17.5.0: für „zeig mir, wie so ein Brückenteil aufgebaut wird“ (teilZeigen)
     // Überblick: Flussbreite / Abriss-Umrisse
     const ents = aktuell.entities;
     if (e.art === "bruecke" && k.ufer?.length === 2) {
@@ -838,6 +839,7 @@
 
   function weg({ still = false, behalteLauf = false } = {}) {
     if (!behalteLauf) lauf++;
+    document.querySelector(".gb-teil-schild")?.remove();
     const v = W3()?._viewer?.();
     if (aktuell) {
       for (const { m, url } of aktuell.modelle) { try { if (v && !v.isDestroyed()) v.scene.primitives.remove(m); } catch { /* egal */ } URL.revokeObjectURL(url); }
@@ -957,6 +959,65 @@
     } catch { /* egal */ }
   }
 
+  // v17.5.0 Bauanleitung auf Nachfrage (Kevin: „Sie soll die ganze Brücke bauen. Erst wenn ich sage ‚zeig mal, wie so ein
+  // Brückenteil aufgebaut wird', zeigt sie das“). Server wählt den Bauschritt (server/src/bauanleitung.js, Aktion
+  // geobau_teil:<nr>). Der Rest der Brücke wird durchsichtig, die Kamera fährt nah ran, das Teil entsteht Stück für Stück neu,
+  // dann ist alles wieder wie vorher. Erzählt wird in Fridays Antwort.
+  async function teilZeigen(idx) {
+    const b = aktuell?.bau, C = window.Cesium;
+    if (!b || !C || b.v.isDestroyed() || b.nr !== lauf) { F().say?.("Bau erst etwas auf der Karte, dann zeige ich dir ein Teil davon."); return; }
+    const s = b.e.schritte?.[idx];
+    const teile = (s?.teile || []).filter((t) => !t.umgebung && !t.unterirdisch);
+    if (!teile.length) return;
+    const meinLauf = (aktuell.teilLauf = (aktuell.teilLauf || 0) + 1);
+    const noch = () => aktuell?.bau === b && aktuell.teilLauf === meinLauf && b.nr === lauf && !b.v.isDestroyed();
+    aktuell.teilAn = true;
+    W3()?.rundflugStopp?.();
+    try { b.v.camera.lookAtTransform(C.Matrix4.IDENTITY); } catch { /* egal */ }
+    const geist = C.Color.WHITE.withAlpha(0.14);
+    for (const { m } of aktuell.modelle) { try { m.color = geist; m.colorBlendMode = C.ColorBlendMode.MIX; m.colorBlendAmount = 0.6; } catch { /* egal */ } }
+    b.v.scene.requestRender();
+    // Schild unten: welches Teil, wie weit
+    document.querySelector(".gb-teil-schild")?.remove();
+    const schild = document.createElement("div");
+    schild.className = "gb-teil-schild";
+    schild.style.cssText = "position:fixed;left:50%;bottom:clamp(70px,12vh,120px);transform:translateX(-50%);z-index:90;padding:8px 16px;border-radius:12px;background:rgba(20,10,2,.78);border:1px solid var(--cyan,#ff8a1e);color:#fff;font:600 14px system-ui;box-shadow:0 0 18px rgba(255,138,30,.35);pointer-events:none;max-width:90vw;text-align:center";
+    document.body.append(schild);
+    const neu = [];
+    try {
+      await bis(zumBauteil(b.v, b.mm, teile, b.k.achse || 0, b.k.meer ? 8000 : 400), 6000);
+      // höchstens 12 Stücke; bei vielen Teilen mehrere je Stück
+      const je = Math.max(1, Math.ceil(teile.length / 12)), stuecke = [];
+      for (let i = 0; i < teile.length; i += je) stuecke.push(teile.slice(i, i + je));
+      const pause = Math.max(450, Math.min(1400, 14000 / stuecke.length));
+      for (let i = 0; i < stuecke.length; i++) {
+        if (!noch()) break;
+        const st = stuecke[i];
+        schild.textContent = `So entsteht: ${s.status || "Bauteil"} · ${i + 1}/${stuecke.length}${st[0]?.name ? ` · ${st[0].name}` : ""}`;
+        const daten = glb(st, b.k.achse);
+        if (!daten) continue;
+        const url = URL.createObjectURL(new Blob([daten], { type: "model/gltf-binary" }));
+        try {
+          const m = await bis(C.Model.fromGltfAsync({ url, modelMatrix: b.mm, upAxis: C.Axis.Z, forwardAxis: C.Axis.X }), 15000);
+          if (!m || !noch()) { URL.revokeObjectURL(url); m?.destroy?.(); break; }
+          b.v.scene.primitives.add(m);
+          neu.push({ m, url });
+          b.v.scene.requestRender();
+        } catch (err) { console.warn("Geo-Bau Teil:", err); URL.revokeObjectURL(url); }
+        await warte(pause);
+      }
+      if (noch()) { schild.textContent = `${s.status || "Bauteil"} · fertig`; await warte(2500); }
+    } finally {
+      for (const { m, url } of neu) { try { b.v.scene.primitives.remove(m); } catch { /* egal */ } URL.revokeObjectURL(url); }
+      if (aktuell?.teilLauf === meinLauf) {
+        for (const { m } of aktuell.modelle || []) { try { m.color = C.Color.WHITE; m.colorBlendAmount = 0; } catch { /* egal */ } }
+        aktuell.teilAn = false;
+        schild.remove();
+      }
+      if (!b.v.isDestroyed()) b.v.scene.requestRender();
+    }
+  }
+
   // Aktionen aus Fridays Antworten
   function aktionen(liste = []) {
     const a = (liste || []).filter((x) => typeof x === "string");
@@ -967,7 +1028,9 @@
     if (a.includes("geobau_video")) zeitraffer();
     if (a.includes("geobau_plaene")) mappe(0);
     if (a.includes("geobau_bauherr")) bauherr();
+    const t = a.find((x) => /^geobau_teil:\d+$/.test(x));
+    if (t) teilZeigen(Number(t.slice(12)));
   }
 
-  window.FridayGeobau = { aktionen, start, weg, werkstatt, zeitraffer, glb, mappe, bauherr, _anpassen: anGelaendeAnpassen };
+  window.FridayGeobau = { aktionen, start, weg, werkstatt, teilZeigen, zeitraffer, glb, mappe, bauherr, _anpassen: anGelaendeAnpassen };
 })();
