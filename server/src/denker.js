@@ -46,11 +46,11 @@ const WEB_SEARCH = { type: "web_search_20260209", name: "web_search", max_uses: 
  * Fragt Claude ohne Werkzeuge (optional mit Websuche).
  * @returns {Promise<{ok:boolean, text?:string, model?:string, routing?:object, error?:string, leer?:boolean}>}
  */
-export async function denke({ system, text, image, stufe = "auto", websuche = false, maxTokens = 6000, quelle = "labor" }) {
+export async function denke({ system, text, image, images = [], stufe = "auto", websuche = false, maxTokens = 6000, quelle = "labor" }) {
   if (!config.anthropicKey && !ersatzBereit()) return { ok: false, leer: true, error: "Fridays Guthaben ist leer. Lade es auf console.anthropic.com auf und trag den Betrag im Energie-Fenster ein." };
   const routing = waehleModell(stufe, text);
   const content = [];
-  if (image?.data) content.push({ type: "image", source: { type: "base64", media_type: image.mediaType || "image/jpeg", data: image.data } });
+  for (const b of [image, ...(images || [])]) if (b?.data) content.push({ type: "image", source: { type: "base64", media_type: b.mediaType || "image/jpeg", data: b.data } }); // v17.1.0: auch mehrere Fotos
   content.push({ type: "text", text: String(text || "").slice(0, 60000) });
   const messages = [{ role: "user", content }];
   try {

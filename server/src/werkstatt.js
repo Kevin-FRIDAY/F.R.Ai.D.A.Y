@@ -11,7 +11,7 @@ import { isHausWunsch, isHausBefehl, planHouse } from "./haus.js";
 import { erkenneArt, erkenneFarbe, baueVorlage, istVorlagenBefehl, masseAusKennzahlen, typVorlage, baueTyp } from "./bauvorlagen.js";
 import { findeLokal, holeModell, sketchfabToken, suchwort, startmodell, modellDatei } from "./modelle.js";
 import { findeAuto, istStudioBefehl, studioPlan } from "./autostudio.js";
-import { erfindeAuto, plan as erfinderPlan, speichere as erfinderSpeichern, nenntEchteMarke } from "./autoerfinder.js";
+import { erfindeAuto, plan as erfinderPlan, speichere as erfinderSpeichern, nenntEchteMarke, BILDER_DIR as ERFINDER_BILDER_DIR } from "./autoerfinder.js";
 import { planKonstruktion } from "./konstruktion.js";
 import { sendToAgent, isAgentOnline } from "./agent-hub.js";
 import { notifyAll } from "./notify.js";
@@ -158,7 +158,9 @@ function blenderAuftrag(job) {
   if (count) return { count, daten: { ...basis, bauwerk: Boolean(p.bauwerk), schritte: p.schritte } };
   // v10.3.1: erfundenes Auto als echtes Modell im Blender-Fotostudio (Softboxen, Spiegelboden, Autolack)
   if (job.erfindungGlb && fs.existsSync(job.erfindungGlb)) return { count: 1, daten: { ...basis, schritte: [], glb: job.erfindungGlb, laenge: Number(p.studio?.auto?.laenge) || 0, fotostudio: true } };
-  const m = p.modell || p.studio?.datei;
+  // v17.1.0: Studio-Auto aus der Datenbank – Blender rendert Fridays EIGENES Modell (GLB vom Dashboard), kein fremdes.
+  if (job.eigenGlb && fs.existsSync(job.eigenGlb)) return { count: 1, daten: { ...basis, schritte: [], glb: job.eigenGlb, laenge: Number(job.eigenLaenge) || 0, fotostudio: true } };
+  const m = p.modell || (p.studio?.art === "frei" ? p.studio?.datei : null);
   const glb = m?.id && modellDatei(m.id);
   if (glb) return { count: 1, daten: { ...basis, schritte: [], glb, laenge: Number(m.laenge) || 0 } };
   const v = job.blenderVorlage;
@@ -401,7 +403,15 @@ function planStudio(text, treffer) {
       holeModell(suche, { art: erkenneArt(suche) || "sportwagen", titel: suche })
         .then((m) => { if (m) plan.studio.datei = modellInfo(m, treffer.gen?.laenge || treffer.modell.laenge); })
         .catch(() => {})
-        .finally(() => { plan.studio.wartet = false; job.status = "fertig"; job.planNr += 1; blenderStarten(job); });
+        .finally(() => { plan.studio.wartet = false; job.status = "fertig"; job.planNr += 1; });
+    }
+    // v17.1.0: Blender wartet auf Fridays eigenes Modell vom Dashboard (eigenesAutoGlb); kommt in 40 s keins
+    // (Dashboard zu), nimmt Blender Fridays Fahrzeug-Vorlage in den echten Maßen – nie das fremde Sketchfab-Modell.
+    Object.defineProperty(job, "eigenLaenge", { value: treffer.gen?.laenge || treffer.modell.laenge, enumerable: false, writable: true });
+    if (getSettings()?.blender !== false && isAgentOnline()) {
+      job.blender = { status: "wartet" };
+      const t = setTimeout(() => { if (!job.blenderGestartet) { job.blenderGestartet = true; blenderStarten(job); } }, 40000);
+      t.unref?.();
     } else blenderStarten(job);
   }
   return { ok: true, ...job };
@@ -424,6 +434,27 @@ export function zeigeErfindung(text, plan, a) {
     t.unref?.();
   }
   return job;
+}
+
+/** v17.1.0: Das Dashboard schickt Fridays eigenes Modell eines Studio-Autos (BMW, Audi …) → Blender-Fotostudio. */
+const EIGEN_DIR = path.join(path.dirname(ERFINDER_BILDER_DIR), "studio-autos");
+export function eigenesAutoGlb(jobId, b64) {
+  const job = jobs.get(Number(jobId));
+  if (!job?.studio || job.erfindung) return { ok: false, error: "Zu diesem Auto läuft gerade kein Studio-Bau." };
+  if (job.blenderGestartet) return { ok: true, schon: true, jobId: job.id };
+  const buf = Buffer.from(String(b64 || "").replace(/^data:[^,]*,/, ""), "base64");
+  if (buf.length < 1000 || buf.length > 8e6 || buf.toString("ascii", 0, 4) !== "glTF") return { ok: false, error: "Das ist keine gültige 3D-Datei." };
+  fs.mkdirSync(EIGEN_DIR, { recursive: true });
+  const pfad = path.join(EIGEN_DIR, `job-${job.id}.glb`);
+  fs.writeFileSync(pfad, buf);
+  try { // nur die letzten 10 behalten
+    const alt = fs.readdirSync(EIGEN_DIR).filter((f) => /^job-\d+\.glb$/.test(f)).sort((a, b) => Number(b.match(/\d+/)[0]) - Number(a.match(/\d+/)[0])).slice(10);
+    for (const f of alt) fs.rmSync(path.join(EIGEN_DIR, f), { force: true });
+  } catch { /* egal */ }
+  Object.defineProperty(job, "eigenGlb", { value: pfad, enumerable: false, writable: true });
+  job.blenderGestartet = true;
+  blenderStarten(job);
+  return { ok: true, jobId: job.id, blender: job.blender?.status || "aus" };
 }
 
 /** Das Dashboard schickt das 3D-Modell der Erfindung → Blender-Fotostudio am Mac starten. */

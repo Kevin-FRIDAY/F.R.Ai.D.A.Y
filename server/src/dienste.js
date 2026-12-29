@@ -20,11 +20,12 @@ import * as shelly from "./shelly.js";
 import * as mqtt from "./mqtt.js";
 import * as paperless from "./paperless.js";
 import * as bildki from "./bildki.js";
+import * as tripo from "./autoki.js";
 import { normalize } from "./offline.js";
 import { U, findeTag } from "./datum.js";
 
-export const DIENSTE = { openrouter, anrufe, weckruf, googlemaps, cesium, higgsfield, tmdb, bildki, paperless, shelly, mqtt, kalender, spotify, homeassistant, hue, todoist, notion };
-export const REIHENFOLGE = ["openrouter", "anrufe", "weckruf", "googlemaps", "cesium", "higgsfield", "tmdb", "bildki", "paperless", "shelly", "mqtt", "kalender", "spotify", "homeassistant", "hue", "todoist", "notion"];
+export const DIENSTE = { openrouter, anrufe, weckruf, googlemaps, cesium, higgsfield, tripo, tmdb, bildki, paperless, shelly, mqtt, kalender, spotify, homeassistant, hue, todoist, notion };
+export const REIHENFOLGE = ["openrouter", "anrufe", "weckruf", "googlemaps", "cesium", "higgsfield", "tripo", "tmdb", "bildki", "paperless", "shelly", "mqtt", "kalender", "spotify", "homeassistant", "hue", "todoist", "notion"];
 
 export async function alleStatus() {
   const liste = await Promise.all(

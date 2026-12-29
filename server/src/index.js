@@ -4,6 +4,8 @@ import { gaeste } from "./sternideen.js";
 import { holeJob as holeGeobau, videoSpeichern as geobauVideoSpeichern, gueltigePunkte } from "./geobau.js";
 import { ortFinden as geobauOrt } from "./welt3d.js";
 import { fotosFuer as autoFotos, bild as autoBild } from "./autofotos.js";
+import { umrissLesen, umrissMessen } from "./autoumriss.js";
+import { kiStatus, bestellen as kiBestellen, modellDatei as kiDatei } from "./autoki.js";
 import { textur as texturFoto } from "./texturen.js";
 import { getTiefenlage } from "./tiefenlage.js";
 import * as dateisuche from "./dateisuche.js";
@@ -24,7 +26,7 @@ import { getStudio, starteStudio, listeVideos, zeigeImFinder, posterPfad } from 
 import { leseAnweisung } from "./regieplan.js";
 import { komponiere, STIMMUNG_IDS } from "./musik.js";
 import { getForecast } from "./markt.js";
-import { planBuild, getLatestBuild, getBuildJob, blenderBild, blenderVideo, freecadZeichnung, blenderSchrittBild, startModell as startWerkstattModell, erfindungGlb } from "./werkstatt.js";
+import { planBuild, getLatestBuild, getBuildJob, blenderBild, blenderVideo, freecadZeichnung, blenderSchrittBild, startModell as startWerkstattModell, erfindungGlb, eigenesAutoGlb } from "./werkstatt.js";
 import { listeWerkstattQuellen, sucheWerkstattQuellen } from "./werkstatt-quellen.js";
 import * as engine3d from "./engine3d.js";
 import { status as modelleStatus, modellDatei, sketchfabVerbinden, sketchfabTrennen, startmodelleLaden, autoModell } from "./modelle.js";
@@ -798,6 +800,20 @@ app.get("/api/werkstatt/quellen/suche", asyncRoute(async (req, res) => {
 }));
 // v1.125.0: Modell-Bibliothek (echte 3D-Modelle in ~/Friday-Modelle, optional frisch von Sketchfab).
 // v9.5.0: Echte Auto-Fotos (Wikimedia Commons) fürs Auto-Studio – statt gezeichneter Spielzeug-Autos.
+// v17.1.0: Friday vermisst echte Autos auf Fotos (Claude schaut hin) und baut danach
+app.get("/api/autos/umriss/:id", (req, res) => { const u = umrissLesen(String(req.params.id || "")); res.json(u ? { ok: true, umriss: u } : { ok: false }); });
+app.post("/api/autos/umriss/:id", asyncRoute(async (req, res) => res.json(await umrissMessen(String(req.params.id || ""), { name: String(req.body?.name || "").slice(0, 80), bilder: req.body?.bilder }))));
+// v17.3.0: echte KI-3D-Autos (Tripo) – Status/Bestellen (nur nach Kevins Ja im Dashboard) und die fertige GLB-Datei
+app.get("/api/autos/ki/:id", (req, res) => res.json(kiStatus(String(req.params.id || ""))));
+app.post("/api/autos/ki/:id", asyncRoute(async (req, res) => {
+  if (req.body?.ja !== true) return res.status(400).json({ ok: false, error: "Ohne Ja bestellt Friday nichts." });
+  res.json(await kiBestellen(String(req.params.id || ""), { name: String(req.body?.name || "").slice(0, 80), farbe: typeof req.body?.farbe === "string" ? req.body.farbe.slice(0, 30) : undefined }));
+}));
+app.get("/api/autos/ki/:id/glb", (req, res) => {
+  const p = kiDatei(String(req.params.id || ""));
+  if (!p) return res.status(404).json({ ok: false });
+  res.type("model/gltf-binary").set("Cache-Control", "private, max-age=86400").sendFile(p);
+});
 app.get("/api/autos/fotos", asyncRoute(async (req, res) => res.json(await autoFotos({ id: String(req.query.id || "").slice(0, 60), q: String(req.query.q || "").slice(0, 80), gen: String(req.query.gen || "").slice(0, 12) }))));
 app.get("/api/autos/bild/:id", asyncRoute(async (req, res) => {
   const b = await autoBild(req.params.id).catch(() => null);
@@ -865,6 +881,8 @@ app.post("/api/erfinder/:id/glb", (req, res) => {
   if (!g.ok) return res.status(400).json(g);
   res.json(erfindungGlb(g.auto.id, g.pfad));
 });
+// v17.1.0: Fridays eigenes Modell eines Studio-Autos → Blender-Fotostudio (statt fremdem Sketchfab-Modell)
+app.post("/api/werkstatt/job/:id/eigenes-auto", (req, res) => { const r = eigenesAutoGlb(req.params.id, req.body?.glb); res.status(r.ok ? 200 : 400).json(r); });
 app.post("/api/erfinder/:id/film", (req, res) => {
   const b = autoErfinder.speichereBilder(req.params.id, req.body?.bilder);
   if (!b.ok) return res.status(404).json(b);

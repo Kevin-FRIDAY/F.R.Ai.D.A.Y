@@ -102,3 +102,18 @@ test("v10.4.0: 3D-Datei des erfundenen Autos für das Blender-Fotostudio", async
   const w = await import("./werkstatt.js");
   assert.equal(w.erfindungGlb("erf-unbekannt", g.pfad).ok, false);
 });
+
+test("v17.1.0: Studio-Auto – Blender bekommt Fridays eigenes Modell, nie das fremde", async () => {
+  const w = await import("./werkstatt.js");
+  const r = w.quickCommand("Friday, zeig mir den Audi A6 Avant e-tron");
+  assert.ok(r?.actions?.includes("werkstatt"), "Auto-Studio startet");
+  const job = await w.getLatestBuild();
+  assert.ok(job?.studio, "Studio-Job angelegt");
+  assert.equal(w.eigenesAutoGlb(job.id, "kein glb").ok, false);
+  assert.equal(w.eigenesAutoGlb(99999, "x").ok, false);
+  const glb = Buffer.concat([Buffer.from("glTF"), Buffer.alloc(2000, 1)]);
+  const g = w.eigenesAutoGlb(job.id, glb.toString("base64"));
+  assert.equal(g.ok, true);
+  assert.ok(fs.existsSync(path.join(tmp, "studio-autos", `job-${job.id}.glb`)));
+  assert.equal(w.eigenesAutoGlb(job.id, glb.toString("base64")).schon, true, "zweimal senden startet Blender nicht doppelt");
+});
