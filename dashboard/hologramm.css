@@ -1,0 +1,80 @@
+/* 08 Hologramm (v17.6.0) – Kevins neues Dashboard: nur Schwarz + blaue Hologramm-Figur (hologramm.js).
+   Alles andere der Startseite ist ausgeblendet; Fenster, Menü, Update-Balken usw. funktionieren wie immer. */
+#hg-buehne { display: none; }
+html[data-design="hologramm"] { --bg: #000; --cyan: #5fb4ff; --cyan-soft: rgba(95, 180, 255, .35); --akzent-rgb: 95, 180, 255; }
+html[data-design="hologramm"] body { background: #000 !important; }
+html[data-design="hologramm"] body::before,
+html[data-design="hologramm"] body::after,
+html[data-design="hologramm"] .grid-bg,
+html[data-design="hologramm"] .scanline { display: none !important; }
+
+/* Startseite leer räumen (nur wenn angemeldet, Login bleibt wie es ist) */
+html[data-design="hologramm"] #app > .sidebar,
+html[data-design="hologramm"] #app > .center,
+html[data-design="hologramm"] #app > .rightcol { visibility: hidden !important; pointer-events: none !important; }
+html[data-design="hologramm"] #app { background: none !important; z-index: 1; pointer-events: none; }
+html[data-design="hologramm"] #app:not(.hidden) { position: relative; }
+html[data-design="hologramm"] #app > :not(.sidebar):not(.center):not(.rightcol) { pointer-events: auto; }
+
+html[data-design="hologramm"] #hg-buehne {
+  display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; color: #fff;
+  font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+}
+html[data-design="hologramm"] body:has(#app.hidden) #hg-buehne { display: none; }
+#hg-leinwand { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#hg-buehne .hg-logo { position: absolute; top: 28px; left: 34px; letter-spacing: .42em; font-size: 14px; font-weight: 300; }
+#hg-buehne .hg-logo small { display: block; margin-top: 6px; font-size: 9px; letter-spacing: .35em; opacity: .45; }
+#hg-buehne .hg-zeit { position: absolute; top: 24px; right: 34px; text-align: right; }
+#hg-buehne .hg-zeit b { display: block; font-weight: 200; font-size: 34px; letter-spacing: .06em; }
+#hg-buehne .hg-zeit span { font-size: 10px; letter-spacing: .3em; opacity: .5; }
+#hg-buehne .hg-linie { position: absolute; left: 34px; right: 34px; top: 82px; height: 1px;
+  background: linear-gradient(90deg, rgba(255,255,255,.35), rgba(255,255,255,.05) 40%, rgba(255,255,255,.05) 60%, rgba(255,255,255,.35)); }
+#hg-buehne .hg-status { position: absolute; bottom: 34px; left: 0; right: 0; text-align: center; font-size: 10px; letter-spacing: .5em; opacity: .65; transition: opacity .3s; }
+#hg-buehne .hg-status i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #fff; margin-right: 12px; vertical-align: 1px; box-shadow: 0 0 8px #fff; }
+#hg-buehne .hg-status[data-modus="listening"] i, #hg-buehne .hg-status[data-modus="speaking"] i { background: #5fb4ff; box-shadow: 0 0 10px #5fb4ff; animation: hg-puls 1s ease-in-out infinite; }
+#hg-buehne .hg-status[data-modus="thinking"] i { animation: hg-puls .6s ease-in-out infinite; }
+#hg-buehne .hg-status:not([data-modus=""]) { opacity: 1; }
+@keyframes hg-puls { 50% { transform: scale(1.7); opacity: .5; } }
+#hg-buehne .hg-ecke { position: absolute; width: 18px; height: 18px; border: 1px solid rgba(255,255,255,.35); }
+#hg-buehne .hg-e1 { left: 16px; bottom: 16px; border-right: 0; border-top: 0; }
+#hg-buehne .hg-e2 { right: 16px; bottom: 16px; border-left: 0; border-top: 0; }
+/* Tipp-Fläche über der Figur = Sprechen */
+#hg-tippen { position: absolute; left: 50%; top: 13%; width: min(300px, 40vw); height: 74%; transform: translateX(-50%);
+  background: none !important; border: 0 !important; padding: 0; margin: 0; box-shadow: none !important; border-radius: 0 !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important; animation: none !important;
+  pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#hg-tippen::before, #hg-tippen::after { display: none !important; }
+#hg-tippen:focus-visible { outline: 1px dashed rgba(255,255,255,.4); outline-offset: 6px; }
+
+/* Menü-Knopf: schlicht, Glas, unten rechts */
+html[data-design="hologramm"] .menu-fab {
+  top: auto !important; left: auto !important; right: 26px !important; bottom: 26px !important; transform: none !important;
+  width: 46px !important; height: 46px !important; border-radius: 50% !important; z-index: 19;
+  background: rgba(255,255,255,.04) !important; color: #fff !important;
+  border: 1px solid rgba(255,255,255,.3) !important; box-shadow: 0 0 18px rgba(95,180,255,.18) !important; backdrop-filter: blur(8px);
+}
+html[data-design="hologramm"] .menu-fab:hover { border-color: #5fb4ff !important; box-shadow: 0 0 22px rgba(95,180,255,.45) !important; }
+html[data-design="hologramm"] .menu-fab svg { width: 20px; height: 20px; }
+@media (min-width: 901px) {
+  html[data-design="hologramm"] .menu-pop { top: auto !important; left: auto !important; right: 26px !important; bottom: 84px !important; }
+}
+
+@media (max-width: 600px) {
+  #hg-buehne .hg-logo { top: calc(env(safe-area-inset-top) + 20px); left: 22px; font-size: 12px; }
+  #hg-buehne .hg-zeit { top: calc(env(safe-area-inset-top) + 16px); right: 22px; }
+  #hg-buehne .hg-zeit b { font-size: 26px; }
+  #hg-buehne .hg-linie { left: 22px; right: 22px; top: calc(env(safe-area-inset-top) + 70px); }
+  #hg-buehne .hg-status { bottom: calc(env(safe-area-inset-bottom) + 30px); }
+  html[data-design="hologramm"] .menu-fab { right: 18px !important; bottom: calc(env(safe-area-inset-bottom) + 18px) !important; }
+  #hg-tippen { width: 52vw; }
+}
+@media (prefers-reduced-motion: reduce) { #hg-buehne .hg-status i { animation: none !important; } }
+
+/* Globus-Szene (hologramm.js): Lagezentrum wartet unsichtbar, bis der Globus über Fridays Hand „aufgeht“ */
+html[data-design="hologramm"].hg-intro #lage { opacity: 0 !important; pointer-events: none !important; }
+html[data-design="hologramm"].hg-auf #lage { animation: hg-auf 1s cubic-bezier(.3, .6, .2, 1) both; }
+@keyframes hg-auf {
+  from { clip-path: circle(0% at var(--hg-x, 60%) var(--hg-y, 45%)); filter: brightness(1.8); }
+  to { clip-path: circle(150% at var(--hg-x, 60%) var(--hg-y, 45%)); filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { html[data-design="hologramm"].hg-auf #lage { animation: none; } }

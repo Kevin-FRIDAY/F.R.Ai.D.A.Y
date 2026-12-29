@@ -21,8 +21,10 @@
     { id: "command", nr: "06", name: "Command Center", info: "Schwarz + Orange-Glas, Kopfleiste, Assistent, alle Bereiche", theme: "orange", farben: ["#050302", "#ff7a12", "#ffffff"], neuBis: "2027-02-15" },
     // v7.7.0 Kevins Wunsch „komplett neu, schwarz-rot, nicht an die anderen angelehnt“ (crimson.css/.js)
     { id: "crimson", nr: "07", name: "Crimson", info: "Schwarz-Rot: Kopf im Arc-Reaktor, Holo-Tafeln", theme: "crimson", farben: ["#050102", "#ff1f3d", "#ffffff"], neuBis: "2027-02-15" },
+    // v17.6.0 Kevin (29.12.): „Neues Dashboard, ganz neues Design – schwarz, Hologramm-Körper“ (hologramm.css/.js). Wird weiter ausgebaut.
+    { id: "hologramm", nr: "08", name: "Hologramm", info: "Schwarz, blaue Hologramm-Figur in der Mitte – sonst nichts", theme: "cyan", farben: ["#000000", "#5fb4ff", "#ffffff"], neuBis: "2027-03-01" },
   ];
-  const META = { standard: "#050403", royal: "#07020f", platinum: "#05070b", kommando: "#030201", command: "#050302", crimson: "#050102" };
+  const META = { standard: "#050403", royal: "#07020f", platinum: "#05070b", kommando: "#030201", command: "#050302", crimson: "#050102", hologramm: "#000000" };
   const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 
   // ---- v2.4.0: Atelier-Design (vom Design-Atelier-Agenten entworfen, per Knopf übernommen) ----
@@ -94,6 +96,17 @@ html[data-design="atelier"] body::before { background: radial-gradient(ellipse a
     if (!localStorage.getItem("friday_design_crimson")) {
       localStorage.setItem("friday_design_crimson", "0");
       localStorage.setItem("friday_design_crimson", "1");
+    }
+  } catch { /* privat */ }
+
+  // v17.6.0: Einmalig auf „Hologramm“ umstellen – Kevin: „Das ist das Dashboard, das wird nur weiter ausgebaut“.
+  // Gleiches Merker-Spiel wie oben ("0" → "1", damit der Mac-Abgleich ihn mitnimmt). Danach gilt wieder Kevins Wahl.
+  try {
+    if (!localStorage.getItem("friday_design_hologramm")) {
+      localStorage.setItem("friday_design_hologramm", "0");
+      localStorage.setItem("friday_design_hologramm", "1");
+      localStorage.setItem("friday_design", "hologramm");
+      localStorage.setItem("friday_theme", "cyan");
     }
   } catch { /* privat */ }
 
