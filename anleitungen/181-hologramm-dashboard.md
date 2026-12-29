@@ -19,7 +19,7 @@ Beim ersten Start nach dem Update stellt Friday einmal von selbst auf dieses Des
 - **Alles mit dem Globus** („Friday, zeig mir, was in der Welt passiert“, Lagezentrum, Länder, Welt-Runde …): sie hebt ihren linken Arm, die Hand dreht sich flach nach oben und leuchtet, ein Globus erscheint und schwebt darüber, sie dreht den Kopf zum Globus, schaut ihn an und ihre Augen leuchten etwas auf. Danach geht der Globus auf und das Lagezentrum öffnet sich wie immer. Das dauert etwa 3 Sekunden.
 - **Markt** („Friday, zeig mir den Markt“, Traden): Friday öffnet ihre rechte Hand, darüber schwebt eine Kurs-Tafel mit Kerzen und steigender Linie. Sie schaut sie an, die Augen leuchten etwas auf, dann öffnet sich der Markt daraus.
 - **Werkstatt** („Friday, öffne die Werkstatt“): genauso mit der rechten Hand, nur schweben dort zwei Zahnräder, die sich drehen.
-- **Gehirn, Wissen, Datenbank** („Friday, zeig mir dein Gehirn“, „zeig mir deinen Wissensstand“, Datenbank, Wissens-Wachstum, Gehirn-Cockpit): ihre Augen leuchten kurz auf, dann fährt die Kamera in ihren Kopf. Dort siehst du ihr Nervensystem aus leuchtenden Neuronen und Bahnen, in denen Signale laufen. Danach öffnet sich das Fenster aus der Mitte.
+- **Gehirn, Wissen, Datenbank** („Friday, zeig mir dein Gehirn“, „zeig mir deinen Wissensstand“, Datenbank, Wissens-Wachstum, Gehirn-Cockpit): ihre Augen leuchten kurz auf, dann fährt die Kamera tief in ihren Kopf, bis der Kopf verschwindet. Dann siehst du nur noch ihr Nervensystem aus leuchtenden Neuronen und Bahnen, in denen Signale laufen. Danach öffnet sich das Fenster aus der Mitte.
 
 ## Gut zu wissen
 

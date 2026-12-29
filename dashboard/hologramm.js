@@ -361,7 +361,7 @@
     const netz = new THREE.Group(); netz.position.copy(KOPF); netz.visible = false; scene.add(netz);
     const netzUni = { a: { value: 0 }, t: uni.t };
     {
-      const N3 = 520, kn = [];
+      const N3 = 900, kn = [];
       for (let i = 0; i < N3; i++) { // Gehirn-Form: zwei Hälften, oben breiter
         let x, y, z; do { x = Math.random() * 2 - 1; y = Math.random() * 2 - 1; z = Math.random() * 2 - 1; } while (x * x + y * y + z * z > 1);
         kn.push(new THREE.Vector3(x * 0.075 + Math.sign(x) * 0.004, y * 0.06 + 0.01, z * 0.08));
@@ -498,9 +498,9 @@
         // Kamera: in Ruhe fest, bei der Kopf-Szene fährt sie bis in den Schädel; Figur wird dabei durchsichtig
         if (camFahrt > 0 || this.camWarBewegt) {
           const k = camFahrt * camFahrt * (3 - 2 * camFahrt);
-          cam.position.lerpVectors(camBasis, new THREE.Vector3(KOPF.x, KOPF.y + 0.005, KOPF.z + 0.2), k);
+          cam.position.lerpVectors(camBasis, new THREE.Vector3(KOPF.x, KOPF.y + 0.005, KOPF.z + 0.125), k);
           cam.lookAt(new THREE.Vector3().lerpVectors(camZiel, KOPF, Math.min(1, k * 1.6)));
-          uni.staerke.value *= 1 - 0.85 * ss(0.55, 0.9, camFahrt);
+          uni.staerke.value *= 1 - ss(0.45, 0.85, camFahrt);   // Kopf verschwindet ganz, nur das Nervensystem bleibt
           funkenMat.opacity = 0.6 * (1 - ss(0.2, 0.6, camFahrt));
           this.camWarBewegt = camFahrt > 0;
         }
