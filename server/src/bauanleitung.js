@@ -7,12 +7,13 @@
 // (ohne Claude, in brain.js vor dem Windpark) nimmt die Nachfrage an und zeigt den Aufbau zum zuletzt Gebauten:
 //   Windrad / Windturbine  → eine Anlage aus dem letzten Windpark, Teil für Teil (Aktion windrad:<id>)
 //   Solarpanel / Modul     → ein Modultisch aus dem letzten Solarpark (Aktion solartisch:<planId>)
-//   Brückenteil / Pfeiler  → ein Bauschritt des letzten Baus auf der Karte, nah und Stück für Stück (Aktion geobau_teil:<nr>)
+//   Brückenteil / Pfeiler  → ein Bauteil des letzten Baus auf der Karte im Detail (server/src/bauteil.js, Aktion bauteil:<id>)
 //   „so ein Ding“          → das, was zuletzt gebaut wurde
 import { letzterPark } from "./windpark.js";
 import { fuerPark } from "./windrad.js";
 import { letzterPlanVon } from "./planer/kern.js";
 import { letzterJob } from "./geobau.js";
+import { plane as bauteilPlanen } from "./bauteil.js";
 
 export const norm = (s) => String(s || "").toLowerCase()
   .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
@@ -95,13 +96,17 @@ function teilZeigen(g, wort) {
   const schritte = g.job.ergebnis.schritte || [];
   const x = schrittFuer(schritte, wort);
   if (!x) return { answer: "Bei diesem Bau gibt es kein Teil, das ich dir einzeln zeigen kann.", actions: [] };
-  const name = String(x.s.status || "das Teil");
-  const satz = String(x.s.sagen || "").trim();
-  return {
-    answer: `Schau her, so entsteht ${/^(die|der|das|ein|eine)\b/i.test(name) ? name : `${gross(name)}`}, Stück für Stück.${satz ? ` ${satz}` : ""}`,
-    actions: [`geobau_teil:${x.i}`],
-  };
+  const p = bauteilPlanen(x.s, { wort, werk: g.job.ergebnis.werte?.typName || "" });
+  if (!p) return { answer: "Bei diesem Bau gibt es kein Teil, das ich dir einzeln zeigen kann.", actions: [] };
+  // v17.5.0 (Kevin: „schön detailliert, nicht 2 Klötze“): eigenes 3D-Fenster mit der ganzen Bauabfolge, jede Phase wird vorgelesen
+  return { answer: `Klar, Boss. Ich zeige dir ${artikelAkk(p.titel.split(" · ")[0])} im Detail, Schritt für Schritt.`, actions: [`bauteil:${p.id}`] };
 }
+const artikelAkk = (name) => {
+  const n = norm(name);
+  if (/(stuetze|platte|wand|kappe|rampe|station)$/.test(n)) return `die ${name}`;
+  if (/(lager|widerlager|fundament|seil|segment|teil|gelaender)$/.test(n) && !/abschnitt/.test(n)) return `das ${name}`;
+  return `einen ${name}`;
+};
 
 /** Schnellbefehl ohne Claude. null = nicht gemeint (dann laufen Windrad, Werkstatt usw. wie bisher). */
 export async function quickCommand(text) {

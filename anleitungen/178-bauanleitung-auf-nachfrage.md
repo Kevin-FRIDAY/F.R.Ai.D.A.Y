@@ -14,7 +14,7 @@ Friday baut den ganzen Park oder die ganze Brücke – und zeigt erst dann, wie 
 |---|---|
 | „Friday, zeig mir mal, wie du so eine Windturbine gebaut hast“ | eine Anlage aus deinem letzten Windpark, Fundament bis Rotorblätter, mit Rechenweg |
 | „Zeig mir, wie du die Solarpanels aufgebaut hast“ | einen Modultisch aus deinem letzten Solarpark, Pfosten bis Kabel |
-| „Zeig mal, wie so ein Brückenteil aufgebaut wird“ | das größte Bauteil der letzten Brücke: der Rest wird durchsichtig, die Kamera fährt nah ran und das Teil entsteht Stück für Stück neu |
+| „Zeig mal, wie so ein Brückenteil aufgebaut wird“ | das Fenster „Bauteil im Detail“ öffnet sich. Friday baut das Teil Schritt für Schritt auf, so wie auf der echten Baustelle: Bohrpfähle, Pfahlkopfplatte, Bewehrungskorb aus einzelnen Stahlstäben, Kletterschalung mit Arbeitsbühne, Betonieren in Takten, Ausschalen, Lager. Beim Überbau kommen Spannglieder, Fahrbahnplatte und der echte Ausbau dazu (Abdichtung, Asphalt, Radweg, Geländer …). Zu jedem Schritt gibt es Zahlen (Beton, Stahl, Gewicht) und unten eine Leiste mit allen Schritten |
 | „Zeig mir, wie so ein Pfeiler / Pylon / die Fahrbahn gebaut wird“ | genau dieses Teil |
 | „Zeig mir, wie du so ein Ding gebaut hast“ | das, was du zuletzt gebaut hast |
 

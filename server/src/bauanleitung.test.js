@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { erkenne, schrittFuer, quickCommand } from "./bauanleitung.js";
 import { merkePlan } from "./planer/kern.js";
 import { _testJob } from "./geobau.js";
+import { holeBauteil } from "./bauteil.js";
 import { quickCommand as wpQuick, holeSuche, _setzeFetch as wpFetch } from "./windpark.js";
 import { _setzeFetch as wrFetch, holeWindrad } from "./windrad.js";
 
@@ -64,12 +65,41 @@ test("zeigt den Aufbau zum zuletzt Gebauten (Windpark, Solarpark, Brücke)", asy
 
   await new Promise((x) => setTimeout(x, 5));
   _testJob({ ergebnis: { art: "bruecke", schritte: [
-    { status: "Pfeiler", sagen: "Zwei Pfeiler aus Stahlbeton.", teile: [{ name: "Pfeiler West" }, { name: "Pfeiler Ost" }] },
-    { status: "Fahrbahn", sagen: "Die Platte.", teile: [{ name: "Fahrbahnplatte" }] },
+    { status: "Pfeiler", sagen: "Zwei Pfeiler aus Stahlbeton.", teile: [
+      { name: "Pfeiler", form: "box", pos: [-20, 6, 0], groesse: [3, 12, 5], farbe: "grau", mat: "beton" },
+      { name: "Pfeiler", form: "box", pos: [20, 6, 0], groesse: [3, 12, 5], farbe: "grau", mat: "beton" }] },
+    { status: "Fahrbahn", sagen: "Die Platte.", teile: [{ name: "Fahrbahnplatte", form: "box", pos: [0, 12.2, 0], groesse: [60, 0.4, 10], farbe: "grau", mat: "beton" }] },
   ] } });
   const t = await quickCommand("zeig mal, wie so ein Brückenteil aufgebaut wird");
-  assert.deepEqual(t.actions, ["geobau_teil:0"]);
-  assert.match(t.answer, /Pfeiler.*Stück für Stück.*Stahlbeton/);
-  assert.deepEqual((await quickCommand("zeig mir wie die Fahrbahn gebaut wird")).actions, ["geobau_teil:1"]);
-  assert.deepEqual((await quickCommand("zeig mir wie du so ein Ding gebaut hast")).actions, ["geobau_teil:0"]);
+  assert.match(t.actions[0], /^bauteil:/);
+  assert.match(t.answer, /Pfeiler im Detail/);
+  assert.equal(holeBauteil(t.actions[0].slice(8)).titel, "Pfeiler");
+  const f = await quickCommand("zeig mir wie die Fahrbahn gebaut wird");
+  assert.match(holeBauteil(f.actions[0].slice(8)).titel, /Überbau-Abschnitt|Fahrbahnplatte/);
+  assert.match((await quickCommand("zeig mir wie du so ein Ding gebaut hast")).actions[0], /^bauteil:/);
+});
+
+// v17.5.0 Detail (Kevin: „nicht einfach 2 Klötze hinstellen“): echte Talbrücke aus geobau → Pfeiler mit ganzer Bauabfolge
+import * as G from "./geobau.js";
+import { plane } from "./bauteil.js";
+test("Bauteil im Detail: Pfeiler mit Gründung, Bewehrung, Schalung, Takten; Überbau mit Spannen und echtem Ausbau", () => {
+  const profile = [0, 22.5, 45, 67.5, 90, 112.5, 135, 157.5].map((achse) => {
+    const d = Array.from({ length: 49 }, (_, i) => (i - 24) * 25);
+    const ost = Math.abs(Math.sin(achse * Math.PI / 180));
+    return { achse, d, z: d.map((x) => 100 + Math.min(80, Math.abs(x * ost) * 0.35)) };
+  });
+  const t = G.talAuswerten(profile), b = G.bemesseTal(t, { nutzung: "strasse" }), plan = G.planTal(t, b);
+  const pf = plane(plan.schritte.find((s) => s.status === "Pfeiler"));
+  assert.deepEqual(pf.phasen.map((p) => p.art), ["pfaehle", "platte", "bewehrung", "schalung", "betonieren", "ausschalen", "kopf", "lager", "fertig"]);
+  assert.ok(pf.stuecke.filter((s) => s.mat === "bewehrung").length > 300, "viele Bewehrungsstäbe, kein Klotz");
+  assert.ok(pf.stuecke.filter((s) => s.mat === "beton_frisch").length >= 10, "in Takten betoniert");
+  assert.ok(pf.stuecke.some((s) => s.mat === "schalung") && pf.stuecke.some((s) => s.mat === "gelb"), "Schalung und Bühne");
+  assert.match(pf.ansage, /Bohrpfähle.*Pfahlkopfplatte.*Längsstäbe.*Kletterschalung.*Takten/s);
+  for (const ph of pf.phasen) assert.ok(ph.satz && ph.karte?.length, ph.art);
+  const ub = plane(plan.schritte.find((s) => /Fahrbahn/.test(s.status)));
+  assert.equal(ub.titel, "Überbau-Abschnitt");
+  assert.equal(ub.mass.a, 20, "auf 20 m zugeschnitten");
+  assert.ok(ub.phasen.some((p) => p.art === "spannen") && ub.phasen.some((p) => p.art === "ausbau"));
+  assert.ok(ub.stuecke.some((s) => s.mat === "asphalt_rot") && ub.stuecke.some((s) => s.mat === "abdichtung"), "echter Ausbau aus dem Plan");
+  assert.ok(ub.mass.tiefe < 2, "keine Pfeiler unter dem Abschnitt");
 });
