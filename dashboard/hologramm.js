@@ -1,4 +1,4 @@
-// 08 Hologramm (v17.6.0): Kevins neues Dashboard – nur Schwarz und eine blaue Hologramm-Figur in der Mitte
+// 08 Hologramm (v17.8.0): Kevins neues Dashboard – nur Schwarz und eine blaue Hologramm-Figur in der Mitte
 // (nach Kevins Vorlagebild vom 29.12.2026: „Das ist das Dashboard, das wird nur weiter ausgebaut“).
 // Zu sehen: Figur auf einem Sockel mit Ringen, Lichtkegel, aufsteigende Lichtpunkte, oben Logo + Uhr + Datum,
 // unten der Zustand (Bereit / Ich höre / Denkt nach / Spricht). Alles andere der Startseite ist ausgeblendet

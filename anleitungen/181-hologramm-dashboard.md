@@ -1,4 +1,4 @@
-# Neues Dashboard „Hologramm“ (v17.6.0)
+# Neues Dashboard „Hologramm“ (v17.8.0)
 
 Das neue Dashboard ist ganz schlicht: schwarzer Hintergrund und in der Mitte Friday als blaue Hologramm-Figur auf einem leuchtenden Sockel. Oben stehen Logo, Uhr und Datum, unten Fridays Zustand (Bereit, Ich höre, Denkt nach, Spricht). Es wird Schritt für Schritt weiter ausgebaut.
 

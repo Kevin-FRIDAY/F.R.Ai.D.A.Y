@@ -1,4 +1,4 @@
-/* 08 Hologramm (v17.6.0) – Kevins neues Dashboard: nur Schwarz + blaue Hologramm-Figur (hologramm.js).
+/* 08 Hologramm (v17.8.0) – Kevins neues Dashboard: nur Schwarz + blaue Hologramm-Figur (hologramm.js).
    Alles andere der Startseite ist ausgeblendet; Fenster, Menü, Update-Balken usw. funktionieren wie immer. */
 #hg-buehne { display: none; }
 html[data-design="hologramm"] { --bg: #000; --cyan: #5fb4ff; --cyan-soft: rgba(95, 180, 255, .35); --akzent-rgb: 95, 180, 255; }
