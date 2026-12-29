@@ -16,7 +16,7 @@ Beim ersten Start nach dem Update stellt Friday einmal von selbst auf dieses Des
 - **Ruhe:** Friday hat ein Skelett im Bild. Der Kopf wiegt sich leicht, der Arm pendelt kaum merklich.
 - **Friday spricht:** der Mund bewegt sich, sie nickt leicht mit und die Figur leuchtet etwas stärker.
 - **Friday hört zu oder denkt:** die Figur wird heller, der Ring am Sockel dreht sich schneller.
-- **Alles mit dem Globus** („Friday, zeig mir, was in der Welt passiert“, Lagezentrum, Länder, Welt-Runde …): sie hebt ihren linken Arm, die Hand dreht sich flach nach oben und leuchtet, ein Globus erscheint und schwebt darüber, sie hebt den Kopf, schaut zum Globus und ihre Augen leuchten auf. Danach geht der Globus auf und das Lagezentrum öffnet sich wie immer. Das dauert etwa 3 Sekunden.
+- **Alles mit dem Globus** („Friday, zeig mir, was in der Welt passiert“, Lagezentrum, Länder, Welt-Runde …): sie hebt ihren linken Arm, die Hand dreht sich flach nach oben und leuchtet, ein Globus erscheint und schwebt darüber, sie dreht den Kopf zum Globus, schaut ihn an und ihre Augen leuchten etwas auf. Danach geht der Globus auf und das Lagezentrum öffnet sich wie immer. Das dauert etwa 3 Sekunden.
 
 ## Gut zu wissen
 

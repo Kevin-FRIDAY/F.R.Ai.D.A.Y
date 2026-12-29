@@ -161,7 +161,7 @@
           // Augen (291|176 und 345|176): beim Aufschauen wandert die Iris nach oben
           vec2 d1 = pp - vec2(291., 176.), d2 = pp - vec2(345., 176.);
           float imAuge = max(step(dot(d1, d1), 90.), step(dot(d2, d2), 90.));
-          p.y -= imAuge * blick * 2.5 / 1740.;
+          p += imAuge * blick * vec2(-2.6 / 620., 1.6 / 1740.);   // Blick zum Globus: Iris nach rechts unten (aus Fridays Sicht links)
           float v = hell(p) * (1. - innen * .85);
           vec2 e = vec2(1./620., 1./1740.) * 2.;
           float k = abs(hell(p+vec2(e.x,0.)) - hell(p-vec2(e.x,0.))) + abs(hell(p+vec2(0.,e.y)) - hell(p-vec2(0.,e.y)));
@@ -172,12 +172,12 @@
           float a = (v * linien * flacker + band * v * .5) * staerke;
           vec3 farbe = normalize(texture2D(bild, p).rgb + .001) * 1.6;
           // Augen leuchten auf
-          float glanzA = augen * (exp(-dot(d1, d1) / 22.) + exp(-dot(d2, d2) / 22.));
+          float glanzA = augen * .7 * (exp(-dot(d1, d1) / 18.) + exp(-dot(d2, d2) / 18.));
           // linke Hand (aus Fridays Sicht, im Bild rechts bei 528|905) öffnet sich = leuchtet auf
           vec2 dh = pp - vec2(528., 900.);
           float glanzH = hand * v * 1.6 * exp(-dot(dh, dh) / 2600.);
           farbe = mix(farbe, vec3(.85, .95, 1.), clamp(glanzA + glanzH * .6, 0., 1.));
-          a += glanzA * 1.4 + glanzH;
+          a += glanzA * .8 + glanzH;
           // gedehnte Stellen zwischen Arm und Körper ausblenden, solange der Arm angehoben ist
           a *= mix(1., smoothstep(.12, .45, abs(vA - .5)), clamp(-armU * 2. - .1, 0., 1.));
           gl_FragColor = vec4(farbe, clamp(a, 0., 1.));
@@ -344,7 +344,7 @@
           uni.augen.value = ss(1.4, 1.9, s) * (1 - ss(3.4, 4.2, s));
           uni.blick.value = ss(1.2, 1.8, s) * (1 - ss(3.4, 4.2, s));
           armA = ss(0, 0.9, s) * (1 - ss(3.0, 4.0, s));          // linken Arm heben, Unterarm nach vorne, Hand flach öffnen
-          kopfHoch = ss(1.1, 1.8, s) * (1 - ss(3.4, 4.2, s));     // Kopf nach hinten = sie schaut zum Globus hoch
+          kopfHoch = ss(1.1, 1.8, s) * (1 - ss(3.4, 4.2, s));     // Kopf dreht sich zum Globus und senkt sich leicht = sie schaut ihn an
           globus.visible = gA > 0.001;
           globus.scale.setScalar(groesse);
           const hp = welt(handPx(532, 872), 0.06);
@@ -365,8 +365,8 @@
         uni.armU.value = -0.025 - 0.02 * Math.sin(t * 0.7 + 1) - 0.62 * armA;
         uni.armK.value = 1 - 0.42 * armA;
         uni.armH.value = -0.75 * armA;
-        uni.kopf.value = kopfHoch + (this.modus === "speaking" ? 0.1 * mund : 0);
-        uni.kopfS.value = 2.2 * Math.sin(t * 0.33) * (1 - kopfHoch) + 4 * kopfHoch; // zum Globus hin
+        uni.kopf.value = -0.35 * kopfHoch + (this.modus === "speaking" ? 0.1 * mund : 0);
+        uni.kopfS.value = 2.2 * Math.sin(t * 0.33) * (1 - kopfHoch) + 7 * kopfHoch; // zum Globus hin
         punkte.rotation.y = Math.sin(t * 0.4) * 0.08;
         koerper.position.y = Math.sin(t * 1.2) * 0.008;
         striche.rotation.y = t * (this.modus === "thinking" ? 0.6 : 0.15);
