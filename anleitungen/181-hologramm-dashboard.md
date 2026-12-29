@@ -13,11 +13,12 @@ Beim ersten Start nach dem Update stellt Friday einmal von selbst auf dieses Des
 
 ## Was die Figur macht
 
-- **Friday spricht:** der Mund bewegt sich und die Figur leuchtet etwas stärker.
+- **Ruhe:** Friday hat ein Skelett im Bild. Der Kopf wiegt sich leicht, der Arm pendelt kaum merklich.
+- **Friday spricht:** der Mund bewegt sich, sie nickt leicht mit und die Figur leuchtet etwas stärker.
 - **Friday hört zu oder denkt:** die Figur wird heller, der Ring am Sockel dreht sich schneller.
-- **Alles mit dem Globus** („Friday, zeig mir, was in der Welt passiert“, Lagezentrum, Länder, Welt-Runde …): ihre linke Hand leuchtet auf, ein Globus erscheint und schwebt darüber, sie schaut hoch und ihre Augen leuchten auf. Danach geht der Globus auf und das Lagezentrum öffnet sich wie immer. Das dauert etwa 3 Sekunden.
+- **Alles mit dem Globus** („Friday, zeig mir, was in der Welt passiert“, Lagezentrum, Länder, Welt-Runde …): sie hebt ihren linken Arm, die Hand dreht sich flach nach oben und leuchtet, ein Globus erscheint und schwebt darüber, sie hebt den Kopf, schaut zum Globus und ihre Augen leuchten auf. Danach geht der Globus auf und das Lagezentrum öffnet sich wie immer. Das dauert etwa 3 Sekunden.
 
 ## Gut zu wissen
 
-- Die Figur ist ein Bild, kein 3D-Modell mit Gelenken. Darum leuchtet die Hand auf, statt dass sich die Finger bewegen, und beim Hochschauen bewegen sich nur die Augen.
+- Das Skelett steckt in deinem Bild (Schulter, Ellbogen, Handgelenk, Kopf). Darum sieht sie genauso aus wie vorher. Einzelne Finger bewegen sich nicht, und sie kann sich nicht ganz umdrehen.
 - Auf dem iPhone (Flüssig-Modus) fehlt das weiche Nachleuchten, damit es nicht ruckelt.

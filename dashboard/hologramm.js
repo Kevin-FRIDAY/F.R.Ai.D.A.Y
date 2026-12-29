@@ -2,7 +2,8 @@
 // (nach Kevins Vorlagebild vom 29.12.2026: „Das ist das Dashboard, das wird nur weiter ausgebaut“).
 // Zu sehen: Figur auf einem Sockel mit Ringen, Lichtkegel, aufsteigende Lichtpunkte, oben Logo + Uhr + Datum,
 // unten der Zustand (Bereit / Ich höre / Denkt nach / Spricht). Alles andere der Startseite ist ausgeblendet
-// (hologramm.css). Antippen der Figur = wie der Reaktor-Knopf (Sprechen). Menü-Knopf bleibt für Fenster/Einstellungen.
+// (hologramm.css). Skelett im Bild: Arm/Unterarm/Hand und Kopf bewegen sich (Gitter mit Gewichten, siehe SKIN).
+// Antippen der Figur = wie der Reaktor-Knopf (Sprechen). Menü-Knopf bleibt für Fenster/Einstellungen.
 // Zeichnet mit three.js (vendor/three.min.js) + Nachleuchten aus vendor/three-extras.js. Pausiert, wenn ein Fenster
 // offen ist, die Seite verdeckt ist oder ein anderes Design gewählt wird. Im Flüssig-Modus ohne Nachleuchten.
 (() => {
@@ -79,7 +80,8 @@
     const scene = new THREE.Scene();
     const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
 
-    const uni = { t: { value: 0 }, bild: { value: null }, staerke: { value: 1 }, mund: { value: 0 }, augen: { value: 0 }, blick: { value: 0 }, hand: { value: 0 } };
+    const uni = { t: { value: 0 }, bild: { value: null }, staerke: { value: 1 }, mund: { value: 0 }, augen: { value: 0 }, blick: { value: 0 }, hand: { value: 0 },
+      armO: { value: 0 }, armU: { value: 0 }, armK: { value: 1 }, armH: { value: 0 }, kopf: { value: 0 }, kopfS: { value: 0 }, pGr: { value: 400 } };
     let tex;
     try { tex = await new THREE.TextureLoader().loadAsync(BILD); } catch { ladeFehler = true; return; }
     tex.anisotropy = 4;
@@ -88,11 +90,61 @@
     // Figur: Bild als Hologramm (Helligkeit = Deckkraft, Farbe aus dem Bild, Streifen, Lichtband, kleines Zucken)
     const FH = 1.854, FW = FH * BILD_B / BILD_H, FY = -0.007 + FH / 2;
     const koerper = new THREE.Group(); scene.add(koerper);
+
+    // ---------- Skelett (v17.9.0): Knochen im Bild, die Figur verbiegt sich mit ihnen ----------
+    // Bildpunkte (620×1740): Schulter S, Ellbogen E, Handgelenk W ihres linken Arms (im Bild rechts).
+    // Jeder Gitterpunkt der Figur hat Gewichte gw = (Arm, Unterarm, Kopf, Hand). Kopf neigt sich nach hinten (Aufschauen)
+    // und wiegt leicht; Oberarm/Unterarm/Hand drehen um ihre Gelenke, der Unterarm wird beim Nach-vorne-Halten verkürzt.
+    const S_ = [468, 340], E_ = [480, 612], W_ = [522, 812], D_ = (() => { const x = 48, y = 268, l = Math.hypot(x, y); return [x / l, y / l]; })();
+    const GRENZE = [[320, 452], [500, 456], [530, 432], [600, 434], [640, 444], [680, 458], [700, 468], [740, 479], [780, 490], [1000, 494]];
+    const glatt = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+    function armGrenze(y) {
+      if (y <= GRENZE[0][0]) return GRENZE[0][1];
+      for (let i = 1; i < GRENZE.length; i++) if (y <= GRENZE[i][0]) { const [y0, x0] = GRENZE[i - 1], [y1, x1] = GRENZE[i]; return x0 + (x1 - x0) * (y - y0) / (y1 - y0); }
+      return GRENZE[GRENZE.length - 1][1];
+    }
+    function gewicht(x, y) {
+      const xb = armGrenze(y);
+      const arm = glatt(xb - 5, xb + 5, x) * glatt(318, 362, y) * glatt(1000, 975, y);
+      return [arm, glatt(585, 640, y), glatt(305, 262, y) * glatt(135, 108, Math.abs(x - 317)), glatt(792, 832, y)];
+    }
+    const SKIN = `uniform float armO; uniform float armU; uniform float armK; uniform float armH; uniform float kopf; uniform float kopfS; attribute vec4 gw;
+      mat2 dreh(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+      vec2 verform(vec2 p){
+        vec2 S = vec2(${S_}.), E = vec2(${E_}.), W = vec2(${W_}.), D = vec2(${D_[0].toFixed(5)}, ${D_[1].toFixed(5)});
+        mat2 RO = dreh(armO), RF = dreh(armO + armU), RH = dreh(armO + armU + armH);
+        vec2 pU = S + RO * (p - S);
+        vec2 E2 = S + RO * (E - S);
+        vec2 q = p - E; q -= D * dot(q, D) * (1. - armK);
+        vec2 pF = E2 + RF * q;
+        vec2 w = W - E; w -= D * dot(w, D) * (1. - armK);
+        vec2 W2 = E2 + RF * w;
+        vec2 h = p - W; h -= D * dot(h, D) * (1. - mix(1., armK, .5));
+        vec2 pH = W2 + RH * h;
+        vec2 arm = mix(pU, mix(pF, pH, gw.w), gw.y);
+        vec2 o = mix(p, arm, gw.x);
+        o.y -= kopf * gw.z * (4. + .045 * (p.y - 60.));
+        o.x += kopfS * gw.z * (1. - .004 * max(0., 300. - p.y));
+        return o;
+      }`;
+    const dreh2 = (a, [x, y]) => [Math.cos(a) * x - Math.sin(a) * y, Math.sin(a) * x + Math.cos(a) * y];
+    const kuerz = ([x, y], k) => { const d = x * D_[0] + y * D_[1]; return [x - D_[0] * d * (1 - k), y - D_[1] * d * (1 - k)]; };
+    // gleiche Rechnung in JS – nur für Punkte der Hand (Globus und Lichtfaden folgen ihr)
+    function handPx(x, y) {
+      const o = uni.armO.value, u = uni.armU.value, k = uni.armK.value, hh = uni.armH.value;
+      const e = dreh2(o, [E_[0] - S_[0], E_[1] - S_[1]]), E2 = [S_[0] + e[0], S_[1] + e[1]];
+      const w = dreh2(o + u, kuerz([W_[0] - E_[0], W_[1] - E_[1]], k)), W2 = [E2[0] + w[0], E2[1] + w[1]];
+      const h = dreh2(o + u + hh, kuerz([x - W_[0], y - W_[1]], 1 - (1 - k) * 0.5));
+      return [W2[0] + h[0], W2[1] + h[1]];
+    }
     const figMat = new THREE.ShaderMaterial({
       uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `varying vec2 u; varying float vY; void main(){ u = uv; vec4 w = modelMatrix * vec4(position, 1.); vY = w.y;
+      vertexShader: `${SKIN} varying vec2 u; varying float vY; varying float vA; void main(){ u = uv; vA = gw.x;
+        vec2 q = verform(vec2(uv.x * 620., (1. - uv.y) * 1740.));
+        vec3 pos = vec3((q.x / 620. - .5) * ${FW.toFixed(5)}, (.5 - q.y / 1740.) * ${FH.toFixed(5)}, position.z);
+        vec4 w = modelMatrix * vec4(pos, 1.); vY = w.y;
         gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `uniform sampler2D bild; uniform float t; uniform float staerke; uniform float mund; uniform float augen; uniform float blick; uniform float hand; varying vec2 u; varying float vY;
+      fragmentShader: `uniform sampler2D bild; uniform float t; uniform float staerke; uniform float mund; uniform float augen; uniform float blick; uniform float hand; uniform float armU; varying vec2 u; varying float vY; varying float vA;
         float hell(vec2 p){ vec3 c = texture2D(bild, p).rgb; return smoothstep(.07, 1., max(c.r, max(c.g, c.b))); }
         void main(){
           float glitch = step(.985, fract(sin(floor(vY*60.) + floor(t*8.)) * 43758.5)) * .004;
@@ -126,25 +178,40 @@
           float glanzH = hand * v * 1.6 * exp(-dot(dh, dh) / 2600.);
           farbe = mix(farbe, vec3(.85, .95, 1.), clamp(glanzA + glanzH * .6, 0., 1.));
           a += glanzA * 1.4 + glanzH;
+          // gedehnte Stellen zwischen Arm und Körper ausblenden, solange der Arm angehoben ist
+          a *= mix(1., smoothstep(.12, .45, abs(vA - .5)), clamp(-armU * 2. - .1, 0., 1.));
           gl_FragColor = vec4(farbe, clamp(a, 0., 1.));
         }`,
     });
-    const figur = new THREE.Mesh(new THREE.PlaneGeometry(FW, FH), figMat);
+    const fGeo = new THREE.PlaneGeometry(FW, FH, 70, 196);
+    { const uv = fGeo.attributes.uv, n = uv.count, g = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++) g.set(gewicht(uv.getX(i) * BILD_B, (1 - uv.getY(i)) * BILD_H), i * 4);
+      fGeo.setAttribute("gw", new THREE.BufferAttribute(g, 4)); }
+    const figur = new THREE.Mesh(fGeo, figMat);
     figur.position.y = FY; koerper.add(figur);
 
     // Punktwolke aus den hellen Stellen der Figur (gibt etwas Tiefe)
     const pc = document.createElement("canvas"); pc.width = 155; pc.height = 435;
     const px = pc.getContext("2d"); px.drawImage(tex.image, 0, 0, 155, 435);
-    const daten = px.getImageData(0, 0, 155, 435).data, pts = [];
+    const daten = px.getImageData(0, 0, 155, 435).data, pts = [], ptb = [], ptw = [];
     for (let y = 0; y < 435; y++) for (let x = 0; x < 155; x++) {
       const i = (y * 155 + x) * 4, h = Math.max(daten[i], daten[i + 1], daten[i + 2]) / 255;
-      if (h > 0.3 && Math.random() < h * 0.5) pts.push((x / 155 - 0.5) * FW, FY + (0.5 - y / 435) * FH, (Math.random() - 0.5) * 0.07);
+      if (h > 0.3 && Math.random() < h * 0.5) { const bx = (x + Math.random()) * 4, by = (y + Math.random()) * 4;
+        pts.push((bx / BILD_B - 0.5) * FW, FY + (0.5 - by / BILD_H) * FH, (Math.random() - 0.5) * 0.07); ptb.push(bx, by); ptw.push(...gewicht(bx, by)); }
     }
     const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    const BLAU = 0x7cc4ff;
-    const punkte = new THREE.Points(pg, new THREE.PointsMaterial({ color: BLAU, size: 0.0045, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+    pg.setAttribute("bp", new THREE.Float32BufferAttribute(ptb, 2)); pg.setAttribute("gw", new THREE.Float32BufferAttribute(ptw, 4));
+    // Punkte hängen am selben Skelett wie die Figur
+    const punkte = new THREE.Points(pg, new THREE.ShaderMaterial({
+      uniforms: uni, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+      vertexShader: `${SKIN} uniform float pGr; attribute vec2 bp; void main(){ vec2 q = verform(bp);
+        vec4 mv = modelViewMatrix * vec4((q.x / 620. - .5) * ${FW.toFixed(5)}, ${FY.toFixed(5)} + (.5 - q.y / 1740.) * ${FH.toFixed(5)}, position.z, 1.);
+        gl_PointSize = .0045 * pGr / -mv.z; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `void main(){ gl_FragColor = vec4(.486, .769, 1., .35); }`,
+    }));
     koerper.add(punkte);
 
+    const BLAU = 0x7cc4ff;
     // Sockel mit Ringen, Strich-Kranz und drehendem Bogen
     const sockel = new THREE.Group(); scene.add(sockel);
     const add = (geo, a, farbe = 0xffffff) => {
@@ -223,7 +290,8 @@
     // Lichtfaden von der Hand zum Globus
     const faden = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.012, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x9fd6ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     scene.add(faden);
-    const handPunkt = new THREE.Vector3((528 / BILD_B - 0.5) * FW, FY + (0.5 - 880 / BILD_H) * FH, 0.03);
+    const welt = ([x, y], z) => new THREE.Vector3((x / BILD_B - 0.5) * FW, FY + (0.5 - y / BILD_H) * FH, z);
+    const handPunkt = new THREE.Vector3();
 
     let comp = null, bloom = null;
     if (!fluessig && THREE.EffectComposer && THREE.UnrealBloomPass) {
@@ -241,6 +309,7 @@
       cam.fov = schmal ? 40 : 30; cam.aspect = w / h;
       cam.position.set(0, 0.95, schmal ? 4.6 : 4.4); cam.lookAt(0, 0.86, 0);
       cam.updateProjectionMatrix();
+      uni.pGr.value = h * dpr / 2;
     }
     groesse();
     addEventListener("resize", () => { if (istAn()) groesse(); });
@@ -263,6 +332,8 @@
         } else silbe = 0;
         mund += (silbe - mund) * Math.min(1, dt * 18);
         uni.mund.value = mund;
+        // Skelett in Ruhe: Arm pendelt kaum merklich, Kopf wiegt sich, beim Sprechen nickt sie leicht mit
+        let armA = 0, kopfHoch = 0;
         // Globus-Szene: Hand öffnet sich → Globus schwebt darüber → sie schaut hoch, Augen leuchten → Globus öffnet sich
         const s = this.festS != null ? this.festS : this.intro ? (jetzt - this.intro) / 1000 : -1; // festS nur für Test-Bilder
         if (s >= 0) {
@@ -272,9 +343,13 @@
           uni.hand.value = handA;
           uni.augen.value = ss(1.4, 1.9, s) * (1 - ss(3.4, 4.2, s));
           uni.blick.value = ss(1.2, 1.8, s) * (1 - ss(3.4, 4.2, s));
+          armA = ss(0, 0.9, s) * (1 - ss(3.0, 4.0, s));          // linken Arm heben, Unterarm nach vorne, Hand flach öffnen
+          kopfHoch = ss(1.1, 1.8, s) * (1 - ss(3.4, 4.2, s));     // Kopf nach hinten = sie schaut zum Globus hoch
           globus.visible = gA > 0.001;
           globus.scale.setScalar(groesse);
-          globus.position.y = HAND.y + Math.sin(t * 2) * 0.006 + ss(2.4, 3.2, s) * 0.05;
+          const hp = welt(handPx(532, 872), 0.06);
+          globus.position.set(hp.x + 0.012, hp.y + 0.115 + Math.sin(t * 2) * 0.006 + ss(2.4, 3.2, s) * 0.05, 0.06);
+          handPunkt.copy(welt(handPx(530, 862), 0.03));
           globus.rotation.y = t * 0.6; globus.rotation.x = 0.35;
           gMat.opacity = gA * 0.95; gLinien.opacity = gA * 0.28; gRand.material.uniforms.a.value = gA;
           const fA = ss(0.3, 0.9, s) * (1 - ss(2.2, 2.8, s));
@@ -286,6 +361,12 @@
           if (s > 2.6 && !this.aufGemeldet) { this.aufGemeldet = true; this.beiAuf?.(globus.position.clone().project(cam)); }
           if (s > 4.4) { this.intro = 0; this.aufGemeldet = false; uni.hand.value = uni.augen.value = uni.blick.value = 0; globus.visible = false; faden.material.opacity = 0; }
         }
+        uni.armO.value = 0.012 * Math.sin(t * 0.7) - 0.14 * armA;
+        uni.armU.value = -0.025 - 0.02 * Math.sin(t * 0.7 + 1) - 0.62 * armA;
+        uni.armK.value = 1 - 0.42 * armA;
+        uni.armH.value = -0.75 * armA;
+        uni.kopf.value = kopfHoch + (this.modus === "speaking" ? 0.1 * mund : 0);
+        uni.kopfS.value = 2.2 * Math.sin(t * 0.33) * (1 - kopfHoch) + 4 * kopfHoch; // zum Globus hin
         punkte.rotation.y = Math.sin(t * 0.4) * 0.08;
         koerper.position.y = Math.sin(t * 1.2) * 0.008;
         striche.rotation.y = t * (this.modus === "thinking" ? 0.6 : 0.15);
