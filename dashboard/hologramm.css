@@ -188,3 +188,17 @@ html[data-design="hologramm"] #menu-pop { background: rgba(0, 0, 0, .95) !import
   html[data-design="hologramm"] #sammel .gs-kopf h2 { letter-spacing: .14em !important; font-size: 17px !important; }
   html[data-design="hologramm"] #menu-pop .wz-titel b { letter-spacing: .24em !important; }
 }
+
+/* v17.8.1 Hinweis vom Status-Ring (gelb Update/Hinweis, rot Fehler) unter Friday – antippbar wie früher das Schild am Kopf */
+#hg-buehne .hg-hinweis { all: unset; position: absolute; bottom: 62px; left: 50%; transform: translateX(-50%); pointer-events: auto; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 10px; max-width: min(520px, calc(100vw - 40px)); padding: 8px 14px; border-radius: 999px;
+  font-size: 12px; letter-spacing: .06em; color: #fff; background: rgba(0, 0, 0, .6); border: 1px solid rgba(255, 196, 77, .5); box-shadow: 0 0 18px rgba(255, 196, 77, .18); }
+#hg-buehne .hg-hinweis[hidden] { display: none; }
+#hg-buehne .hg-hinweis i { width: 7px; height: 7px; border-radius: 50%; background: #ffc44d; box-shadow: 0 0 8px #ffc44d; flex: none; animation: hg-puls 1.4s ease-in-out infinite; }
+#hg-buehne .hg-hinweis span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hg-buehne .hg-hinweis b { font-weight: 400; opacity: .6; padding-left: 4px; }
+#hg-buehne .hg-hinweis b[hidden] { display: none; }
+#hg-buehne .hg-hinweis[data-stufe="bad"] { border-color: rgba(255, 70, 70, .55); box-shadow: 0 0 18px rgba(255, 70, 70, .2); }
+#hg-buehne .hg-hinweis[data-stufe="bad"] i { background: #ff4646; box-shadow: 0 0 8px #ff4646; }
+@media (max-width: 600px) { #hg-buehne .hg-hinweis { bottom: calc(env(safe-area-inset-bottom) + 84px); } }
+html[data-design="hologramm"].hg-imkopf #hg-buehne .hg-hinweis { display: none; }
