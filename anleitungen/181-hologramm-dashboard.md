@@ -17,6 +17,8 @@ Beim ersten Start nach dem Update stellt Friday einmal von selbst auf dieses Des
 - **Friday spricht:** der Mund bewegt sich, sie nickt leicht mit und die Figur leuchtet etwas stärker.
 - **Friday hört zu oder denkt:** die Figur wird heller, der Ring am Sockel dreht sich schneller.
 - **Alles mit dem Globus** („Friday, zeig mir, was in der Welt passiert“, Lagezentrum, Länder, Welt-Runde …): sie hebt ihren linken Arm, die Hand dreht sich flach nach oben und leuchtet, ein Globus erscheint und schwebt darüber, sie dreht den Kopf zum Globus, schaut ihn an und ihre Augen leuchten etwas auf. Danach geht der Globus auf und das Lagezentrum öffnet sich wie immer. Das dauert etwa 3 Sekunden.
+- **Markt** („Friday, zeig mir den Markt“, Traden): Friday öffnet ihre rechte Hand, darüber schwebt eine Kurs-Tafel mit Kerzen und steigender Linie. Sie schaut sie an, die Augen leuchten etwas auf, dann öffnet sich der Markt daraus.
+- **Werkstatt** („Friday, öffne die Werkstatt“): genauso mit der rechten Hand, nur schweben dort zwei Zahnräder, die sich drehen.
 
 ## Gut zu wissen
 

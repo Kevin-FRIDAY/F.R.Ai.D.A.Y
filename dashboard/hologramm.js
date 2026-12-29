@@ -81,7 +81,8 @@
     const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
 
     const uni = { t: { value: 0 }, bild: { value: null }, staerke: { value: 1 }, mund: { value: 0 }, augen: { value: 0 }, blick: { value: 0 }, hand: { value: 0 },
-      armO: { value: 0 }, armU: { value: 0 }, armK: { value: 1 }, armH: { value: 0 }, kopf: { value: 0 }, kopfS: { value: 0 }, pGr: { value: 400 } };
+      armO: { value: 0 }, armU: { value: 0 }, armK: { value: 1 }, armH: { value: 0 }, kopf: { value: 0 }, kopfS: { value: 0 }, pGr: { value: 400 },
+      rO: { value: 0 }, rU: { value: 0 }, rK: { value: 1 }, rH: { value: 0 }, hand2: { value: 0 }, blickR: { value: 1 } };
     let tex;
     try { tex = await new THREE.TextureLoader().loadAsync(BILD); } catch { ladeFehler = true; return; }
     tex.anisotropy = 4;
@@ -96,55 +97,68 @@
     // Jeder Gitterpunkt der Figur hat Gewichte gw = (Arm, Unterarm, Kopf, Hand). Kopf neigt sich nach hinten (Aufschauen)
     // und wiegt leicht; Oberarm/Unterarm/Hand drehen um ihre Gelenke, der Unterarm wird beim Nach-vorne-Halten verkürzt.
     const S_ = [468, 340], E_ = [480, 612], W_ = [522, 812], D_ = (() => { const x = 48, y = 268, l = Math.hypot(x, y); return [x / l, y / l]; })();
+    // rechter Arm (ihre rechte Seite = im Bild links): gespiegelt, eigene Gelenke + Grenze (links davon = Arm)
+    const S2 = [168, 345], E2_ = [145, 612], W2_ = [95, 812], D2 = (() => { const x = -57, y = 268, l = Math.hypot(x, y); return [x / l, y / l]; })();
+    const GRENZE_R = [[320, 182], [500, 182], [530, 204], [600, 198], [640, 193], [680, 174], [700, 165], [720, 157], [740, 148], [780, 141], [1000, 137]];
     const GRENZE = [[320, 452], [500, 456], [530, 432], [600, 434], [640, 444], [680, 458], [700, 468], [740, 479], [780, 490], [1000, 494]];
     const glatt = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-    function armGrenze(y) {
-      if (y <= GRENZE[0][0]) return GRENZE[0][1];
-      for (let i = 1; i < GRENZE.length; i++) if (y <= GRENZE[i][0]) { const [y0, x0] = GRENZE[i - 1], [y1, x1] = GRENZE[i]; return x0 + (x1 - x0) * (y - y0) / (y1 - y0); }
-      return GRENZE[GRENZE.length - 1][1];
+    function armGrenze(y, G = GRENZE) {
+      if (y <= G[0][0]) return G[0][1];
+      for (let i = 1; i < G.length; i++) if (y <= G[i][0]) { const [y0, x0] = G[i - 1], [y1, x1] = G[i]; return x0 + (x1 - x0) * (y - y0) / (y1 - y0); }
+      return G[G.length - 1][1];
+    }
+    function gewichtR(x, y) {
+      const xb = armGrenze(y, GRENZE_R);
+      const arm = glatt(xb + 5, xb - 5, x) * glatt(318, 362, y) * glatt(1000, 975, y);
+      return [arm, glatt(585, 640, y), glatt(792, 832, y), 0];
     }
     function gewicht(x, y) {
       const xb = armGrenze(y);
       const arm = glatt(xb - 5, xb + 5, x) * glatt(318, 362, y) * glatt(1000, 975, y);
       return [arm, glatt(585, 640, y), glatt(305, 262, y) * glatt(135, 108, Math.abs(x - 317)), glatt(792, 832, y)];
     }
-    const SKIN = `uniform float armO; uniform float armU; uniform float armK; uniform float armH; uniform float kopf; uniform float kopfS; attribute vec4 gw;
+    const v2 = (a) => `vec2(${a[0].toFixed(5)}, ${a[1].toFixed(5)})`;
+    const SKIN = `uniform float armO; uniform float armU; uniform float armK; uniform float armH; uniform float kopf; uniform float kopfS;
+      uniform float rO; uniform float rU; uniform float rK; uniform float rH; attribute vec4 gw; attribute vec4 gr;
       mat2 dreh(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
-      vec2 verform(vec2 p){
-        vec2 S = vec2(${S_}.), E = vec2(${E_}.), W = vec2(${W_}.), D = vec2(${D_[0].toFixed(5)}, ${D_[1].toFixed(5)});
-        mat2 RO = dreh(armO), RF = dreh(armO + armU), RH = dreh(armO + armU + armH);
+      vec2 armBiegen(vec2 p, vec2 S, vec2 E, vec2 W, vec2 D, float o, float u, float k, float hh, float wF, float wH){
+        mat2 RO = dreh(o), RF = dreh(o + u), RH = dreh(o + u + hh);
         vec2 pU = S + RO * (p - S);
         vec2 E2 = S + RO * (E - S);
-        vec2 q = p - E; q -= D * dot(q, D) * (1. - armK);
+        vec2 q = p - E; q -= D * dot(q, D) * (1. - k);
         vec2 pF = E2 + RF * q;
-        vec2 w = W - E; w -= D * dot(w, D) * (1. - armK);
+        vec2 w = W - E; w -= D * dot(w, D) * (1. - k);
         vec2 W2 = E2 + RF * w;
-        vec2 h = p - W; h -= D * dot(h, D) * (1. - mix(1., armK, .5));
+        vec2 h = p - W; h -= D * dot(h, D) * (1. - mix(1., k, .5));
         vec2 pH = W2 + RH * h;
-        vec2 arm = mix(pU, mix(pF, pH, gw.w), gw.y);
-        vec2 o = mix(p, arm, gw.x);
+        return mix(pU, mix(pF, pH, wH), wF);
+      }
+      vec2 verform(vec2 p){
+        vec2 o = mix(p, armBiegen(p, ${v2(S_)}, ${v2(E_)}, ${v2(W_)}, ${v2(D_)}, armO, armU, armK, armH, gw.y, gw.w), gw.x);
+        o = mix(o, armBiegen(p, ${v2(S2)}, ${v2(E2_)}, ${v2(W2_)}, ${v2(D2)}, rO, rU, rK, rH, gr.y, gr.z), gr.x);
         o.y -= kopf * gw.z * (4. + .045 * (p.y - 60.));
         o.x += kopfS * gw.z * (1. - .004 * max(0., 300. - p.y));
         return o;
       }`;
     const dreh2 = (a, [x, y]) => [Math.cos(a) * x - Math.sin(a) * y, Math.sin(a) * x + Math.cos(a) * y];
-    const kuerz = ([x, y], k) => { const d = x * D_[0] + y * D_[1]; return [x - D_[0] * d * (1 - k), y - D_[1] * d * (1 - k)]; };
     // gleiche Rechnung in JS – nur für Punkte der Hand (Globus und Lichtfaden folgen ihr)
-    function handPx(x, y) {
-      const o = uni.armO.value, u = uni.armU.value, k = uni.armK.value, hh = uni.armH.value;
-      const e = dreh2(o, [E_[0] - S_[0], E_[1] - S_[1]]), E2 = [S_[0] + e[0], S_[1] + e[1]];
-      const w = dreh2(o + u, kuerz([W_[0] - E_[0], W_[1] - E_[1]], k)), W2 = [E2[0] + w[0], E2[1] + w[1]];
-      const h = dreh2(o + u + hh, kuerz([x - W_[0], y - W_[1]], 1 - (1 - k) * 0.5));
-      return [W2[0] + h[0], W2[1] + h[1]];
+    const kuerzD = ([x, y], k, D) => { const d = x * D[0] + y * D[1]; return [x - D[0] * d * (1 - k), y - D[1] * d * (1 - k)]; };
+    function handPx(x, y, rechts = false) {
+      const [S, E, W, D] = rechts ? [S2, E2_, W2_, D2] : [S_, E_, W_, D_];
+      const o = (rechts ? uni.rO : uni.armO).value, u = (rechts ? uni.rU : uni.armU).value, k = (rechts ? uni.rK : uni.armK).value, hh = (rechts ? uni.rH : uni.armH).value;
+      const e = dreh2(o, [E[0] - S[0], E[1] - S[1]]), Ez = [S[0] + e[0], S[1] + e[1]];
+      const w = dreh2(o + u, kuerzD([W[0] - E[0], W[1] - E[1]], k, D)), Wz = [Ez[0] + w[0], Ez[1] + w[1]];
+      const h = dreh2(o + u + hh, kuerzD([x - W[0], y - W[1]], 1 - (1 - k) * 0.5, D));
+      return [Wz[0] + h[0], Wz[1] + h[1]];
     }
     const figMat = new THREE.ShaderMaterial({
       uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `${SKIN} varying vec2 u; varying float vY; varying float vA; void main(){ u = uv; vA = gw.x;
+      vertexShader: `${SKIN} varying vec2 u; varying float vY; varying float vA; varying float vR; void main(){ u = uv; vA = gw.x; vR = gr.x;
         vec2 q = verform(vec2(uv.x * 620., (1. - uv.y) * 1740.));
         vec3 pos = vec3((q.x / 620. - .5) * ${FW.toFixed(5)}, (.5 - q.y / 1740.) * ${FH.toFixed(5)}, position.z);
         vec4 w = modelMatrix * vec4(pos, 1.); vY = w.y;
         gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `uniform sampler2D bild; uniform float t; uniform float staerke; uniform float mund; uniform float augen; uniform float blick; uniform float hand; uniform float armU; varying vec2 u; varying float vY; varying float vA;
+      fragmentShader: `uniform sampler2D bild; uniform float t; uniform float staerke; uniform float mund; uniform float augen; uniform float blick; uniform float hand; uniform float hand2; uniform float blickR; uniform float armU; uniform float rU; varying vec2 u; varying float vY; varying float vA; varying float vR;
         float hell(vec2 p){ vec3 c = texture2D(bild, p).rgb; return smoothstep(.07, 1., max(c.r, max(c.g, c.b))); }
         void main(){
           float glitch = step(.985, fract(sin(floor(vY*60.) + floor(t*8.)) * 43758.5)) * .004;
@@ -161,7 +175,7 @@
           // Augen (291|176 und 345|176): beim Aufschauen wandert die Iris nach oben
           vec2 d1 = pp - vec2(291., 176.), d2 = pp - vec2(345., 176.);
           float imAuge = max(step(dot(d1, d1), 90.), step(dot(d2, d2), 90.));
-          p += imAuge * blick * vec2(-2.6 / 620., 1.6 / 1740.);   // Blick zum Globus: Iris nach rechts unten (aus Fridays Sicht links)
+          p += imAuge * blick * vec2(-2.6 * blickR / 620., 1.6 / 1740.);   // Blick zum Globus: Iris nach rechts unten (aus Fridays Sicht links)
           float v = hell(p) * (1. - innen * .85);
           vec2 e = vec2(1./620., 1./1740.) * 2.;
           float k = abs(hell(p+vec2(e.x,0.)) - hell(p-vec2(e.x,0.))) + abs(hell(p+vec2(0.,e.y)) - hell(p-vec2(0.,e.y)));
@@ -175,32 +189,37 @@
           float glanzA = augen * .7 * (exp(-dot(d1, d1) / 18.) + exp(-dot(d2, d2) / 18.));
           // linke Hand (aus Fridays Sicht, im Bild rechts bei 528|905) öffnet sich = leuchtet auf
           vec2 dh = pp - vec2(528., 900.);
-          float glanzH = hand * v * 1.6 * exp(-dot(dh, dh) / 2600.);
+          vec2 dh2 = pp - vec2(90., 895.);
+          float glanzH = v * 1.6 * (hand * exp(-dot(dh, dh) / 2600.) + hand2 * exp(-dot(dh2, dh2) / 2600.));
           farbe = mix(farbe, vec3(.85, .95, 1.), clamp(glanzA + glanzH * .6, 0., 1.));
           a += glanzA * .8 + glanzH;
           // gedehnte Stellen zwischen Arm und Körper ausblenden, solange der Arm angehoben ist
-          a *= mix(1., smoothstep(.12, .45, abs(vA - .5)), clamp(-armU * 2. - .1, 0., 1.));
+          a *= mix(1., smoothstep(.12, .45, abs(vA - .5)), clamp(-armU * 2. - .1, 0., 1.) * smoothstep(380., 460., pp.y));
+          a *= mix(1., smoothstep(.12, .45, abs(vR - .5)), clamp(rU * 2. - .1, 0., 1.) * smoothstep(380., 460., pp.y));
           gl_FragColor = vec4(farbe, clamp(a, 0., 1.));
         }`,
     });
     const fGeo = new THREE.PlaneGeometry(FW, FH, 70, 196);
     { const uv = fGeo.attributes.uv, n = uv.count, g = new Float32Array(n * 4);
       for (let i = 0; i < n; i++) g.set(gewicht(uv.getX(i) * BILD_B, (1 - uv.getY(i)) * BILD_H), i * 4);
-      fGeo.setAttribute("gw", new THREE.BufferAttribute(g, 4)); }
+      fGeo.setAttribute("gw", new THREE.BufferAttribute(g, 4));
+      const g2 = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++) g2.set(gewichtR(uv.getX(i) * BILD_B, (1 - uv.getY(i)) * BILD_H), i * 4);
+      fGeo.setAttribute("gr", new THREE.BufferAttribute(g2, 4)); }
     const figur = new THREE.Mesh(fGeo, figMat);
     figur.position.y = FY; koerper.add(figur);
 
     // Punktwolke aus den hellen Stellen der Figur (gibt etwas Tiefe)
     const pc = document.createElement("canvas"); pc.width = 155; pc.height = 435;
     const px = pc.getContext("2d"); px.drawImage(tex.image, 0, 0, 155, 435);
-    const daten = px.getImageData(0, 0, 155, 435).data, pts = [], ptb = [], ptw = [];
+    const daten = px.getImageData(0, 0, 155, 435).data, pts = [], ptb = [], ptw = [], ptr = [];
     for (let y = 0; y < 435; y++) for (let x = 0; x < 155; x++) {
       const i = (y * 155 + x) * 4, h = Math.max(daten[i], daten[i + 1], daten[i + 2]) / 255;
       if (h > 0.3 && Math.random() < h * 0.5) { const bx = (x + Math.random()) * 4, by = (y + Math.random()) * 4;
-        pts.push((bx / BILD_B - 0.5) * FW, FY + (0.5 - by / BILD_H) * FH, (Math.random() - 0.5) * 0.07); ptb.push(bx, by); ptw.push(...gewicht(bx, by)); }
+        pts.push((bx / BILD_B - 0.5) * FW, FY + (0.5 - by / BILD_H) * FH, (Math.random() - 0.5) * 0.07); ptb.push(bx, by); ptw.push(...gewicht(bx, by)); ptr.push(...gewichtR(bx, by)); }
     }
     const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    pg.setAttribute("bp", new THREE.Float32BufferAttribute(ptb, 2)); pg.setAttribute("gw", new THREE.Float32BufferAttribute(ptw, 4));
+    pg.setAttribute("bp", new THREE.Float32BufferAttribute(ptb, 2)); pg.setAttribute("gw", new THREE.Float32BufferAttribute(ptw, 4)); pg.setAttribute("gr", new THREE.Float32BufferAttribute(ptr, 4));
     // Punkte hängen am selben Skelett wie die Figur
     const punkte = new THREE.Points(pg, new THREE.ShaderMaterial({
       uniforms: uni, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
@@ -293,6 +312,49 @@
     const welt = ([x, y], z) => new THREE.Vector3((x / BILD_B - 0.5) * FW, FY + (0.5 - y / BILD_H) * FH, z);
     const handPunkt = new THREE.Vector3();
 
+    // ---------- Zeichen über der rechten Hand (Markt = Kurs-Tafel, Werkstatt = Zahnräder) ----------
+    const zeichenMats = [];
+    const lin = (pts, farbe, a, loop = false) => {
+      const m = new THREE.LineBasicMaterial({ color: farbe, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+      m.userData.a = a; zeichenMats.push(m);
+      const g = new THREE.BufferGeometry().setFromPoints(pts.map(([x, y, z = 0]) => new THREE.Vector3(x, y, z)));
+      return loop ? new THREE.LineLoop(g, m) : new THREE.Line(g, m);
+    };
+    const flaeche = (w, h, farbe, a) => {
+      const m = new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      m.userData.a = a; zeichenMats.push(m);
+      return new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+    };
+    const zMarkt = new THREE.Group();
+    { // Tafel mit Rahmen, Gitter, Kerzen und steigender Linie mit Pfeil
+      zMarkt.add(lin([[-1.3, -0.85], [1.3, -0.85], [1.3, 0.85], [-1.3, 0.85]], 0x8fd0ff, 0.7, true));
+      zMarkt.add(flaeche(2.6, 1.7, 0x2a6cff, 0.08));
+      for (const y of [-0.42, 0, 0.42]) zMarkt.add(lin([[-1.2, y], [1.2, y]], 0x5fb4ff, 0.18));
+      const kerzen = [[-0.55, -0.2, 1], [-0.35, -0.05, 1], [-0.12, -0.25, 0], [0.12, 0.05, 1], [0.3, 0.2, 1], [0.5, 0.05, 0], [0.75, 0.45, 1]];
+      kerzen.forEach(([m, mitte, hoch], i) => {
+        const x = -1.0 + i * 0.32, farbe = hoch ? 0x8fe0ff : 0xff9a3c;
+        zMarkt.add(lin([[x, mitte - 0.3], [x, mitte + 0.3]], farbe, 0.7));
+        const k = flaeche(0.14, 0.34, farbe, 0.55); k.position.set(x, mitte, 0.01); zMarkt.add(k);
+      });
+      const kurve = [[-1.15, -0.55], [-0.7, -0.3], [-0.35, -0.42], [0, -0.05], [0.35, 0.05], [0.7, 0.35], [1.1, 0.62]];
+      zMarkt.add(lin(kurve.map(([x, y]) => [x, y, 0.03]), 0xffffff, 0.95));
+      zMarkt.add(lin([[0.9, 0.64, 0.03], [1.1, 0.62, 0.03], [1.04, 0.43, 0.03]], 0xffffff, 0.95));
+    }
+    const zWerk = new THREE.Group(), rad1 = new THREE.Group(), rad2 = new THREE.Group();
+    { // zwei Zahnräder, die sich gegeneinander drehen
+      const zahnrad = (r, zaehne, tiefe) => { const pts = [];
+        for (let i = 0; i < zaehne; i++) for (const [f, rr] of [[0, r], [0.18, r], [0.28, r + tiefe], [0.62, r + tiefe], [0.72, r], [1, r]]) {
+          const w = (i + f) / zaehne * Math.PI * 2; pts.push([Math.cos(w) * rr, Math.sin(w) * rr]); }
+        return pts; };
+      const kreis = (r, n = 48) => Array.from({ length: n }, (_, i) => [Math.cos(i / n * 6.283) * r, Math.sin(i / n * 6.283) * r]);
+      rad1.add(lin(zahnrad(0.78, 12, 0.2), 0x8fd0ff, 0.9, true)); rad1.add(lin(kreis(0.3), 0x8fd0ff, 0.7, true)); rad1.add(lin(kreis(0.56), 0x5fb4ff, 0.25, true));
+      for (let i = 0; i < 6; i++) { const w = i / 6 * 6.283; rad1.add(lin([[Math.cos(w) * 0.3, Math.sin(w) * 0.3], [Math.cos(w) * 0.56, Math.sin(w) * 0.56]], 0x5fb4ff, 0.4)); }
+      rad2.add(lin(zahnrad(0.42, 8, 0.15), 0xff9a3c, 0.85, true)); rad2.add(lin(kreis(0.14, 24), 0xff9a3c, 0.7, true));
+      rad2.position.set(0.98, 0.62, 0.02);
+      zWerk.add(rad1, rad2);
+    }
+    const zeichen = new THREE.Group(); zeichen.add(zMarkt, zWerk); zeichen.visible = false; scene.add(zeichen);
+
     let comp = null, bloom = null;
     if (!fluessig && THREE.EffectComposer && THREE.UnrealBloomPass) {
       comp = new THREE.EffectComposer(renderer);
@@ -334,39 +396,58 @@
         uni.mund.value = mund;
         // Skelett in Ruhe: Arm pendelt kaum merklich, Kopf wiegt sich, beim Sprechen nickt sie leicht mit
         let armA = 0, kopfHoch = 0;
-        // Globus-Szene: Hand öffnet sich → Globus schwebt darüber → sie schaut hoch, Augen leuchten → Globus öffnet sich
+        // Szene: Hand öffnet sich → Globus/Zeichen schwebt darüber → sie schaut es an, Augen leuchten → Fenster öffnet sich daraus
+        // linke Hand = Globus (Lagezentrum), rechte Hand = Markt-Tafel oder Zahnräder (Werkstatt)
+        let rechtsA = 0;
         const s = this.festS != null ? this.festS : this.intro ? (jetzt - this.intro) / 1000 : -1; // festS nur für Test-Bilder
         if (s >= 0) {
+          const rechts = this.szene === "markt" || this.szene === "werkstatt";
           const handA = ss(0, 0.6, s) * (1 - ss(3.0, 3.6, s));
           const gA = ss(0.4, 1.4, s) * (1 - ss(2.9, 3.4, s));
           const groesse = 0.085 * (0.25 + 0.75 * ss(0.4, 1.4, s)) * (1 + ss(2.4, 3.2, s) * 1.6);
-          uni.hand.value = handA;
+          uni.hand.value = rechts ? 0 : handA; uni.hand2.value = rechts ? handA : 0;
+          uni.blickR.value = rechts ? -1 : 1;
           uni.augen.value = ss(1.4, 1.9, s) * (1 - ss(3.4, 4.2, s));
           uni.blick.value = ss(1.2, 1.8, s) * (1 - ss(3.4, 4.2, s));
-          armA = ss(0, 0.9, s) * (1 - ss(3.0, 4.0, s));          // linken Arm heben, Unterarm nach vorne, Hand flach öffnen
-          kopfHoch = ss(1.1, 1.8, s) * (1 - ss(3.4, 4.2, s));     // Kopf dreht sich zum Globus und senkt sich leicht = sie schaut ihn an
-          globus.visible = gA > 0.001;
-          globus.scale.setScalar(groesse);
-          const hp = welt(handPx(532, 872), 0.06);
-          globus.position.set(hp.x + 0.012, hp.y + 0.115 + Math.sin(t * 2) * 0.006 + ss(2.4, 3.2, s) * 0.05, 0.06);
-          handPunkt.copy(welt(handPx(530, 862), 0.03));
-          globus.rotation.y = t * 0.6; globus.rotation.x = 0.35;
-          gMat.opacity = gA * 0.95; gLinien.opacity = gA * 0.28; gRand.material.uniforms.a.value = gA;
+          const bew = ss(0, 0.9, s) * (1 - ss(3.0, 4.0, s));     // Arm heben, Unterarm nach vorne, Hand flach öffnen
+          if (rechts) rechtsA = bew; else armA = bew;
+          kopfHoch = ss(1.1, 1.8, s) * (1 - ss(3.4, 4.2, s));     // Kopf dreht sich hin und senkt sich leicht = sie schaut es an
+          const hp = rechts ? welt(handPx(92, 872, true), 0.06) : welt(handPx(532, 872), 0.06);
+          const ziel = rechts ? zeichen : globus;
+          globus.visible = !rechts && gA > 0.001;
+          zeichen.visible = rechts && gA > 0.001;
+          zMarkt.visible = this.szene === "markt"; zWerk.visible = this.szene === "werkstatt";
+          ziel.scale.setScalar(rechts ? groesse * 1.05 : groesse);
+          ziel.position.set(hp.x + (rechts ? -0.012 : 0.012), hp.y + 0.115 + Math.sin(t * 2) * 0.006 + ss(2.4, 3.2, s) * 0.05, 0.06);
+          handPunkt.copy(rechts ? welt(handPx(90, 862, true), 0.03) : welt(handPx(530, 862), 0.03));
+          if (rechts) {
+            zeichen.rotation.set(0, Math.sin(t * 0.9) * 0.35, 0);
+            rad1.rotation.z = t * 0.8; rad2.rotation.z = -t * 0.8 * 12 / 8 + 0.2;
+            for (const m of zeichenMats) m.opacity = gA * m.userData.a;
+          } else {
+            globus.rotation.y = t * 0.6; globus.rotation.x = 0.35;
+            gMat.opacity = gA * 0.95; gLinien.opacity = gA * 0.28; gRand.material.uniforms.a.value = gA;
+          }
           const fA = ss(0.3, 0.9, s) * (1 - ss(2.2, 2.8, s));
           faden.material.opacity = fA * 0.35;
-          const oben = globus.position.clone().add(new THREE.Vector3(0, -groesse, 0));
-          faden.position.copy(handPunkt).add(oben).multiplyScalar(0.5);
-          faden.scale.set(1, Math.max(0.001, oben.distanceTo(handPunkt)), 1);
-          faden.lookAt(oben); faden.rotateX(Math.PI / 2);
-          if (s > 2.6 && !this.aufGemeldet) { this.aufGemeldet = true; this.beiAuf?.(globus.position.clone().project(cam)); }
-          if (s > 4.4) { this.intro = 0; this.aufGemeldet = false; uni.hand.value = uni.augen.value = uni.blick.value = 0; globus.visible = false; faden.material.opacity = 0; }
+          const unten = ziel.position.clone().add(new THREE.Vector3(0, -groesse * (rechts ? 0.9 : 1), 0));
+          faden.position.copy(handPunkt).add(unten).multiplyScalar(0.5);
+          faden.scale.set(1, Math.max(0.001, unten.distanceTo(handPunkt)), 1);
+          faden.lookAt(unten); faden.rotateX(Math.PI / 2);
+          if (s > 2.6 && !this.aufGemeldet) { this.aufGemeldet = true; this.beiAuf?.(ziel.position.clone().project(cam)); }
+          if (s > 4.4) { this.intro = 0; this.aufGemeldet = false; uni.hand.value = uni.hand2.value = uni.augen.value = uni.blick.value = 0; globus.visible = zeichen.visible = false; faden.material.opacity = 0; }
         }
-        uni.armO.value = 0.012 * Math.sin(t * 0.7) - 0.14 * armA;
+        uni.armO.value = 0.012 * Math.sin(t * 0.7) - 0.1 * armA;
         uni.armU.value = -0.025 - 0.02 * Math.sin(t * 0.7 + 1) - 0.62 * armA;
         uni.armK.value = 1 - 0.42 * armA;
         uni.armH.value = -0.75 * armA;
         uni.kopf.value = -0.35 * kopfHoch + (this.modus === "speaking" ? 0.1 * mund : 0);
-        uni.kopfS.value = 2.2 * Math.sin(t * 0.33) * (1 - kopfHoch) + 7 * kopfHoch; // zum Globus hin
+        uni.kopfS.value = 2.2 * Math.sin(t * 0.33) * (1 - kopfHoch) + 7 * kopfHoch * uni.blickR.value; // zum Globus/Zeichen hin
+        // rechter Arm gespiegelt (positive Winkel = nach außen, im Bild nach links)
+        uni.rO.value = -0.012 * Math.sin(t * 0.7 + 2) + 0.1 * rechtsA;
+        uni.rU.value = 0.025 + 0.02 * Math.sin(t * 0.7 + 3) + 0.62 * rechtsA;
+        uni.rK.value = 1 - 0.42 * rechtsA;
+        uni.rH.value = 0.75 * rechtsA;
         punkte.rotation.y = Math.sin(t * 0.4) * 0.08;
         koerper.position.y = Math.sin(t * 1.2) * 0.008;
         striche.rotation.y = t * (this.modus === "thinking" ? 0.6 : 0.15);
@@ -380,37 +461,39 @@
   }
 
   // Pause, wenn ein Fenster offen ist (verdeckt die Startseite) oder die Seite im Hintergrund liegt
+  const SZENEN = { lage: "globus", markt: "markt", werkstatt: "werkstatt" };
   const fensterOffen = () => Boolean(document.querySelector(".sheet:not(.hidden):not(.set-mini)")) ||
-    (!$("lage")?.classList.contains("hidden") && !(gl && gl.intro));
+    (Object.keys(SZENEN).some((id) => $(id) && !$(id).classList.contains("hidden")) && !(gl && gl.intro));
   const pausiert = () => !istAn() || document.hidden || fensterOffen();
 
-  // Lagezentrum/Globus geht auf → erst die Szene über der Hand, dann öffnet sich der Globus aus ihrer Hand heraus.
-  // Gilt für alles, was den Globus öffnet (Sprache, Menü, Welt-Runde, Länder …), weil es am Fenster selbst hängt.
-  let lageWarOffen = false;
+  // Lagezentrum / Markt / Werkstatt geht auf → erst die Szene über der Hand, dann öffnet sich das Fenster daraus.
+  // Gilt für alles, was diese Fenster öffnet (Sprache, Menü, Welt-Runde, Länder …), weil es am Fenster selbst hängt.
   function lageBeobachten() {
-    const lage = $("lage");
-    if (!lage) return;
-    lageWarOffen = !lage.classList.contains("hidden");
-    new MutationObserver(() => {
-      const offen = !lage.classList.contains("hidden");
-      if (offen && !lageWarOffen && istAn() && gl && !gl.intro) {
-        html.classList.add("hg-intro");
-        html.classList.remove("hg-auf");
-        gl.intro = performance.now(); gl.aufGemeldet = false;
-        gl.beiAuf = (ndc) => {
-          html.style.setProperty("--hg-x", `${((ndc.x + 1) / 2 * 100).toFixed(1)}%`);
-          html.style.setProperty("--hg-y", `${((1 - ndc.y) / 2 * 100).toFixed(1)}%`);
-          html.classList.remove("hg-intro");
-          html.classList.add("hg-auf");
-          setTimeout(() => html.classList.remove("hg-auf"), 1100);
-        };
-        // Sicherheitsnetz: spätestens nach 4 s ist das Lagezentrum sichtbar
-        setTimeout(() => { if (html.classList.contains("hg-intro")) { html.classList.remove("hg-intro"); } }, 4000);
-        weiter();
-      }
-      if (!offen) { html.classList.remove("hg-intro", "hg-auf"); if (gl) gl.intro = 0; weiter(); }
-      lageWarOffen = offen;
-    }).observe(lage, { attributes: true, attributeFilter: ["class"] });
+    for (const [id, szene] of Object.entries(SZENEN)) {
+      const el = $(id);
+      if (!el) continue;
+      let warOffen = !el.classList.contains("hidden");
+      new MutationObserver(() => {
+        const offen = !el.classList.contains("hidden");
+        if (offen && !warOffen && istAn() && gl && !gl.intro) {
+          el.classList.add("hg-versteckt");
+          el.classList.remove("hg-auf");
+          gl.szene = szene; gl.intro = performance.now(); gl.aufGemeldet = false;
+          gl.beiAuf = (ndc) => {
+            html.style.setProperty("--hg-x", `${((ndc.x + 1) / 2 * 100).toFixed(1)}%`);
+            html.style.setProperty("--hg-y", `${((1 - ndc.y) / 2 * 100).toFixed(1)}%`);
+            el.classList.remove("hg-versteckt");
+            el.classList.add("hg-auf");
+            setTimeout(() => el.classList.remove("hg-auf"), 1100);
+          };
+          // Sicherheitsnetz: spätestens nach 4 s ist das Fenster sichtbar
+          setTimeout(() => el.classList.remove("hg-versteckt"), 4000);
+          weiter();
+        }
+        if (!offen && warOffen) { el.classList.remove("hg-versteckt", "hg-auf"); if (gl && gl.szene === szene) gl.intro = 0; weiter(); }
+        warOffen = offen;
+      }).observe(el, { attributes: true, attributeFilter: ["class"] });
+    }
   }
   let letzteZeit = 0;
   function weiter() {

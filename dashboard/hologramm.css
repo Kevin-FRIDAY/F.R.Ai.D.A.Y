@@ -71,10 +71,10 @@ html[data-design="hologramm"] .menu-fab svg { width: 20px; height: 20px; }
 @media (prefers-reduced-motion: reduce) { #hg-buehne .hg-status i { animation: none !important; } }
 
 /* Globus-Szene (hologramm.js): Lagezentrum wartet unsichtbar, bis der Globus über Fridays Hand „aufgeht“ */
-html[data-design="hologramm"].hg-intro #lage { opacity: 0 !important; pointer-events: none !important; }
-html[data-design="hologramm"].hg-auf #lage { animation: hg-auf 1s cubic-bezier(.3, .6, .2, 1) both; }
+html[data-design="hologramm"] .hg-versteckt { opacity: 0 !important; pointer-events: none !important; }
+html[data-design="hologramm"] .hg-auf { animation: hg-auf 1s cubic-bezier(.3, .6, .2, 1) both; }
 @keyframes hg-auf {
   from { clip-path: circle(0% at var(--hg-x, 60%) var(--hg-y, 45%)); filter: brightness(1.8); }
   to { clip-path: circle(150% at var(--hg-x, 60%) var(--hg-y, 45%)); filter: none; }
 }
-@media (prefers-reduced-motion: reduce) { html[data-design="hologramm"].hg-auf #lage { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html[data-design="hologramm"] .hg-auf { animation: none; } }
