@@ -5493,3 +5493,25 @@ html.set-ohne-haken #sync-toast.ok, html.set-ohne-haken .fh-haken.fh-ok { displa
   box-shadow: 0 0 18px rgba(255, 138, 31, .25); opacity: 0; transition: opacity .35s, transform .35s; }
 .werkstatt-blick.an { opacity: 1; transform: translate(-50%, 0); }
 @media (max-width: 900px) { .werkstatt-blick { font-size: 11px; top: 136px; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; } }
+
+/* ===================== v17.5.0 Bauteil im Detail (dashboard/bauteil.js) ===================== */
+#bt-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#bt-canvas:active { cursor: grabbing; }
+#bt-schilder { position: absolute; inset: 0; pointer-events: none; }
+#bt-karten { position: absolute; top: 14px; right: 14px; width: min(330px, 44%); pointer-events: none; }
+#bauteil .sheet-top { display: flex; align-items: center; gap: 12px; }
+#bauteil .bt-phase { margin-left: auto; margin-right: 8px; color: #ff9d3f; font: 700 12px system-ui, sans-serif; letter-spacing: 1.2px; text-transform: uppercase; }
+#bauteil .wr-karte { background: rgba(8, 13, 20, .88); color: #eef3f8; border: 1px solid rgba(255, 138, 31, .45); backdrop-filter: blur(8px); }
+#bauteil .wr-karte .wp-k-titel { color: #ff9d3f; }
+#bauteil .wr-karte .wp-k-zeile { border-top-color: rgba(255, 255, 255, .1); }
+#bauteil .wr-karte .wp-k-zeile span { color: #9fb0c3; }
+#bauteil .wr-karte .wp-k-zeile b { color: #eef3f8; }
+#bt-leiste { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+#bt-leiste span { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(8, 13, 20, .7); color: #8a9aae; font: 600 11px system-ui, sans-serif; transition: all .3s ease; }
+#bt-leiste span.fertig { color: #3ddc84; border-color: rgba(61, 220, 132, .45); }
+#bt-leiste span.an { color: #fff; border-color: #ff8a1f; background: rgba(255, 138, 31, .25); box-shadow: 0 0 14px rgba(255, 138, 31, .4); }
+@media (max-width: 760px) {
+  #bt-karten { top: auto; bottom: 64px; left: 12px; right: 12px; width: auto; }
+  #bauteil .bt-phase { display: none; }
+  #bt-leiste span { font-size: 10px; padding: 3px 8px; }
+}

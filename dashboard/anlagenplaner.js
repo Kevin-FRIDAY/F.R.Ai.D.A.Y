@@ -43,23 +43,31 @@
     if (!plan || i <= schritt || i >= plan.schritte.length) return;
     for (let k = schritt + 1; k <= i; k++) betrete(k);
     schritt = i;
-    if (i === plan.schritte.length - 1 && plan.typ === "solarpark") solarZeigen();
   }
-  // v16.3.0 (Kevin: „Friday soll auch zeigen, wie sie so ein Solarpanel baut“): nach dem Plan EIN Modultisch,
-  // Teil für Teil aufgebaut (dashboard/solartisch.js), mit eigener Ansage.
-  let solarGezeigt = null;
+  // v16.3.0: EIN Modultisch, Teil für Teil aufgebaut (dashboard/solartisch.js), mit eigener Ansage.
+  // v17.5.0 (Kevin): nicht mehr von selbst nach dem Park, sondern nur auf Nachfrage („zeig mir, wie du so ein Solarpanel
+  // gebaut hast“ → server/src/bauanleitung.js → Aktion solartisch:<planId>).
   const pauseMs = (ms) => new Promise((r) => setTimeout(r, ms));
-  async function solarZeigen() {
-    if (!plan || solarGezeigt === plan.id || !window.FridaySolartisch) return;
-    const id = solarGezeigt = plan.id;
-    await pauseMs(3000);
-    while (window.Friday?.sprichtGerade?.()) await pauseMs(300);
-    if (!sprachZuletzt) await pauseMs(4000); // ohne Ton: den letzten Schritt kurz stehen lassen
-    if (!plan || plan.id !== id) return;
-    const text = window.FridaySolartisch.starte(plan);
+  async function solarZeigen(id) {
+    if (!window.FridaySolartisch) return;
+    let p = plan && plan.id === id ? plan : null;
+    if (!p) {
+      try {
+        const r = await fetch(`/api/anlagenplaner/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token()}` } });
+        if (!r.ok) return;
+        p = await r.json();
+      } catch { return; }
+    }
+    await pauseMs(400);
+    while (window.Friday?.sprichtGerade?.()) await pauseMs(300); // erst die kurze Antwort ausreden lassen
+    const text = window.FridaySolartisch.starte(p);
     const stimme = !!document.getElementById("voice-toggle")?.checked && !!window.Friday?.say;
     if (text && stimme) window.Friday.say(text);
   }
+  addEventListener("friday-aktionen", (e) => {
+    const a = (e.detail?.actions || []).find((x) => typeof x === "string" && x.startsWith("solartisch:"));
+    if (a) solarZeigen(a.slice(11));
+  });
   function betrete(k) {
     const s = plan.schritte[k];
     if (s.ansicht === "nah") nahAuf(s.ausschnitt || (k <= ersterNah() ? "gebiet" : "park"));

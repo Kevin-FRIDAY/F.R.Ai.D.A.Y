@@ -100,6 +100,7 @@ import { steckbriefRouten } from "./steckbrief.js";
 import { globusPlusRouten, landPuls } from "./globus-plus.js";
 import { holePlan as windparkPlan, holeSuche as windparkSuche } from "./windpark.js";
 import { holeWindrad, fuerPark as windradFuerPark } from "./windrad.js";
+import { holeBauteil } from "./bauteil.js";
 import { beamerRouten, beamerAnmeldeRoute } from "./beamer.js";
 import { appsRouten } from "./appzentrale.js";
 import { zerlegeRouten } from "./teilebank.js";
@@ -649,6 +650,7 @@ steckbriefRouten(app, asyncRoute);
 globusPlusRouten(app, asyncRoute);
 // v13.0.0 Einzelnes Windrad (3D-Werkstatt)
 app.get("/api/windrad/fuer/:planId", asyncRoute(async (req, res) => { const r = await windradFuerPark(req.params.planId); if (!r) return res.status(404).json({ error: "Windpark-Plan nicht gefunden." }); res.json(r); }));
+app.get("/api/bauteil/:id", (req, res) => { const r = holeBauteil(req.params.id); if (!r) return res.status(404).json({ error: "Bauteil nicht gefunden." }); res.json(r); });
 app.get("/api/windrad/:id", (req, res) => { const r = holeWindrad(req.params.id); if (!r) return res.status(404).json({ error: "Windrad nicht gefunden." }); res.json(r); });
 // v12.10.0 Windpark-Planer: fertiger Plan zum Zeichnen im Dashboard
 app.get("/api/windpark/suche/:id", (req, res) => { const j = windparkSuche(req.params.id); if (!j) return res.status(404).json({ error: "Suchlauf nicht gefunden." }); res.json(j); });

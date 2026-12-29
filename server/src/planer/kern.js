@@ -256,8 +256,11 @@ export const CO2_G_KWH = 380; // Strommix Deutschland 2024 (UBA, gerundet)
 
 // ---------------------------------------------------------------- Plan-Speicher und Schritte
 const plaene = new Map();
+/** v17.5.0: Letzter Plan eines Typs (z. B. "solarpark") – für die Bauanleitung auf Nachfrage. */
+export function letzterPlanVon(typ) { let p = null; for (const v of plaene.values()) if (v.typ === typ) p = v; return p; }
 export function merkePlan(plan) {
   plan.id = Math.random().toString(36).slice(2, 10);
+  plan.erstellt = Date.now();
   plaene.set(plan.id, plan);
   if (plaene.size > 12) plaene.delete(plaene.keys().next().value);
   return plan;
