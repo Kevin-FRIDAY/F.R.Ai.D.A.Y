@@ -485,9 +485,11 @@
     }
 
     const camBasis = new THREE.Vector3(), camZiel = new THREE.Vector3(0, 0.86, 0);
+    // Auflösung passt sich an: läuft es ruckelig, rechnet die Szene mit weniger Pixeln (gl.feiner), sonst wieder schärfer
+    let aufl = 1;
     function groesse() {
       const w = innerWidth, h = innerHeight, schmal = w < 600;
-      const dpr = Math.min(devicePixelRatio || 1, schmal ? 1.5 : 2);
+      const dpr = Math.max(1, Math.min(devicePixelRatio || 1, schmal ? 1.5 : 1.75) * aufl);
       renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
       if (comp) { comp.setPixelRatio(dpr); comp.setSize(w, h); }
       cam.fov = schmal ? 40 : 30; cam.aspect = w / h;
@@ -502,6 +504,10 @@
     let zuletzt = 0, staerke = 1, mund = 0, silbe = 0, silbeBis = 0;
     const ss = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
     gl = {
+      feiner(richtung) { // -1 = weniger Pixel, +1 = mehr
+        const neu = Math.max(0.6, Math.min(1, aufl + richtung * 0.15));
+        if (neu !== aufl) { aufl = neu; groesse(); }
+      },
       kopfLaden: () => kopfDatenLaden(),
       kopfRaus() { if (!this.rausSeit) this.rausSeit = performance.now(); kopfUi?.zeigen(false); weiter(); },
       kopfWahl(i) { netzUni.wahl.value = i; },
@@ -658,13 +664,27 @@
     }
   }
   let letzteZeit = 0;
+  const tempo = { stufe: 0, fps30: false, boden: 0 };
   function weiter() {
     if (laeuft || !gl || pausiert()) return;
     laeuft = true;
-    const takt = html.classList.contains("perf-fluessig") || innerWidth < 600 ? 33 : 16;
+    // v17.8.1 flüssiger: Ziel 60 Bilder/s überall. Misst laufend; schafft das Gerät es nicht, erst Auflösung runter,
+    // dann 30 Bilder/s. Läuft es wieder locker, geht es stufenweise zurück nach oben.
+    let summe = 0, n = 0, vorher = 0;
     const schritt = (jetzt) => {
       if (pausiert()) { laeuft = false; return; }
-      if (jetzt - letzteZeit >= takt - 2) { letzteZeit = jetzt; gl.bild(jetzt); }
+      const takt = tempo.fps30 ? 33 : 0;
+      if (!takt || jetzt - letzteZeit >= takt - 3) {
+        if (vorher) { summe += jetzt - vorher; n++; }
+        vorher = jetzt; letzteZeit = jetzt; gl.bild(jetzt);
+        if (n >= 90) {
+          const mittel = summe / n; summe = 0; n = 0;
+          const soll = tempo.fps30 ? 34 : 17.5;
+          // Stufe, die schon zu langsam war, merken (tempo.boden) – sonst springt es hin und her
+          if (mittel > soll * 1.25) { tempo.boden = Math.max(tempo.boden, tempo.stufe + 1); if (tempo.stufe < 3) { tempo.stufe++; gl.feiner(-1); } else tempo.fps30 = true; }
+          else if (!tempo.fps30 && mittel < soll * 1.06 && tempo.stufe > tempo.boden) { tempo.stufe--; gl.feiner(1); }
+        }
+      }
       requestAnimationFrame(schritt);
     };
     requestAnimationFrame(schritt);
@@ -687,7 +707,7 @@
     new MutationObserver(() => lageBeobachten()).observe(document.body, { childList: true, subtree: true });
     document.addEventListener("visibilitychange", weiter);
   }
-  window.FridayHologramm = { an: istAn, _bild: () => gl && gl.bild(performance.now()), _gl: () => gl };
+  window.FridayHologramm = { _tempo: () => tempo, an: istAn, _bild: () => gl && gl.bild(performance.now()), _gl: () => gl };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
 })();
