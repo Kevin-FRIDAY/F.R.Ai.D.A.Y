@@ -159,6 +159,80 @@
     const t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
   }
 
+  // v17.7.0 Feinteile ------------------------------------------------------------------------------
+  // Rammpfosten als C-Profil (120 × 60 mm, 2,5 mm Blech, sichtbar etwas dicker), Länge senkrecht
+  function cProfil(T, len) {
+    const b = 0.12, t = 0.06, w = 0.008, sh = new T.Shape();
+    sh.moveTo(-b / 2, -t / 2); sh.lineTo(b / 2, -t / 2); sh.lineTo(b / 2, -t / 2 + w * 2.5); sh.lineTo(b / 2 - w, -t / 2 + w * 2.5); sh.lineTo(b / 2 - w, -t / 2 + w);
+    sh.lineTo(-b / 2 + w, -t / 2 + w); sh.lineTo(-b / 2 + w, t / 2 - w); sh.lineTo(b / 2 - w, t / 2 - w); sh.lineTo(b / 2 - w, t / 2 - w * 2.5); sh.lineTo(b / 2, t / 2 - w * 2.5);
+    sh.lineTo(b / 2, t / 2); sh.lineTo(-b / 2, t / 2); sh.lineTo(-b / 2, -t / 2);
+    const g = new T.ExtrudeGeometry(sh, { depth: len, bevelEnabled: false });
+    g.rotateX(-Math.PI / 2); g.translate(0, -len / 2, 0);
+    return g;
+  }
+  // Modul: Alu-Rahmen, Anschlussdose mit 2 Kabeln und MC4-Steckern unten, 2 Klemmen je Seite auf den Pfetten
+  const feinGeo = {};
+  function modulFein(T, FT, m, bm, erstes, letztes) {
+    const L = MODUL_L;
+    if (!feinGeo.rahmen || feinGeo.bm !== bm) {
+      const a = 0.035, sh = new T.Shape([new T.Vector2(-bm / 2, -L / 2), new T.Vector2(bm / 2, -L / 2), new T.Vector2(bm / 2, L / 2), new T.Vector2(-bm / 2, L / 2)]);
+      sh.holes.push(new T.Path([new T.Vector2(-bm / 2 + a, -L / 2 + a), new T.Vector2(-bm / 2 + a, L / 2 - a), new T.Vector2(bm / 2 - a, L / 2 - a), new T.Vector2(bm / 2 - a, -L / 2 + a)]));
+      const g = new T.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, -0.028, 0);
+      feinGeo.rahmen = g; feinGeo.bm = bm;
+      feinGeo.alu = new T.MeshStandardMaterial({ color: 0xc4ccd4, metalness: 0.8, roughness: 0.3 });
+      feinGeo.dose = new T.BoxGeometry(0.14, 0.025, 0.1); feinGeo.schwarz = new T.MeshStandardMaterial({ color: 0x15171a, roughness: 0.55 });
+      feinGeo.klemme = new T.BoxGeometry(0.05, 0.03, 0.06); feinGeo.kopf = new T.CylinderGeometry(0.009, 0.009, 0.012, 6);
+      feinGeo.mc4 = new T.CylinderGeometry(0.012, 0.012, 0.09, 8).rotateX(Math.PI / 2);
+    }
+    m.add(new T.Mesh(feinGeo.rahmen, feinGeo.alu));
+    const dose = new T.Mesh(feinGeo.dose, feinGeo.schwarz); dose.position.set(0, -0.032, -L / 2 + 0.25); m.add(dose);
+    for (const sx of [-1, 1]) {
+      const pts = [new T.Vector3(sx * 0.05, -0.04, -L / 2 + 0.25), new T.Vector3(sx * 0.22, -0.07, -L / 2 + 0.3), new T.Vector3(sx * bm / 2, -0.06, -L / 2 + 0.33)];
+      m.add(FT.kabel(T, pts, { r: 0.006, farbe: 0x0f1012 }));
+      const st = new T.Mesh(feinGeo.mc4, feinGeo.schwarz); st.position.set(sx * (bm / 2 - 0.02), -0.06, -L / 2 + 0.33); st.rotation.y = Math.PI / 2; m.add(st);
+    }
+    // Klemmen: Mittelklemme zwischen den Modulen (links), Endklemme am ersten/letzten Modul
+    for (const z of [-L / 4, L / 4]) for (const sx of erstes || letztes ? [erstes ? -1 : 1, -1] : [-1]) {
+      const k = new T.Mesh(feinGeo.klemme, feinGeo.alu); k.position.set(sx * (bm / 2 + 0.01), 0.026, z); m.add(k);
+      const kp = new T.Mesh(feinGeo.kopf, feinGeo.schwarz); kp.position.set(sx * (bm / 2 + 0.01), 0.046, z); m.add(kp);
+    }
+  }
+  // Wechselrichter: Kühlrippen, Display, Typenschild, Warnzeichen, DC-Stecker unten, AC-Kabel in den Boden, Schutzdach
+  function wrFein(T, FT, wr, mat, stahl) {
+    wr.add(FT.viele(T, new T.BoxGeometry(0.012, 0.6, 0.12), mat(0xb8c0c8, { metalness: 0.7, roughness: 0.35 }), 18, (q, i) => q.position.set(-0.4 + i * 0.047, 0, -0.23)));
+    const disp = new T.Mesh(new T.PlaneGeometry(0.2, 0.1), new T.MeshBasicMaterial({ color: 0x0d2a18 })); disp.position.set(-0.15, 0.18, 0.176); wr.add(disp);
+    const zeile = FT.tafel(T, "1.500 V DC", { b: 0.18, h: 0.05, hinten: "#0d2a18", vorn: "#3dff7a" }); zeile.position.set(-0.15, 0.18, 0.177); wr.add(zeile);
+    const typ = FT.tafel(T, "WECHSELRICHTER\n350 kVA · IP66", { b: 0.26, h: 0.12, hinten: "#f3f5f7", vorn: "#1c2b3a", rand: "#9aa3ab" }); typ.position.set(-0.1, -0.12, 0.177); wr.add(typ);
+    const warn = FT.tafel(T, "⚡", { b: 0.09, h: 0.09, hinten: "#f2c21b", vorn: "#111111", rand: "#111111" }); warn.position.set(0.28, -0.1, 0.177); wr.add(warn);
+    for (let k = 0; k < 8; k++) { const st = new T.Mesh(new T.CylinderGeometry(0.016, 0.016, 0.07, 8), mat(0x15171a)); st.position.set(-0.32 + k * 0.08, -0.38, 0.05); wr.add(st); }
+    const dach = new T.Mesh(new T.BoxGeometry(1.1, 0.03, 0.55), stahl); dach.position.set(0, 0.42, 0.02); dach.rotation.x = 0.12; wr.add(dach);
+    for (const sx of [-0.35, 0.35]) { const sch = new T.Mesh(new T.BoxGeometry(0.04, 0.9, 0.04), stahl); sch.position.set(sx, 0, -0.2); wr.add(sch); }
+    wr.add(FT.kabel(T, [new T.Vector3(0.3, -0.4, 0), new T.Vector3(0.35, -0.8, 0.05), new T.Vector3(0.4, -1.15, 0.1)], { r: 0.022, farbe: 0x1a1c1f }));
+  }
+  function zaunBauen(T, FT, D, mat) {
+    const g = new T.Group(), dx = D.breite + 4;
+    const x0 = -2.5 * dx - 4, x1 = 2.5 * dx + 4, z1 = D.L / 2 + 6, z0 = -6 * D.pitch - D.L / 2 - 6;
+    const pfosten = mat(0x2f5d3a, { metalness: 0.4, roughness: 0.5 });
+    const [c, gx] = [document.createElement("canvas"), null]; c.width = c.height = 64;
+    const k = c.getContext("2d"); k.strokeStyle = "rgba(60,95,65,.95)"; k.lineWidth = 2;
+    for (let i = -64; i < 128; i += 16) { k.beginPath(); k.moveTo(i, 0); k.lineTo(i + 64, 64); k.stroke(); k.beginPath(); k.moveTo(i + 64, 0); k.lineTo(i, 64); k.stroke(); }
+    const netzTex = new T.CanvasTexture(c); netzTex.wrapS = netzTex.wrapT = T.RepeatWrapping;
+    const seiten = [[x0, z1, x1, z1], [x1, z1, x1, z0], [x1, z0, x0, z0], [x0, z0, x0, z1]];
+    for (const [ax, az, bx, bz] of seiten) {
+      const len = Math.hypot(bx - ax, bz - az), n = Math.round(len / 2.5), w = Math.atan2(bz - az, bx - ax);
+      g.add(FT.viele(T, new T.CylinderGeometry(0.03, 0.03, 2.1, 8), pfosten, n + 1, (q, i) => q.position.set(ax + ((bx - ax) * i) / n, 1.05, az + ((bz - az) * i) / n)));
+      const tex = netzTex.clone(); tex.needsUpdate = true; tex.repeat.set(len / 0.5, 2 / 0.5);
+      const netz = new T.Mesh(new T.PlaneGeometry(len, 1.9), new T.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.3, side: T.DoubleSide, color: 0xffffff, roughness: 0.6 }));
+      netz.position.set((ax + bx) / 2, 1.05, (az + bz) / 2); netz.rotation.y = -w; g.add(netz);
+      for (const y of [0.15, 2.05]) { const sp = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, len, 4).rotateZ(Math.PI / 2), pfosten); sp.position.set((ax + bx) / 2, y, (az + bz) / 2); sp.rotation.y = -w; g.add(sp); }
+    }
+    // Schotterweg vor der ersten Reihe und Tor
+    const weg = new T.Mesh(new T.PlaneGeometry(x1 - x0, 3.5), mat(0xffffff, { roughness: 1, metalness: 0, map: FT.textur(T, "kies", [(x1 - x0) / 4, 1]) }));
+    weg.rotation.x = -Math.PI / 2; weg.position.set(0, 0.02, z1 - 2.5); g.add(weg);
+    const tor = FT.tafel(T, "SOLARPARK · BETRETEN VERBOTEN", { b: 3.2, h: 0.5, hinten: "#f3f5f7", vorn: "#c0181e", rand: "#c0181e" }); tor.position.set(0, 1.4, z1 + 0.03); g.add(tor);
+    return g;
+  }
+
   function szene() {
     const T = window.THREE, canvas = $("st-canvas"), D = d;
     const renderer = new T.WebGLRenderer({ canvas, antialias: !matchMedia("(max-width: 760px)").matches, alpha: false });
@@ -170,7 +244,8 @@
     scene.add(new T.HemisphereLight(0xdfe9ff, 0x2b3a22, 0.9));
     const sonne = new T.DirectionalLight(0xfff1dd, 1.05); sonne.position.set(-30, 60, 40); scene.add(sonne);
     const mat = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.2, ...o });
-    const stahl = mat(0xb9c2cb, { metalness: 0.25, roughness: 0.4 });
+    const FT = window.FridayFeinteile; // v17.7.0 Feinteile
+    const stahl = mat(0xb9c2cb, FT ? { metalness: 0.45, roughness: 0.42, map: FT.textur(T, "verzinkt", [1, 4]) } : { metalness: 0.25, roughness: 0.4 });
 
     const sinN = Math.sin(D.neigung * RAD), cosN = Math.cos(D.neigung * RAD);
     const tief = D.L * cosN; // Tischtiefe am Boden
@@ -183,7 +258,7 @@
       g.holes.push(new T.Path([new T.Vector2(-D.breite / 2 - 3, -zf - 8), new T.Vector2(D.breite / 2 + 3, -zf - 8), new T.Vector2(D.breite / 2 + 3, -zf), new T.Vector2(-D.breite / 2 - 3, -zf)]));
       const geo = new T.ShapeGeometry(g); geo.rotateX(-Math.PI / 2); return geo;
     };
-    const wiese = new T.Mesh(ebene(), mat(0x56713b, { roughness: 1 }));
+    const wiese = new T.Mesh(ebene(), FT ? mat(0xffffff, { roughness: 1, metalness: 0, map: FT.textur(T, "wiese", [0.12, 0.12]) }) : mat(0x56713b, { roughness: 1 }));
     scene.add(wiese);
     const schichten = [[0, 0.3, 0x4a3a28, "Mutterboden"], [0.3, 1.6, 0x9c7c52, "Lehm"], [1.6, 4.5, 0xcdb377, "Sand"]];
     const block = new T.Group();
@@ -197,7 +272,7 @@
     for (const sx of [-1, 1]) { const wand = new T.Mesh(new T.BoxGeometry(0.2, 4.5, 8), mat(0x7a6040, { roughness: 1 })); wand.position.set(sx * (D.breite / 2 + 3), -2.27, zf + 4); block.add(wand); }
     scene.add(block);
     // Deckel: schließt das Loch in der Wiese, sobald der Schnitt nicht mehr gebraucht wird
-    const deckel = new T.Mesh(new T.PlaneGeometry(D.breite + 6.2, 8.2), wiese.material);
+    const deckel = new T.Mesh(new T.PlaneGeometry(D.breite + 6.2, 8.2), FT ? mat(0xffffff, { roughness: 1, metalness: 0, map: FT.textur(T, "wiese", [(D.breite + 6.2) * 0.12, 8.2 * 0.12]) }) : wiese.material);
     deckel.rotation.x = -Math.PI / 2; deckel.position.set(0, 0.002, zf + 4); deckel.visible = false; scene.add(deckel);
 
     // Pfosten (vorne + hinten), Ramme
@@ -205,7 +280,7 @@
     const xs = Array.from({ length: D.proRow }, (_, i) => -D.breite / 2 + 0.4 + i * ((D.breite - 0.8) / (D.proRow - 1)));
     for (const [z, h] of [[zf, hf], [zb, hb]]) for (const x of xs) {
       const len = h + D.ramm;
-      const m = new T.Mesh(new T.BoxGeometry(0.12, len, 0.12), stahl);
+      const m = new T.Mesh(FT ? cProfil(T, len) : new T.BoxGeometry(0.12, len, 0.12), stahl);
       m.userData = { x, z, len, ziel: h - len / 2 };
       m.visible = false; scene.add(m); pfosten.push(m);
     }
@@ -230,7 +305,7 @@
     }
 
     // Module: 2 Reihen × 25, hochkant
-    const tex = modulTextur(T);
+    const tex = FT ? FT.textur(T, "solarzelle") : modulTextur(T);
     const modMat = new T.MeshStandardMaterial({ map: tex, roughness: 0.25, metalness: 0.4, emissive: new T.Color(0x000000) });
     const module = [];
     const nRow = JE_TISCH / 2;
@@ -242,6 +317,7 @@
       m.position.set(-D.breite / 2 + (i + 0.5) * (D.breiteModul + 0.02), y, z);
       m.rotation.x = Math.atan2(hb - hf, tief);
       m.userData = { y, nr: reihe * nRow + i };
+      if (FT) modulFein(T, FT, m, D.breiteModul, i === 0, i === nRow - 1);
       m.visible = false; scene.add(m); module.push(m);
     }
 
@@ -251,6 +327,7 @@
     const wrBox = new T.Mesh(new T.BoxGeometry(0.9, 0.7, 0.35), mat(0xe8ecf0)); wr.add(wrBox);
     const led = new T.Mesh(new T.SphereGeometry(0.06, 12, 8), new T.MeshBasicMaterial({ color: 0x553300 })); led.position.set(0.3, 0.2, 0.19); wr.add(led);
     const wrPfahl = new T.Mesh(new T.BoxGeometry(0.1, 1.2, 0.1), stahl); wrPfahl.position.y = -0.85; wr.add(wrPfahl);
+    if (FT) wrFein(T, FT, wr, mat, stahl);
     wr.position.copy(wrPos); wr.visible = false; scene.add(wr);
     const strings = Math.ceil(JE_TISCH / D.proString);
     const farben = [0xff8a1f, 0x3dd5ff, 0xffd23a, 0x7dff8a];
@@ -260,6 +337,10 @@
       const pts = [new T.Vector3(-D.breite / 2 + 0.6, y, z), new T.Vector3(D.breite / 2 - 0.3, y, z), new T.Vector3(D.breite / 2 + 0.6, y - 0.2, zb + 0.1), wrPos.clone().add(new T.Vector3(-0.3, -0.2, 0))];
       const geo = new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, "catmullrom", 0.1), 80, 0.035, 6, false);
       const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: farben[s % farben.length] }));
+      if (FT) { // Kabelbinder alle 50 cm
+        const kurve = new T.CatmullRomCurve3(pts, false, "catmullrom", 0.1), n = Math.floor(kurve.getLength() / 0.5), zA = new T.Vector3(0, 0, 1);
+        m.add(FT.viele(T, new T.TorusGeometry(0.045, 0.012, 4, 10), mat(0x111111), n, (q, k) => { q.position.copy(kurve.getPointAt((k + 0.5) / n)); q.quaternion.setFromUnitVectors(zA, kurve.getTangentAt((k + 0.5) / n)); }));
+      }
       m.visible = false; scene.add(m); kabel.push(m);
     }
 
@@ -287,8 +368,20 @@
       const t = vereinfacht(); t.position.set(c * (D.breite + 4), 0, -r * D.pitch); t.visible = false; park.add(t); parkTische.push(t);
     }
     scene.add(park);
+    // Zaun (2 m, Maschendraht) und Schotterweg um den Park, erst am Ende sichtbar
+    const zaun = FT ? zaunBauen(T, FT, D, mat) : null;
+    if (zaun) { zaun.visible = false; scene.add(zaun); }
+    // Schrauben am Gestell: je Riegel 2 Bolzen am Pfostenkopf (M12), an den Pfetten Hakenschrauben
+    if (FT) {
+      scene.updateMatrixWorld(true);
+      riegel.forEach((rg, i) => {
+        const x = xs[i];
+        const liste = [[zf, hf], [zb, hb]].flatMap(([z, h]) => [{ x: x + 0.07, y: h + 0.03, z: z - 0.03 }, { x: x + 0.07, y: h - 0.06, z: z + 0.03 }]).map((p) => ({ ...p, rz: -Math.PI / 2, ry: 0 }));
+        const g = FT.muttern(T, liste, { d: 0.014, farbe: 0x9aa3ab }); scene.add(g); g.updateMatrixWorld(true); rg.attach(g);
+      });
+    }
 
-    S = { T, renderer, scene, cam, pfosten, ramme, deckel, riegel, pfetten, module, kabel, wr, led, sonnenKugel, strahlen, sp, parkTische, block, grube, wiese, blick: { dreh: 0.55, hoch: 0.25 }, zf, zb, hf, hb, tief, xs, wrPos };
+    S = { zaun, T, renderer, scene, cam, pfosten, ramme, deckel, riegel, pfetten, module, kabel, wr, led, sonnenKugel, strahlen, sp, parkTische, block, grube, wiese, blick: { dreh: 0.55, hoch: 0.25 }, zf, zb, hf, hb, tief, xs, wrPos };
     const t0 = performance.now();
     const lauf = () => { if (!S) return; bild((performance.now() - t0) / 1000); S.raf = requestAnimationFrame(lauf); };
     S.raf = requestAnimationFrame(lauf);
@@ -385,6 +478,7 @@
     }
     // Park
     S.parkTische.forEach((g, i) => { g.visible = tpk >= 0.3 + i * 0.06; });
+    if (S.zaun) S.zaun.visible = tpk >= 1.5;
 
     // Schilder
     const V = (x, y, z) => new T.Vector3(x, y, z);
