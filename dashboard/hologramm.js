@@ -226,7 +226,7 @@
       vertexShader: `${SKIN} uniform float pGr; attribute vec2 bp; void main(){ vec2 q = verform(bp);
         vec4 mv = modelViewMatrix * vec4((q.x / 620. - .5) * ${FW.toFixed(5)}, ${FY.toFixed(5)} + (.5 - q.y / 1740.) * ${FH.toFixed(5)}, position.z, 1.);
         gl_PointSize = .0045 * pGr / -mv.z; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `void main(){ gl_FragColor = vec4(.486, .769, 1., .35); }`,
+      fragmentShader: `uniform float staerke; void main(){ gl_FragColor = vec4(.486, .769, 1., .35 * min(1., staerke)); }`,
     }));
     koerper.add(punkte);
 
@@ -269,7 +269,8 @@
       tp[i * 3] = Math.cos(w) * r; tp[i * 3 + 1] = Math.random() * 2; tp[i * 3 + 2] = Math.sin(w) * r; tv[i] = 0.05 + Math.random() * 0.15;
     }
     const tg = new THREE.BufferGeometry(); tg.setAttribute("position", new THREE.BufferAttribute(tp, 3));
-    scene.add(new THREE.Points(tg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.008, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })));
+    const funkenMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.008, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false });
+    scene.add(new THREE.Points(tg, funkenMat));
 
     // ---------- Globus über der linken Hand (für „zeig mir, was in der Welt passiert“ und alles mit dem Globus) ----------
     const HAND = new THREE.Vector3((590 / BILD_B - 0.5) * FW, FY + (0.5 - 790 / BILD_H) * FH, 0.06);
@@ -355,6 +356,41 @@
     }
     const zeichen = new THREE.Group(); zeichen.add(zMarkt, zWerk); zeichen.visible = false; scene.add(zeichen);
 
+    // ---------- Nervensystem im Kopf (Gehirn, Wissen, Datenbank): Kamera fährt in den Kopf, innen Neuronen + Bahnen ----------
+    const KOPF = welt([317, 120], -0.01);           // Mitte des Schädels
+    const netz = new THREE.Group(); netz.position.copy(KOPF); netz.visible = false; scene.add(netz);
+    const netzUni = { a: { value: 0 }, t: uni.t };
+    {
+      const N3 = 520, kn = [];
+      for (let i = 0; i < N3; i++) { // Gehirn-Form: zwei Hälften, oben breiter
+        let x, y, z; do { x = Math.random() * 2 - 1; y = Math.random() * 2 - 1; z = Math.random() * 2 - 1; } while (x * x + y * y + z * z > 1);
+        kn.push(new THREE.Vector3(x * 0.075 + Math.sign(x) * 0.004, y * 0.06 + 0.01, z * 0.08));
+      }
+      const pos = [], zuf = [];
+      for (let i = 0; i < N3; i++) {
+        const nah = kn.map((k, j) => [k.distanceToSquared(kn[i]), j]).sort((a, b) => a[0] - b[0]).slice(1, 4);
+        for (const [, j] of nah) if (j > i) { pos.push(kn[i].x, kn[i].y, kn[i].z, kn[j].x, kn[j].y, kn[j].z); const r = Math.random(); zuf.push(r, r); }
+      }
+      const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); lg.setAttribute("zf", new THREE.Float32BufferAttribute(zuf, 1));
+      netz.add(new THREE.LineSegments(lg, new THREE.ShaderMaterial({
+        uniforms: netzUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: `attribute float zf; varying float f; varying vec3 p; void main(){ f = zf; p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+        fragmentShader: `uniform float a; uniform float t; varying float f; varying vec3 p;
+          void main(){ float puls = pow(.5 + .5 * sin(t * 4. + f * 40. + p.y * 60.), 6.);
+            vec3 c = mix(vec3(.35, .7, 1.), vec3(1., .6, .25), step(.78, f));
+            gl_FragColor = vec4(c, (.32 + puls * .8) * a); }`,
+      })));
+      const pg2 = new THREE.BufferGeometry(); pg2.setFromPoints(kn);
+      netz.add(new THREE.Points(pg2, new THREE.ShaderMaterial({
+        uniforms: { a: netzUni.a, t: uni.t, pGr: uni.pGr }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: `uniform float pGr; uniform float t; varying float h; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.);
+          h = pow(.5 + .5 * sin(t * 3. + position.x * 300. + position.z * 200.), 8.);
+          gl_PointSize = clamp(.0012 * pGr / -mv.z, 1.5, 7.) * (1. + h); gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `uniform float a; varying float h; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard;
+          gl_FragColor = vec4(mix(vec3(.6, .85, 1.), vec3(1.), h), smoothstep(.5, .1, d) * (.7 + h) * a); }`,
+      })));
+    }
+
     let comp = null, bloom = null;
     if (!fluessig && THREE.EffectComposer && THREE.UnrealBloomPass) {
       comp = new THREE.EffectComposer(renderer);
@@ -363,13 +399,14 @@
       comp.addPass(bloom);
     }
 
+    const camBasis = new THREE.Vector3(), camZiel = new THREE.Vector3(0, 0.86, 0);
     function groesse() {
       const w = innerWidth, h = innerHeight, schmal = w < 600;
       const dpr = Math.min(devicePixelRatio || 1, schmal ? 1.5 : 2);
       renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
       if (comp) { comp.setPixelRatio(dpr); comp.setSize(w, h); }
       cam.fov = schmal ? 40 : 30; cam.aspect = w / h;
-      cam.position.set(0, 0.95, schmal ? 4.6 : 4.4); cam.lookAt(0, 0.86, 0);
+      camBasis.set(0, 0.95, schmal ? 4.6 : 4.4); cam.position.copy(camBasis); cam.lookAt(camZiel);
       cam.updateProjectionMatrix();
       uni.pGr.value = h * dpr / 2;
     }
@@ -400,7 +437,17 @@
         // linke Hand = Globus (Lagezentrum), rechte Hand = Markt-Tafel oder Zahnräder (Werkstatt)
         let rechtsA = 0;
         const s = this.festS != null ? this.festS : this.intro ? (jetzt - this.intro) / 1000 : -1; // festS nur für Test-Bilder
-        if (s >= 0) {
+        let camFahrt = 0;
+        if (s >= 0 && this.szene === "kopf") {
+          // Augen leuchten kurz → Kamera fährt in den Kopf → Nervensystem → Fenster geht aus der Mitte auf
+          uni.augen.value = ss(0, 0.35, s) * (1 - ss(0.8, 1.3, s));
+          camFahrt = ss(0.5, 2.3, s) * (1 - ss(3.4, 4.3, s));
+          netz.visible = true;
+          netzUni.a.value = ss(1.2, 2.0, s) * (1 - ss(3.0, 3.6, s));
+          netz.rotation.y = Math.sin(t * 0.3) * 0.25;
+          if (s > 2.6 && !this.aufGemeldet) { this.aufGemeldet = true; this.beiAuf?.(new THREE.Vector3(0, 0, 0)); }
+          if (s > 4.4) { this.intro = 0; this.aufGemeldet = false; uni.augen.value = 0; netz.visible = false; camFahrt = 0; }
+        } else if (s >= 0) {
           const rechts = this.szene === "markt" || this.szene === "werkstatt";
           const handA = ss(0, 0.6, s) * (1 - ss(3.0, 3.6, s));
           const gA = ss(0.4, 1.4, s) * (1 - ss(2.9, 3.4, s));
@@ -448,6 +495,15 @@
         uni.rU.value = 0.025 + 0.02 * Math.sin(t * 0.7 + 3) + 0.62 * rechtsA;
         uni.rK.value = 1 - 0.42 * rechtsA;
         uni.rH.value = 0.75 * rechtsA;
+        // Kamera: in Ruhe fest, bei der Kopf-Szene fährt sie bis in den Schädel; Figur wird dabei durchsichtig
+        if (camFahrt > 0 || this.camWarBewegt) {
+          const k = camFahrt * camFahrt * (3 - 2 * camFahrt);
+          cam.position.lerpVectors(camBasis, new THREE.Vector3(KOPF.x, KOPF.y + 0.005, KOPF.z + 0.2), k);
+          cam.lookAt(new THREE.Vector3().lerpVectors(camZiel, KOPF, Math.min(1, k * 1.6)));
+          uni.staerke.value *= 1 - 0.85 * ss(0.55, 0.9, camFahrt);
+          funkenMat.opacity = 0.6 * (1 - ss(0.2, 0.6, camFahrt));
+          this.camWarBewegt = camFahrt > 0;
+        }
         punkte.rotation.y = Math.sin(t * 0.4) * 0.08;
         koerper.position.y = Math.sin(t * 1.2) * 0.008;
         striche.rotation.y = t * (this.modus === "thinking" ? 0.6 : 0.15);
@@ -461,8 +517,9 @@
   }
 
   // Pause, wenn ein Fenster offen ist (verdeckt die Startseite) oder die Seite im Hintergrund liegt
-  const SZENEN = { lage: "globus", markt: "markt", werkstatt: "werkstatt" };
-  const fensterOffen = () => Boolean(document.querySelector(".sheet:not(.hidden):not(.set-mini)")) ||
+  const SZENEN = { lage: "globus", markt: "markt", werkstatt: "werkstatt", brain: "kopf", wissen: "kopf", wachstum: "kopf", cockpit: "kopf" };
+  const beobachtet = new Set();
+  const fensterOffen = () => (Boolean(document.querySelector(".sheet:not(.hidden):not(.set-mini)")) && !(gl && gl.intro)) ||
     (Object.keys(SZENEN).some((id) => $(id) && !$(id).classList.contains("hidden")) && !(gl && gl.intro));
   const pausiert = () => !istAn() || document.hidden || fensterOffen();
 
@@ -471,7 +528,8 @@
   function lageBeobachten() {
     for (const [id, szene] of Object.entries(SZENEN)) {
       const el = $(id);
-      if (!el) continue;
+      if (!el || beobachtet.has(el)) continue;
+      beobachtet.add(el);
       let warOffen = !el.classList.contains("hidden");
       new MutationObserver(() => {
         const offen = !el.classList.contains("hidden");
@@ -521,6 +579,8 @@
     new MutationObserver(zustand).observe(html, { attributes: true, attributeFilter: ["data-design"] });
     // Fenster zu → weiterzeichnen
     new MutationObserver(() => { if (istAn()) weiter(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    // Fenster, die erst später gebaut werden (Wachstum, Cockpit …), auch beobachten
+    new MutationObserver(() => lageBeobachten()).observe(document.body, { childList: true, subtree: true });
     document.addEventListener("visibilitychange", weiter);
   }
   window.FridayHologramm = { an: istAn, _bild: () => gl && gl.bild(performance.now()), _gl: () => gl };
