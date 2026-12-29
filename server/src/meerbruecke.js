@@ -240,7 +240,7 @@ export async function planeMeerBruecke(wunsch, hilfe = {}) {
   let gesamt = abstand(A, B);
   if (gesamt > 600000) throw Object.assign(new Error(`Das sind ${de(gesamt / 1000)} Kilometer Luftlinie, so weit spannt keine Brücke. Nimm zwei Länder, die direkt am selben Meer liegen.`), { nett: true });
   schritt("Lese Meerestiefen und Geländehöhen entlang der Strecke");
-  const n = (d) => Math.max(60, Math.min(160, Math.ceil(d / 150) + 1));
+  const n = (d) => Math.max(60, Math.min(100, Math.ceil(d / 150) + 1)); // Open Topo Data nimmt höchstens 100 Punkte je Abfrage
   let { profil, geschaetzt, quellen } = await (hilfe.profil || profilHolen)(A, B, n(gesamt), { tiefeSchaetzung: 25 });
   if (aufStrecke) {
     const ms = meeresStrecke(profil);
