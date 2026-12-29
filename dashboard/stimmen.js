@@ -74,7 +74,9 @@
         try {
           const d = runter(e.inputBuffer.getChannelData(0), ring.ctx.sampleRate);
           const z = F().ohrZustand?.() || {};
-          ring.bloecke.push({ d, rms: rmsVon(d), spricht: Boolean(z.speaking) });
+          // v17.3.1: auch 1,5 s nach Fridays eigener Stimme nichts nehmen (Nachhall aus dem Lautsprecher).
+          if (z.speaking) ring.zuletztGesprochen = Date.now();
+          ring.bloecke.push({ d, rms: rmsVon(d), spricht: Boolean(z.speaking) || Date.now() - (ring.zuletztGesprochen || 0) < 1500 });
           let n = 0; for (let i = ring.bloecke.length - 1; i >= 0; i--) { n += ring.bloecke[i].d.length; if (n > ZIEL * 10) { ring.bloecke.splice(0, i); break; } }
         } catch { /* egal */ }
       };
