@@ -241,7 +241,13 @@ export async function planeMeerBruecke(wunsch, hilfe = {}) {
   if (gesamt > 600000) throw Object.assign(new Error(`Das sind ${de(gesamt / 1000)} Kilometer Luftlinie, so weit spannt keine Brücke. Nimm zwei Länder, die direkt am selben Meer liegen.`), { nett: true });
   schritt("Lese Meerestiefen und Geländehöhen entlang der Strecke");
   const n = (d) => Math.max(60, Math.min(100, Math.ceil(d / 150) + 1)); // Open Topo Data nimmt höchstens 100 Punkte je Abfrage
-  let { profil, geschaetzt, quellen } = await (hilfe.profil || profilHolen)(A, B, n(gesamt), { tiefeSchaetzung: 25 });
+  // Open Topo Data erlaubt nur 1 Abfrage pro Sekunde – fehlen die Meerestiefen (geschätzt), einmal kurz warten und nachfassen
+  const holeProfil = async () => {
+    let r = await (hilfe.profil || profilHolen)(A, B, n(gesamt), { tiefeSchaetzung: 25 });
+    if (r.geschaetzt) { await new Promise((ok) => setTimeout(ok, hilfe.profil ? 0 : 1300)); r = await (hilfe.profil || profilHolen)(A, B, n(gesamt), { tiefeSchaetzung: 25 }).catch(() => r); }
+    return r;
+  };
+  let { profil, geschaetzt, quellen } = await holeProfil();
   if (aufStrecke) {
     const ms = meeresStrecke(profil);
     if (ms) {
@@ -251,7 +257,8 @@ export async function planeMeerBruecke(wunsch, hilfe = {}) {
         A = { lat: profil[i0].lat, lon: profil[i0].lon, name: A.name }; B = { lat: profil[i1].lat, lon: profil[i1].lon, name: B.name };
         gesamt = abstand(A, B);
         schritt(`Kürzeste Strecke übers Wasser: ${de(gesamt / 1000, 1)} km`);
-        ({ profil, geschaetzt, quellen } = await (hilfe.profil || profilHolen)(A, B, n(gesamt), { tiefeSchaetzung: 25 }));
+        await new Promise((ok) => setTimeout(ok, hilfe.profil ? 0 : 1100));
+        ({ profil, geschaetzt, quellen } = await holeProfil());
       }
     }
   }
