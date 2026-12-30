@@ -197,7 +197,7 @@
         ${skizze && !aktuell?.blaetter?.length ? `<button type="button" data-k="skizze">✏️ Skizze groß</button>` : ""}
         <button type="button" data-k="nochmal">🔄 Nochmal ansehen</button>
         ${e.art !== "abriss" && e.art !== "tunnel" ? `<button type="button" data-k="video">🎬 Zeitraffer-Video</button>` : ""}
-        ${e.art === "tunnel" && e.bau ? `<button type="button" data-k="tunnelbau">🚇 Bau &amp; von innen</button>` : ""}
+        ${e.art === "tunnel" && e.bau ? `<button type="button" data-k="tunnelbau">🖥 Querschnitt im Fenster</button>` : ""}
         <button type="button" data-k="weg">✕ Entfernen</button>
       </div>
       <div class="gb-quelle">Daten: ${esc((e.quellen || []).join(", "))}</div>`;
@@ -292,6 +292,8 @@
     return u8;
   }
   function materialVon(p) {
+    // v17.9.0 eigene Farbe/Durchsicht (Meerwasser, Meeresboden, Graben beim Tunnel)
+    if (p.mat === "eigen" && Number.isFinite(p.hex)) { const al = Math.max(0.05, Math.min(1, Number(p.alpha) || 1)); return { key: `e_${p.hex}_${al}_${p.rau}_${p.metall}`, farbe: p.hex, metall: Number(p.metall) || 0, rau: Number.isFinite(p.rau) ? p.rau : 0.9, alpha: al }; }
     if (p.farbe === "glas") return { key: "glas", farbe: 0x86bfe0, metall: 0.1, rau: 0.05, alpha: 0.55 };
     if (p.mat === "gitter") return { key: "gitter", farbe: 0x3a3f45, metall: 0.5, rau: 0.5, alpha: 0.5 }; // Füllstäbe von weitem
     if (p.mat === "autolack") return { key: `lack_${p.farbe}`, farbe: COLORS[p.farbe] ?? 0x9aa4b2, metall: 0.55, rau: 0.28, alpha: 1 };
@@ -419,6 +421,7 @@
     return out;
   }
   window.FridayGeobauGlb = glb; // für Tests
+  window.FridayGeobauTunnelTest = (e) => { const nr = ++lauf; aktuell = { id: "test", ergebnis: e, modelle: [], entities: [] }; return tunnelZeigen(e, nr); }; // für Tests
 
   async function viewerBereit(ms = 20000) {
     const t0 = performance.now();
@@ -456,59 +459,389 @@
     W3()?.rundflugStopp?.();
     await new Promise((ok) => v.camera.flyToBoundingSphere(kugel, { offset: new C.HeadingPitchRange(C.Math.toRadians((e.karte.achse || 0) + 90), C.Math.toRadians(-32), Math.max(2500, kugel.radius * 2.4)), duration: 3, complete: ok, cancel: ok }));
   }
+  // ---------- v17.9.0 Tunnel direkt im Globus bauen ----------
+  // Kevin: „Kannst du machen, dass sie das in den Globus baut und man das in dem Meer sieht und nicht in so ein extra Fenster?“
+  // Die Erde wird durchsichtig (Röntgenblick), ein Schnitt durchs echte Meer zeigt Wasser, Meeresboden und Graben,
+  // dann werden die Betonelemente eingeschwommen und abgesenkt (bzw. die Bohrmaschinen bohren die Röhren).
+  // Zum Schluss fliegt die Kamera in den Tunnel hinein. Das Three.js-Fenster gibt es nur noch per Knopf.
+  function tunnelRahmen(C, k) {
+    const mm = C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(k.lon, k.lat, 0));
+    const inv = C.Matrix4.inverseTransformation(mm, new C.Matrix4());
+    const b = (k.achse || 0) * Math.PI / 180, sb = Math.sin(b), cb = Math.cos(b);
+    // Plan-Koordinaten wie glb(): x = Tunnelachse, y = oben, z = quer (+z zeigt nach achse + 90°)
+    const plan = (lon, lat, z) => { const p = C.Matrix4.multiplyByPoint(inv, C.Cartesian3.fromDegrees(lon, lat, z), new C.Cartesian3()); return [p.x * sb + p.y * cb, p.z, p.x * cb - p.y * sb]; };
+    const welt = ([x, y, z]) => C.Matrix4.multiplyByPoint(mm, new C.Cartesian3(x * sb + z * cb, x * cb - z * sb, y), new C.Cartesian3());
+    return { mm, plan, welt };
+  }
+  // Achse als Polylinie mit Stationierung; punkt(s) gibt Lage + Richtung bei s Metern
+  function tunnelAchse(pts) {
+    const s = [0];
+    for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(...[0, 1, 2].map((j) => pts[i][j] - pts[i - 1][j])));
+    const L = s.at(-1);
+    const punkt = (d) => {
+      d = Math.max(0, Math.min(L, d));
+      let i = 1; while (i < s.length - 1 && s[i] < d) i++;
+      const a = pts[i - 1], b = pts[i], t = (d - s[i - 1]) / ((s[i] - s[i - 1]) || 1);
+      const dir = [0, 1, 2].map((j) => b[j] - a[j]), n = Math.hypot(...dir) || 1;
+      return { p: [0, 1, 2].map((j) => a[j] + (b[j] - a[j]) * t), d: dir.map((x) => x / n) };
+    };
+    const stueck = (d0, d1) => { const out = [punkt(d0).p]; for (let i = 0; i < s.length; i++) if (s[i] > d0 && s[i] < d1) out.push(pts[i]); out.push(punkt(d1).p); return out; };
+    return { L, s, punkt, stueck };
+  }
+  const drehAus = (d) => [0, (Math.atan2(-d[2], d[0]) * 180) / Math.PI, (Math.atan2(d[1], Math.hypot(d[0], d[2])) * 180) / Math.PI];
+  // Kasten entlang der Achse: Mitte bei s, Länge l, Höhe h, Breite w, seitlich versetzt um q (quer), oben versetzt um o
+  function achsKasten(A, s, l, h, w, extra = {}, q = 0, o = 0) {
+    const { p, d } = A.punkt(s), r = drehAus(d);
+    // seitlicher Versatz quer zur Achse (waagerecht), Höhenversatz senkrecht zur Achse
+    const qv = [d[2], 0, -d[0]].map((x) => x / (Math.hypot(d[0], d[2]) || 1)), ov = [-d[0] * d[1], d[0] * d[0] + d[2] * d[2], -d[2] * d[1]].map((x, _, a) => x / (Math.hypot(...a) || 1));
+    return { form: "box", groesse: [l, h, w], pos: [0, 1, 2].map((j) => p[j] - qv[j] * q + ov[j] * o), drehung: r, ...extra };
+  }
+  const eigen = (hex, alpha = 1, rau = 0.9, metall = 0) => ({ mat: "eigen", hex, alpha, rau, metall });
+
+  async function tunnelModell(v, rahmen, teile, offset) {
+    const C = window.Cesium;
+    const daten = glb(teile, aktuell?.ergebnis?.karte?.achse || 0);
+    if (!daten) return null;
+    const url = URL.createObjectURL(new Blob([daten], { type: "model/gltf-binary" }));
+    try {
+      const mm = offset ? C.Matrix4.multiply(rahmen.mm, C.Matrix4.fromTranslation(offset), new C.Matrix4()) : rahmen.mm;
+      const m = await bis(C.Model.fromGltfAsync({ url, modelMatrix: mm, upAxis: C.Axis.Z, forwardAxis: C.Axis.X, shadows: C.ShadowMode.DISABLED }), 20000);
+      if (!m || !aktuell || v.isDestroyed()) { URL.revokeObjectURL(url); return null; }
+      v.scene.primitives.add(m);
+      aktuell.modelle.push({ m, url });
+      v.scene.requestRender();
+      return m;
+    } catch (err) { console.warn("Geo-Bau Tunnel-Modell:", err); URL.revokeObjectURL(url); return null; }
+  }
+  function tunnelModellWeg(v, m) {
+    if (!m || !aktuell) return;
+    const i = aktuell.modelle.findIndex((x) => x.m === m);
+    if (i >= 0) { const [x] = aktuell.modelle.splice(i, 1); try { v.scene.primitives.remove(x.m); } catch { /* egal */ } URL.revokeObjectURL(x.url); }
+  }
+  function roentgen(v, an) {
+    const C = window.Cesium, g = v.scene.globe, sc = v.scene.screenSpaceCameraController;
+    if (an) {
+      if (!aktuell.altGlobus) aktuell.altGlobus = { tr: g.translucency.enabled, fa: g.translucency.frontFaceAlphaByDistance, ba: g.translucency.backFaceAlpha, coll: sc.enableCollisionDetection, unter: g.undergroundColor };
+      g.translucency.enabled = true;
+      g.translucency.frontFaceAlphaByDistance = new C.NearFarScalar(800, 0.12, 120000, 0.5);
+      g.translucency.backFaceAlpha = 0.25;
+      g.undergroundColor = C.Color.fromCssColorString("#0b1a2a");
+      sc.enableCollisionDetection = false; // Kamera darf unter den Meeresspiegel, in den Tunnel hinein
+    } else if (aktuell?.altGlobus) {
+      const a = aktuell.altGlobus;
+      g.translucency.enabled = a.tr; g.translucency.frontFaceAlphaByDistance = a.fa; g.translucency.backFaceAlpha = a.ba; g.undergroundColor = a.unter; sc.enableCollisionDetection = a.coll;
+      aktuell.altGlobus = null;
+    }
+    v.scene.requestRender();
+  }
+  function kamera(v, rahmen, p, heading, pitch, range, dauer = 2.4) {
+    const C = window.Cesium;
+    return flug(v, new C.BoundingSphere(rahmen.welt(p), 1), heading, pitch, range, handy() ? Math.min(dauer, 1.8) : dauer);
+  }
+  // Teile für Wasser, Meeresboden und Graben (Längsschnitt quer zur Achse ausgezogen)
+  function meerTeile(rahmen, k, A, w) {
+    const g = (k.gelaende || []).filter((p) => p.every(Number.isFinite));
+    if (g.length < 2) return { wasser: [], boden: [], graben: [], verfuellung: [] };
+    const W = Math.min(1600, Math.max(420, A.L * 0.05)), halb = w / 2 + 25;
+    const oben = g.map(([lo, la]) => rahmen.plan(lo, la, 0)), grund = g.map(([lo, la, z]) => rahmen.plan(lo, la, z));
+    const tiefst = Math.min(...g.map((p) => p[2]), ...((k.linie || []).map((p) => p[2]))) - 30;
+    const unten = g.map(([lo, la]) => rahmen.plan(lo, la, tiefst));
+    const profil = (top, bot) => [...top.map((p) => [p[0], p[1]]), ...bot.slice().reverse().map((p) => [p[0], p[1]])];
+    // Wasser nur dort, wo Meer ist (zusammenhängende Stücke)
+    const wasser = [];
+    let st = -1;
+    for (let i = 0; i <= g.length; i++) {
+      const m = i < g.length && g[i][3] === 1 && g[i][2] < -0.5;
+      if (m && st < 0) st = i;
+      if (!m && st >= 0) {
+        const a = Math.max(0, st - 1), b = Math.min(g.length - 1, i);
+        if (b - a >= 1) wasser.push({ form: "profil", punkte2d: profil(oben.slice(a, b + 1), grund.slice(a, b + 1).map((p, j) => (g[a + j][3] === 1 ? p : oben[a + j]))), breite: W / 2 + halb, pos: [0, 0, (W / 2 - halb) / 2], ...eigen(0x1f7fd0, 0.36, 0.6, 0), name: "Meerwasser" });
+        st = -1;
+      }
+    }
+    const hinten = W / 2 - halb;
+    const boden = [
+      // hinter der Achse: massiver Meeresboden (Sand und Mergel) als Schnitt, vorn nur eine dünne Schicht
+      { form: "profil", punkte2d: profil(grund, unten), breite: hinten, pos: [0, 0, halb + hinten / 2], ...eigen(0xd8bf7f, 1, 0.95), name: "Meeresboden Schnitt" },
+    ];
+    // Graben: vom Meeresboden bis 1,5 m unter die Tunnelsohle
+    const achsZ = new Map((k.linie || []).map((a) => [`${a[0]},${a[1]}`, a[2]]));
+    const sohle = g.map((p) => { const z = achsZ.get(`${p[0]},${p[1]}`); return Number.isFinite(z) ? Math.min(p[2], z - (k.durchmesser || 9) / 2 - 1.5) : p[2]; });
+    const grabenUnten = g.map(([lo, la], i) => rahmen.plan(lo, la, sohle[i]));
+    const graben = [{ form: "profil", punkte2d: profil(grund, grabenUnten), breite: w + 40, pos: [0, 0, 0], ...eigen(0x3b2c1c, 0.55, 1), name: "Graben" }];
+    const verfuellung = [
+      { form: "profil", punkte2d: profil(grund.map((p) => [p[0], p[1] + 1.2, p[2]]), grabenUnten), breite: w + 40, pos: [0, 0, 0], ...eigen(0xb59d68, 0.42, 1), name: "Rückverfüllung" },
+      { form: "profil", punkte2d: profil(grund.map((p) => [p[0], p[1] + 1.2, p[2]]), grund), breite: w + 44, pos: [0, 0, 0], ...eigen(0x77736b, 0.8, 0.9), name: "Steinschutz 1,2 m" },
+    ];
+    return { wasser, boden, graben, verfuellung, W };
+  }
+  // Ein Absenkelement von außen: Beton, Segmentfugen alle 24 m, Gina-Dichtung an der Stirn
+  function elementTeile(A, s0, el, h, w) {
+    const t = [], m = s0 + el / 2;
+    t.push(achsKasten(A, m, el - 0.7, h, w, { mat: "beton", name: "Absenkelement" }));
+    for (let x = 24; x < el - 1; x += 24) t.push(achsKasten(A, s0 + x, 0.25, h + 0.06, w + 0.06, { mat: "metall_schwarz", name: "Segmentfuge" }));
+    t.push(achsKasten(A, s0 + el - 0.35, 0.7, h - 0.6, w - 0.6, { mat: "gummi", name: "Gina-Dichtung" }));
+    return t;
+  }
+  // Ponton mit Absenkturm über dem Element (fährt mit ihm nach unten)
+  function pontonTeile(A, s, h, w, el) {
+    const t = [];
+    for (const f of [-0.32, 0.32]) {
+      t.push(achsKasten(A, s + f * el, 22, 4.5, w + 6, eigen(0xf2c230, 1, 0.6, 0.2), 0, h / 2 + 2.25));
+      t.push(achsKasten(A, s + f * el, 3, 26, 3, eigen(0xe9eef2, 1, 0.5, 0.4), w / 2 - 2, h / 2 + 13));
+      t.push(achsKasten(A, s + f * el, 3, 26, 3, eigen(0xe9eef2, 1, 0.5, 0.4), -w / 2 + 2, h / 2 + 13));
+      t.push(achsKasten(A, s + f * el, 1.2, 1.2, 1.2, { mat: "licht" }, w / 2 - 2, h / 2 + 26.6));
+    }
+    return t;
+  }
+  // Innenausbau für ein Stück (Kamerafahrt): Fahrbahn, Markierung, Trennwände, Licht, Notausgangsschilder
+  function innenTeile(A, s0, s1, bau, h, w) {
+    const t = [], kam = bau.kammern || [], wand = bau.element?.wand || 1, sohle = bau.element?.sohle || 1.3, decke = bau.element?.decke || 1.2;
+    const innenH = h - sohle - decke;
+    let q = -w / 2 + wand;
+    const lagen = kam.map((k) => { const m = q + k.breite / 2; q += k.breite + wand; return { ...k, m }; });
+    for (let s = s0; s < s1; s += 24) {
+      const l = Math.min(24, s1 - s), m = s + l / 2;
+      // Innenwände (heller Beton mit Beschichtung)
+      for (let i = 0; i < lagen.length - 1; i++) t.push(achsKasten(A, m, l, innenH, wand, { mat: "beton_hell" }, lagen[i].m + lagen[i].breite / 2 + wand / 2, sohle / 2 - decke / 2));
+      for (const k of lagen) {
+        const y0 = -h / 2 + sohle;
+        t.push(achsKasten(A, m, l, 0.12, k.breite, eigen(0xe8e4da, 1, 0.8), k.m, y0 + innenH - 0.06)); // Decke innen hell
+        if (k.typ === "strasse") {
+          t.push(achsKasten(A, m, l, 0.3, k.breite, { mat: "asphalt" }, k.m, y0 + 0.15));
+          for (const f of [-0.5, 0.5]) t.push(achsKasten(A, m, l, 0.03, 0.15, { mat: "markierung" }, k.m + f * (k.breite - 1.2), y0 + 0.31));
+          for (let x = 0; x < l; x += 12) t.push(achsKasten(A, s + x + 3, 6, 0.03, 0.15, { mat: "markierung" }, k.m, y0 + 0.31)); // Leitlinie 6/6 m
+          for (const f of [-0.5, 0.5]) t.push(achsKasten(A, m, l, 0.9, 0.25, { mat: "beton_hell" }, k.m + f * (k.breite - 0.3), y0 + 0.45)); // Notgehweg/Schrammbord
+          for (let x = 2; x < l; x += 12) t.push(achsKasten(A, s + x, 1.6, 0.12, 0.5, { mat: "licht" }, k.m - k.breite * 0.3, y0 + innenH - 0.15));
+          for (let x = 8; x < l; x += 12) t.push(achsKasten(A, s + x, 1.6, 0.12, 0.5, { mat: "licht" }, k.m + k.breite * 0.3, y0 + innenH - 0.15));
+        } else if (k.typ === "bahn") {
+          t.push(achsKasten(A, m, l, 0.4, k.breite - 0.6, { mat: "beton" }, k.m, y0 + 0.2));
+          for (const f of [-0.7175, 0.7175]) t.push(achsKasten(A, m, l, 0.18, 0.07, { mat: "edelstahl" }, k.m + f, y0 + 0.49));
+          t.push(achsKasten(A, m, l, 0.05, 0.05, { mat: "seil" }, k.m, y0 + 5.6)); // Oberleitung
+          for (let x = 4; x < l; x += 25) t.push(achsKasten(A, s + x, 1.6, 0.12, 0.4, { mat: "licht" }, k.m - k.breite * 0.4, y0 + innenH - 0.2));
+        } else {
+          for (let x = 6; x < l; x += 12) t.push(achsKasten(A, s + x, 1.2, 0.1, 0.4, { mat: "licht" }, k.m, y0 + innenH - 0.2));
+        }
+      }
+      // grünes Notausgangsschild an der Galerie-Wand
+      if (lagen.length > 1 && Math.round((s - s0) / 24) % 4 === 1) for (const k of lagen.filter((x) => x.typ === "strasse")) t.push(achsKasten(A, s + 12, 1.2, 0.5, 0.08, eigen(0x1fb35a, 1, 0.5), k.m + (k.m < 0 ? 1 : -1) * (k.breite / 2 - 0.05), -h / 2 + sohle + 3.2));
+    }
+    return { teile: t, lagen };
+  }
+
   async function tunnelZeigen(e, nr) {
     const v = await viewerBereit(), C = window.Cesium;
     if (!v || nr !== lauf || !aktuell) return;
     const k = e.karte, ents = aktuell.entities;
     const linie = (k.linie || []).filter((p) => p.every(Number.isFinite));
     if (linie.length < 2) return;
+    const weiter = () => nr === lauf && aktuell && !v.isDestroyed() && W3()?.offen?.() !== false;
+    // Fotorealistische Kacheln würden das Meer zudecken: für den Tunnel die normale Erde nehmen
+    if (W3()?._gebaeudeArt?.() === "google") { try { W3()?.gebaeude?.("osm"); } catch { /* egal */ } }
+    const rahmen = tunnelRahmen(C, k);
+    const A = tunnelAchse(linie.map(([lo, la, z]) => rahmen.plan(lo, la, z)));
+    const bau = e.bau || {}, absenk = bau.art === "element" || k.bauweise === "absenk";
+    const h = absenk ? (bau.element?.hoehe || k.durchmesser || 8.9) : (k.durchmesser || 10);
+    const w = absenk ? (bau.element?.breite || k.breite || 42) : (k.breite || h);
+    const satz = Object.fromEntries((e.saetze || []).map((x) => [x.art, x.satz]));
     const orange = C.Color.fromCssColorString("#ff8a1e");
-    const pos = (l) => C.Cartesian3.fromDegreesArrayHeights(l.flatMap(([lo, la, z]) => [lo, la, z]));
-    // Meeresboden (blau) und Gelände entlang der Strecke
-    const boden = (k.gelaende || []).filter((p) => p[3] === 1).map(([lo, la, z]) => [lo, la, z]);
-    if (boden.length > 1) ents.push(v.entities.add({ polyline: { positions: pos(boden), width: 2, material: new C.PolylineDashMaterialProperty({ color: C.Color.fromCssColorString("#4aa3ff") }), depthFailMaterial: new C.PolylineDashMaterialProperty({ color: C.Color.fromCssColorString("#4aa3ff").withAlpha(0.7) }) } }));
-    await tunnelFlug(e);
-    if (nr !== lauf || !aktuell) return;
-    // Kurz zeigen, wo die Röhre liegt; die Ansage läuft dann im Bau-Fenster (wie beim Windpark)
-    // Röhre wächst von beiden Portalen zur Mitte (wie die Bohrmaschinen)
-    let anteil = 0;
-    const alle = pos(linie);
-    const halbA = new C.CallbackProperty(() => { const n = alle.length, h = Math.max(2, Math.round((n / 2) * anteil)); return anteil >= 1 ? alle : alle.slice(0, Math.min(n, h)); }, false);
-    const halbB = new C.CallbackProperty(() => { const n = alle.length, h = Math.max(2, Math.round((n / 2) * anteil)); return anteil >= 1 ? alle.slice(-2) : alle.slice(Math.max(0, n - h)); }, false);
-    for (const p of [halbA, halbB]) {
-      ents.push(v.entities.add({ polyline: { positions: p, width: 9, material: new C.PolylineGlowMaterialProperty({ color: orange, glowPower: 0.25 }), depthFailMaterial: new C.PolylineGlowMaterialProperty({ color: orange.withAlpha(0.85), glowPower: 0.25 }), arcType: C.ArcType.NONE } }));
-    }
-    // echte Röhre (sieht man beim Ranzoomen)
-    const r = Math.max(4, (k.durchmesser || 10) / 2), w = Math.max(r * 2, k.breite || r * 2);
-    const form = k.bauweise === "absenk" ? [new C.Cartesian2(-w / 2, -r), new C.Cartesian2(w / 2, -r), new C.Cartesian2(w / 2, r), new C.Cartesian2(-w / 2, r)]
-      : Array.from({ length: 16 }, (_, i) => new C.Cartesian2(Math.cos((i / 16) * 2 * Math.PI) * r, Math.sin((i / 16) * 2 * Math.PI) * r));
-    // Portale und tiefste Stelle
+    const achse = k.achse || 0;
+    const mitteP = A.punkt(A.L / 2).p;
+    const blickSeite = achse + 90; // Kamera steht vorn (-z), schaut auf den Schnitt
+    const gross = Math.max(2500, A.L * 0.62);
+
+    // 1) Strecke: Röntgenblick an, Linie auf dem Wasser, Portale
+    roentgen(v, true);
+    if (!weiter()) return;
+    ents.push(v.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArrayHeights(linie.flatMap(([lo, la]) => [lo, la, 2])), width: 3, material: new C.PolylineDashMaterialProperty({ color: orange, dashLength: 24 }), arcType: C.ArcType.NONE } }));
     for (const p of k.portale || []) {
       ents.push(v.entities.add({ position: C.Cartesian3.fromDegrees(p.lon, p.lat, 30), point: { pixelSize: 12, color: orange, outlineColor: C.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY },
         label: { text: `⬤ Portal ${p.name || ""}`, font: "600 14px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true, backgroundColor: C.Color.fromCssColorString("rgba(20,10,2,0.75)"), pixelOffset: new C.Cartesian2(0, -18), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
     }
+    ents.push(v.entities.add({ position: C.Cartesian3.fromDegrees(k.lon, k.lat, 500), label: { text: `${e.werte?.typName || "Tunnel"} · ${(e.werte.laenge / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} km`, font: "600 15px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true, backgroundColor: C.Color.fromCssColorString("rgba(20,10,2,0.7)"), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
+    W3()?.rundflugStopp?.();
+    await Promise.all([kamera(v, rahmen, mitteP, blickSeite, -30, gross, 3), sag(satz.strecke)]);
+    if (!weiter()) return;
+
+    // 2) Vermessen: Schnitt durchs Meer (Wasser, Meeresboden), tiefste Stelle
+    const meer = meerTeile(rahmen, k, A, w);
+    await tunnelModell(v, rahmen, [...meer.boden, ...meer.wasser]);
     const tief = linie.reduce((a, b) => (b[2] < a[2] ? b : a));
-    const dauer = 4500, t0 = performance.now();
-    await new Promise((ok) => {
-      const schritt = () => {
-        if (nr !== lauf || v.isDestroyed()) return ok();
-        anteil = Math.min(1, (performance.now() - t0) / dauer);
-        v.scene.requestRender();
-        if (anteil < 1) requestAnimationFrame(schritt); else ok();
-      };
-      requestAnimationFrame(schritt);
-    });
-    if (nr !== lauf || !aktuell) return;
-    ents.push(v.entities.add({ polylineVolume: { positions: alle, shape: form, material: orange.withAlpha(0.55), cornerType: C.CornerType.ROUNDED } }));
     ents.push(v.entities.add({ position: C.Cartesian3.fromDegrees(tief[0], tief[1], tief[2]), point: { pixelSize: 10, color: C.Color.fromCssColorString("#ff5a4a"), disableDepthTestDistance: Number.POSITIVE_INFINITY },
       label: { text: `tiefste Stelle ${Math.round(-tief[2]).toLocaleString("de-DE")} m`, font: "600 13px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(0, 18), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
-    ents.push(v.entities.add({ position: C.Cartesian3.fromDegrees(k.lon, k.lat, 400), label: { text: `${e.werte?.typName || "Tunnel"} · ${(e.werte.laenge / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} km`, font: "600 15px system-ui", fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true, backgroundColor: C.Color.fromCssColorString("rgba(20,10,2,0.7)"), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
+    await Promise.all([kamera(v, rahmen, A.punkt(A.L * 0.3).p, blickSeite - 30, -6, 700, 2.6), sag(satz.vermessung)]);
+    if (!weiter()) return;
+
+    // 3) Fabrik / Baudock an Land beim ersten Portal
+    const p0 = A.punkt(Math.min(A.L * 0.03, 400));
+    if (absenk) {
+      const el = bau.element?.laenge || k.elementLaenge || 217;
+      // Baudock: Becken neben dem Portal, zwei Elemente liegen fertig drin
+      const off = w * 1.7 + 40;
+      const dockTeile = [
+        achsKasten(A, el * 0.6, el * 1.4, 2, w * 2.4 + 20, eigen(0x5d6670, 1, 0.9), off, -h / 2 - 1),
+        ...[-0.22, 0.22].flatMap((f) => [achsKasten(A, el * 0.6, el - 1, h, w, { mat: "beton" }, off + f * (w * 2.4), 0)]),
+        achsKasten(A, el * 0.6, 4, 18, w * 2.4 + 20, eigen(0x9aa3ab, 1, 0.6, 0.3), off, h / 2 + 4), // Schleusentor
+      ];
+      await tunnelModell(v, rahmen, dockTeile);
+      await Promise.all([kamera(v, rahmen, A.punkt(el * 0.6).p, achse + 145, -24, Math.max(700, w * 14), 2.6), sag(satz.fabrik)]);
+    } else {
+      await Promise.all([kamera(v, rahmen, p0.p, achse + 145, -24, 900, 2.6), sag(satz.fabrik)]);
+    }
+    if (!weiter()) return;
+
+    // 4) Bauen
+    const sprache = sag(satz.bauweise);
+    if (absenk) {
+      const el = bau.element?.laenge || k.elementLaenge || 217;
+      const n = Math.max(1, Math.ceil(A.L / el));
+      const graben = await tunnelModell(v, rahmen, meer.graben);
+      const kies = [];
+      for (let i = 0; i < n; i++) kies.push(achsKasten(A, i * el + el / 2, el, 1, w + 4, { mat: "schotter", name: "Kiesbett" }, 0, -h / 2 - 0.5));
+      await kamera(v, rahmen, A.punkt(A.L * 0.3).p, blickSeite - 30, -6, 900, 2.2);
+      await tunnelModell(v, rahmen, kies);
+      await warte(handy() ? 600 : 1200);
+      tunnelModellWeg(v, graben); // der Graben ist jetzt das Bett für die Elemente
+      // Reihenfolge: abwechselnd von beiden Ufern zur Mitte
+      const folge = [];
+      for (let a = 0, b = n - 1; a <= b; a++, b--) { folge.push(a); if (b !== a) folge.push(b); }
+      const runden = Math.min(8, n);
+      const proRunde = Math.ceil(n / runden);
+      for (let r = 0; r < runden; r++) {
+        if (!weiter()) return;
+        const nummern = folge.slice(r * proRunde, (r + 1) * proRunde);
+        if (!nummern.length) break;
+        const letztes = nummern.at(-1), s0 = letztes * el;
+        // Element mit Ponton sinkt vom Meeresspiegel auf den Kies
+        const sMitte = s0 + el / 2, pm = A.punkt(sMitte).p;
+        const wasserOben = (() => { const c = C.Cartographic.fromCartesian(rahmen.welt(pm)); return rahmen.plan(C.Math.toDegrees(c.longitude), C.Math.toDegrees(c.latitude), 0)[1]; })();
+        const hub = Math.max(0, wasserOben - (pm[1] + h / 2) + 1.2);
+        await kamera(v, rahmen, pm, achse + 90 + (r % 2 ? 30 : -30), -6, Math.max(650, el * 3.2), 1.6);
+        if (!weiter()) return;
+        const sink = await tunnelModell(v, rahmen, [...elementTeile(A, s0, el, h, w), ...pontonTeile(A, sMitte, h, w, el)], new C.Cartesian3(0, 0, hub));
+        if (sink) {
+          const t0 = performance.now(), dauer = handy() ? 1600 : 2600;
+          await new Promise((ok) => {
+            const bild = () => {
+              if (!weiter()) return ok();
+              const x = Math.min(1, (performance.now() - t0) / dauer), e2 = 1 - (1 - x) ** 2;
+              sink.modelMatrix = C.Matrix4.multiply(rahmen.mm, C.Matrix4.fromTranslation(new C.Cartesian3(0, 0, hub * (1 - e2))), new C.Matrix4());
+              v.scene.requestRender();
+              if (x < 1) requestAnimationFrame(bild); else ok();
+            };
+            requestAnimationFrame(bild);
+          });
+          await warte(250);
+          tunnelModellWeg(v, sink);
+        }
+        await tunnelModell(v, rahmen, nummern.flatMap((i) => elementTeile(A, i * el, Math.min(el, A.L - i * el), h, w)));
+        await warte(handy() ? 200 : 450);
+      }
+    } else {
+      // Bohrtunnel: Röhren wachsen von beiden Portalen, vorne die Bohrmaschine
+      const ring = bau.ring || {}, roehren = ring.roehren || 2, abstand = ring.abstand || 30;
+      const querLagen = roehren === 1 ? [0] : Array.from({ length: roehren }, (_, i) => (i - (roehren - 1) / 2) * abstand);
+      if (ring.service) querLagen.push(0);
+      const durchm = (q) => (q === 0 && ring.service && roehren % 2 === 0 ? ring.service + 2 * (ring.t || 0.4) : h);
+      const tbmD = bau.tbm?.durchmesser || h + 0.3;
+      let maschinen = null;
+      const runden = 7;
+      for (let r = 1; r <= runden; r++) {
+        if (!weiter()) return;
+        const a0 = ((r - 1) / runden) * A.L / 2, a1 = (r / runden) * A.L / 2, b0 = A.L - a1, b1 = A.L - a0;
+        const teile = [];
+        for (const q of querLagen) {
+          for (const [d0, d1] of [[a0, a1], [b0, b1]]) {
+            const pts = A.stueck(d0, d1).map((p) => { const { d } = A.punkt(d0 + 1); const qv = [d[2], 0, -d[0]].map((x) => x / (Math.hypot(d[0], d[2]) || 1)); return [p[0] - qv[0] * q, p[1], p[2] - qv[2] * q]; });
+            teile.push({ form: "rohr", punkte: pts, dicke: durchm(q), mat: "beton", name: "Tübbing-Röhre" });
+            for (let s = Math.ceil(d0 / 60) * 60; s < d1; s += 60) teile.push({ ...achsKasten(A, s, 0.6, durchm(q) + 0.12, durchm(q) + 0.12, { mat: "metall_schwarz" }, q), form: "zylinder", radius: durchm(q) / 2 + 0.06, hoehe: 0.6, achse: "x", groesse: undefined });
+          }
+        }
+        await tunnelModell(v, rahmen, teile);
+        if (maschinen) tunnelModellWeg(v, maschinen);
+        maschinen = null;
+        if (r < runden) {
+          const tbm = [];
+          for (const q of querLagen.filter((x) => !(x === 0 && ring.service && roehren % 2 === 0))) {
+            for (const [s, f] of [[a1, 1], [b0, -1]]) {
+              tbm.push({ ...achsKasten(A, s - f * 6, 12, tbmD, tbmD, {}, q), form: "zylinder", radius: tbmD / 2, hoehe: 12, achse: "x", groesse: undefined, ...eigen(0xf2c230, 1, 0.5, 0.4) });
+              tbm.push({ ...achsKasten(A, s + f * 0.3, 0.6, tbmD, tbmD, {}, q), form: "zylinder", radius: tbmD / 2 + 0.05, hoehe: 0.6, achse: "x", groesse: undefined, ...eigen(0x4a4f55, 1, 0.5, 0.6) });
+              tbm.push({ ...achsKasten(A, s - f * 70, 110, tbmD * 0.6, tbmD * 0.6, {}, q), form: "zylinder", radius: tbmD * 0.3, hoehe: 110, achse: "x", groesse: undefined, ...eigen(0x9aa3ab, 1, 0.6, 0.3) });
+            }
+          }
+          maschinen = await tunnelModell(v, rahmen, tbm);
+          await kamera(v, rahmen, A.punkt(a1).p, achse + 90 - 35, -10, Math.max(600, tbmD * 40), 1.6);
+        }
+        await warte(handy() ? 250 : 500);
+      }
+    }
+    await sprache;
+    if (!weiter()) return;
+
+    // 5) Bauteile: nah an ein Element / an die Röhre
+    const sNah = A.L * 0.42;
+    await Promise.all([kamera(v, rahmen, A.punkt(sNah).p, achse + 90 - 40, -14, Math.max(220, w * 5), 2.4), sag(satz.bauteile)]);
+    if (!weiter()) return;
+
+    // 6) Ausbau: zuschütten + Steinschutz, Portale, Licht an
+    if (absenk) await tunnelModell(v, rahmen, meer.verfuellung);
+    const portalTeile = [];
+    for (const [s, f] of [[0, -1], [A.L, 1]]) {
+      portalTeile.push(achsKasten(A, s - f * 20, 40, h + 6, w + 12, { mat: "beton_hell", name: "Portalbauwerk" }, 0, 3));
+      portalTeile.push(achsKasten(A, s + f * 160, 300, 0.5, w * 0.8, { mat: "asphalt", name: "Zufahrt" }, 0, -h / 2 + 0.5));
+    }
+    await tunnelModell(v, rahmen, portalTeile);
+    const lichtGelb = C.Color.fromCssColorString("#fff1b8");
+    ents.push(v.entities.add({ polyline: { positions: A.stueck(0, A.L).map((p) => rahmen.welt(p)), width: 6, material: new C.PolylineGlowMaterialProperty({ color: lichtGelb, glowPower: 0.3 }), depthFailMaterial: new C.PolylineGlowMaterialProperty({ color: lichtGelb.withAlpha(0.8), glowPower: 0.3 }), arcType: C.ArcType.NONE } }));
     v.scene.requestRender();
-    await warte(1200);
-    if (nr !== lauf || !aktuell) return;
-    const offen = window.FridayTunnelbau?.starte(e);
-    await sag(e.sprechen);
-    void offen;
+    await Promise.all([kamera(v, rahmen, A.punkt(A.L * 0.38).p, blickSeite + 25, -6, 1300, 2.8), sag(satz.ausbau)]);
+    if (!weiter()) return;
+
+    // 7) Innen: ein Stück voll ausgebaut, die Kamera fährt hinein
+    if (absenk && bau.kammern?.length) {
+      const s0 = Math.max(60, A.L / 2 - 260), s1 = s0 + 520;
+      const { teile, lagen } = innenTeile(A, s0, s1, bau, h, w);
+      await tunnelModell(v, rahmen, teile);
+      const fahr = lagen.find((x) => x.typ === "strasse") || lagen.find((x) => x.typ === "bahn") || lagen[0];
+      const sohle = bau.element?.sohle || 1.3;
+      const lage = (s) => { const { p, d } = A.punkt(s); const qv = [d[2], 0, -d[0]].map((x) => x / (Math.hypot(d[0], d[2]) || 1)); return rahmen.welt([p[0] - qv[0] * fahr.m, p[1] - h / 2 + sohle + 2.4, p[2] - qv[2] * fahr.m]); };
+      const richt = (s) => { const a = lage(s), b = lage(s + 5); const enu = C.Matrix4.multiplyByPointAsVector(C.Matrix4.inverseTransformation(C.Transforms.eastNorthUpToFixedFrame(a), new C.Matrix4()), C.Cartesian3.subtract(b, a, new C.Cartesian3()), new C.Cartesian3()); return { heading: Math.atan2(enu.x, enu.y), pitch: Math.atan2(enu.z, Math.hypot(enu.x, enu.y)) }; };
+      const sichtbar = ents.map((en) => en.show);
+      ents.forEach((en) => { en.show = false; }); // drinnen keine Schilder und Linien durch die Wand
+      await new Promise((ok) => v.camera.flyTo({ destination: lage(s0 + 10), orientation: { ...richt(s0 + 10), roll: 0 }, duration: handy() ? 2 : 3, complete: ok, cancel: ok }));
+      const sprechenInnen = sag(satz.innen);
+      const t0 = performance.now(), dauer = 11000;
+      await new Promise((ok) => {
+        const bild = () => {
+          if (!weiter()) return ok();
+          const x = Math.min(1, (performance.now() - t0) / dauer), s = s0 + 10 + x * (s1 - s0 - 40);
+          v.camera.setView({ destination: lage(s), orientation: { ...richt(s), roll: 0 } });
+          if (x < 1) requestAnimationFrame(bild); else ok();
+        };
+        requestAnimationFrame(bild);
+      });
+      await sprechenInnen;
+      aktuell.sichtbar = sichtbar;
+    } else {
+      await sag(satz.innen);
+    }
+    if (!weiter()) return;
+
+    // 8) Sicherheit: Notausgänge als grüne Punkte
+    const notAb = bau.innen?.notAbstand || 110;
+    for (let s = notAb; s < A.L - notAb / 2; s += notAb) {
+      ents.push(v.entities.add({ position: rahmen.welt(A.punkt(s).p), point: { pixelSize: 6, color: C.Color.fromCssColorString("#3ddc84"), outlineColor: C.Color.fromCssColorString("#0b3"), outlineWidth: 1, disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
+    }
+    v.scene.requestRender();
+    const zeigen = () => { if (aktuell?.sichtbar) { ents.forEach((en, i) => { en.show = aktuell.sichtbar[i] !== false; }); aktuell.sichtbar = null; } };
+    await Promise.all([kamera(v, rahmen, mitteP, blickSeite - 20, -38, gross * 0.55, 3).then(zeigen), sag(satz.sicherheit)]);
+    zeigen();
+    if (!weiter()) return;
+
+    // 9) Fertig: einmal herum
+    if (satz.fertig) sag(satz.fertig);
+    if (!e.saetze?.length) sag(e.sprechen);
+    try { await vorfuehren(v, nr, new C.BoundingSphere(rahmen.welt(mitteP), A.L / 2), achse, A.L * 0.55); } catch { /* egal */ }
   }
 
   // Sprechen und dabei weiterbauen: wartet, bis der Satz gesagt ist (höchstens so lange, wie er ungefähr dauert)
@@ -845,6 +1178,7 @@
       if (aktuell.skizze) URL.revokeObjectURL(aktuell.skizze);
       for (const u of aktuell.blaetter || []) if (u) URL.revokeObjectURL(u);
       document.getElementById("geobau-mappe")?.remove();
+      if (aktuell.altGlobus && v && !v.isDestroyed()) { try { roentgen(v, false); } catch { /* egal */ } }
       if (aktuell.altLicht && v && !v.isDestroyed()) { try { v.scene.light = aktuell.altLicht.light; v.shadows = aktuell.altLicht.shadows; } catch { /* egal */ } }
       aktuell = null;
       try { W3()?.verstecke([]); } catch { /* egal */ }
