@@ -2541,8 +2541,12 @@
   const WHISPER_ERFINDUNG = /untertitel|im auftrag des|vielen dank f(ü|ue)rs? zuschauen|danke f(ü|ue)rs? zuschauen|abonniert|copyright|amara|swr|zdf|ard|^\(?musik\)?$|^\*|♪|^\[/i;
   function nurGeraeusch(said) {
     const { folge, frage } = ohr.befehl || {};
-    if (!folge || frage) return false;
     const t = norm(said);
+    // v17.9.2: „!“, „Im“ und andere Krümel sind nie ein Befehl – auch nicht nach einer Frage oder einem Klatschen.
+    if (!/\p{L}{2,}/u.test(said)) return true;
+    const nachKlatschen = Date.now() - (ohr.klatschZeit || 0) < 30000;
+    if (nachKlatschen && t.split(" ").filter(Boolean).length < 2) return true;
+    if (!folge || frage) return false;
     if (!t) return true;
     if (GESPRAECH_ENDE.test(said) || NUR_STOPP.test(said)) return false; // „Danke“, „Stopp“ beenden das Gespräch
     if (WHISPER_ERFINDUNG.test(said)) return true;
@@ -2646,12 +2650,13 @@
     diag.schritt("👏 Geklatscht: Friday hört zu");
     ohr.klatschZeit = Date.now();
     // Hat sie gefragt („Gut geschlafen?“), antwortet sie gleich passend auf deine Antwort (klatschen.js).
-    ohr.klatschGruss = frage ? { art, zeit: Date.now() } : null;
-    if (!window.FridayHoeren?.soll()) befehlModus({ frage });
-    clearTimeout(ohr.befehlTimer);
-    ohr.jaOffen = true;
-    Promise.resolve(say(String(gruss || "Ja, Boss?"), { hinweis: false }))
-      .finally(() => { if (ohr.jaOffen) { ohr.jaOffen = false; befehlModus({ frage }); } });
+    // v17.9.2 (Kevin: „Friday redet immer noch von allein los“): Ein Knall im Raum (Tür, Tasse, Video) sieht
+    // manchmal wie Klatschen aus. Darum spricht Friday nach dem Klatschen NICHT mehr – sie zeigt nur, dass sie
+    // zuhört. Die Begrüßung steht als Text da; laut wird sie erst, wenn du wirklich etwas sagst.
+    ohr.klatschGruss = null;
+    ohr.klatschZeit = Date.now();
+    setState(String(gruss || "Ja, Boss?"), "listening");
+    befehlModus({ folge: true });
     return true;
   };
 

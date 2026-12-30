@@ -23,7 +23,7 @@
   const F = () => window.Friday || {};
   const diag = (t, s) => { try { window.FridayDiag?.schritt?.(t, s); } catch { /* egal */ } };
   const an = () => lies("friday_klatschen") !== "0";
-  const stufe = () => Math.min(3, Math.max(1, Number(lies("friday_klatschen_stufe")) || 2));
+  const stufe = () => Math.min(3, Math.max(1, Number(lies("friday_klatschen_stufe")) || 1)); // v17.9.2: Standard „vorsichtig“
 
   // ---------- Klatsch-Melder (reine Rechnung, ohne Mikrofon testbar) ----------
   // Je Stufe: Mindest-Spitze (0..1), wie viel lauter als das Grundrauschen, wie steil der Anstieg.
