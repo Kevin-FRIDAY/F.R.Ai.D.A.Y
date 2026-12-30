@@ -169,8 +169,8 @@ html[data-design="hologramm"].hg-imkopf #hg-buehne .hg-status, html[data-design=
 #hg-herz .hl-punkt i { background: var(--hh-farbe, #dff1ff); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hh-farbe, #8fd0ff) 22%, transparent), 0 0 18px var(--hh-farbe, #5fb4ff); }
 #hg-herz .hl-punkt i::after { border-color: color-mix(in srgb, var(--hh-farbe, #8fd0ff) 60%, transparent); }
 #hg-herz .hl-punkt span b { font-variant-numeric: tabular-nums; }
-#hg-herz .hh-klein i { left: -5px; top: -5px; width: 10px; height: 10px; box-shadow: 0 0 10px var(--hh-farbe); }
-#hg-herz .hh-klein i::after { inset: -6px; animation-duration: 3.2s; }
+#hg-herz .hh-klein i { left: -3.5px; top: -3.5px; width: 7px; height: 7px; opacity: .85; box-shadow: 0 0 6px var(--hh-farbe); }
+#hg-herz .hh-klein i::after { inset: -4px; animation-duration: 3.2s; opacity: .6; }
 #hg-herz .hh-klein::before { content: ""; position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; }   /* größere Tipp-Fläche */
 #hg-herz .hh-klein.hl-wahl i { transform: scale(1.6); }
 #hg-herz .hk-knoepfe { position: absolute; bottom: 32px; left: 0; right: 0; display: flex; justify-content: center; gap: 12px; pointer-events: none; }

@@ -651,11 +651,11 @@
     {
       const S = 0.032, pts = [], rnd = [];
       const f = (x, y, z) => (x * x + 2.25 * z * z + y * y - 1) ** 3 - x * x * y ** 3 - 0.1125 * z * z * y ** 3;   // klassische 3D-Herzform
-      while (pts.length < 3400 * 3) {
+      while (pts.length < 7000 * 3) {
         const x = (Math.random() * 2 - 1) * 1.25, y = Math.random() * 2.4 - 1.15, z = (Math.random() * 2 - 1) * 0.8, w = f(x, y, z);
         if (w > 0) continue;
-        pts.push(x * S, y * S, z * S); const rand = w > -0.02; rnd.push(rand ? 1 : 0);
-        if (rand && z > 0.35 && herzRand.length < 400) herzRand.push(new THREE.Vector3(x * S, y * S, z * S));
+        pts.push(x * S, y * S, z * S); const rand = w > -0.05; rnd.push(rand ? 1 : 0);
+        if (rand && z > 0.35 && herzRand.length < 600) herzRand.push(new THREE.Vector3(x * S, y * S, z * S));
       }
       const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); g.setAttribute("rand", new THREE.Float32BufferAttribute(rnd, 1));
       herzKoerper.add(new THREE.Points(g, new THREE.ShaderMaterial({
@@ -666,7 +666,7 @@
         fragmentShader: `uniform float a; uniform float gesund; varying float h; varying float r; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard;
           vec3 kern = mix(vec3(1., .35, .3), vec3(1., .55, .32), gesund);   // innen warm, bei vielen Störungen röter
           vec3 c = mix(mix(kern, vec3(.5, .8, 1.), r), vec3(1.), h * .6);
-          gl_FragColor = vec4(c, smoothstep(.5, .1, d) * (.45 + r * .4 + h * .7) * a); }`,
+          gl_FragColor = vec4(c, smoothstep(.5, .1, d) * (.6 + r * .6 + h * .8) * a); }`,
       })));
       // Adern: Aorta-Bogen + Lungen-Arterien oben, Herzkranz-Gefäße auf der Oberfläche
       const lp = [], zf = [];
@@ -945,7 +945,7 @@
         if (camFahrt > 0 || this.camWarBewegt) {
           const k = camFahrt * camFahrt * (3 - 2 * camFahrt);
           const imHerz = this.szene === "herz", imBauch = this.szene === "lunge" || imHerz, Z = imHerz ? HERZ : imBauch ? LUNGE : KOPF;
-          cam.position.lerpVectors(camBasis, new THREE.Vector3(Z.x, Z.y + 0.005, Z.z + (imHerz ? (innerWidth < 600 ? 0.4 : 0.27) : imBauch ? 0.42 : 0.125)), k);
+          cam.position.lerpVectors(camBasis, new THREE.Vector3(Z.x, Z.y + 0.005, Z.z + (imHerz ? (innerWidth < 600 ? 0.33 : 0.2) : imBauch ? 0.42 : 0.125)), k);
           cam.lookAt(new THREE.Vector3().lerpVectors(camZiel, Z, Math.min(1, k * 1.6)));
           uni.staerke.value *= 1 - ss(0.45, 0.85, camFahrt);   // Kopf verschwindet ganz, nur das Nervensystem bleibt
           funkenMat.opacity = 0.6 * (1 - ss(0.2, 0.6, camFahrt));
