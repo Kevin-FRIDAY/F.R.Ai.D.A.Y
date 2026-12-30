@@ -109,6 +109,55 @@ html[data-design="hologramm"].hg-imkopf #hg-buehne .hg-status, html[data-design=
   #hk-info { bottom: calc(120px + env(safe-area-inset-bottom)); }
 }
 
+/* v17.10.0 Lunge: Einstellungs-Bereiche als Punkte auf der Lunge, Design zeigt alle Designs */
+#hg-lunge { position: fixed; inset: 0; z-index: 60; color: #fff; font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; pointer-events: none; }
+#hg-lunge[hidden] { display: none; }
+#hg-lunge > * { pointer-events: auto; }
+#hg-lunge #hl-punkte { position: absolute; inset: 0; pointer-events: none; }
+#hg-lunge .hl-titel { position: absolute; top: 104px; left: 34px; letter-spacing: .3em; font-size: 12px; pointer-events: none; }
+#hg-lunge .hl-titel b { display: block; font-weight: 400; font-size: 15px; margin-bottom: 6px; }
+#hg-lunge .hl-titel span { opacity: .6; letter-spacing: .12em; }
+.hl-punkt { all: unset; position: absolute; left: 0; top: 0; width: 0; height: 0; cursor: pointer; pointer-events: auto; animation: hl-rein .6s ease both; }
+.hl-punkt i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: #dff1ff;
+  box-shadow: 0 0 0 4px rgba(143, 208, 255, .18), 0 0 18px #5fb4ff; }
+.hl-punkt i::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 1px solid rgba(143, 208, 255, .55); animation: hl-puls 2.4s ease-out infinite; }
+.hl-punkt span { position: absolute; top: -18px; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; white-space: nowrap;
+  padding: 7px 12px; border-radius: 12px; background: rgba(2, 10, 20, .72); border: 1px solid rgba(143, 208, 255, .3); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.hl-punkt span::before { content: ""; position: absolute; top: 50%; width: 22px; height: 1px; background: rgba(143, 208, 255, .5); }
+.hl-l span { right: 26px; } .hl-l span::before { right: -23px; }
+.hl-r span { left: 26px; } .hl-r span::before { left: -23px; }
+.hl-punkt em { grid-row: span 2; font-style: normal; font-size: 15px; opacity: .9; }
+.hl-punkt b { font-weight: 500; font-size: 13px; letter-spacing: .04em; }
+.hl-punkt small { font-size: 10.5px; opacity: .55; letter-spacing: .04em; }
+.hl-punkt:hover span, .hl-punkt.hl-wahl span { border-color: #8fd0ff; box-shadow: 0 0 22px rgba(95, 180, 255, .35); }
+.hl-punkt.hl-an i { background: #38e08c; box-shadow: 0 0 0 4px rgba(56, 224, 140, .2), 0 0 18px #38e08c; }
+@keyframes hl-puls { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+@keyframes hl-rein { from { opacity: 0; } to { opacity: 1; } }
+#hg-lunge .hk-knoepfe { position: absolute; bottom: 32px; left: 0; right: 0; display: flex; justify-content: center; gap: 12px; pointer-events: none; }
+#hg-lunge .hk-knoepfe button { all: unset; pointer-events: auto; cursor: pointer; padding: 11px 20px; border-radius: 999px; font-size: 12px; letter-spacing: .14em;
+  border: 1px solid rgba(143, 208, 255, .45); background: rgba(10, 30, 50, .55); color: #dff1ff; box-shadow: 0 0 18px rgba(95, 180, 255, .18); }
+#hg-lunge .hk-knoepfe button[hidden] { display: none; }
+#hl-karte { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); width: min(360px, calc(100vw - 32px)); padding: 12px 14px 14px; border-radius: 14px;
+  background: rgba(4, 14, 26, .9); border: 1px solid rgba(143, 208, 255, .5); box-shadow: 0 0 30px rgba(95, 180, 255, .25); }
+#hl-karte[hidden] { display: none; }
+#hl-karte img { display: block; width: 100%; aspect-ratio: 480 / 286; object-fit: cover; border-radius: 8px; margin-bottom: 10px; border: 1px solid rgba(143, 208, 255, .2); }
+#hl-karte img[hidden] { display: none; }
+#hl-karte small { display: block; font-size: 11px; letter-spacing: .1em; color: #8fd0ff; margin-bottom: 4px; }
+#hl-karte b { display: block; font-size: 16px; font-weight: 500; margin-bottom: 4px; }
+#hl-karte p { margin: 0 0 12px; font-size: 13px; opacity: .8; }
+#hl-karte .hl-zu { all: unset; cursor: pointer; position: absolute; top: 18px; right: 20px; width: 26px; height: 26px; text-align: center; line-height: 26px; border-radius: 50%; background: rgba(0, 0, 0, .6); font-size: 13px; }
+#hl-karte .hl-nehmen { all: unset; cursor: pointer; display: block; text-align: center; padding: 10px; border-radius: 999px; font-size: 12px; letter-spacing: .14em;
+  border: 1px solid #8fd0ff; background: rgba(95, 180, 255, .18); color: #fff; }
+@media (max-width: 600px) {
+  #hg-lunge .hl-titel { top: 96px; left: 18px; }
+  #hg-lunge .hk-knoepfe { bottom: calc(26px + env(safe-area-inset-bottom)); gap: 8px; }
+  #hg-lunge .hk-knoepfe button { padding: 10px 13px; font-size: 11px; letter-spacing: .08em; }
+  .hl-punkt span { padding: 5px 9px; top: -14px; } .hl-punkt small { display: none; } .hl-punkt em { grid-row: auto; font-size: 13px; }
+  .hl-punkt b { font-size: 11.5px; }
+  .hl-l span { right: 16px; } .hl-r span { left: 16px; } .hl-punkt span::before { width: 12px; } .hl-l span::before { right: -13px; } .hl-r span::before { left: -13px; }
+  #hl-karte { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+
 /* v17.8.0 Menü + Untermenüs im Hologramm-Stil: Schwarz, feine blaue Linien, weiße Schrift – alle Bereiche gleich */
 html[data-design="hologramm"] #menu-pop,
 html[data-design="hologramm"] #menu-pop *,

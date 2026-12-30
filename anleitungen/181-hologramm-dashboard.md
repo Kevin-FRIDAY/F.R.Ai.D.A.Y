@@ -42,3 +42,5 @@ Der Kreis am Sockel zeigt jetzt Fridays Zustand in Farbe, wie früher der Ring u
 ## v17.10.0: Einstellungen in der Lunge
 
 „Friday, öffne die Einstellungen“ (oder Einstellungen im Menü): Die Kamera fährt in Fridays Brust. Dort atmen ihre zwei Lungenflügel aus Licht, mit Bronchien, durch die die Luft als Lichtpuls strömt. Danach öffnen sich die Einstellungen aus der Mitte. Schließt du sie, fährt die Kamera wieder heraus. Bei der Design-Vorschau (Einstellungen eingeklappt) fährt sie sofort heraus, damit du das Dashboard siehst.
+
+Fridays Lunge bleibt offen: Jeder Bereich der Einstellungen ist ein leuchtender Punkt auf der Lunge (Profil & Start, Design & Farben, Anzeige, Stimme & Hören, Assistent, Mitteilungen, Welt, Datenschutz, System). Tippst du einen Punkt an, öffnen sich die Einstellungen genau an dieser Stelle und in diesem Bereich. „Design & Farben“ zeigt stattdessen alle Designs als Punkte. Tippst du ein Design an, siehst du ein Vorschaubild und kannst es mit „Design übernehmen“ einschalten. Das aktive Design leuchtet grün. „‹ Alle Bereiche“ geht zurück, „Alle Einstellungen“ öffnet das ganze Fenster, „✕ Zurück“ fährt wieder heraus.

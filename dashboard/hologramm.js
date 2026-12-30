@@ -15,7 +15,7 @@
   const BILD_B = 620, BILD_H = 1740;
   const HAND_HALTEN = 1.5; // v17.9.1: Sekunden, die die Hand mit dem Globus länger offen bleibt (Lagezentrum lädt fertig)
 
-  let kopfUi = null;
+  let kopfUi = null, lungeUi = null;
   const ringZustand = { zustand: "", text: "" };
   let buehne = null, gl = null, laeuft = false, gebaut = false, ladeFehler = false;
 
@@ -26,6 +26,89 @@
       s.src = src; s.dataset.hg = src; s.onload = () => ok(); s.onerror = nein;
       document.head.appendChild(s);
     });
+  }
+
+  // ---------- Lunge (v17.10.0): jeder Einstellungs-Bereich ist ein Punkt auf der Lunge, Design zeigt alle Designs ----------
+  function lungeBauen() {
+    const ld = document.createElement("div");
+    ld.id = "hg-lunge"; ld.hidden = true;
+    ld.innerHTML = `
+      <div class="hl-titel"><b>FRIDAYS LUNGE</b><span id="hl-unter">Einstellungen · tippe auf einen Punkt</span></div>
+      <div id="hl-punkte"></div>
+      <div id="hl-karte" hidden><button type="button" class="hl-zu" aria-label="Schließen">✕</button><img alt=""><small></small><b></b><p></p><button type="button" class="hl-nehmen">Design übernehmen</button></div>
+      <div class="hk-knoepfe"><button type="button" id="hl-zurueck" hidden>‹ Alle Bereiche</button><button type="button" id="hl-alle">Alle Einstellungen</button><button type="button" id="hl-raus">✕ Zurück</button></div>`;
+    document.body.appendChild(ld);
+    const box = () => $("settings");
+    let modus = "bereiche", punkte = [], gewaehlt = null;
+    // Anker auf den Lungenflügeln (Lunge-Koordinaten): abwechselnd links/rechts, von oben nach unten
+    const anker = (i, n) => { const seite = i % 2 ? 1 : -1, reihe = Math.floor(i / 2), reihen = Math.ceil(n / 2);
+      const abst = reihen > 1 ? 0.124 / (reihen - 1) : 0.06;
+      const y = 0.068 - reihe * abst - (seite > 0 ? abst / 2 : 0);   // rechts versetzt, damit sich Schilder nie überlappen
+      const breit = 1 - Math.pow(Math.abs(y) / 0.09, 2) * 0.6;
+      return new THREE.Vector3(seite * (0.05 + 0.02 * breit), y, 0.03); };
+    function malen() {
+      const ziel = $("hl-punkte");
+      let liste;
+      if (modus === "design") liste = (window.FridayDesign?.liste || []).map((d) => ({ art: "design", id: d.id, ico: d.nr, name: d.name, sub: d.info, d,
+        an: window.FridayDesign?.aktuell?.() === d.id }));
+      else liste = [...(box()?.querySelectorAll(".set-tab") || [])].filter((t) => t.dataset.setTab !== "schnell").map((t) => ({ art: "bereich", id: t.dataset.setTab,
+        ico: t.querySelector(".set-tab-ico")?.textContent || "•", name: t.querySelector(".set-tab-txt b")?.childNodes[0]?.textContent.trim() || "", sub: t.querySelector(".set-tab-txt small")?.textContent || "" }));
+      punkte = liste.map((p, i) => ({ ...p, v: anker(i, liste.length), seite: i % 2 ? 1 : -1 }));
+      ziel.innerHTML = "";
+      for (const p of punkte) {
+        const b = document.createElement("button");
+        // Handy: Schilder nach innen (zwischen die Lungenflügel), sonst ragen sie aus dem Bild
+        const rechts = innerWidth < 600 ? p.seite < 0 : p.seite > 0;
+        b.type = "button"; b.className = `hl-punkt ${rechts ? "hl-r" : "hl-l"}${p.an ? " hl-an" : ""}`;
+        b.innerHTML = `<i></i><span><em></em><b></b><small></small></span>`;
+        b.querySelector("em").textContent = p.ico; b.querySelector("b").textContent = p.name; b.querySelector("small").textContent = p.sub;
+        b.addEventListener("click", () => tippen(p));
+        p.el = b; ziel.appendChild(b);
+      }
+      $("hl-unter").textContent = modus === "design" ? "Designs · tippe auf ein Design" : "Einstellungen · tippe auf einen Punkt";
+      $("hl-zurueck").hidden = modus !== "design";
+      karte(null);
+    }
+    function karte(p) {
+      const k = $("hl-karte"); gewaehlt = p;
+      punkte.forEach((q) => q.el?.classList.toggle("hl-wahl", q === p));
+      if (!p) { k.hidden = true; return; }
+      k.querySelector("img").src = `designs/vorschau-${p.id}.jpg`; k.querySelector("img").hidden = !!p.d?.atelier;
+      k.querySelector("small").textContent = `Design ${p.ico}${p.an ? " · aktiv" : ""}`; k.querySelector("b").textContent = p.name; k.querySelector("p").textContent = p.sub;
+      k.hidden = false;
+    }
+    // Fenster aus dem Punkt heraus öffnen (Bereich vorher auswählen)
+    function oeffnen(tab, el) {
+      const b = box(); if (!b) return;
+      if (tab) b.querySelector(`.set-tab[data-set-tab="${CSS.escape(tab)}"]`)?.click();
+      const r = el?.querySelector("i")?.getBoundingClientRect();
+      html.style.setProperty("--hg-x", r ? `${((r.left + r.width / 2) / innerWidth * 100).toFixed(1)}%` : "50%");
+      html.style.setProperty("--hg-y", r ? `${((r.top + r.height / 2) / innerHeight * 100).toFixed(1)}%` : "50%");
+      lungeUi.zeigen(false);
+      b.classList.remove("hg-versteckt"); b.classList.add("hg-auf"); setTimeout(() => b.classList.remove("hg-auf"), 1100);
+    }
+    function tippen(p) {
+      if (p.art === "design") { karte(gewaehlt === p ? null : p); return; }
+      if (p.id === "aussehen") { modus = "design"; malen(); return; }
+      oeffnen(p.id, p.el);
+    }
+    ld.querySelector(".hl-zu").addEventListener("click", () => karte(null));
+    ld.querySelector(".hl-nehmen").addEventListener("click", () => {
+      if (!gewaehlt) return;
+      const id = gewaehlt.id;
+      box()?.classList.add("hidden");   // Einstellungen zu → Kamera fährt heraus
+      window.FridayDesign?.anwenden?.(id);
+    });
+    $("hl-zurueck").addEventListener("click", () => { modus = "bereiche"; malen(); });
+    $("hl-alle").addEventListener("click", () => oeffnen(modus === "design" ? "aussehen" : null, null));
+    $("hl-raus").addEventListener("click", () => box()?.classList.add("hidden"));
+    lungeUi = {
+      zeigen(an) { if (an) { modus = "bereiche"; malen(); } ld.hidden = !an; html.classList.toggle("hg-imkopf", an || !$("hg-kopf")?.hidden); },
+      offen: () => !ld.hidden,
+      // jedes Bild: Punkte an die Bildschirm-Lage ihrer Lungen-Stelle schieben
+      lage(proj) { if (ld.hidden) return; for (const p of punkte) { const q = proj(p.v); if (p.el) p.el.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`; } },
+      _punkte: () => punkte.map((p) => ({ id: p.id, art: p.art })),
+    };
   }
 
   // ---------- Oberfläche (Logo, Uhr, Zustand, Tipp-Fläche) ----------
@@ -77,6 +160,7 @@
     kd.addEventListener("pointermove", (e) => { if (!zug || !gl) return; const dx = e.clientX - zug.x, dy = e.clientY - zug.y; zug.weg += Math.abs(dx) + Math.abs(dy); zug.x = e.clientX; zug.y = e.clientY; gl.kopfDrehen?.(dx, dy); });
     const los = (e) => { if (!zug) return; const kurz = zug.weg < 8; zug = null; if (gl) gl.ziehen = false; if (kurz) gl?.kopfTippen?.(e.clientX, e.clientY); };
     kd.addEventListener("pointerup", los); kd.addEventListener("pointercancel", () => { zug = null; if (gl) gl.ziehen = false; });
+    lungeBauen();
     $("hg-tippen").addEventListener("click", () => $("reactor")?.click());
     // Hinweis vom Status-Ring (Update, Fehler …) unter dem Zustand; Antippen = wie das Schild am Kopf
     const hinweis = $("hg-hinweis");
@@ -585,7 +669,7 @@
         if (neu !== aufl) { aufl = neu; groesse(); }
       },
       kopfLaden: () => kopfDatenLaden(),
-      kopfRaus() { if (!this.rausSeit) this.rausSeit = performance.now(); kopfUi?.zeigen(false); weiter(); },
+      kopfRaus() { if (!this.rausSeit) this.rausSeit = performance.now(); kopfUi?.zeigen(false); lungeUi?.zeigen(false); weiter(); },
       kopfWahl(i) { netzUni.wahl.value = i; },
       kopfDrehen(dx, dy) { netz.rotation.y += dx * 0.006; netz.rotation.x = Math.max(-0.8, Math.min(0.8, netz.rotation.x + dy * 0.004)); },
       _kopfZiele() { // nur für Tests: Bildschirm-Lage der Daten-Punkte
@@ -626,9 +710,11 @@
           lunge.visible = true;
           lungeUni.a.value = ss(0.8, 1.6, sk) * (1 - ss(0, 0.6, raus));
           lunge.scale.setScalar(1 + 0.04 * Math.sin(t * 1.7));   // Atmen
-          lunge.rotation.y = Math.sin(t * 0.35) * 0.3;
-          if (s > 2.3 && !this.aufGemeldet) { this.aufGemeldet = true; this.beiAuf?.(new THREE.Vector3(0, 0, 0)); }
+          lunge.rotation.y = this.lungePunkte ? lunge.rotation.y * 0.92 : Math.sin(t * 0.35) * 0.12;   // mit Punkten ruhig, damit man gut tippen kann
+          // sie bleibt in der Lunge: jeder Einstellungs-Bereich ist ein Punkt, bis Kevin einen antippt oder „Alle Einstellungen“
+          if (s > 2.2 && !this.aufGemeldet && !this.rausSeit) { this.aufGemeldet = true; lungeUi?.zeigen(true); }
           if (this.rausSeit && raus > 1.4) { this.intro = 0; this.rausSeit = 0; this.aufGemeldet = false; lunge.visible = false; camFahrt = 0; }
+          this.lungePunkte = lungeUi?.offen();
         } else if (s >= 0 && this.szene === "kopf") {
           // Augen leuchten kurz → Kamera fährt in den Kopf → sie bleibt drin: Nervensystem mit allen Daten zum Antippen.
           // Raus (✕/Esc/Fenster zu): Kamera fährt zurück. „Fenster öffnen“ zeigt das normale Fenster darüber.
@@ -714,6 +800,11 @@
         bogen.rotation.z = -t * 0.6;
         for (let i = 0; i < N; i++) tp[i * 3 + 1] = (tp[i * 3 + 1] + tv[i] * dt) % 2;
         tg.attributes.position.needsUpdate = true;
+        if (this.lungePunkte) {
+          lunge.updateMatrixWorld(); cam.updateMatrixWorld();
+          const r = cv.getBoundingClientRect(), v = new THREE.Vector3();
+          lungeUi.lage((p) => { v.copy(p).applyMatrix4(lunge.matrixWorld).project(cam); return { x: (v.x + 1) / 2 * r.width + r.left, y: (1 - v.y) / 2 * r.height + r.top }; });
+        }
         if (comp) comp.render(); else renderer.render(scene, cam);
       },
     };
@@ -742,6 +833,7 @@
           el.classList.remove("hg-auf");
           gl.szene = szene; gl.intro = performance.now(); gl.aufGemeldet = false; gl.rausSeit = 0; gl.kopfFenster = szene === "kopf" ? el : null;
           if (szene === "kopf") { gl.kopfLaden?.(); weiter(); warOffen = offen; return; }   // bleibt im Kopf, bis „Fenster öffnen“ oder ✕
+          if (szene === "lunge") { weiter(); warOffen = offen; return; }   // bleibt in der Lunge, bis ein Punkt oder „Alle Einstellungen“
           gl.beiAuf = (ndc) => {
             html.style.setProperty("--hg-x", `${((ndc.x + 1) / 2 * 100).toFixed(1)}%`);
             html.style.setProperty("--hg-y", `${((1 - ndc.y) / 2 * 100).toFixed(1)}%`);
