@@ -111,30 +111,43 @@ export function lagebild({ kurse = [], analysen = [], positions = [], an = false
   if (tradesHeute >= 10) naechstes.push("Tageslimit von 10 Aufträgen erreicht – heute kauft Friday nichts mehr.");
 
   // ---- Fridays Erzählung zum Vorlesen (kurz, ohne Zeichensalat) ----
+  // v17.10.0 Markt-Show: Jeder Satz sagt dazu, was das Dashboard beim Sprechen zeigt (dashboard/marktshow.js):
+  // alle = Fenster mit allen Märkten, stark = dieselben Märkte, genannte Münzen dick, gruende/positionen/keine/autohandel = eigene Karte.
   const s = [];
+  const satz = (t, szene = null) => s.push({ t, szene });
   if (st.maerkte) {
-    s.push(`Ich beobachte gerade ${st.maerkte} Euro-Kryptomärkte. Die Stimmung ist ${st.wort}: ${st.steigend} steigen, ${st.fallend} fallen${st.median24 != null ? `, im Mittel ${prozent(st.median24)} über 24 Stunden` : ""}.`);
-    if (gewinner[0] && gewinner[0].wert > 0) s.push(`Stärkster Wert heute ist ${kurz(gewinner[0].symbol)} mit ${prozent(gewinner[0].wert)}${verlierer[0] && verlierer[0].wert < 0 ? `, am schwächsten ${kurz(verlierer[0].symbol)} mit ${prozent(verlierer[0].wert)}` : ""}.`);
-  } else s.push("Ich bekomme gerade keine Kurse von Revolut X. Ich versuche es jede Minute neu.");
+    satz(`Ich beobachte gerade ${st.maerkte} Euro-Kryptomärkte. Die Stimmung ist ${st.wort}: ${st.steigend} steigen, ${st.fallend} fallen${st.median24 != null ? `, im Mittel ${prozent(st.median24)} über 24 Stunden` : ""}.`, { art: "alle" });
+    if (gewinner[0] && gewinner[0].wert > 0) {
+      const schwach = verlierer[0] && verlierer[0].wert < 0 ? verlierer[0] : null;
+      satz(`Stärkster Wert heute ist ${kurz(gewinner[0].symbol)} mit ${prozent(gewinner[0].wert)}${schwach ? `, am schwächsten ${kurz(schwach.symbol)} mit ${prozent(schwach.wert)}` : ""}.`,
+        { art: "stark", hervor: [{ symbol: gewinner[0].symbol, ton: "stark" }, ...(schwach ? [{ symbol: schwach.symbol, ton: "schwach" }] : [])] });
+    }
+  } else satz("Ich bekomme gerade keine Kurse von Revolut X. Ich versuche es jede Minute neu.");
   if (kandidaten.length) {
     const k = kandidaten[0];
-    s.push(`${kandidaten.length === 1 ? "Ein Markt erfüllt" : `${kandidaten.length} Märkte erfüllen`} gerade alle Kaufregeln. Am besten sieht ${kurz(k.symbol)} aus: ${prozent((k.change1h || 0) * 100)} in der letzten Stunde. Stopp läge bei minus ${de((k.stopAbstand || 0) * 100)}, das Ziel bei plus ${de((k.zielAbstand || 0) * 100)} Prozent.`);
+    satz(`${kandidaten.length === 1 ? "Ein Markt erfüllt" : `${kandidaten.length} Märkte erfüllen`} gerade alle Kaufregeln. Am besten sieht ${kurz(k.symbol)} aus: ${prozent((k.change1h || 0) * 100)} in der letzten Stunde. Stopp läge bei minus ${de((k.stopAbstand || 0) * 100)}, das Ziel bei plus ${de((k.zielAbstand || 0) * 100)} Prozent.`,
+      { art: "stark", hervor: kandidaten.slice(0, 3).map((x, i) => ({ symbol: x.symbol, ton: i ? "kauf2" : "kauf" })) });
   } else if (gr[0]) {
-    s.push(`Kein Markt erfüllt gerade alle Regeln. Häufigster Grund: ${gr[0].grund}, bei ${gr[0].anzahl} Märkten.`);
+    satz(`Kein Markt erfüllt gerade alle Regeln. Häufigster Grund: ${gr[0].grund}, bei ${gr[0].anzahl} Märkten.`, { art: "gruende" });
   }
   if (plaene.length) {
     const sum = plaene.map((p) => `${kurz(p.symbol)} ${p.pnlProzent == null ? "" : prozent(p.pnlProzent)}`).join(", ");
-    s.push(`Offen ${plaene.length === 1 ? "ist eine Position" : `sind ${plaene.length} Positionen`}: ${sum}.`);
+    satz(`Offen ${plaene.length === 1 ? "ist eine Position" : `sind ${plaene.length} Positionen`}: ${sum}.`, { art: "positionen" });
     const gesichert = plaene.filter((p) => p.gesichert).length;
-    if (gesichert) s.push(`Bei ${gesichert} davon ist der Gewinn schon abgesichert.`);
-  } else s.push("Ich halte gerade keine Position.");
-  s.push(an ? `Der Autohandel läuft mit einem Budget von ${de(budget, 0)} Euro.` : "Der Autohandel ist aus, ich schaue nur zu.");
-  s.push("Das ist eine Momentaufnahme nach festen Regeln, keine Vorhersage. Kryptokurse können jederzeit drehen.");
+    if (gesichert) satz(`Bei ${gesichert} davon ist der Gewinn schon abgesichert.`, { art: "positionen" });
+  } else satz("Ich halte gerade keine Position.", { art: "keine" });
+  satz(an ? `Der Autohandel läuft mit einem Budget von ${de(budget, 0)} Euro.` : "Der Autohandel ist aus, ich schaue nur zu.", { art: "autohandel" });
+  satz("Das ist eine Momentaufnahme nach festen Regeln, keine Vorhersage. Kryptokurse können jederzeit drehen.");
+  // Alle Märkte fürs Fenster (stärkste zuerst), knapp gehalten.
+  const maerkte = kurse.map((k) => ({ symbol: k.symbol, kurs: zahl(k.mid ?? k.bid), tag: zahl(k.change24h ?? k.day),
+    h1: (() => { const h = zahl(analysen.find((a) => a.symbol === k.symbol)?.change1h); return h == null ? null : h * 100; })() }))
+    .filter((m) => m.symbol).sort((a, b) => (b.tag ?? -1e9) - (a.tag ?? -1e9));
 
   return {
     zeit: now, stimmung: st, gewinner, verlierer, schwung, kandidaten, knapp, gruende: gr, positionen: plaene, naechstes,
     regeln: { schwelleProzent: Number(eintrittsschwelle) * 100, takt: "Kurse jede Minute, Kaufentscheidung jede Minute (nur wenn Autohandel an)" },
-    scan, ereignisse: ereignisse.slice(-30).reverse(), text: s.join(" "), tradesHeute,
+    scan, ereignisse: ereignisse.slice(-30).reverse(), text: s.map((x) => x.t).join(" "), tradesHeute,
+    saetze: s, maerkte, an, budget,
     lernt: lernen ? { an: lernen.an !== false, trades: lernen.trades || 0, phase: lernen.phase || "" } : null,
   };
 }
