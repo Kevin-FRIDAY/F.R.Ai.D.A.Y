@@ -48,3 +48,7 @@ Fridays Lunge bleibt offen: Jeder Bereich der Einstellungen ist ein leuchtender 
 ## v18.0.0: System und System-Check im Herz
 
 „Friday, öffne das System“ oder „System-Check“: Die Kamera fährt in Fridays Brust zu ihrem schlagenden Herz aus Licht, mit Adern, durch die der Puls läuft. Um das Herz stehen die Live-Werte (Prozessor, Arbeitsspeicher, freier Speicher, Fridays Speicher, wie lange der Rechner läuft), alle 3 Sekunden neu. Jede Prüfung des System-Checks ist ein kleiner Punkt auf dem Herz: grün = läuft, rot = Störung oder nicht eingerichtet. Antippen zeigt, was es ist. „↻ Neu prüfen“ prüft noch einmal, „Fenster öffnen“ zeigt das normale Fenster, „✕ Zurück“ fährt heraus. Gehirn, Datenbank und Gedächtnis bleiben im Kopf.
+
+## v18.0.1: Kopf dreht sich zur Hand
+
+Wenn Friday den Globus oder das Markt-/Werkstatt-Zeichen über der Hand zeigt, dreht sie den Kopf jetzt deutlich weiter zur Hand und neigt ihn leicht dorthin.

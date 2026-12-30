@@ -312,7 +312,7 @@
     const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
 
     const uni = { t: { value: 0 }, bild: { value: null }, staerke: { value: 1 }, mund: { value: 0 }, augen: { value: 0 }, blick: { value: 0 }, hand: { value: 0 },
-      armO: { value: 0 }, armU: { value: 0 }, armK: { value: 1 }, armH: { value: 0 }, kopf: { value: 0 }, kopfS: { value: 0 }, pGr: { value: 400 },
+      armO: { value: 0 }, armU: { value: 0 }, armK: { value: 1 }, armH: { value: 0 }, kopf: { value: 0 }, kopfS: { value: 0 }, kopfR: { value: 0 }, pGr: { value: 400 },
       rO: { value: 0 }, rU: { value: 0 }, rK: { value: 1 }, rH: { value: 0 }, hand2: { value: 0 }, blickR: { value: 1 } };
     let tex;
     try { tex = await new THREE.TextureLoader().loadAsync(BILD); } catch { ladeFehler = true; return; }
@@ -349,7 +349,7 @@
       return [arm, glatt(585, 640, y), glatt(305, 262, y) * glatt(135, 108, Math.abs(x - 317)), glatt(792, 832, y)];
     }
     const v2 = (a) => `vec2(${a[0].toFixed(5)}, ${a[1].toFixed(5)})`;
-    const SKIN = `uniform float armO; uniform float armU; uniform float armK; uniform float armH; uniform float kopf; uniform float kopfS;
+    const SKIN = `uniform float armO; uniform float armU; uniform float armK; uniform float armH; uniform float kopf; uniform float kopfS; uniform float kopfR;
       uniform float rO; uniform float rU; uniform float rK; uniform float rH; attribute vec4 gw; attribute vec4 gr;
       mat2 dreh(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
       vec2 armBiegen(vec2 p, vec2 S, vec2 E, vec2 W, vec2 D, float o, float u, float k, float hh, float wF, float wH){
@@ -369,6 +369,7 @@
         o = mix(o, armBiegen(p, ${v2(S2)}, ${v2(E2_)}, ${v2(W2_)}, ${v2(D2)}, rO, rU, rK, rH, gr.y, gr.z), gr.x);
         o.y -= kopf * gw.z * (4. + .045 * (p.y - 60.));
         o.x += kopfS * gw.z * (1. - .004 * max(0., 300. - p.y));
+        o = mix(o, vec2(317., 292.) + dreh(kopfR) * (o - vec2(317., 292.)), gw.z);   // Kopf neigt sich um den Hals zur Hand
         return o;
       }`;
     const dreh2 = (a, [x, y]) => [Math.cos(a) * x - Math.sin(a) * y, Math.sin(a) * x + Math.cos(a) * y];
@@ -935,7 +936,9 @@
         uni.armK.value = 1 - 0.42 * armA;
         uni.armH.value = -0.75 * armA;
         uni.kopf.value = -0.35 * kopfHoch + (this.modus === "speaking" ? 0.1 * mund : 0);
-        uni.kopfS.value = 2.2 * Math.sin(t * 0.33) * (1 - kopfHoch) + 7 * kopfHoch * uni.blickR.value; // zum Globus/Zeichen hin
+        // v18.0.1 (Kevin): Kopf dreht sich deutlich zur Hand – weiter zur Seite und zusätzlich zur Hand geneigt
+        uni.kopfS.value = 2.2 * Math.sin(t * 0.33) * (1 - kopfHoch) + 13 * kopfHoch * uni.blickR.value; // zum Globus/Zeichen hin
+        uni.kopfR.value = 0.16 * kopfHoch * uni.blickR.value;
         // rechter Arm gespiegelt (positive Winkel = nach außen, im Bild nach links)
         uni.rO.value = -0.012 * Math.sin(t * 0.7 + 2) + 0.1 * rechtsA;
         uni.rU.value = 0.025 + 0.02 * Math.sin(t * 0.7 + 3) + 0.62 * rechtsA;
