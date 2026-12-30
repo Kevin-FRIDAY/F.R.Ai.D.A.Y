@@ -38,3 +38,13 @@ Das Menü (runder Knopf unten rechts) und alle Untermenüs sehen in diesem Desig
 Die Figur läuft jetzt mit bis zu 60 Bildern pro Sekunde, auch auf dem iPhone (vorher 30). Friday misst dabei laufend mit: schafft das Gerät es nicht, rechnet sie erst mit etwas weniger Pixeln und erst ganz am Ende mit 30 Bildern pro Sekunde. So bleibt die Bewegung gleichmäßig, statt zu ruckeln. Außerdem ist die Lichtsäule um Friday breiter, mit mehr aufsteigenden Lichtpunkten.
 
 Der Kreis am Sockel zeigt jetzt Fridays Zustand in Farbe, wie früher der Ring um den Kopf: **grün** = Friday spricht, **gelb** (pulsiert) = Hinweis oder Update, **rot** (pulsiert) = etwas geht nicht. Ist er nur weiß, ist alles in Ordnung. Darunter steht dann kurz der Grund. Antippen öffnet die passende Stelle, zum Beispiel das Update, und ✕ blendet einen gelben Hinweis aus.
+
+## v18.0.0: Einstellungen in der Lunge
+
+„Friday, öffne die Einstellungen“ (oder Einstellungen im Menü): Die Kamera fährt in Fridays Brust. Dort atmen ihre zwei Lungenflügel aus Licht, mit Bronchien, durch die die Luft als Lichtpuls strömt. Danach öffnen sich die Einstellungen aus der Mitte. Schließt du sie, fährt die Kamera wieder heraus. Bei der Design-Vorschau (Einstellungen eingeklappt) fährt sie sofort heraus, damit du das Dashboard siehst.
+
+Fridays Lunge bleibt offen: Jeder Bereich der Einstellungen ist ein leuchtender Punkt auf der Lunge (Profil & Start, Design & Farben, Anzeige, Stimme & Hören, Assistent, Mitteilungen, Welt, Datenschutz, System). Tippst du einen Punkt an, öffnen sich die Einstellungen genau an dieser Stelle und in diesem Bereich. „Design & Farben“ zeigt stattdessen alle Designs als Punkte. Tippst du ein Design an, siehst du ein Vorschaubild und kannst es mit „Design übernehmen“ einschalten. Das aktive Design leuchtet grün. „‹ Alle Bereiche“ geht zurück, „Alle Einstellungen“ öffnet das ganze Fenster, „✕ Zurück“ fährt wieder heraus.
+
+## v18.0.0: System und System-Check im Herz
+
+„Friday, öffne das System“ oder „System-Check“: Die Kamera fährt in Fridays Brust zu ihrem schlagenden Herz aus Licht, mit Adern, durch die der Puls läuft. Um das Herz stehen die Live-Werte (Prozessor, Arbeitsspeicher, freier Speicher, Fridays Speicher, wie lange der Rechner läuft), alle 3 Sekunden neu. Jede Prüfung des System-Checks ist ein kleiner Punkt auf dem Herz: grün = läuft, rot = Störung oder nicht eingerichtet. Antippen zeigt, was es ist. „↻ Neu prüfen“ prüft noch einmal, „Fenster öffnen“ zeigt das normale Fenster, „✕ Zurück“ fährt heraus. Gehirn, Datenbank und Gedächtnis bleiben im Kopf.
