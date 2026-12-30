@@ -31,23 +31,32 @@
   #marktshow .ms-kopf b { font: 700 15px/1.2 var(--font-head, ui-monospace, Menlo, monospace); letter-spacing: .14em; color: #fff; text-shadow: 0 0 14px var(--ms); }
   #marktshow .ms-kopf span { font: 11.5px ui-monospace, Menlo, monospace; letter-spacing: .08em; color: var(--muted, #a99); }
   #marktshow .pos { color: #4dffa6; } #marktshow .neg { color: #ff5d6c; }
-  #marktshow .ms-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); grid-auto-flow: dense; gap: 7px;
-    max-height: min(60vh, 560px); overflow: auto; padding: 4px; scrollbar-width: thin; }
-  #marktshow .ms-k { position: relative; padding: 7px 9px; border-radius: 10px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07);
-    border-left: 3px solid var(--k, #777); transition: opacity .3s ease, transform .3s ease, box-shadow .3s ease, background .3s ease; min-width: 0; }
-  #marktshow .ms-k b { display: block; font: 700 12.5px/1.1 ui-monospace, Menlo, monospace; color: #fff; letter-spacing: .04em; }
-  #marktshow .ms-k span { display: block; font: 10.5px/1.3 ui-monospace, Menlo, monospace; color: var(--muted, #aaa); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #marktshow .ms-k em { display: block; font: 600 11.5px/1.2 ui-monospace, Menlo, monospace; font-style: normal; }
+  #marktshow .ms-raster { display: flex; flex-direction: column; gap: 3px; max-height: min(60vh, 560px); overflow: auto; padding: 2px 4px 2px 2px; scrollbar-width: thin; }
+  #marktshow .ms-k, #marktshow .ms-liste-kopf { display: grid; grid-template-columns: 30px minmax(70px, 1.1fr) minmax(90px, 1fr) minmax(60px, 1.4fr) 76px 92px; align-items: center; gap: 12px; }
+  #marktshow .ms-liste-kopf { padding: 0 12px 6px 14px; font: 600 10px ui-monospace, Menlo, monospace; letter-spacing: .14em; color: var(--muted, #998); }
+  #marktshow .ms-liste-kopf b, #marktshow .ms-liste-kopf span, #marktshow .ms-liste-kopf em { font: inherit; color: inherit; font-style: normal; }
+  #marktshow .ms-k { position: relative; padding: 5px 12px; border-radius: 8px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.05);
+    border-left: 3px solid var(--k, #777); transition: opacity .3s ease, transform .3s ease, box-shadow .3s ease, background .3s ease, padding .3s ease; min-width: 0; }
+  #marktshow .ms-k:nth-child(even) { background: rgba(255,255,255,.055); }
+  #marktshow .ms-k small { font: 10.5px ui-monospace, Menlo, monospace; color: var(--muted, #888); text-align: right; }
+  #marktshow .ms-k b { font: 700 13px/1.2 ui-monospace, Menlo, monospace; color: #fff; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #marktshow .ms-k span { font: 12px/1.2 ui-monospace, Menlo, monospace; color: var(--text, #ddd); white-space: nowrap; text-align: right; }
+  #marktshow .ms-k u { display: block; height: 6px; border-radius: 3px; background: rgba(255,255,255,.07); overflow: hidden; text-decoration: none; }
+  #marktshow .ms-k u s { display: block; height: 100%; background: var(--k); box-shadow: 0 0 8px var(--k); border-radius: 3px; text-decoration: none; }
+  #marktshow .ms-k em, #marktshow .ms-liste-kopf em { font: 600 12.5px/1.2 ui-monospace, Menlo, monospace; font-style: normal; text-align: right; white-space: nowrap; }
+  #marktshow .ms-liste-kopf em { font: 600 10px ui-monospace, Menlo, monospace; letter-spacing: .14em; }
+  #marktshow .ms-k em.ms-h1 { font-size: 11px; font-weight: 400; opacity: .8; }
   #marktshow .ms-k i { display: none; }
   #marktshow .ms-raster.hervor .ms-k:not(.dick) { opacity: .32; }
-  #marktshow .ms-k.dick { grid-column: span 2; grid-row: span 2; padding: 14px 16px; border-width: 2px; border-left-width: 5px; z-index: 1;
+  #marktshow .ms-k.dick { padding: 12px 14px; border-width: 2px; border-left-width: 6px; z-index: 1; margin: 3px 0;
     background: color-mix(in srgb, var(--k) 16%, rgba(0,0,0,.5)); border-color: var(--k);
     box-shadow: 0 0 32px color-mix(in srgb, var(--k) 45%, transparent), inset 0 0 22px color-mix(in srgb, var(--k) 14%, transparent);
     animation: ms-puls 1.6s ease-in-out infinite; }
-  #marktshow .ms-k.dick b { font-size: 24px; margin-top: 4px; }
-  #marktshow .ms-k.dick span { font-size: 14px; margin-top: 4px; color: #fff; }
-  #marktshow .ms-k.dick em { font-size: 20px; margin-top: 4px; }
-  #marktshow .ms-k.dick i { display: block; font: 700 9.5px ui-monospace, Menlo, monospace; font-style: normal; letter-spacing: .16em; color: var(--k); }
+  #marktshow .ms-k.dick b { font-size: 22px; overflow: visible; }
+  #marktshow .ms-k.dick span { font-size: 16px; color: #fff; }
+  #marktshow .ms-k.dick em { font-size: 19px; }
+  #marktshow .ms-k.dick u { height: 10px; }
+  #marktshow .ms-k.dick i { display: block; font: 700 9.5px ui-monospace, Menlo, monospace; font-style: normal; letter-spacing: .16em; color: var(--k); margin-top: 3px; }
   #marktshow .ms-k.stark { --k: #4dffa6; } #marktshow .ms-k.schwach { --k: #ff5d6c; } #marktshow .ms-k.kauf, #marktshow .ms-k.kauf2 { --k: #ffb340; }
   @keyframes ms-puls { 50% { box-shadow: 0 0 46px color-mix(in srgb, var(--k) 65%, transparent), inset 0 0 26px color-mix(in srgb, var(--k) 20%, transparent); } }
   #marktshow .ms-stimmung { display: flex; height: 6px; border-radius: 3px; overflow: hidden; margin: -4px 0 12px; background: rgba(255,255,255,.08); }
@@ -70,9 +79,11 @@
   @media (max-width: 760px) {
     #marktshow { top: calc(58px + env(safe-area-inset-top, 0px)); }
     #marktshow .ms-fenster { padding: 12px 12px 10px; }
-    #marktshow .ms-raster { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); max-height: 52vh; gap: 5px; }
-    #marktshow .ms-k { padding: 5px 7px; } #marktshow .ms-k b { font-size: 11.5px; }
-    #marktshow .ms-k.dick b { font-size: 19px; } #marktshow .ms-k.dick em { font-size: 16px; } #marktshow .ms-k.dick span { font-size: 12px; }
+    #marktshow .ms-raster { max-height: 54vh; }
+    #marktshow .ms-k, #marktshow .ms-liste-kopf { grid-template-columns: 20px minmax(48px, 1fr) minmax(64px, auto) 62px; gap: 8px; }
+    #marktshow .ms-k u, #marktshow .ms-liste-kopf u, #marktshow .ms-h1 { display: none; }
+    #marktshow .ms-k { padding: 5px 8px; } #marktshow .ms-k b { font-size: 12px; } #marktshow .ms-k span { font-size: 11px; }
+    #marktshow .ms-k.dick b { font-size: 18px; } #marktshow .ms-k.dick em { font-size: 15px; } #marktshow .ms-k.dick span { font-size: 13px; }
     #marktshow .ms-zahl { font-size: 36px; }
   }`;
   document.head.appendChild(css);
@@ -98,11 +109,14 @@
     const st = d.stimmung || {};
     const n = d.maerkte.length;
     const auf = st.steigend ?? d.maerkte.filter((m) => m.tag > 0).length, ab = st.fallend ?? d.maerkte.filter((m) => m.tag < 0).length;
-    const kacheln = d.maerkte.map((m) => `<div class="ms-k" data-sym="${esc(m.symbol)}" style="--k:${m.tag == null ? "#777" : m.tag >= 0 ? "#4dffa6" : "#ff5d6c"}">
-      <i></i><b>${esc(kurz(m.symbol))}</b><span>${esc(preis(m.kurs))}</span><em class="${kl(m.tag)}">${esc(pz(m.tag))}</em></div>`).join("");
+    // v17.10.0 (Kevins Wunsch): als Liste, Zeile für Zeile – Rang, Münze, Kurs, Balken, heute, 1 Std.
+    const maxAbs = Math.max(1, ...d.maerkte.map((m) => Math.abs(m.tag || 0)));
+    const kacheln = d.maerkte.map((m, i) => `<div class="ms-k" data-sym="${esc(m.symbol)}" style="--k:${m.tag == null ? "#777" : m.tag >= 0 ? "#4dffa6" : "#ff5d6c"}">
+      <small>${i + 1}</small><b>${esc(kurz(m.symbol))}<i></i></b><span>${esc(preis(m.kurs))}</span>
+      <u><s style="width:${Math.round((Math.abs(m.tag || 0) / maxAbs) * 100)}%"></s></u><em class="${kl(m.tag)}">${esc(pz(m.tag))}</em><em class="ms-h1 ${kl(m.h1)}">${m.h1 == null ? "" : `${esc(pz(m.h1))} 1h`}</em></div>`).join("");
     return `<div class="ms-kopf"><b>◆ ${n} MÄRKTE · REVOLUT X</b><span>▲ <span class="pos" style="display:inline">${auf}</span> steigen · ▼ <span class="neg" style="display:inline">${ab}</span> fallen${st.wort ? ` · Stimmung ${esc(st.wort)}` : ""}${st.median24 != null ? ` · Mittel ${esc(pz(st.median24))}` : ""}</span></div>
       <div class="ms-stimmung"><span class="pos" style="width:${n ? (auf / n) * 100 : 0}%"></span><span style="flex:1"></span><span class="neg" style="width:${n ? (ab / n) * 100 : 0}%"></span></div>
-      <div class="ms-raster">${kacheln}</div>`;
+      <div class="ms-liste-kopf"><small>#</small><b>MÜNZE</b><span>KURS</span><u></u><em>HEUTE</em><em class="ms-h1">1 STD.</em></div><div class="ms-raster">${kacheln}</div>`;
   }
 
   function hervorheben(el, hervor = []) {
