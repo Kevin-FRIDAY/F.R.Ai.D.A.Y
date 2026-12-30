@@ -31,7 +31,9 @@ export const LAENDER = {
   finnland: L("finnland", "helsinki"), estland: L("estland", "tallinn"), russland: L("russland", "sibirien"), usa: L("usa", "amerika", "alaska", "vereinigte staaten", "vereinigten staaten"),
   china: L("china", "festland china"), taiwan: L("taiwan"), korea: L("südkorea", "suedkorea", "korea"), japan: L("japan"),
   italien: L("italien", "sizilien", "rom"), tunesien: L("tunesien"), irland: L("irland", "dublin"), wales: L("wales"),
-  jemen: L("jemen", "arabien"), dschibuti: L("dschibuti", "djibouti"), istanbul_eu: L("europa (istanbul)"), istanbul_as: L("asien"),
+  jemen: L("jemen", "arabien"), dschibuti: L("dschibuti", "djibouti"),
+  norwegen: L("norwegen", "norway", "oslo"), albanien: L("albanien", "albania"), aegypten: L("ägypten", "aegypten", "egypt"),
+  saudiarabien: L("saudi-arabien", "saudi arabien", "saudiarabien"), istanbul_eu: L("europa (istanbul)"), istanbul_as: L("asien"),
 };
 // [Land A, Land B, Name, Portal A, Portal B]
 export const MEERENGEN = [
@@ -47,6 +49,12 @@ export const MEERENGEN = [
   ["wales", "irland", "Irische See", { lat: 53.3100, lon: -4.6300, name: "Holyhead" }, { lat: 53.3450, lon: -6.1900, name: "Dublin" }],
   ["england", "irland", "Irische See", { lat: 53.3100, lon: -4.6300, name: "Holyhead (Wales)" }, { lat: 53.3450, lon: -6.1900, name: "Dublin" }],
   ["jemen", "dschibuti", "Bab al-Mandab", { lat: 12.6900, lon: 43.4500, name: "Ras Mnheli (Jemen)" }, { lat: 12.4700, lon: 43.3300, name: "Ras Siyyan (Dschibuti)" }],
+  // v17.8.2: Live-Test – „Verbinde Deutschland und Schweden“ rechnete von Landesmitte zu Landesmitte (980 km) statt übers Meer
+  ["deutschland", "schweden", "Ostsee (Rügen – Schonen)", { lat: 54.5160, lon: 13.6430, name: "Sassnitz (Rügen)" }, { lat: 55.3700, lon: 13.1570, name: "Trelleborg" }],
+  ["daenemark", "norwegen", "Skagerrak", { lat: 57.5930, lon: 9.9630, name: "Hirtshals" }, { lat: 58.1450, lon: 7.9950, name: "Kristiansand" }],
+  ["schweden", "finnland", "Kvarken", { lat: 63.6880, lon: 20.3500, name: "Holmsund (Umeå)" }, { lat: 63.0950, lon: 21.6150, name: "Vaasa" }],
+  ["italien", "albanien", "Straße von Otranto", { lat: 40.1450, lon: 18.4900, name: "Otranto" }, { lat: 40.4100, lon: 19.3100, name: "Karaburun (Vlorë)" }],
+  ["aegypten", "saudiarabien", "Straße von Tiran", { lat: 27.9100, lon: 34.4300, name: "Ras Nasrani (Sinai)" }, { lat: 27.9500, lon: 34.6000, name: "Ras Hamid" }],
   ["istanbul_eu", "istanbul_as", "Bosporus", { lat: 41.0090, lon: 28.9750, name: "Sirkeci (Europa)" }, { lat: 41.0220, lon: 29.0150, name: "Üsküdar (Asien)" }],
 ];
 const norm = (s) => String(s || "").toLowerCase().trim().replace(/^(?:der|die|das|dem|den)\s+/, "");

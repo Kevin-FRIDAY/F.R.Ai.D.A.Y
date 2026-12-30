@@ -278,7 +278,11 @@ def kamera(objs):
     bpy.context.scene.collection.objects.link(cam)
     cam.data.lens = 35
     richtung = Vector((0.5, -0.8, 0.42 if flach else 0.45)).normalized()
-    cam.location = mitte + richtung * gross * (0.98 if flach else 1.12)  # v8.4.0: etwas weiter weg, nichts abgeschnitten
+    # v17.8.2 (Live-Test Holzhocker): Bei hohen Teilen schnitt das 16:9-Bild oben ab. Abstand jetzt so, dass die
+    # ganze Hüllkugel in den engeren (senkrechten) Bildwinkel passt – nie näher als vorher.
+    halb_hoch = math.atan((36 * 9 / 16) / 2 / cam.data.lens)
+    passt = (gross / 2) / math.sin(halb_hoch) * 1.04
+    cam.location = mitte + richtung * (gross * 0.98 if flach else max(gross * 1.12, passt))
     cam.rotation_euler = (mitte - cam.location).to_track_quat("-Z", "Y").to_euler()
     cam.data.clip_start = max(0.01, gross / 2000); cam.data.clip_end = gross * 30
     bpy.context.scene.camera = cam

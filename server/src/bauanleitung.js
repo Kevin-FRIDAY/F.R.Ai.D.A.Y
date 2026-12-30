@@ -93,7 +93,8 @@ function solarZeigen(s) {
   return { answer: "Klar, Boss. Ich zeige dir an einem Tisch aus dem Park, wie ich die Solarmodule aufbaue.", actions: [`solartisch:${s.plan.id}`] };
 }
 function teilZeigen(g, wort) {
-  const schritte = g.job.ergebnis.schritte || [];
+  // v17.8.2 (Live-Test Öresund): Meeresbrücken legen die Bauschritte unter ergebnis.plan ab – sonst hieß es „kein Teil“.
+  const schritte = g.job.ergebnis.schritte?.length ? g.job.ergebnis.schritte : g.job.ergebnis.plan?.schritte || [];
   const x = schrittFuer(schritte, wort);
   if (!x) return { answer: "Bei diesem Bau gibt es kein Teil, das ich dir einzeln zeigen kann.", actions: [] };
   const p = bauteilPlanen(x.s, { wort, werk: g.job.ergebnis.werte?.typName || "" });

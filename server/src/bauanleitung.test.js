@@ -103,3 +103,18 @@ test("Bauteil im Detail: Pfeiler mit Gründung, Bewehrung, Schalung, Takten; Üb
   assert.ok(ub.stuecke.some((s) => s.mat === "asphalt_rot") && ub.stuecke.some((s) => s.mat === "abdichtung"), "echter Ausbau aus dem Plan");
   assert.ok(ub.mass.tiefe < 2, "keine Pfeiler unter dem Abschnitt");
 });
+
+// v17.8.2 Live-Test: Öresund-Brücke → „zeig mir, wie so ein Brückenteil aufgebaut wird“ sagte „kein Teil“,
+// weil Meeresbrücken ihre Bauschritte unter ergebnis.plan ablegen.
+import { bemesseMeerBruecke, teileMeerBruecke } from "./meerbruecke.js";
+test("Brückenteil auch bei einer Meeresbrücke (Schritte unter ergebnis.plan)", async () => {
+  const A = { lat: 55.61, lon: 12.65 }, B = { lat: 55.56, lon: 12.9 };
+  const prof = Array.from({ length: 100 }, (_, i) => {
+    const s = (i / 99) * 7200, meer = s > 300 && s < 6900;
+    return { lat: A.lat + (B.lat - A.lat) * (i / 99), lon: A.lon + (B.lon - A.lon) * (i / 99), s, z: meer ? -(5 + 10 * Math.sin(((s - 300) / 6600) * Math.PI)) : 3, meer };
+  });
+  const schritte = teileMeerBruecke(bemesseMeerBruecke(prof));
+  G._testJob({ ergebnis: { art: "bruecke", titel: "Öresund-Brücke", plan: { schritte } } });
+  const t = await quickCommand("zeig mir, wie so ein Brückenteil aufgebaut wird");
+  assert.match(t.actions[0] || "", /^bauteil:/, t.answer);
+});

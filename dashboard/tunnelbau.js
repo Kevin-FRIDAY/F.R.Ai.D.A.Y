@@ -88,7 +88,8 @@
     const s = Number(d.stelle) || 0;
     let ziel = 0;
     stellen.forEach((x, k) => { if (x >= 0 && x <= s + 2) ziel = k; });
-    if (d.ende) ziel = REIHE.length - 1;
+    // v17.8.2: Bricht die Stimme vorzeitig ab (stumm, kein Ton), nicht alles überspringen – der Takt baut weiter.
+    if (d.ende) { if (schritt >= REIHE.length - 1 - 1) ziel = REIHE.length - 1; else { ziel = schritt; sprachZuletzt = 0; } }
     zuSchritt(ziel);
   });
 
