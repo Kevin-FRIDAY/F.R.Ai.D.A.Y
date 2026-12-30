@@ -38,3 +38,7 @@ Das Menü (runder Knopf unten rechts) und alle Untermenüs sehen in diesem Desig
 Die Figur läuft jetzt mit bis zu 60 Bildern pro Sekunde, auch auf dem iPhone (vorher 30). Friday misst dabei laufend mit: schafft das Gerät es nicht, rechnet sie erst mit etwas weniger Pixeln und erst ganz am Ende mit 30 Bildern pro Sekunde. So bleibt die Bewegung gleichmäßig, statt zu ruckeln. Außerdem ist die Lichtsäule um Friday breiter, mit mehr aufsteigenden Lichtpunkten.
 
 Der Kreis am Sockel zeigt jetzt Fridays Zustand in Farbe, wie früher der Ring um den Kopf: **grün** = Friday spricht, **gelb** (pulsiert) = Hinweis oder Update, **rot** (pulsiert) = etwas geht nicht. Ist er nur weiß, ist alles in Ordnung. Darunter steht dann kurz der Grund. Antippen öffnet die passende Stelle, zum Beispiel das Update, und ✕ blendet einen gelben Hinweis aus.
+
+## v17.10.0: Einstellungen in der Lunge
+
+„Friday, öffne die Einstellungen“ (oder Einstellungen im Menü): Die Kamera fährt in Fridays Brust. Dort atmen ihre zwei Lungenflügel aus Licht, mit Bronchien, durch die die Luft als Lichtpuls strömt. Danach öffnen sich die Einstellungen aus der Mitte. Schließt du sie, fährt die Kamera wieder heraus. Bei der Design-Vorschau (Einstellungen eingeklappt) fährt sie sofort heraus, damit du das Dashboard siehst.

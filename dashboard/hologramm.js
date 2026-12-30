@@ -416,6 +416,56 @@
 
     // ---------- Nervensystem im Kopf (Gehirn, Wissen, Datenbank): Kamera fährt in den Kopf, innen Neuronen + Bahnen ----------
     const KOPF = welt([317, 120], -0.01);           // Mitte des Schädels
+
+    // ---------- Lunge (Einstellungen, v17.10.0): Kamera fährt in die Brust, zwei atmende Lungenflügel aus Licht ----------
+    const LUNGE = welt([317, 445], -0.02);
+    const lunge = new THREE.Group(); lunge.position.copy(LUNGE); lunge.visible = false; scene.add(lunge);
+    const lungeUni = { a: { value: 0 }, t: uni.t };
+    {
+      const pts = [];
+      for (const seite of [-1, 1]) for (let i = 0; i < 2600; i++) {
+        let x, y, z, ok = false;
+        while (!ok) {
+          x = Math.random() * 2 - 1; y = Math.random() * 2 - 1; z = Math.random() * 2 - 1;
+          const breite = 0.45 + 0.55 * Math.min(1, (1 - y) * 0.85);   // oben spitz, unten breit
+          const innen = seite * x < -0.55 + (seite > 0 ? 0.25 * Math.max(0, -y) : 0); // Herz-Einbuchtung links unten
+          ok = (x / breite) ** 2 + y * y + z * z < 1 && !innen;
+        }
+        pts.push(seite * 0.05 + x * 0.042, y * 0.088 - 0.005, z * 0.04);
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+      lunge.add(new THREE.Points(g, new THREE.ShaderMaterial({
+        uniforms: { a: lungeUni.a, t: uni.t, pGr: uni.pGr }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: `uniform float pGr; uniform float t; varying float h; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.);
+          h = pow(.5 + .5 * sin(t * 2. + position.y * 90. + position.x * 40.), 6.);
+          gl_PointSize = clamp(.0013 * pGr / -mv.z, 1.5, 5.) * (1. + h); gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `uniform float a; varying float h; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard;
+          gl_FragColor = vec4(mix(vec3(.45, .75, 1.), vec3(1.), h), smoothstep(.5, .1, d) * (.7 + h * .8) * a); }`,
+      })));
+      // Luftröhre + Bronchien als verzweigter Baum
+      const lp = [], zf = [];
+      // Äste bleiben im Lungenflügel (Ellipse je Seite), sonst wird es ein Baum statt einer Lunge
+      const drin = (x, y) => ((Math.abs(x) - 0.05) / 0.046) ** 2 + ((y + 0.005) / 0.09) ** 2 < 1;
+      const ast = (x, y, z, wx, wy, len, tiefe) => {
+        const x2 = x + wx * len, y2 = y + wy * len, z2 = z + (Math.random() - 0.5) * len * 0.6, r = Math.random();
+        if (tiefe > 0 && !drin(x2, y2)) return;
+        lp.push(x, y, z, x2, y2, z2); zf.push(r, r);
+        if (tiefe >= 7) return;
+        for (const k of [-1, 1]) { const w = (0.22 + Math.random() * 0.3) * k, c = Math.cos(w), sn = Math.sin(w);
+          ast(x2, y2, z2, wx * c - wy * sn, wx * sn + wy * c, len * 0.76, tiefe + 1); }
+      };
+      lp.push(0, 0.12, 0, 0, 0.05, 0); zf.push(0.3, 0.3);
+      ast(0, 0.05, 0, -0.55, -0.83, 0.036, 0); ast(0, 0.05, 0, 0.55, -0.83, 0.036, 0);
+      const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(lp, 3)); lg.setAttribute("zf", new THREE.Float32BufferAttribute(zf, 1));
+      lunge.add(new THREE.LineSegments(lg, new THREE.ShaderMaterial({
+        uniforms: lungeUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: `attribute float zf; varying float f; varying vec3 p; void main(){ f = zf; p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+        fragmentShader: `uniform float a; uniform float t; varying float f; varying vec3 p;
+          void main(){ float puls = pow(.5 + .5 * sin(t * 3. - p.y * 70. + f * 6.), 8.);   // Luftstrom von oben nach unten
+            vec3 c = mix(vec3(.55, .82, 1.), vec3(1., .62, .28), step(.82, f));
+            gl_FragColor = vec4(c, (.4 + puls * .9) * a); }`,
+      })));
+    }
     const netz = new THREE.Group(); netz.position.copy(KOPF); netz.visible = false; scene.add(netz);
     const netzUni = { a: { value: 0 }, t: uni.t };
     {
@@ -567,7 +617,19 @@
         const s0 = this.festS != null ? this.festS : this.intro ? (jetzt - this.intro) / 1000 : -1; // festS nur für Test-Bilder
         const s = s0;
         let camFahrt = 0;
-        if (s >= 0 && this.szene === "kopf") {
+        if (s >= 0 && this.szene === "lunge") {
+          // Einstellungen: Kamera fährt in die Brust → Lunge atmet → Einstellungen gehen aus der Mitte auf.
+          // Fenster zu → Kamera fährt wieder heraus.
+          const raus = this.rausSeit ? (jetzt - this.rausSeit) / 1000 : 0;
+          const sk = Math.min(s, 2.4);
+          camFahrt = ss(0.2, 1.9, sk) * (1 - ss(0, 1.3, raus));
+          lunge.visible = true;
+          lungeUni.a.value = ss(0.8, 1.6, sk) * (1 - ss(0, 0.6, raus));
+          lunge.scale.setScalar(1 + 0.04 * Math.sin(t * 1.7));   // Atmen
+          lunge.rotation.y = Math.sin(t * 0.35) * 0.3;
+          if (s > 2.3 && !this.aufGemeldet) { this.aufGemeldet = true; this.beiAuf?.(new THREE.Vector3(0, 0, 0)); }
+          if (this.rausSeit && raus > 1.4) { this.intro = 0; this.rausSeit = 0; this.aufGemeldet = false; lunge.visible = false; camFahrt = 0; }
+        } else if (s >= 0 && this.szene === "kopf") {
           // Augen leuchten kurz → Kamera fährt in den Kopf → sie bleibt drin: Nervensystem mit allen Daten zum Antippen.
           // Raus (✕/Esc/Fenster zu): Kamera fährt zurück. „Fenster öffnen“ zeigt das normale Fenster darüber.
           const raus = this.rausSeit ? (jetzt - this.rausSeit) / 1000 : 0;
@@ -633,8 +695,9 @@
         // Kamera: in Ruhe fest, bei der Kopf-Szene fährt sie bis in den Schädel; Figur wird dabei durchsichtig
         if (camFahrt > 0 || this.camWarBewegt) {
           const k = camFahrt * camFahrt * (3 - 2 * camFahrt);
-          cam.position.lerpVectors(camBasis, new THREE.Vector3(KOPF.x, KOPF.y + 0.005, KOPF.z + 0.125), k);
-          cam.lookAt(new THREE.Vector3().lerpVectors(camZiel, KOPF, Math.min(1, k * 1.6)));
+          const imBauch = this.szene === "lunge", Z = imBauch ? LUNGE : KOPF;
+          cam.position.lerpVectors(camBasis, new THREE.Vector3(Z.x, Z.y + 0.005, Z.z + (imBauch ? 0.42 : 0.125)), k);
+          cam.lookAt(new THREE.Vector3().lerpVectors(camZiel, Z, Math.min(1, k * 1.6)));
           uni.staerke.value *= 1 - ss(0.45, 0.85, camFahrt);   // Kopf verschwindet ganz, nur das Nervensystem bleibt
           funkenMat.opacity = 0.6 * (1 - ss(0.2, 0.6, camFahrt));
           this.camWarBewegt = camFahrt > 0;
@@ -658,10 +721,10 @@
   }
 
   // Pause, wenn ein Fenster offen ist (verdeckt die Startseite) oder die Seite im Hintergrund liegt
-  const SZENEN = { lage: "globus", markt: "markt", werkstatt: "werkstatt", brain: "kopf", wissen: "kopf", wachstum: "kopf", cockpit: "kopf", dienste: "kopf", apps: "kopf" };
+  const SZENEN = { lage: "globus", markt: "markt", werkstatt: "werkstatt", brain: "kopf", wissen: "kopf", wachstum: "kopf", cockpit: "kopf", dienste: "kopf", apps: "kopf", settings: "lunge" };
   const beobachtet = new Set();
   const sichtbar = (el) => el && !el.classList.contains("hidden") && !el.classList.contains("hg-versteckt") && !el.classList.contains("hg-auf");
-  const fensterOffen = () => [...document.querySelectorAll(".sheet:not(.set-mini)")].some(sichtbar) || Object.keys(SZENEN).some((id) => sichtbar($(id)));
+  const fensterOffen = () => [...document.querySelectorAll(".sheet:not(.set-mini)")].some(sichtbar) || Object.keys(SZENEN).some((id) => sichtbar($(id)) && !$(id).classList.contains("set-mini"));
   const pausiert = () => !istAn() || document.hidden || fensterOffen();
 
   // Lagezentrum / Markt / Werkstatt geht auf → erst die Szene über der Hand, dann öffnet sich das Fenster daraus.
@@ -690,9 +753,11 @@
           setTimeout(() => el.classList.remove("hg-versteckt"), 4000 + (szene === "markt" || szene === "werkstatt" ? 0 : HAND_HALTEN * 1000));
           weiter();
         }
+        // Einstellungen-Vorschau (klein eingeklappt): raus aus der Lunge, damit man das Dashboard sieht
+        if (offen && szene === "lunge" && el.classList.contains("set-mini") && gl && gl.szene === "lunge" && gl.intro && !gl.rausSeit) gl.kopfRaus?.();
         if (!offen && warOffen) {
           el.classList.remove("hg-versteckt", "hg-auf");
-          if (gl && gl.szene === szene) { if (szene === "kopf" && gl.intro) { gl.kopfRaus?.(); } else gl.intro = 0; }
+          if (gl && gl.szene === szene) { if ((szene === "kopf" || szene === "lunge") && gl.intro) { gl.kopfRaus?.(); } else gl.intro = 0; }
           weiter();
         }
         warOffen = offen;
