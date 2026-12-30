@@ -13,6 +13,7 @@
   const istAn = () => html.dataset.design === "hologramm";
   const BILD = "designs/hologramm-figur.jpg"; // 620×1740, Füße 25 px über der Unterkante
   const BILD_B = 620, BILD_H = 1740;
+  const HAND_HALTEN = 1.5; // v17.9.1: Sekunden, die die Hand mit dem Globus länger offen bleibt (Lagezentrum lädt fertig)
 
   let kopfUi = null;
   const ringZustand = { zustand: "", text: "" };
@@ -563,7 +564,8 @@
         // Szene: Hand öffnet sich → Globus/Zeichen schwebt darüber → sie schaut es an, Augen leuchten → Fenster öffnet sich daraus
         // linke Hand = Globus (Lagezentrum), rechte Hand = Markt-Tafel oder Zahnräder (Werkstatt)
         let rechtsA = 0;
-        const s = this.festS != null ? this.festS : this.intro ? (jetzt - this.intro) / 1000 : -1; // festS nur für Test-Bilder
+        const s0 = this.festS != null ? this.festS : this.intro ? (jetzt - this.intro) / 1000 : -1; // festS nur für Test-Bilder
+        const s = s0;
         let camFahrt = 0;
         if (s >= 0 && this.szene === "kopf") {
           // Augen leuchten kurz → Kamera fährt in den Kopf → sie bleibt drin: Nervensystem mit allen Daten zum Antippen.
@@ -577,8 +579,11 @@
           if (!this.ziehen) netz.rotation.y += dt * 0.05;
           if (s > 2.2 && !this.aufGemeldet) { this.aufGemeldet = true; this.imKopf = true; kopfUi?.zeigen(true); }
           if (this.rausSeit && raus > 1.4) { this.intro = 0; this.rausSeit = 0; this.aufGemeldet = false; this.imKopf = false; uni.augen.value = 0; netz.visible = false; camFahrt = 0; netzUni.wahl.value = -1; }
-        } else if (s >= 0) {
+        } else if (s0 >= 0) {
           const rechts = this.szene === "markt" || this.szene === "werkstatt";
+          // v17.9.1 (Kevin): Beim Globus hält Friday die Hand 1,5 s länger offen, damit das Lagezentrum
+          // dahinter fertig lädt – die Zeit bleibt stehen, sobald der Globus voll über der Hand schwebt.
+          const s = rechts ? s0 : s0 < 1.4 ? s0 : Math.max(1.4, s0 - HAND_HALTEN);
           const handA = ss(0, 0.6, s) * (1 - ss(3.0, 3.6, s));
           const gA = ss(0.4, 1.4, s) * (1 - ss(2.9, 3.4, s));
           const groesse = 0.085 * (0.25 + 0.75 * ss(0.4, 1.4, s)) * (1 + ss(2.4, 3.2, s) * 1.6);
@@ -682,7 +687,7 @@
             setTimeout(() => el.classList.remove("hg-auf"), 1100);
           };
           // Sicherheitsnetz: spätestens nach 4 s ist das Fenster sichtbar (nicht beim Kopf: dort entscheidet Kevin)
-          setTimeout(() => el.classList.remove("hg-versteckt"), 4000);
+          setTimeout(() => el.classList.remove("hg-versteckt"), 4000 + (szene === "markt" || szene === "werkstatt" ? 0 : HAND_HALTEN * 1000));
           weiter();
         }
         if (!offen && warOffen) {
