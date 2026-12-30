@@ -133,6 +133,7 @@
     }
     if (!m && Date.now() > befehlBis) {
       const w = text.split(/\s+/);
+      if (/\p{L}{2,}/u.test(text)) window.FridayKlatschen?.sprache?.(); // v17.9.1: Sprache im Raum → Klatschen zählt nicht
       diag(`Whisper hörte ohne „Friday“: „${w.slice(0, 3).join(" ")}${w.length > 3 ? " …" : ""}“`);
       live("👂 " + w.slice(0, 6).join(" ") + (w.length > 6 ? " …" : ""));
       return;

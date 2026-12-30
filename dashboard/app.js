@@ -2429,6 +2429,8 @@
     befehlEnde();
     if (whisper || (folge && !frage) || busy || speaking) return; // im langen Gespräch ist Stille ein normales Ende
     if (Date.now() - nichtsGehoertZeit < 20000) return;
+    // v17.9.1: Nach dem Klatschen still bleiben – war es ein Fehlalarm (Fernseher), redet Friday sonst ungefragt.
+    if (Date.now() - (ohr.klatschZeit || 0) < 30000) { diag.schritt("Befehls-Fenster nach Klatschen abgelaufen: still", "info"); befehlEnde(); return; }
     nichtsGehoertZeit = Date.now();
     const satz = mikro ? "Ich habe nichts verstanden, Boss. Sag einfach nochmal Friday und dann deinen Wunsch."
       : "Mein Mikrofon ist nicht angesprungen, Boss. Tipp einmal auf den Bildschirm und sag dann nochmal Friday.";
@@ -2637,6 +2639,7 @@
   window.Friday.klatschWeck = (gruss, { frage = false, art = "kurz" } = {}) => {
     if (busy || speaking || ohr.modus === "befehl" || callActive) return false;
     diag.schritt("👏 Geklatscht: Friday hört zu");
+    ohr.klatschZeit = Date.now();
     // Hat sie gefragt („Gut geschlafen?“), antwortet sie gleich passend auf deine Antwort (klatschen.js).
     ohr.klatschGruss = frage ? { art, zeit: Date.now() } : null;
     if (!window.FridayHoeren?.soll()) befehlModus({ frage });

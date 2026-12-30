@@ -197,9 +197,24 @@
     return true;
   }
   let ruheBis = 0; // kurz nach Fridays eigener Stimme nichts zählen (Echo, Lautsprecher-Knackser)
+  // v17.9.1 (Kevin: „warum fängt Friday die ganze Zeit an von allein zu reden?“): Fernseher/Video im Raum.
+  // Harte Laute in Sprache sahen wie zwei Klatscher aus, Friday grüßte ungefragt. Jetzt: Hat das Ohr in den
+  // letzten Sekunden (oder gleich danach) Sprache gehört, zählt das Klatschen nicht.
+  let spracheZuletzt = 0;
+  const SPRACHE_DAVOR = 8000, SPRACHE_DANACH = 1800;
   function wecken() {
     if (!darf() || Date.now() < ruheBis || Date.now() - letztesWecken < PAUSE_NACH_WECKEN) return;
-    letztesWecken = Date.now();
+    const t = Date.now();
+    if (t - spracheZuletzt < SPRACHE_DAVOR) { diag("👏 Klatschen ignoriert: im Raum wird gesprochen", "info"); return; }
+    // Whisper liefert den Text erst nach dem Ton – kurz warten, ob in den Klatschern Sprache steckte.
+    letztesWecken = t;
+    setTimeout(() => {
+      if (spracheZuletzt >= t - SPRACHE_DAVOR) { diag("👏 Klatschen ignoriert: im Raum wird gesprochen", "info"); return; }
+      if (!darf()) return;
+      begruessen();
+    }, SPRACHE_DANACH);
+  }
+  function begruessen() {
     let merker = {};
     try { merker = JSON.parse(lies("friday_klatsch_merker") || "{}") || {}; } catch { merker = {}; }
     const g = grussWaehlen(new Date(), merker);
@@ -286,6 +301,7 @@
   window.FridayKlatschen = Object.freeze({
     fuettern: (d, r) => fuettern(d, r, true),
     antwort: (text, art) => antwortAufGruss(text, art),
+    sprache: () => { spracheZuletzt = Date.now(); }, // v17.9.1: Ohr hat Sprache ohne „Friday“ gehört
     neuerMelder, grussWaehlen, antwortAufGruss, // für Tests
     laeuft: () => !!stream || Date.now() - gefuettertVonAussen < 2000,
   });
