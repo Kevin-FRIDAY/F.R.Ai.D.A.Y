@@ -63,7 +63,7 @@ import { quickCommand as marktplusQuick } from "./marktplus.js";
 import { quickCommand as kursQuick, spaetQuick as kursSpaetQuick } from "./kursfenster.js";
 import { quickCommand as webvergleichQuick } from "./webvergleich.js";
 import { quickCommand as wikifundQuick, ausWerkzeug as fundAusWerkzeug, ausWebsuche as fundAusWebsuche } from "./wikifunde.js";
-import { quickCommand as tradenQuick, berichtCommand as tradenBericht } from "./traden.js";
+import { quickCommand as tradenQuick, berichtCommand as tradenBericht, nimmShow as tradenShow } from "./traden.js";
 import { revxMarktBericht } from "./revolut-x-bot.js";
 import { quickCommand as routenQuick } from "./routen.js";
 import { quickCommand as fokusQuick } from "./globus-fokus.js";
@@ -298,13 +298,18 @@ export async function ask(opts) {
     // v15.1.0 Kamera → 3D: „zeig mir das (Brett) in 3D“ nach einem Kamerabild – vor dem Sprach-Herz,
     // das „das“ sonst auf einen Ort beziehen könnte (3D-Welt).
     try { res = szene3d.quick(opts, { startBuild: werkstattStart, letzterBau: letzterBau() }); } catch (err) { console.error("Kamera-3D:", err.message); }
+    // v17.10.0 Markt-Show: Ist Traden offen, erzählt Friday bei „zeig mir was zum Markt“ die Lage und zeigt dazu die Fenster.
+    if (!res && opts?.tradenOffen && opts.mode !== "translate" && !opts.image && opts.text) {
+      try { const tb = await tradenBericht(opts.text, revxMarktBericht, { tradenOffen: true }); if (tb) res = { answer: tb.answer, actions: tb.actions }; } catch (err) { console.error("Traden-Bericht:", err.message); }
+    }
     if (!res) res = await askVerstanden(opts);
     // Kamerabild merken (Fridays Auge, Vision, Foto) – für ein späteres „zeig mir das in 3D“.
     if (opts?.image && opts.mode !== "translate") { try { szene3d.merke(opts.image, opts.text, res?.answer); } catch { /* egal */ } }
     // v6.3.0 Persönlichkeit: sauberer Text für alle, Sprechtext + Stimmung fürs Vorlesen (ernste Lage → immer ernst).
     try { res = einfaerben(res, opts); } catch (err) { console.error("Persönlichkeit:", err.message); }
     // v11.2.0 Markt-Ansage: welcher Satz über welchen Markt spricht → Dashboard öffnet das passende Fenster beim Sprechen.
-    try { res = marktansageMarkieren(res, opts); } catch (err) { console.error("Markt-Ansage:", err.message); }
+    if (res?.actions?.includes("marktshow") && !res.marktshow) { const show = tradenShow(); res = show ? { ...res, marktshow: show } : { ...res, actions: res.actions.filter((a) => a !== "marktshow") }; }
+    if (!res?.marktshow) { try { res = marktansageMarkieren(res, opts); } catch (err) { console.error("Markt-Ansage:", err.message); } }
   } catch (err) {
     logbuchBefehl(opts, { answer: `Fehler: ${err.message}`, actions: [], fehler: true }, Date.now() - start);
     throw err;

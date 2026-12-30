@@ -374,6 +374,12 @@
   $("mx-vorlesen").addEventListener("click", () => {
     const l = last?.lage; if (!l?.text) return;
     const t = `${l.text}${l.naechstes?.[0] ? ` Als Nächstes: ${l.naechstes[0]}` : ""}`;
+    // v17.10.0 Markt-Show: zu jedem Satz das passende Fenster (alle Märkte, stärkste dick, Positionen …), danach wieder zu.
+    try {
+      window.FridayMarktShow?.start({ saetze: [...(l.saetze || []), ...(l.naechstes?.[0] ? [{ t: `Als Nächstes: ${l.naechstes[0]}`, szene: null }] : [])],
+        maerkte: l.maerkte || [], stimmung: l.stimmung, positionen: l.positionen || [], gruende: l.gruende || [], an: l.an, budget: l.budget },
+      { stimme: Boolean(window.Friday?.say) && document.getElementById("voice-toggle")?.checked !== false });
+    } catch { /* Show ist Beiwerk */ }
     try { if (window.Friday?.say) window.Friday.say(t); else if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(t); u.lang = "de-DE"; speechSynthesis.cancel(); speechSynthesis.speak(u); } } catch { /* Vorlesen nicht möglich */ }
   });
 

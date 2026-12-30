@@ -800,6 +800,8 @@
     const punkte = w3offen ? window.FridayWelt3d.punkte?.() || [] : (window.FridayGelaende?.blick?.() ? window.FridayGelaende.punkte?.() || [] : []);
     if (karte || punkte.length) body.karte = { ...(karte || { lat: punkte[punkte.length - 1].lat, lon: punkte[punkte.length - 1].lon }), punkte };
     if (window.FridayLage?.offen?.()) body.lage = true;
+    // v17.10.0 Markt-Show: Traden offen → „zeig mir was zum Markt“ erzählt die Lage mit passenden Fenstern.
+    if (document.getElementById("markt") && !document.getElementById("markt").classList.contains("hidden")) body.traden = true;
     // v17.0.0 Stimm-Erkennung: Wer hat das gesagt? Stimmprobe des letzten Satzes mitschicken (höchstens 1,5 s warten).
     if (opts.gesprochen && window.FridayStimmen?.probe) { try { const p = await window.FridayStimmen.probe(); if (p) body.sprecher = p; } catch { /* ohne Stimme weiter */ } }
     if ($("translate-toggle").checked) {
@@ -1065,7 +1067,9 @@
         const mpA = aktion("marktplus:");
         // v11.2.0 Markt-Ansage: Redet Friday über den Markt, geht immer das Fenster auf, über das sie gerade spricht
         // (Gold → Gold, Dollar → Dollar, Euro gegen Dollar → beide). Dann nicht zusätzlich das große Kurs-Fenster davor.
-        const ansage = hat("marktansage") && window.FridayKursAnsage?.start(data.marktansage, { stimme: $("voice-toggle")?.checked !== false && !vonUhr && !data.actions?.includes("werkstatt") });
+        // v17.10.0 Markt-Show (Traden): beim Vorlesen Satz für Satz das passende Fenster (alle Märkte, stärkste dick, Positionen …).
+        const show = hat("marktshow") && window.FridayMarktShow?.start(data.marktshow, { stimme: $("voice-toggle")?.checked !== false && !vonUhr });
+        const ansage = !show && hat("marktansage") && window.FridayKursAnsage?.start(data.marktansage, { stimme: $("voice-toggle")?.checked !== false && !vonUhr && !data.actions?.includes("werkstatt") });
         if (!ansage) window.FridayKursAnsage?.close();
         if (ansage && !String(kursA || mpA || "").includes("|prognose")) { /* Fenster folgen der Stimme */ }
         else if (kursA) window.FridayKurs?.open(kursA.slice(5));

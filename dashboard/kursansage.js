@@ -188,13 +188,14 @@
     if (plan.nr == null) plan.nr = d.nr; // die erste Ansage nach dem Start ist unsere
     if (d.nr !== plan.nr) return;
     clearTimeout(plan.notfall);
-    if (d.ende) { buehne.querySelectorAll(".ka-karte").forEach((k) => k.classList.remove("spricht")); plan.fertig = true; return; }
+    // v17.10.0: Fertig geredet → Fenster wieder zu (Kevin: öffnen, solange sie davon spricht, danach schließen).
+    if (d.ende) { buehne.querySelectorAll(".ka-karte").forEach((k) => k.classList.remove("spricht")); plan.fertig = true; const p = plan; setTimeout(() => { if (plan === p) close(); }, 2500); return; }
     const i = satzBei(d.text, d.stelle);
     if (i < 0 || i === plan.satz) return;
     plan.satz = i;
     const s = plan.saetze[i].s;
     if (s.length) zeige(s, { vergleich: s.length > 1 });
-    else buehne.querySelectorAll(".ka-karte").forEach((k) => k.classList.remove("spricht")); // Satz ohne Markt: Fenster bleibt offen
+    else zeige([]); // v17.10.0: Satz ohne Markt → Fenster zu, beim nächsten Markt geht dessen Fenster auf
   }
   window.addEventListener("friday-spricht", beimSprechen);
 
