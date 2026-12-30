@@ -28,7 +28,7 @@
     });
   }
 
-  // ---------- Lunge (v17.10.0): jeder Einstellungs-Bereich ist ein Punkt auf der Lunge, Design zeigt alle Designs ----------
+  // ---------- Lunge (v18.0.0): jeder Einstellungs-Bereich ist ein Punkt auf der Lunge, Design zeigt alle Designs ----------
   function lungeBauen() {
     const ld = document.createElement("div");
     ld.id = "hg-lunge"; ld.hidden = true;
@@ -111,7 +111,7 @@
     };
   }
 
-  // ---------- Herz (v17.10.0): System + System-Check. Werte als Punkte am Herz, jede Prüfung ein Punkt (grün/rot) ----------
+  // ---------- Herz (v18.0.0): System + System-Check. Werte als Punkte am Herz, jede Prüfung ein Punkt (grün/rot) ----------
   function herzBauen() {
     const hd = document.createElement("div");
     hd.id = "hg-herz"; hd.hidden = true;

@@ -375,7 +375,7 @@ const validImage = (img) =>
     : undefined;
 
 app.post("/api/chat", asyncRoute(async (req, res) => {
-  const { text = "", image, mode, targetLang, standort, karte, lage, sprecher } = req.body || {};
+  const { text = "", image, mode, targetLang, standort, karte, lage, traden, sprecher } = req.body || {};
   if (!text.trim() && !validImage(image)) return res.status(400).json({ error: "Keine Nachricht" });
   // v10.3.0 Geo-Bau: Mitte der offenen 3D-Karte („bau mir hier eine Brücke“)
   const kartenBlick = karte && Number.isFinite(+karte.lat) && Number.isFinite(+karte.lon) && Math.abs(+karte.lat) <= 85 && Math.abs(+karte.lon) <= 180 ? { lat: +karte.lat, lon: +karte.lon, hoehe: Number(karte.hoehe) || null, punkte: gueltigePunkte(karte.punkte) } : null;
@@ -396,6 +396,7 @@ app.post("/api/chat", asyncRoute(async (req, res) => {
     standort: st,
     karte: kartenBlick,
     sprecher: typeof sprecher === "string" ? sprecher.slice(0, 40) : undefined, // v17.0.0 Stimm-Erkennung (Kennung der Stimmprobe)
+    tradenOffen: traden === true, // v17.10.0: Traden ist offen → „zeig mir was zum Markt“ = Markt-Show
     lageOffen: lage === true, // v14.1.0: Lagezentrum ist offen → „zeig mir in den USA den Canyon“ fliegt in echtem 3D hin
   });
   res.json(result);

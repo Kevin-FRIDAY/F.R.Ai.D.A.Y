@@ -109,7 +109,7 @@ html[data-design="hologramm"].hg-imkopf #hg-buehne .hg-status, html[data-design=
   #hk-info { bottom: calc(120px + env(safe-area-inset-bottom)); }
 }
 
-/* v17.10.0 Lunge: Einstellungs-Bereiche als Punkte auf der Lunge, Design zeigt alle Designs */
+/* v18.0.0 Lunge: Einstellungs-Bereiche als Punkte auf der Lunge, Design zeigt alle Designs */
 #hg-lunge { position: fixed; inset: 0; z-index: 60; color: #fff; font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; pointer-events: none; }
 #hg-lunge[hidden] { display: none; }
 #hg-lunge > * { pointer-events: auto; }
