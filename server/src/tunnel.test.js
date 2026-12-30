@@ -118,7 +118,7 @@ test("Lagezentrum: Sprachbefehl startet den Tunnelbau", async () => {
   } finally { globalThis.fetch = altFetch; }
 });
 
-test("v17.5.1: Deutschland–Schweden und weitere Meerengen gehen übers Meer, nicht von Landesmitte zu Landesmitte", () => {
+test("v17.8.2: Deutschland–Schweden und weitere Meerengen gehen übers Meer, nicht von Landesmitte zu Landesmitte", () => {
   for (const [a, b] of [["deutschland", "schweden"], ["norwegen", "dänemark"], ["finnland", "schweden"], ["albanien", "italien"], ["ägypten", "saudi-arabien"]]) {
     const m = T.meerenge(a, b);
     assert.ok(m, `${a}–${b} fehlt`);

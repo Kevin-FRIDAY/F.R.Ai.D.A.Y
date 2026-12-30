@@ -158,7 +158,7 @@
     const s = Number(d.stelle) || 0;
     let ziel = 0;
     stellen.forEach((x, i) => { if (x >= 0 && x <= s + 2) ziel = i; });
-    // v17.5.1: Bricht die Stimme vorzeitig ab (stumm, kein Ton), nicht alles überspringen – der Takt baut weiter.
+    // v17.8.2: Bricht die Stimme vorzeitig ab (stumm, kein Ton), nicht alles überspringen – der Takt baut weiter.
     if (d.ende) { if (schritt >= REIHE.length - 1 - 1) ziel = REIHE.length - 1; else { ziel = schritt; sprachZuletzt = 0; } }
     zuSchritt(ziel);
   });
