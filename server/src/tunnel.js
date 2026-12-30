@@ -350,7 +350,7 @@ export async function planeTunnel(wunsch, hilfe = {}) {
     art: "tunnel", titel, ort: { name: `${nameA} – ${nameB}`, lat: (A.lat + B.lat) / 2, lon: (A.lon + B.lon) / 2 },
     karte: { lat: (A.lat + B.lat) / 2, lon: (A.lon + B.lon) / 2, achse: peilung(A, B), linie, gelaende: profil.map((p) => [Math.round(p.lon * 1e6) / 1e6, Math.round(p.lat * 1e6) / 1e6, Math.round(p.z * 10) / 10, p.meer ? 1 : 0]), portale: [{ lat: portA.lat, lon: portA.lon, name: nameA }, { lat: portB.lat, lon: portB.lon, name: nameB }], durchmesser: q.d ? q.d + 2 * q.t : q.hoehe, breite: q.breite || (q.roehren * (q.d + 2 * q.t) + (q.abstand || 0)), bauweise: b.art, elementLaenge: q.element || 0 },
     werte: { laenge, wasserLaenge, maxWasserTiefe, tiefster, druckBar, bauweise: b.art, nutzung: b.nutzung, monate, kosten, notausgaenge, maschinen, elemente, typName: titel, spannweite: Math.round(laenge) },
-    bau, schritte, kennzahlen, statik, skizze: skizzeTunnel({ profil, zAchse, b, q, nameA, nameB, maxWasserTiefe, unterWasser }), sprechen,
+    bau, schritte, saetze: S.map(([art, satz]) => ({ art, satz })), kennzahlen, statik, skizze: skizzeTunnel({ profil, zAchse, b, q, nameA, nameB, maxWasserTiefe, unterWasser }), sprechen,
     quellen: [...quellen, "Richtwerte Fehmarnbelt, Eurotunnel, Gotthard-Basistunnel"],
   };
 }
