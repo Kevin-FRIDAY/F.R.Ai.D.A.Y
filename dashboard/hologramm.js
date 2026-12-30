@@ -15,7 +15,7 @@
   const BILD_B = 620, BILD_H = 1740;
   const HAND_HALTEN = 1.5; // v17.9.1: Sekunden, die die Hand mit dem Globus länger offen bleibt (Lagezentrum lädt fertig)
 
-  let kopfUi = null, lungeUi = null;
+  let kopfUi = null, lungeUi = null, herzUi = null;
   const ringZustand = { zustand: "", text: "" };
   let buehne = null, gl = null, laeuft = false, gebaut = false, ladeFehler = false;
 
@@ -111,6 +111,98 @@
     };
   }
 
+  // ---------- Herz (v17.10.0): System + System-Check. Werte als Punkte am Herz, jede Prüfung ein Punkt (grün/rot) ----------
+  function herzBauen() {
+    const hd = document.createElement("div");
+    hd.id = "hg-herz"; hd.hidden = true;
+    hd.innerHTML = `
+      <div class="hl-titel"><b>FRIDAYS HERZ</b><span id="hh-unter">System wird geprüft …</span></div>
+      <div id="hh-punkte"></div>
+      <div id="hh-karte" class="hl-karte" hidden><button type="button" class="hl-zu" aria-label="Schließen">✕</button><small></small><b></b><p></p></div>
+      <div class="hk-knoepfe"><button type="button" id="hh-neu">↻ Neu prüfen</button><button type="button" id="hh-fenster">Fenster öffnen</button><button type="button" id="hh-raus">✕ Zurück</button></div>`;
+    document.body.appendChild(hd);
+    let werte = [], pruef = [], punkte = [], gewaehlt = null, takt = 0, laedt = false;
+    const H = () => window.FridayHelfer;
+    function karte(p) {
+      const k = $("hh-karte"); gewaehlt = p;
+      punkte.forEach((q) => q.el?.classList.toggle("hl-wahl", q === p));
+      if (!p) { k.hidden = true; return; }
+      k.querySelector("small").textContent = p.kicker; k.querySelector("b").textContent = p.titel; k.querySelector("p").textContent = p.text || "";
+      k.style.setProperty("--hh-farbe", p.farbe); k.hidden = false;
+    }
+    function malen() {
+      const ziel = $("hh-punkte"), anker = gl?.herzAnker?.() || { werte: [], pruef: [] };
+      const alt = gewaehlt && gewaehlt.titel;
+      // gleiche Punkte wie vorher (nur neue Live-Werte): Schilder nur auffrischen, nicht neu bauen (sonst springen sie kurz)
+      if (punkte.length === werte.length + pruef.length && punkte.every((p) => p.el)) {
+        [...werte, ...pruef].forEach((w, i) => { const p = punkte[i]; Object.assign(p, w); p.el.style.setProperty("--hh-farbe", p.farbe);
+          if (p.gross) { p.el.querySelector("b").textContent = p.wert; } });
+        if (gewaehlt) karte(gewaehlt);
+        return;
+      }
+      punkte = [
+        ...werte.map((w, i) => ({ ...w, gross: true, v: anker.werte[i % anker.werte.length], seite: anker.werte[i % anker.werte.length]?.x > 0 ? 1 : -1 })),
+        ...pruef.map((c, i) => ({ ...c, v: anker.pruef[i % anker.pruef.length] })),
+      ].filter((p) => p.v);
+      ziel.innerHTML = "";
+      for (const p of punkte) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = p.gross ? `hl-punkt ${p.seite > 0 ? "hl-r" : "hl-l"}` : "hl-punkt hh-klein";
+        b.style.setProperty("--hh-farbe", p.farbe);
+        b.innerHTML = p.gross ? `<i></i><span><em></em><b></b><small></small></span>` : `<i></i>`;
+        if (p.gross) { b.querySelector("em").textContent = p.ico; b.querySelector("b").textContent = p.wert; b.querySelector("small").textContent = p.name; }
+        b.setAttribute("aria-label", `${p.titel}: ${p.text || ""}`);
+        b.addEventListener("click", () => karte(gewaehlt === p ? null : p));
+        p.el = b; ziel.appendChild(b);
+      }
+      karte(punkte.find((p) => p.titel === alt) || null);
+    }
+    async function liveLaden() {
+      const d = await H()?.json?.("/api/system/live").catch(() => null); if (!d) return;
+      const gut = "#38e08c", mittel = "#ffc44d", schlecht = "#ff4646";
+      const ampel = (x, a, b) => (x >= b ? schlecht : x >= a ? mittel : gut);
+      const std = (s) => (s >= 86400 ? `${Math.floor(s / 86400)} T ${Math.floor(s % 86400 / 3600)} Std` : s >= 3600 ? `${Math.floor(s / 3600)} Std ${Math.floor(s % 3600 / 60)} Min` : `${Math.max(1, Math.floor(s / 60))} Min`);
+      werte = [
+        { ico: "⚙", name: "Prozessor", wert: `${d.cpu?.prozent ?? "–"} %`, farbe: ampel(d.cpu?.prozent || 0, 70, 90), kicker: "System · Prozessor", titel: `Prozessor ${d.cpu?.prozent ?? "–"} %`, text: `${d.cpu?.kerne || "?"} Kerne · ${d.cpu?.modell || ""}` },
+        { ico: "▦", name: "Arbeitsspeicher", wert: `${d.ram?.prozent ?? "–"} %`, farbe: ampel(d.ram?.prozent || 0, 75, 90), kicker: "System · Arbeitsspeicher", titel: `Arbeitsspeicher ${d.ram?.prozent ?? "–"} %`, text: `${d.ram?.belegtGB ?? "?"} von ${d.ram?.gesamtGB ?? "?"} GB belegt` },
+        { ico: "◫", name: "Speicher frei", wert: `${d.platte?.freiGB ?? "–"} GB`, farbe: ampel(d.platte?.prozent || 0, 85, 95), kicker: "System · Festplatte", titel: `${d.platte?.freiGB ?? "–"} GB frei`, text: `${d.platte?.prozent ?? "?"} % von ${d.platte?.gesamtGB ?? "?"} GB belegt` },
+        { ico: "F", name: "Friday", wert: `${d.friday?.ramMB ?? "–"} MB`, farbe: gut, kicker: "Friday · Programm", titel: `Friday braucht ${d.friday?.ramMB ?? "–"} MB`, text: `läuft seit ${std(d.friday?.laufzeit || 0)} · Daten ${d.friday?.datenMB ?? "?"} MB · Node ${d.friday?.node || ""}` },
+        { ico: "⏱", name: "Rechner läuft", wert: std(d.rechner?.laufzeit || 0), farbe: gut, kicker: "System · Rechner", titel: `Rechner läuft seit ${std(d.rechner?.laufzeit || 0)}`, text: `${d.rechner?.plattform || ""} ${d.rechner?.version || ""}` },
+      ];
+      malen();
+    }
+    async function checkLaden() {
+      if (laedt) return; laedt = true;
+      $("hh-unter").textContent = "System-Check läuft …";
+      const d = await H()?.json?.("/api/systemcheck").catch(() => null);
+      laedt = false;
+      if (!d) { $("hh-unter").textContent = "System-Check nicht erreichbar"; return; }
+      pruef = (d.checks || []).map((c) => ({ farbe: c.ok ? "#38e08c" : "#ff4646", kicker: `System-Check · ${c.ok ? "läuft" : "Störung oder aus"}`, titel: c.label, text: c.detail || "" }));
+      $("hh-unter").textContent = `System-Check: ${d.ok} von ${d.gesamt} in Ordnung · tippe auf einen Punkt`;
+      gl?.herzStatus?.(d.ok / Math.max(1, d.gesamt));
+      malen();
+    }
+    hd.querySelector(".hl-zu").addEventListener("click", () => karte(null));
+    $("hh-neu").addEventListener("click", () => { checkLaden(); liveLaden(); });
+    $("hh-raus").addEventListener("click", () => { const el = gl?.herzFenster; if (el) el.classList.add("hidden"); else gl?.kopfRaus?.(); });
+    $("hh-fenster").addEventListener("click", () => {
+      const el = gl?.herzFenster; if (!el) return;
+      herzUi.zeigen(false);
+      html.style.setProperty("--hg-x", "50%"); html.style.setProperty("--hg-y", "50%");
+      el.classList.remove("hg-versteckt"); el.classList.add("hg-auf"); setTimeout(() => el.classList.remove("hg-auf"), 1100);
+    });
+    herzUi = {
+      zeigen(an) {
+        clearInterval(takt); hd.hidden = !an;
+        html.classList.toggle("hg-imkopf", an || !$("hg-kopf")?.hidden || !$("hg-lunge")?.hidden);
+        if (an) { karte(null); malen(); liveLaden(); checkLaden(); takt = setInterval(liveLaden, 3000); }
+      },
+      offen: () => !hd.hidden,
+      lage(proj) { if (hd.hidden) return; for (const p of punkte) { const q = proj(p.v); if (p.el) p.el.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`; } },
+      _punkte: () => punkte.map((p) => ({ titel: p.titel, gross: !!p.gross })),
+    };
+  }
+
   // ---------- Oberfläche (Logo, Uhr, Zustand, Tipp-Fläche) ----------
   function buehneBauen() {
     if (buehne) return;
@@ -160,7 +252,7 @@
     kd.addEventListener("pointermove", (e) => { if (!zug || !gl) return; const dx = e.clientX - zug.x, dy = e.clientY - zug.y; zug.weg += Math.abs(dx) + Math.abs(dy); zug.x = e.clientX; zug.y = e.clientY; gl.kopfDrehen?.(dx, dy); });
     const los = (e) => { if (!zug) return; const kurz = zug.weg < 8; zug = null; if (gl) gl.ziehen = false; if (kurz) gl?.kopfTippen?.(e.clientX, e.clientY); };
     kd.addEventListener("pointerup", los); kd.addEventListener("pointercancel", () => { zug = null; if (gl) gl.ziehen = false; });
-    lungeBauen();
+    lungeBauen(); herzBauen();
     $("hg-tippen").addEventListener("click", () => $("reactor")?.click());
     // Hinweis vom Status-Ring (Update, Fehler …) unter dem Zustand; Antippen = wie das Schild am Kopf
     const hinweis = $("hg-hinweis");
@@ -550,6 +642,62 @@
             gl_FragColor = vec4(c, (.4 + puls * .9) * a); }`,
       })));
     }
+    // ---------- Herz (System + System-Check): schlagendes Herz aus Licht, Adern mit Puls ----------
+    const HERZ = welt([328, 452], -0.01);
+    const herz = new THREE.Group(); herz.position.copy(HERZ); herz.rotation.z = 0.4; herz.visible = false; scene.add(herz);
+    const herzKoerper = new THREE.Group(); herzKoerper.position.y = -0.008; herz.add(herzKoerper);
+    const herzUni = { a: { value: 0 }, t: uni.t, schlag: { value: 0 }, gesund: { value: 1 } };
+    const herzRand = [];   // Punkte auf der Vorderseite der Oberfläche (für die Daten-Punkte)
+    {
+      const S = 0.032, pts = [], rnd = [];
+      const f = (x, y, z) => (x * x + 2.25 * z * z + y * y - 1) ** 3 - x * x * y ** 3 - 0.1125 * z * z * y ** 3;   // klassische 3D-Herzform
+      while (pts.length < 3400 * 3) {
+        const x = (Math.random() * 2 - 1) * 1.25, y = Math.random() * 2.4 - 1.15, z = (Math.random() * 2 - 1) * 0.8, w = f(x, y, z);
+        if (w > 0) continue;
+        pts.push(x * S, y * S, z * S); const rand = w > -0.02; rnd.push(rand ? 1 : 0);
+        if (rand && z > 0.35 && herzRand.length < 400) herzRand.push(new THREE.Vector3(x * S, y * S, z * S));
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); g.setAttribute("rand", new THREE.Float32BufferAttribute(rnd, 1));
+      herzKoerper.add(new THREE.Points(g, new THREE.ShaderMaterial({
+        uniforms: { a: herzUni.a, t: uni.t, pGr: uni.pGr, schlag: herzUni.schlag, gesund: herzUni.gesund }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: `uniform float pGr; uniform float t; uniform float schlag; attribute float rand; varying float h; varying float r; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.);
+          h = pow(.5 + .5 * sin(t * 2.5 + position.y * 200. + position.x * 90.), 6.) * .6 + schlag * .8; r = rand;
+          gl_PointSize = clamp(.0013 * pGr / -mv.z, 1.5, 5.) * (1. + h * .7 + rand * .5); gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `uniform float a; uniform float gesund; varying float h; varying float r; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard;
+          vec3 kern = mix(vec3(1., .35, .3), vec3(1., .55, .32), gesund);   // innen warm, bei vielen Störungen röter
+          vec3 c = mix(mix(kern, vec3(.5, .8, 1.), r), vec3(1.), h * .6);
+          gl_FragColor = vec4(c, smoothstep(.5, .1, d) * (.45 + r * .4 + h * .7) * a); }`,
+      })));
+      // Adern: Aorta-Bogen + Lungen-Arterien oben, Herzkranz-Gefäße auf der Oberfläche
+      const lp = [], zf = [];
+      const linie = (punkte, id) => { for (let i = 0; i < punkte.length - 1; i++) { lp.push(...punkte[i], ...punkte[i + 1]); zf.push(id + i * 0.01, id + (i + 1) * 0.01); } };
+      const bogen = (x0, y0, x1, y1, hoch, z, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const k = i / n; return [(x0 + (x1 - x0) * k) * S, (y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * hoch) * S, z * S]; });
+      linie(bogen(0.15, 0.9, -0.9, 1.6, 1.0, 0.1), 0.1); linie(bogen(-0.15, 0.85, 0.95, 1.9, 0.5, -0.1), 0.3);
+      linie(bogen(-0.5, 1.95, -0.6, 2.6, 0, 0.1, 5), 0.5); linie(bogen(-0.2, 2.05, -0.15, 2.7, 0, 0.1, 5), 0.55); linie(bogen(0.2, 1.9, 0.35, 2.6, 0, 0.1, 5), 0.6);
+      for (let k = 0; k < 7; k++) {   // Kranzgefäße: Wege über die Vorderseite nach unten
+        let p = herzRand[(k * 53) % herzRand.length].clone().divideScalar(S); const weg = [[p.x * S, p.y * S, p.z * S]];
+        for (let i = 0; i < 9; i++) { p.y -= 0.16; p.x += (Math.random() - 0.5) * 0.25 - p.x * 0.08; const zz = Math.sqrt(Math.max(0, 1 - p.x * p.x - p.y * p.y * 0.8)) / 1.5;
+          if (f(p.x, p.y, 0) > 0) break; weg.push([p.x * S, p.y * S, (zz + 0.08) * S]); }
+        if (weg.length > 2) linie(weg, 0.7 + k * 0.03);
+      }
+      const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(lp, 3)); lg.setAttribute("zf", new THREE.Float32BufferAttribute(zf, 1));
+      herzKoerper.add(new THREE.LineSegments(lg, new THREE.ShaderMaterial({
+        uniforms: herzUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: `attribute float zf; varying float f; void main(){ f = zf; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+        fragmentShader: `uniform float a; uniform float t; uniform float schlag; varying float f;
+          void main(){ float puls = pow(.5 + .5 * sin(t * 6. - f * 60.), 10.);   // Blut strömt durch die Adern
+            vec3 c = mix(vec3(.55, .82, 1.), vec3(1., .45, .35), step(.68, f) * .7);
+            gl_FragColor = vec4(c, (.35 + puls * .8 + schlag * .4) * a); }`,
+      })));
+    }
+    // Anker für die Daten-Punkte: große Werte links/rechts am Rand, Prüfungen verteilt auf der Vorderseite
+    function herzAnker() {
+      const S = 0.032, werte = [[-1.05, 0.55], [1.05, 0.35], [-0.95, -0.1], [0.85, -0.3], [-0.45, -0.75]].map(([x, y]) => new THREE.Vector3(x * S, y * S, 0.45 * S));
+      const pruef = [], min = 0.28 * S;
+      for (const v of herzRand) { if (pruef.every((q) => q.distanceTo(v) > min)) pruef.push(v); if (pruef.length >= 48) break; }
+      const ab = (v) => v.clone().setY(v.y - 0.008);   // Herz-Körper sitzt etwas tiefer
+      return { werte: werte.map(ab), pruef: pruef.map(ab) };
+    }
     const netz = new THREE.Group(); netz.position.copy(KOPF); netz.visible = false; scene.add(netz);
     const netzUni = { a: { value: 0 }, t: uni.t };
     {
@@ -669,7 +817,9 @@
         if (neu !== aufl) { aufl = neu; groesse(); }
       },
       kopfLaden: () => kopfDatenLaden(),
-      kopfRaus() { if (!this.rausSeit) this.rausSeit = performance.now(); kopfUi?.zeigen(false); lungeUi?.zeigen(false); weiter(); },
+      kopfRaus() { if (!this.rausSeit) this.rausSeit = performance.now(); kopfUi?.zeigen(false); lungeUi?.zeigen(false); herzUi?.zeigen(false); weiter(); },
+      herzAnker: () => herzAnker(),
+      herzStatus(anteil) { herzUni.gesund.value = anteil; },
       kopfWahl(i) { netzUni.wahl.value = i; },
       kopfDrehen(dx, dy) { netz.rotation.y += dx * 0.006; netz.rotation.x = Math.max(-0.8, Math.min(0.8, netz.rotation.x + dy * 0.004)); },
       _kopfZiele() { // nur für Tests: Bildschirm-Lage der Daten-Punkte
@@ -701,7 +851,20 @@
         const s0 = this.festS != null ? this.festS : this.intro ? (jetzt - this.intro) / 1000 : -1; // festS nur für Test-Bilder
         const s = s0;
         let camFahrt = 0;
-        if (s >= 0 && this.szene === "lunge") {
+        if (s >= 0 && this.szene === "herz") {
+          // System: Kamera fährt in die Brust → Herz schlägt (lub-dub) → System-Werte und alle Prüfungen als Punkte.
+          const raus = this.rausSeit ? (jetzt - this.rausSeit) / 1000 : 0;
+          const sk = Math.min(s, 2.4);
+          camFahrt = ss(0.2, 1.9, sk) * (1 - ss(0, 1.3, raus));
+          herz.visible = true;
+          herzUni.a.value = ss(0.8, 1.6, sk) * (1 - ss(0, 0.6, raus));
+          const ph = (t % 0.95) / 0.95, schlag = Math.exp(-((ph - 0.05) ** 2) / 0.0012) + 0.6 * Math.exp(-((ph - 0.24) ** 2) / 0.0015);
+          herzUni.schlag.value = schlag;
+          herzKoerper.scale.setScalar(1 + 0.07 * schlag);
+          if (s > 2.2 && !this.aufGemeldet && !this.rausSeit) { this.aufGemeldet = true; herzUi?.zeigen(true); }
+          if (this.rausSeit && raus > 1.4) { this.intro = 0; this.rausSeit = 0; this.aufGemeldet = false; herz.visible = false; camFahrt = 0; }
+          this.herzPunkte = herzUi?.offen();
+        } else if (s >= 0 && this.szene === "lunge") {
           // Einstellungen: Kamera fährt in die Brust → Lunge atmet → Einstellungen gehen aus der Mitte auf.
           // Fenster zu → Kamera fährt wieder heraus.
           const raus = this.rausSeit ? (jetzt - this.rausSeit) / 1000 : 0;
@@ -725,7 +888,7 @@
           netz.visible = true;
           netzUni.a.value = ss(1.2, 2.0, sk) * (1 - ss(0, 0.6, raus));
           if (!this.ziehen) netz.rotation.y += dt * 0.05;
-          if (s > 2.2 && !this.aufGemeldet) { this.aufGemeldet = true; this.imKopf = true; kopfUi?.zeigen(true); }
+          if (s > 2.2 && !this.aufGemeldet && !this.rausSeit) { this.aufGemeldet = true; this.imKopf = true; kopfUi?.zeigen(true); }
           if (this.rausSeit && raus > 1.4) { this.intro = 0; this.rausSeit = 0; this.aufGemeldet = false; this.imKopf = false; uni.augen.value = 0; netz.visible = false; camFahrt = 0; netzUni.wahl.value = -1; }
         } else if (s0 >= 0) {
           const rechts = this.szene === "markt" || this.szene === "werkstatt";
@@ -781,8 +944,8 @@
         // Kamera: in Ruhe fest, bei der Kopf-Szene fährt sie bis in den Schädel; Figur wird dabei durchsichtig
         if (camFahrt > 0 || this.camWarBewegt) {
           const k = camFahrt * camFahrt * (3 - 2 * camFahrt);
-          const imBauch = this.szene === "lunge", Z = imBauch ? LUNGE : KOPF;
-          cam.position.lerpVectors(camBasis, new THREE.Vector3(Z.x, Z.y + 0.005, Z.z + (imBauch ? 0.42 : 0.125)), k);
+          const imHerz = this.szene === "herz", imBauch = this.szene === "lunge" || imHerz, Z = imHerz ? HERZ : imBauch ? LUNGE : KOPF;
+          cam.position.lerpVectors(camBasis, new THREE.Vector3(Z.x, Z.y + 0.005, Z.z + (imHerz ? (innerWidth < 600 ? 0.4 : 0.27) : imBauch ? 0.42 : 0.125)), k);
           cam.lookAt(new THREE.Vector3().lerpVectors(camZiel, Z, Math.min(1, k * 1.6)));
           uni.staerke.value *= 1 - ss(0.45, 0.85, camFahrt);   // Kopf verschwindet ganz, nur das Nervensystem bleibt
           funkenMat.opacity = 0.6 * (1 - ss(0.2, 0.6, camFahrt));
@@ -800,6 +963,11 @@
         bogen.rotation.z = -t * 0.6;
         for (let i = 0; i < N; i++) tp[i * 3 + 1] = (tp[i * 3 + 1] + tv[i] * dt) % 2;
         tg.attributes.position.needsUpdate = true;
+        if (this.herzPunkte) {
+          herz.updateMatrixWorld(); cam.updateMatrixWorld();
+          const r = cv.getBoundingClientRect(), v = new THREE.Vector3();
+          herzUi.lage((p) => { v.copy(p).applyMatrix4(herz.matrixWorld).project(cam); return { x: (v.x + 1) / 2 * r.width + r.left, y: (1 - v.y) / 2 * r.height + r.top }; });
+        }
         if (this.lungePunkte) {
           lunge.updateMatrixWorld(); cam.updateMatrixWorld();
           const r = cv.getBoundingClientRect(), v = new THREE.Vector3();
@@ -812,7 +980,9 @@
   }
 
   // Pause, wenn ein Fenster offen ist (verdeckt die Startseite) oder die Seite im Hintergrund liegt
-  const SZENEN = { lage: "globus", markt: "markt", werkstatt: "werkstatt", brain: "kopf", wissen: "kopf", wachstum: "kopf", cockpit: "kopf", dienste: "kopf", apps: "kopf", settings: "lunge" };
+  const SZENEN = { lage: "globus", markt: "markt", werkstatt: "werkstatt", brain: "kopf", wissen: "kopf", wachstum: "kopf", cockpit: "kopf", dienste: "kopf", apps: "kopf", settings: "lunge", syscheck: "herz" };
+  // Friday-System (#brain): Gehirn/Datenbank/Gedächtnis → Kopf, Übersicht/Werkzeuge (System) → Herz
+  const szeneVon = (id, el) => (id === "brain" && !["gehirn", "datenbank", "gedaechtnis"].includes(el.dataset.reiter || "") ? "herz" : SZENEN[id]);
   const beobachtet = new Set();
   const sichtbar = (el) => el && !el.classList.contains("hidden") && !el.classList.contains("hg-versteckt") && !el.classList.contains("hg-auf");
   const fensterOffen = () => [...document.querySelectorAll(".sheet:not(.set-mini)")].some(sichtbar) || Object.keys(SZENEN).some((id) => sichtbar($(id)) && !$(id).classList.contains("set-mini"));
@@ -821,7 +991,8 @@
   // Lagezentrum / Markt / Werkstatt geht auf → erst die Szene über der Hand, dann öffnet sich das Fenster daraus.
   // Gilt für alles, was diese Fenster öffnet (Sprache, Menü, Welt-Runde, Länder …), weil es am Fenster selbst hängt.
   function lageBeobachten() {
-    for (const [id, szene] of Object.entries(SZENEN)) {
+    for (const id of Object.keys(SZENEN)) {
+      let szene = SZENEN[id];
       const el = $(id);
       if (!el || beobachtet.has(el)) continue;
       beobachtet.add(el);
@@ -829,11 +1000,14 @@
       new MutationObserver(() => {
         const offen = !el.classList.contains("hidden");
         if (offen && !warOffen && istAn() && gl && !gl.intro) {
+          szene = szeneVon(id, el);
+          kopfUi?.zeigen(false); lungeUi?.zeigen(false); herzUi?.zeigen(false);   // nie zwei Bedienungen übereinander
           el.classList.add("hg-versteckt");
           el.classList.remove("hg-auf");
           gl.szene = szene; gl.intro = performance.now(); gl.aufGemeldet = false; gl.rausSeit = 0; gl.kopfFenster = szene === "kopf" ? el : null;
           if (szene === "kopf") { gl.kopfLaden?.(); weiter(); warOffen = offen; return; }   // bleibt im Kopf, bis „Fenster öffnen“ oder ✕
-          if (szene === "lunge") { weiter(); warOffen = offen; return; }   // bleibt in der Lunge, bis ein Punkt oder „Alle Einstellungen“
+          gl.herzFenster = szene === "herz" ? el : null;
+          if (szene === "lunge" || szene === "herz") { weiter(); warOffen = offen; return; }   // bleibt drin, bis ein Punkt/„Fenster öffnen“   // bleibt in der Lunge, bis ein Punkt oder „Alle Einstellungen“
           gl.beiAuf = (ndc) => {
             html.style.setProperty("--hg-x", `${((ndc.x + 1) / 2 * 100).toFixed(1)}%`);
             html.style.setProperty("--hg-y", `${((1 - ndc.y) / 2 * 100).toFixed(1)}%`);
@@ -849,7 +1023,7 @@
         if (offen && szene === "lunge" && el.classList.contains("set-mini") && gl && gl.szene === "lunge" && gl.intro && !gl.rausSeit) gl.kopfRaus?.();
         if (!offen && warOffen) {
           el.classList.remove("hg-versteckt", "hg-auf");
-          if (gl && gl.szene === szene) { if ((szene === "kopf" || szene === "lunge") && gl.intro) { gl.kopfRaus?.(); } else gl.intro = 0; }
+          if (gl && gl.szene === szene) { if ((szene === "kopf" || szene === "lunge" || szene === "herz") && gl.intro) { gl.kopfRaus?.(); } else gl.intro = 0; }
           weiter();
         }
         warOffen = offen;

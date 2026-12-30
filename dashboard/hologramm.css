@@ -158,6 +158,38 @@ html[data-design="hologramm"].hg-imkopf #hg-buehne .hg-status, html[data-design=
   #hl-karte { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 
+/* Herz: gleiche Bedienung wie die Lunge, Punkte in Ampelfarben */
+#hg-herz { position: fixed; inset: 0; z-index: 60; color: #fff; font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; pointer-events: none; }
+#hg-herz[hidden] { display: none; }
+#hg-herz > * { pointer-events: auto; }
+#hg-herz #hh-punkte { position: absolute; inset: 0; pointer-events: none; }
+#hg-herz .hl-titel { position: absolute; top: 104px; left: 34px; letter-spacing: .3em; font-size: 12px; pointer-events: none; }
+#hg-herz .hl-titel b { display: block; font-weight: 400; font-size: 15px; margin-bottom: 6px; }
+#hg-herz .hl-titel span { opacity: .6; letter-spacing: .12em; }
+#hg-herz .hl-punkt i { background: var(--hh-farbe, #dff1ff); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hh-farbe, #8fd0ff) 22%, transparent), 0 0 18px var(--hh-farbe, #5fb4ff); }
+#hg-herz .hl-punkt i::after { border-color: color-mix(in srgb, var(--hh-farbe, #8fd0ff) 60%, transparent); }
+#hg-herz .hl-punkt span b { font-variant-numeric: tabular-nums; }
+#hg-herz .hh-klein i { left: -5px; top: -5px; width: 10px; height: 10px; box-shadow: 0 0 10px var(--hh-farbe); }
+#hg-herz .hh-klein i::after { inset: -6px; animation-duration: 3.2s; }
+#hg-herz .hh-klein::before { content: ""; position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; }   /* größere Tipp-Fläche */
+#hg-herz .hh-klein.hl-wahl i { transform: scale(1.6); }
+#hg-herz .hk-knoepfe { position: absolute; bottom: 32px; left: 0; right: 0; display: flex; justify-content: center; gap: 12px; pointer-events: none; }
+#hg-herz .hk-knoepfe button { all: unset; pointer-events: auto; cursor: pointer; padding: 11px 20px; border-radius: 999px; font-size: 12px; letter-spacing: .14em;
+  border: 1px solid rgba(143, 208, 255, .45); background: rgba(10, 30, 50, .55); color: #dff1ff; box-shadow: 0 0 18px rgba(95, 180, 255, .18); }
+#hh-karte { --hh-farbe: #8fd0ff; position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); width: min(380px, calc(100vw - 32px)); padding: 14px 16px; border-radius: 14px;
+  background: rgba(4, 14, 26, .9); border: 1px solid color-mix(in srgb, var(--hh-farbe) 60%, transparent); box-shadow: 0 0 30px color-mix(in srgb, var(--hh-farbe) 25%, transparent); }
+#hh-karte[hidden] { display: none; }
+#hh-karte small { display: block; font-size: 11px; letter-spacing: .1em; color: var(--hh-farbe); margin-bottom: 4px; padding-right: 28px; }
+#hh-karte b { display: block; font-size: 16px; font-weight: 500; margin-bottom: 4px; }
+#hh-karte p { margin: 0; font-size: 13px; opacity: .8; }
+#hh-karte .hl-zu { all: unset; cursor: pointer; position: absolute; top: 10px; right: 12px; font-size: 14px; opacity: .7; }
+@media (max-width: 600px) {
+  #hg-herz .hl-titel { top: 96px; left: 18px; right: 18px; }
+  #hg-herz .hk-knoepfe { bottom: calc(26px + env(safe-area-inset-bottom)); gap: 8px; }
+  #hg-herz .hk-knoepfe button { padding: 10px 13px; font-size: 11px; letter-spacing: .08em; }
+  #hh-karte { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+
 /* v17.8.0 Menü + Untermenüs im Hologramm-Stil: Schwarz, feine blaue Linien, weiße Schrift – alle Bereiche gleich */
 html[data-design="hologramm"] #menu-pop,
 html[data-design="hologramm"] #menu-pop *,
