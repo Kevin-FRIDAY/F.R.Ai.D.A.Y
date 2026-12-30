@@ -52,3 +52,7 @@ Fridays Lunge bleibt offen: Jeder Bereich der Einstellungen ist ein leuchtender 
 ## v18.0.1: Kopf dreht sich zur Hand
 
 Wenn Friday den Globus oder das Markt-/Werkstatt-Zeichen über der Hand zeigt, dreht sie den Kopf jetzt deutlich weiter zur Hand und neigt ihn leicht dorthin.
+
+## v18.1.0: „Zeig mir dein Herz / deine Lunge / dein Gehirn“
+
+Sag einfach „Friday, zeig mir dein Herz“ (oder „zeig mir Herz“), „zeig mir deine Lunge“ oder „zeig mir dein Gehirn“. Friday fährt dann in ihr Herz (System und System-Check), in ihre Lunge (Einstellungen) oder in ihren Kopf (Gehirn). Geht auch mit „öffne“ statt „zeig mir“. Das läuft ohne Claude, also ohne Kosten.

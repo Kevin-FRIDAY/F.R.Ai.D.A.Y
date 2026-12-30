@@ -955,6 +955,7 @@
         if (hat("traden")) window.FridayMarkt?.open();
         if (hat("handelsbudget")) window.FridayMarkt?.openBudget();
         if (hat("gehirn")) window.FridayGehirn?.open();
+        if (hat("herz")) window.FridaySystem?.open("uebersicht");   // v18.1.0: Herz = System (Hologramm: Kamera ins Herz)
         // Gehirn-Cockpit (v1.178.0): "cockpit" oder "cockpit:<reiter>"
         const cockpitA = data.actions?.find((a) => a === "cockpit" || (typeof a === "string" && a.startsWith("cockpit:")));
         if (cockpitA) window.FridayCockpit?.open({ tab: cockpitA.startsWith("cockpit:") ? cockpitA.slice(8) : "uebersicht" });

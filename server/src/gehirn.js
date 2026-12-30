@@ -133,6 +133,11 @@ export function quickCommand(text, opts = {}) {
   const t = String(text || "").toLowerCase().replace(/[„“”"'!?.,:;-]/g, " ").replace(/\s+/g, " ").trim()
     .replace(/^(?:hey |hallo |hi |ok |okay )?(?:friday|freitag|fraiday)(?: |$)/, "").trim()
     .replace(/^(?:bitte |kannst du (?:mir )?(?:bitte )?|könntest du (?:mir )?(?:bitte )?)/, "").trim();
+  // v18.1.0: Fridays Körper – Herz = System + System-Check, Lunge = Einstellungen (im Hologramm fährt die Kamera hinein)
+  const organ = (wort) => new RegExp(`^(?:öffne|oeffne|zeig|zeige|mach)(?: mir)?(?: mal)? (?:das |dein |deine |mein |meine |fridays |den |deinen |die )?${wort}(?: auf| bitte)?$`).test(t)
+    || new RegExp(`^(?:mir )?(?:das |dein |deine |fridays |die )?${wort}(?: zeigen| öffnen| oeffnen| auf ?machen)$`).test(t) || new RegExp(`^(?:dein |deine )?${wort}$`).test(t);
+  if (organ("(?:herz|herzen|herzschlag)")) return { answer: "Hier ist mein Herz, Boss. Daran siehst du, wie es meinem System geht.", actions: ["herz"] };
+  if (organ("(?:lunge|lungen|lungenflügel)")) return { answer: "Hier ist meine Lunge, Boss. Jeder Punkt ist ein Bereich meiner Einstellungen.", actions: ["oeffne:settings-btn"] };
   const ziel = "(?:gehirn|hirn|ki ?kern|ai ?core|kern|gehirn ansicht|gehirn bereich|neuronales netz(?:werk)?)";
   const treffer =
     new RegExp(`^(?:öffne|oeffne|zeig|zeige|mach)(?: mir)?(?: mal)? (?:das |dein |mein |fridays |den |deinen )?${ziel}(?: auf| bitte)?$`).test(t) ||
