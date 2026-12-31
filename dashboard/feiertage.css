@@ -92,3 +92,29 @@ html.friday-verdeckt #fx-deko *, html.friday-ruhe #fx-deko * { animation-play-st
   #fx-gruss { font-size: 14px; top: calc(env(safe-area-inset-top, 0px) + 118px); }
 }
 @media (prefers-reduced-motion: reduce) { #fx-deko * { animation: none !important; } }
+
+/* ---------- v18.7.0 Silvester-Modus (dashboard/silvester.js) ---------- */
+#sv-buehne { position: fixed; inset: 0; z-index: 3000; pointer-events: none; display: none; align-items: center; justify-content: center; flex-direction: column; }
+#sv-buehne.an { display: flex; }
+#sv-buehne canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#sv-buehne .sv-zahl { position: relative; font: 800 min(46vw, 62vh)/1 system-ui, -apple-system, sans-serif; color: #fff4e0; letter-spacing: -0.04em;
+  text-shadow: 0 0 18px rgba(255, 160, 60, .95), 0 0 60px rgba(255, 110, 30, .8), 0 0 140px rgba(255, 80, 20, .6); }
+#sv-buehne.klein { align-items: flex-end; justify-content: flex-start; padding: 0 0 calc(24px + env(safe-area-inset-bottom)) 24px; }
+#sv-buehne.klein .sv-zahl { font-size: 64px; }
+#sv-buehne.klein .sv-unter { font-size: 15px; }
+#sv-buehne.jahr .sv-zahl { font-size: min(30vw, 40vh); color: #ffe9b0; }
+#sv-buehne .sv-zahl.puls { animation: sv-puls .9s ease-out; }
+#sv-buehne .sv-unter { position: relative; margin-top: 8px; font: 600 clamp(18px, 3.4vw, 40px)/1.2 system-ui, sans-serif; color: #ffd7a0; text-shadow: 0 0 14px rgba(255, 130, 40, .9); text-align: center; padding: 0 16px; }
+#sv-buehne.zahl, #sv-buehne.jahr { background: radial-gradient(ellipse at center, rgba(0, 0, 0, .55), rgba(0, 0, 0, .2) 60%, transparent 80%); }
+@keyframes sv-puls { 0% { transform: scale(1.35); opacity: .2; } 35% { opacity: 1; } 100% { transform: scale(1); } }
+html.sv-an .fx-gross { display: none !important; }
+#lage-silvestercanvas { z-index: 6; }
+#sv-globus-schild { position: absolute; left: 50%; top: calc(58px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 30; pointer-events: none;
+  max-width: min(92vw, 760px); padding: 8px 16px; border-radius: 14px; background: rgba(8, 8, 12, .78); color: #ffdca8; border: 1px solid rgba(255, 160, 60, .55);
+  box-shadow: 0 0 20px rgba(255, 130, 30, .35); font: 600 14px/1.35 system-ui, sans-serif; text-align: center; opacity: 0; transition: opacity .4s; }
+#sv-globus-schild.an { opacity: 1; }
+@media (max-width: 900px) { #sv-globus-schild { font-size: 12.5px; top: calc(52px + env(safe-area-inset-top)); } }
+.sv-live .li-video iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; }
+.sv-live-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font: 600 12px/1.2 system-ui, sans-serif; color: #ffd7a0; }
+.sv-live-knoepfe button { pointer-events: auto; cursor: pointer; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(255, 160, 60, .55); background: rgba(255, 140, 30, .16); color: #ffe2b8; font: inherit; }
+.sv-karte { pointer-events: auto; }
