@@ -45,6 +45,7 @@ import { quickCommand as tourQuick } from "./welttour.js";
 import { quickCommand as visionShowQuick } from "./vision-show.js";
 import { quickCommand as anlagenQuick } from "./anlagenplaner.js";
 import { quickCommand as ideenQuick, bildBefehl as ideenBild } from "./ideen-bau.js";
+import { quickCommand as rueckblickPlusQuick } from "./rueckblick-plus.js";
 import { quickCommand as livecamQuick } from "./livecams.js";
 import { brainModel, SPAR_MODELL, recordUsage, isCreditError, markEmpty } from "./energie.js";
 import { getSettings } from "./einstellungen.js";
@@ -895,6 +896,17 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
       if (tvAnswer) { actions.push("fernseher"); return finish(tvAnswer); }
     } catch (err) {
       console.error("Fernseher-Schnellbefehl:", err.message);
+    }
+  }
+
+  // v18.2.0 Jahresrückblick, Fridays Tagebuch, Wochenplaner – ohne Claude. Vor dem Ideen-Tresor, weil dessen
+  // Tagebuch sonst „Was steht in deinem Tagebuch?“ abfängt.
+  if (mode !== "translate" && !image && text && !gastModus) {
+    try {
+      const rp = await rueckblickPlusQuick(text);
+      if (rp) { actions.push(...rp.actions); return finish(rp.answer); }
+    } catch (err) {
+      console.error("Rückblick plus:", err.message);
     }
   }
 
