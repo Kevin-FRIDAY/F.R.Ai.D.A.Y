@@ -1,0 +1,376 @@
+/* =====================================================================
+   v18.6.0 – Alle Fenster im Hologramm-Stil (Design 08).
+   Kevin (31.12.): „Mach die Fenster, Felder, alles ein bisschen hochwertiger,
+   alles einheitlicher zum neuen Design.“
+
+   Vorbild ist das Menü aus hologramm.css: Schwarzes Glas, feine blaue
+   Linien, weiße Apple-Schrift, gesperrte dünne Titel, Pillen-Knöpfe.
+   Diese Datei lädt als LETZTE und gilt nur, wenn Design 08 aktiv ist.
+   Rot/Grün/Gelb für Fehler, Gewinn/Verlust und Warnungen bleiben.
+   Abschalten zum Vergleichen: html.ohne-einheit (friday_einheit = "aus").
+   ===================================================================== */
+
+html[data-design="hologramm"] {
+  --hgf-blau: #8fd0ff;
+  --hgf-blau-rgb: 143, 208, 255;
+  --hgf-linie: rgba(143, 208, 255, .16);
+  --hgf-linie-mittel: rgba(143, 208, 255, .3);
+  --hgf-linie-stark: rgba(143, 208, 255, .55);
+  --hgf-flaeche: rgba(143, 208, 255, .03);
+  --hgf-flaeche-an: rgba(95, 180, 255, .14);
+  --hgf-text: #f2f9ff;
+  --hgf-leise: rgba(222, 238, 255, .58);
+  --hgf-schrift: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --hgf-zahl: "SF Mono", ui-monospace, Menlo, monospace;
+  --hgf-glow: 0 0 22px rgba(95, 180, 255, .28);
+
+  /* Grundfarben für alles: kein Braun/Orange mehr unter dem Glas */
+  --glas-rgb: 4, 10, 18;
+  --tief-rgb: 0, 0, 0;
+  --text: #f2f9ff;
+  --muted: #8ea6bb;
+  --gold: #bfe3ff;
+  --font: var(--hgf-schrift);
+  --font-ui: var(--hgf-schrift);
+  --font-head: var(--hgf-schrift);
+}
+
+/* ---------------------------------------------------------------------
+   1) Alle Bereichsfarben in Fenstern auf ein Hologramm-Blau (wie im Menü)
+   --------------------------------------------------------------------- */
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.sheet, .sheet-box, .e-bereich, .gs-fenster, .gs-studio-kopf, .gs-menu, #markt, #kurs, #handelsbudget, #markt-bestaetigen,
+  #werkstatt, #werkstatt-info, #werkstatt-vorlagen, #webseiten, #ws-detail, #spiele, #webvergleich, #wikifund, #kursansage, #upd-neu, #photo-preview, #vision, #camera, #call, #sat) {
+  --gs-c: #8fd0ff !important; --e-akz: #8fd0ff !important; --e-bereich: #8fd0ff !important; --c: #8fd0ff !important; --mc: #8fd0ff !important; --wz-c: #8fd0ff !important;
+  --cyan: #8fd0ff !important; --cyan-soft: rgba(143, 208, 255, .12) !important; --akzent-rgb: 143, 208, 255 !important;
+  --mx-a: #8fd0ff !important; --mx-rand: rgba(143, 208, 255, .16) !important; --mx-rand-stark: rgba(143, 208, 255, .4) !important;
+  --mx-karte: rgba(143, 208, 255, .03) !important;
+  --line: rgba(143, 208, 255, .16) !important;
+  --u-rand: rgba(143, 208, 255, .4) !important; --u-rand-soft: rgba(143, 208, 255, .18) !important;
+  --u-glas: rgba(0, 0, 0, .9) !important; --u-karte: rgba(143, 208, 255, .03) !important;
+  --u-titel: #fff !important; --u-glow: 0 0 22px rgba(95, 180, 255, .2) !important; --u-schein: inset 0 1px 0 rgba(255, 255, 255, .05) !important;
+  --e-rand: rgba(143, 208, 255, .4) !important; --e-rand-leise: rgba(143, 208, 255, .18) !important;
+  --e-text: #f2f9ff !important; --e-leise: rgba(222, 238, 255, .6) !important;
+  --e-glas-knopf: rgba(10, 30, 50, .45) !important; --e-glas-an: rgba(95, 180, 255, .16) !important;
+  --e-haupt: rgba(95, 180, 255, .2) !important; --e-haupt-text: #fff !important;
+  --e-glow: 0 0 18px rgba(95, 180, 255, .22) !important;
+  --e-r-fenster: 22px !important; --e-r-karte: 14px !important; --e-r-knopf: 999px !important;
+  --gs-netz: none !important; --gs-netz-leise: none !important;
+  --text: #f2f9ff !important; --muted: #8ea6bb !important;
+}
+
+/* Eine Schrift in allen Fenstern (vorher Schreibmaschine, Orbitron, Rajdhani gemischt) */
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.sheet, #markt, #kurs, #handelsbudget, #markt-bestaetigen, #werkstatt, #werkstatt-info, #werkstatt-vorlagen,
+  #webseiten, #ws-detail, #spiele, #webvergleich, #wikifund, #kursansage, #upd-neu, #photo-preview, #vision, #call, #sat, #lage .lage-panel, #lage .lage-side)
+  :is(*, *::before, *::after):not(code):not(pre):not(pre *):not(kbd):not(svg):not(svg *):not(canvas) {
+  font-family: var(--hgf-schrift) !important;
+  text-shadow: none !important;
+}
+/* Zahlen bleiben gleich breit, damit nichts springt */
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.sheet, #markt, #kurs, #handelsbudget, #spiele) :is(time, .zahl, [class*="wert"], [class*="kurs"], [class*="preis"], td, b, strong) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------------
+   2) Fenster-Rahmen: schwarzes Glas, feine blaue Kante, weicher Schein
+   --------------------------------------------------------------------- */
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet { background: rgba(0, 0, 0, .55) !important; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .sheet-box,
+html[data-design="hologramm"]:not(.ohne-einheit) :is(#handelsbudget .hb-box, #webvergleich .wv-box, #markt-bestaetigen > div, #ws-detail, #werkstatt-info, #werkstatt-vorlagen, #upd-neu) {
+  background: linear-gradient(180deg, rgba(8, 20, 34, .92), rgba(0, 0, 0, .94) 140px) !important;
+  background-image: linear-gradient(180deg, rgba(8, 20, 34, .92), rgba(0, 0, 0, .94) 140px) !important;
+  border: 1px solid rgba(143, 208, 255, .3) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .02) inset, 0 1px 0 rgba(255, 255, 255, .06) inset, 0 0 70px rgba(95, 180, 255, .13), 0 24px 60px rgba(0, 0, 0, .65) !important;
+  color: var(--hgf-text) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.1); backdrop-filter: blur(18px) saturate(1.1);
+}
+/* Alte Zier-Ebenen (Netz, Leuchtstriche, Ecken) weg – das Hologramm ist schlicht */
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .sheet-box::before,
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .sheet-box::after,
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .sheet-top::before,
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .sheet-top::after,
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .sheet-top h2::before,
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .sheet-top h2::after { display: none !important; }
+/* Feine Lichtkante oben am Fenster */
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .sheet-box { position: relative; }
+
+/* Kopfzeile: kein brauner Glasbogen mehr, nur eine feine Linie */
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .sheet-top,
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .gs-fenster > .sheet-top.gs-kopf {
+  background: linear-gradient(180deg, rgba(10, 26, 44, .96), rgba(2, 8, 14, .96)) !important;
+  border: 0 !important; border-bottom: 1px solid rgba(143, 208, 255, .16) !important;
+  border-radius: 22px 22px 0 0 !important;
+  box-shadow: none !important;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .sz-head { background: linear-gradient(180deg, rgba(10, 26, 44, .96), rgba(2, 8, 14, .96)) !important; border-bottom: 1px solid rgba(143, 208, 255, .16) !important; box-shadow: none !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .sz-title h2::before { display: none !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .sheet-top:not(.gs-kopf) { background: transparent !important; border-radius: 0 !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .sheet-top h2,
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .gs-fenster .gs-titel h2,
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .sz-title h2,
+html[data-design="hologramm"]:not(.ohne-einheit) :is(#markt .markt-title, #werkstatt h2, #webseiten h2, #spiele h2, #handelsbudget h2, #kurs h2) {
+  font-weight: 300 !important; letter-spacing: .3em !important; text-transform: uppercase;
+  color: #fff !important; -webkit-text-fill-color: #fff !important; background: none !important; filter: none !important;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .gs-titel > .gs-kicker { color: rgba(222, 238, 255, .5) !important; letter-spacing: .32em !important; font-weight: 400 !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .gs-titel > .gs-kicker::before { background: #8fd0ff !important; box-shadow: 0 0 8px #8fd0ff !important; border-radius: 50%; transform: none !important; width: 5px !important; height: 5px !important; }
+/* Rundes Symbol im Kopf: dünner Ring, Symbol weiß */
+html[data-design="hologramm"]:not(.ohne-einheit) .gs-kern .gs-ringe circle { stroke: rgba(143, 208, 255, .7) !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) .gs-kern .gs-r2 { stroke-width: 1.6 !important; filter: none !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) .gs-kern .gs-sym, html[data-design="hologramm"]:not(.ohne-einheit) .gs-kern .gs-3d { filter: grayscale(1) brightness(1.9) !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) .gs-kern .gs-hirn { stroke: #dff1ff !important; filter: none !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .gs-live { background: transparent !important; border: 1px solid rgba(143, 208, 255, .22) !important; color: rgba(222, 238, 255, .7) !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .gs-live time { color: rgba(222, 238, 255, .5) !important; }
+
+/* Schließen ✕: dünner Kreis wie im Menü */
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.sheet-top > button.ghost.small, .sheet-top button[id$="-x"], .sheet-top button[id$="-close"], .gs-zu, .sheet-close,
+  .wf-x, .wv-x, .hb-zu, .zl-zu, .ub-x, .ship-x, .kf-zu, #kurs [id$="-x"], #markt [id$="-x"], #spiele [id$="-x"], #werkstatt [id$="-x"], #webseiten [id$="-x"], #vision [id$="-x"]) {
+  background: transparent !important; border: 1px solid rgba(143, 208, 255, .35) !important; color: #fff !important; font-weight: 300 !important; box-shadow: none !important;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.sheet-top > button.ghost.small, .sheet-top button[id$="-x"], .sheet-top button[id$="-close"], .gs-zu, .sheet-close,
+  .wf-x, .wv-x, .hb-zu, .zl-zu, .ub-x, .ship-x, .kf-zu, #kurs [id$="-x"], #markt [id$="-x"], #spiele [id$="-x"], #werkstatt [id$="-x"], #webseiten [id$="-x"], #vision [id$="-x"]):hover {
+  border-color: #8fd0ff !important; background: rgba(143, 208, 255, .1) !important; box-shadow: var(--hgf-glow) !important;
+}
+
+/* ---------------------------------------------------------------------
+   3) Karten, Gruppen, Kacheln: hauchdünnes Glas mit feiner Linie
+   --------------------------------------------------------------------- */
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet :is(.hf-karte, .hf-box, .set-group, .brain-card, .agent-card, .land-tile, .dv-karte, .ln-kachel, .quick-card,
+  .set-kachel, .hf-kachel, .sz-karte, .sz-k, .card, .karte, .kachel, .tile, .ds-karte, .dz-karte):not(.sheet-box),
+html[data-design="hologramm"]:not(.ohne-einheit) #markt :is(.mx-karte, .mx-kachel, .mx-box, .mx-panel, .mx-zeile, .mx-info, section, article):not(#markt),
+html[data-design="hologramm"]:not(.ohne-einheit) :is(#webseiten, #spiele, #werkstatt) :is(.card, .karte, .kachel, .tile) {
+  background: linear-gradient(180deg, rgba(143, 208, 255, .045), rgba(143, 208, 255, .015)) !important;
+  background-image: linear-gradient(180deg, rgba(143, 208, 255, .045), rgba(143, 208, 255, .015)) !important;
+  border: 1px solid rgba(143, 208, 255, .15) !important;
+  border-radius: 14px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04) !important;
+  color: var(--hgf-text);
+}
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet :is(.hf-karte, .set-group, .brain-card, .agent-card, .ln-kachel, .quick-card, .set-kachel, .hf-kachel, .dv-karte):hover,
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet :is(button, a):is(.card, .karte, .kachel, .tile):hover {
+  border-color: rgba(143, 208, 255, .45) !important; background: rgba(143, 208, 255, .07) !important; box-shadow: 0 0 22px rgba(95, 180, 255, .12) !important;
+}
+/* Zwischen-Überschriften: klein, gesperrt, weiß, feine Linie */
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.sheet .sheet-box, #markt, #werkstatt, #webseiten, #spiele) :is(h3, h4):not(.gs-titel *) {
+  font-weight: 400 !important; font-size: 12px !important; letter-spacing: .26em !important; text-transform: uppercase;
+  color: rgba(255, 255, 255, .82) !important; -webkit-text-fill-color: currentColor !important;
+  background: linear-gradient(90deg, rgba(143, 208, 255, .35), transparent 70%) left bottom / 100% 1px no-repeat !important;
+  padding-bottom: 7px !important; border: 0 !important;
+}
+/* Leiser Text, Hinweise, „Nichts hier“ */
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.sheet, #markt, #werkstatt, #webseiten, #spiele) :is(.muted, small, .hint, .leer, .empty, .hf-leer, .sub, .info) {
+  color: var(--hgf-leise) !important;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet :is(table th) { color: rgba(222, 238, 255, .55) !important; font-weight: 400 !important; letter-spacing: .14em; }
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet :is(table td, table th) { border-color: rgba(143, 208, 255, .1) !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet hr { border: 0 !important; height: 1px !important; background: linear-gradient(90deg, transparent, rgba(143, 208, 255, .3), transparent) !important; }
+
+/* ---------------------------------------------------------------------
+   4) Knöpfe: Pillen wie im Menü (normal / Haupt / leise)
+   --------------------------------------------------------------------- */
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.sheet, #markt, #kurs, #handelsbudget, #markt-bestaetigen, #werkstatt, #webseiten, #spiele, #webvergleich, #wikifund, #upd-neu, #ws-detail)
+  :is(.hf-btn, .hf-mini, .chip, .mx-knopf, .kf-knopf, .wf-knopf, .as-knopf, .zg-k, .bm-k, .wv-go, .ws-go, .schnitt-go, .werkstatt-go, button.ghost:not(.sheet-top > *):not(.gs-zu), button.primary, .zl-k, .set-btn, .hb-k):not(.swatch):not([class*="rot"]):not([class*="gefahr"]):not([class*="warn"]):not([class*="stopp"]):not(.set-gefahr):not(.hidden):not([class*="-x"]) {
+  border-radius: 999px !important;
+  font-weight: 500 !important; letter-spacing: .06em !important; text-transform: none;
+  background: rgba(10, 30, 50, .45) !important; background-image: none !important;
+  border: 1px solid rgba(143, 208, 255, .32) !important;
+  color: #e6f4ff !important;
+  box-shadow: none !important; filter: none !important;
+  transition: border-color .2s, background-color .2s, box-shadow .2s;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.sheet, #markt, #kurs, #handelsbudget, #markt-bestaetigen, #werkstatt, #webseiten, #spiele, #webvergleich, #wikifund, #upd-neu, #ws-detail)
+  :is(.hf-btn, .hf-mini, .chip, .mx-knopf, .kf-knopf, .wf-knopf, .as-knopf, .zg-k, .bm-k, .wv-go, .ws-go, .schnitt-go, .werkstatt-go, button.ghost:not(.sheet-top > *):not(.gs-zu), button.primary, .zl-k, .set-btn, .hb-k):not(.swatch):not([class*="rot"]):not([class*="gefahr"]):not([class*="warn"]):not([class*="stopp"]):not(.set-gefahr):not([class*="-x"]):hover:not(:disabled) {
+  border-color: #8fd0ff !important; background: rgba(95, 180, 255, .14) !important; color: #fff !important; box-shadow: var(--hgf-glow) !important;
+}
+/* Haupt-Knopf: hellblaue Kante, etwas Licht innen. (:not(#hgf-x) hebt nur die Rangfolge über die Regel oben) */
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.hf-btn.haupt, .chip.haupt, .chip.primary, button.primary, .as-haupt, .zl-k.haupt, .ws-go, .schnitt-go, .werkstatt-go, .wv-go, .hf-btn.primary):not([class*="rot"]):not([class*="gefahr"]):not(.werkstatt-quellen-trigger):not(.ww-werkstatt-zu):not(#hgf-x):not(#hgf-y) {
+  background: linear-gradient(180deg, rgba(143, 208, 255, .3), rgba(95, 180, 255, .14)) !important;
+  border: 1px solid #8fd0ff !important; color: #fff !important; font-weight: 600 !important;
+  box-shadow: 0 0 20px rgba(95, 180, 255, .25), inset 0 1px 0 rgba(255, 255, 255, .15) !important;
+}
+/* aktive Knöpfe / Schalter-Knöpfe */
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.sheet, #markt, #werkstatt, #webseiten, #spiele) :is(.hf-btn, .chip, .mx-knopf, .zg-k):is(.an, .on, .active, .aktiv, [aria-pressed="true"]) {
+  background: rgba(95, 180, 255, .2) !important; border-color: #8fd0ff !important; color: #fff !important;
+}
+/* Gefahr-Knöpfe bleiben rot, aber im gleichen Pillen-Look */
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet :is([class*="gefahr"], .set-gefahr, [class*="stopp"]):is(button) {
+  border-radius: 999px !important; background: rgba(255, 70, 70, .08) !important; border: 1px solid rgba(255, 90, 90, .5) !important; color: #ffd0d0 !important; box-shadow: none !important;
+}
+
+/* ---------------------------------------------------------------------
+   5) Reiter: Pillen-Leiste, aktiv = hellblau gefüllt
+   --------------------------------------------------------------------- */
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.hf-tabs, .sz-tabs, .mx-tabs, .zl-reiter, .sp-tabs, .zt-tabs, .ck-tabs) {
+  gap: 6px !important; padding: 4px !important; border-radius: 999px !important;
+  background: rgba(143, 208, 255, .03) !important; border: 1px solid rgba(143, 208, 255, .12) !important; box-shadow: none !important;
+  width: fit-content; max-width: 100%;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.hf-tabs > .hf-tab, .hf-tabs > button, .sz-tabs > button, .mx-tabs > button, .zl-reiter > button, .sp-tabs > button, .zt-tabs > button, .ck-tabs > button, .ck-tab, .e3d-tab, .wk-tab) {
+  border-radius: 999px !important; border: 1px solid transparent !important; background: transparent !important;
+  color: rgba(222, 238, 255, .62) !important; font-weight: 400 !important; letter-spacing: .08em !important;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.hf-tabs > .hf-tab, .hf-tabs > button, .sz-tabs > button, .mx-tabs > button, .zl-reiter > button, .sp-tabs > button, .zt-tabs > button, .ck-tabs > button, .ck-tab, .e3d-tab, .wk-tab):hover {
+  color: #fff !important; background: rgba(143, 208, 255, .07) !important; border-color: rgba(143, 208, 255, .2) !important;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.hf-tabs > .hf-tab, .hf-tabs > button, .sz-tabs > button, .mx-tabs > button, .zl-reiter > button, .sp-tabs > button, .zt-tabs > button, .ck-tabs > button, .ck-tab, .e3d-tab, .wk-tab):is(.an, .on, .active, .aktiv, [aria-selected="true"]) {
+  color: #fff !important; font-weight: 500 !important;
+  background: linear-gradient(180deg, rgba(143, 208, 255, .26), rgba(95, 180, 255, .12)) !important;
+  border-color: rgba(143, 208, 255, .7) !important;
+  box-shadow: 0 0 16px rgba(95, 180, 255, .22) !important;
+}
+/* Einstellungen: linke Liste */
+html[data-design="hologramm"]:not(.ohne-einheit) #settings .set-tab { border-radius: 12px !important; background: transparent !important; border: 1px solid transparent !important; box-shadow: none !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) #settings .set-tab:hover { background: rgba(143, 208, 255, .06) !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) #settings .set-tab:is(.on, .active, .an, [aria-selected="true"]) {
+  background: rgba(95, 180, 255, .12) !important; border-color: rgba(143, 208, 255, .5) !important; box-shadow: inset 2px 0 0 #8fd0ff !important;
+}
+
+/* Apple-Schrift ist breiter als die alte schmale Schrift: Beschriftungen etwas kleiner, damit nichts abgeschnitten wird */
+html[data-design="hologramm"]:not(.ohne-einheit) #settings .set-tab-txt b { font-size: 13.5px !important; font-weight: 500 !important; letter-spacing: 0 !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) #settings .set-tab-txt small { font-size: 10.5px !important; letter-spacing: 0 !important; }
+
+/* ---------------------------------------------------------------------
+   6) Eingabefelder: dunkel, feine Linie, blauer Fokus-Schein
+   --------------------------------------------------------------------- */
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.sheet, #markt, #kurs, #webvergleich, #werkstatt, #webseiten, #spiele, #handelsbudget, #markt-bestaetigen, #ws-detail, #lage)
+  :is(input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="url"], input[type="password"], input[type="time"], input[type="date"], input[type="datetime-local"], input[type="tel"], input:not([type]), select, textarea) {
+  border-radius: 12px !important;
+  border: 1px solid rgba(143, 208, 255, .22) !important;
+  background: rgba(255, 255, 255, .03) !important; background-image: none !important;
+  color: #fff !important; caret-color: #8fd0ff;
+  font-weight: 400 !important; letter-spacing: .02em;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5) !important;
+  transition: border-color .2s, box-shadow .2s, background-color .2s;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.sheet, #markt, #kurs, #webvergleich, #werkstatt, #webseiten, #spiele, #handelsbudget, #markt-bestaetigen, #ws-detail, #lage)
+  :is(input[type="search"]) { border-radius: 999px !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.sheet, #markt, #kurs, #webvergleich, #werkstatt, #webseiten, #spiele, #handelsbudget, #markt-bestaetigen, #ws-detail, #lage)
+  :is(input, select, textarea)::placeholder { color: rgba(222, 238, 255, .38) !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.sheet, #markt, #kurs, #webvergleich, #werkstatt, #webseiten, #spiele, #handelsbudget, #markt-bestaetigen, #ws-detail, #lage)
+  :is(input, select, textarea):hover:not(:focus) { border-color: rgba(143, 208, 255, .38) !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.sheet, #markt, #kurs, #webvergleich, #werkstatt, #webseiten, #spiele, #handelsbudget, #markt-bestaetigen, #ws-detail, #lage)
+  :is(input, select, textarea):focus {
+  outline: none !important; border-color: #8fd0ff !important; background: rgba(143, 208, 255, .06) !important;
+  box-shadow: 0 0 0 3px rgba(143, 208, 255, .14), 0 0 18px rgba(95, 180, 255, .2) !important;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet select option { background: #050b12; color: #fff; }
+/* Suchfeld-Rahmen in Einstellungen u. a. (Feld steckt in einer Hülle) */
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet :is(.set-suche, .sz-suche, .hf-suche, .wz-suche) {
+  border-radius: 999px !important; background: rgba(255, 255, 255, .03) !important; border: 1px solid rgba(143, 208, 255, .22) !important; box-shadow: none !important;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet :is(.set-suche, .sz-suche, .hf-suche, .wz-suche) input { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+/* Häkchen, Optionen, Regler in Blau */
+html[data-design="hologramm"] :is(input[type="checkbox"], input[type="radio"], input[type="range"], progress) { accent-color: #8fd0ff; }
+
+/* Schalter (an/aus) */
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet :is(.switch, .toggle, .schalter, .set-switch) :is(.slider, span, i):first-of-type {
+  border-color: rgba(143, 208, 255, .3) !important;
+}
+
+/* ---------------------------------------------------------------------
+   7) Symbol-Kästchen: wie im Menü (dünner Rahmen, Symbol hell)
+   --------------------------------------------------------------------- */
+html[data-design="hologramm"]:not(.ohne-einheit) :is(#settings .set-tab-ico, #settings .set-g-ico, .sheet .sz-ico, .sheet .sz-k-ico, .sheet .gh-ico, .sheet .st-ico, .sheet .ln-kachel > b) {
+  background: rgba(143, 208, 255, .05) !important; border: 1px solid rgba(143, 208, 255, .3) !important;
+  color: #d6eeff !important; box-shadow: none !important; border-radius: 12px !important;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) #settings .set-tab:is(.on, .active, .an, [aria-selected="true"]) .set-tab-ico {
+  background: rgba(143, 208, 255, .18) !important; border-color: #8fd0ff !important; box-shadow: 0 0 12px rgba(95, 180, 255, .3) !important;
+}
+/* Kleine Plaketten („NEU“, Zähler) ruhig in Blau statt Bonbon-Farben */
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet :is(.neu, .dz-neu, .badge, .tag, .pill, .plakette):not(.sheet-box):not([class*="rot"]):not([class*="ok"]):not([class*="warn"]) {
+  background: transparent !important; border: 1px solid rgba(143, 208, 255, .45) !important; color: #cfe9ff !important; box-shadow: none !important; border-radius: 999px !important;
+}
+
+/* ---------------------------------------------------------------------
+   8) Bildlaufleiste fein und blau
+   --------------------------------------------------------------------- */
+html[data-design="hologramm"] :is(.sheet-box, #markt, #werkstatt, #webseiten, #spiele, .sheet *) { scrollbar-width: thin; scrollbar-color: rgba(143, 208, 255, .35) transparent; }
+html[data-design="hologramm"] :is(.sheet-box, #markt, #werkstatt, #webseiten, #spiele, .sheet *)::-webkit-scrollbar { width: 8px; height: 8px; }
+html[data-design="hologramm"] :is(.sheet-box, #markt, #werkstatt, #webseiten, #spiele, .sheet *)::-webkit-scrollbar-thumb { background: rgba(143, 208, 255, .28); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+html[data-design="hologramm"] :is(.sheet-box, #markt, #werkstatt, #webseiten, #spiele, .sheet *)::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------------------------------------------------------------------
+   9) Vollbild-Fenster (Traden, Werkstatt, Webseiten, Spiele): gleicher Grund
+   --------------------------------------------------------------------- */
+html[data-design="hologramm"]:not(.ohne-einheit) :is(#markt.mx, #werkstatt, #webseiten, #spiele) {
+  background: radial-gradient(ellipse at 50% -20%, rgba(40, 90, 140, .22), rgba(0, 0, 0, .96) 55%), #000 !important;
+  color: var(--hgf-text) !important;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) #markt.mx .mx-top,
+html[data-design="hologramm"]:not(.ohne-einheit) :is(#werkstatt, #webseiten, #spiele) > :is(header, .ws-top, .sp-top, .werkstatt-top):first-child {
+  background: rgba(0, 0, 0, .6) !important; border-bottom: 1px solid rgba(143, 208, 255, .16) !important; box-shadow: none !important;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) .gs-studio-kopf {
+  background: linear-gradient(180deg, rgba(10, 26, 44, .92), rgba(0, 0, 0, .82)) !important; border: 1px solid rgba(143, 208, 255, .22) !important;
+  border-radius: 18px !important; box-shadow: 0 0 30px rgba(95, 180, 255, .1) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+html[data-design="hologramm"]:not(.ohne-einheit) .gs-studio-kopf :is(.werkstatt-brand, .ws-brand, .as-brand, .zl-brand, [class$="-brand"]) {
+  color: #fff !important; font-weight: 300 !important; letter-spacing: .32em !important; font-family: var(--hgf-schrift) !important;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) .gs-studio-kopf :is(.werkstatt-state, [class$="-state"]) { color: rgba(222, 238, 255, .6) !important; letter-spacing: .2em; }
+/* Traden: Grün/Rot bleiben für Gewinn/Verlust, nur Rahmen werden blau */
+html[data-design="hologramm"]:not(.ohne-einheit) #markt.mx :is(.mx-karte, .mx-kachel, section, article) { border-left-width: 1px !important; }
+
+/* Hinweis-Kästchen (z. B. Standort-Frage, Toasts) im gleichen Glas */
+html[data-design="hologramm"]:not(.ohne-einheit) :is(.toast, #sync-toast, .rt-hint, .hinweis-karte) {
+  background: rgba(2, 10, 20, .92) !important; border: 1px solid rgba(143, 208, 255, .35) !important; border-radius: 16px !important;
+  color: #f2f9ff !important; font-family: var(--hgf-schrift) !important; box-shadow: 0 0 40px rgba(95, 180, 255, .16) !important;
+}
+
+html[data-design="hologramm"]:not(.ohne-einheit) .rt-hint :is(button.ghost, button.chip) {
+  border-radius: 999px !important; background: rgba(10, 30, 50, .45) !important; border: 1px solid rgba(143, 208, 255, .32) !important; color: #e6f4ff !important;
+  font-family: var(--hgf-schrift) !important; box-shadow: none !important; padding: 0 16px !important; min-height: 34px;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) .rt-hint button.chip.primary {
+  background: linear-gradient(180deg, rgba(143, 208, 255, .3), rgba(95, 180, 255, .14)) !important; border-color: #8fd0ff !important; color: #fff !important; font-weight: 600;
+}
+
+/* ---------------------------------------------------------------------
+   11) Einzelne Fenster mit eigenen, fest eingebauten Farben
+   --------------------------------------------------------------------- */
+/* Gebogener Glas-Bildschirm (Video-Studio, Gehirn-Ansichten) */
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .gh-screen-in {
+  background: linear-gradient(180deg, rgba(20, 50, 80, .22), rgba(2, 8, 14, .7)) !important;
+  border: 1px solid rgba(143, 208, 255, .3) !important;
+  box-shadow: 0 0 40px rgba(95, 180, 255, .12), inset 0 1px 0 rgba(255, 255, 255, .08) !important;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .gh-screen-in::before { display: none !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .gh-logo b { font-weight: 300 !important; letter-spacing: .3em !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet :is(.st-vorschau, .st-spur > div, .st-ring) { border-color: rgba(143, 208, 255, .28) !important; box-shadow: none !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .st-vorschau { background: #01060b !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .st-go {
+  border-radius: 999px !important; color: #fff !important; font-weight: 600 !important; letter-spacing: .14em !important;
+  background: linear-gradient(180deg, rgba(143, 208, 255, .34), rgba(95, 180, 255, .14)) !important; border: 1px solid #8fd0ff !important;
+  box-shadow: 0 0 24px rgba(95, 180, 255, .3), inset 0 1px 0 rgba(255, 255, 255, .18) !important;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .st-wahl > button:not(.an):not(.on):not(.active) { background: transparent !important; border-color: rgba(143, 208, 255, .22) !important; color: rgba(222, 238, 255, .7) !important; }
+/* Schalter (an/aus) überall gleich: dünne Pille, blauer Knopf */
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .st-schalter span { border-color: rgba(143, 208, 255, .35) !important; background: rgba(143, 208, 255, .05) !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .st-schalter input:checked + span { background: rgba(95, 180, 255, .3) !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) .sheet .st-schalter input:checked + span::after { background: #fff !important; box-shadow: 0 0 10px #8fd0ff !important; }
+/* Spiele-Werkstatt (Bild-Fläche der Spiele behält ihre Kategorie-Farbe) */
+html[data-design="hologramm"]:not(.ohne-einheit) #spiele :is(.sp-karte, .sp-pkarte) {
+  background: linear-gradient(180deg, rgba(143, 208, 255, .05), rgba(2, 8, 14, .9)) !important; border: 1px solid rgba(143, 208, 255, .18) !important; border-radius: 16px !important; box-shadow: none !important;
+}
+html[data-design="hologramm"]:not(.ohne-einheit) #spiele :is(.sp-karte, .sp-pkarte):is(:hover, :focus-visible) { border-color: rgba(143, 208, 255, .6) !important; box-shadow: 0 0 24px rgba(95, 180, 255, .18) !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) #spiele :is(.sp-karte, .sp-pkarte) b, html[data-design="hologramm"]:not(.ohne-einheit) #spiele .sp-plus-bereich h3 { color: #fff !important; font-weight: 500 !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) #spiele :is(.sp-karte, .sp-pkarte) small { color: rgba(222, 238, 255, .55) !important; text-transform: none !important; letter-spacing: .01em !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) #spiele .sp-tag { border-color: rgba(143, 208, 255, .38) !important; color: #cfe9ff !important; background: transparent !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) #spiele .sp-filter button { border: 1px solid rgba(143, 208, 255, .25) !important; background: transparent !important; color: rgba(222, 238, 255, .7) !important; box-shadow: none !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) #spiele .sp-filter button.an { border-color: rgba(143, 208, 255, .75) !important; background: rgba(95, 180, 255, .18) !important; color: #fff !important; box-shadow: 0 0 14px rgba(95, 180, 255, .25) !important; }
+html[data-design="hologramm"]:not(.ohne-einheit) #spiele .sp-warten .sp-ring { border-color: rgba(143, 208, 255, .2) !important; border-top-color: #8fd0ff !important; box-shadow: 0 0 22px rgba(95, 180, 255, .3) !important; }
+
+/* ---------------------------------------------------------------------
+   10) iPhone: Fenster als Blatt von unten, große Tippflächen
+   --------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  html[data-design="hologramm"]:not(.ohne-einheit) .sheet .sheet-box { border-radius: 22px 22px 0 0 !important; border-bottom: 0 !important; }
+  html[data-design="hologramm"]:not(.ohne-einheit) .sheet .sheet-top h2,
+  html[data-design="hologramm"]:not(.ohne-einheit) .sheet .gs-fenster .gs-titel h2 { letter-spacing: .16em !important; font-size: 16px !important; }
+  html[data-design="hologramm"]:not(.ohne-einheit) :is(.hf-tabs, .sz-tabs, .mx-tabs, .zl-reiter, .sp-tabs, .zt-tabs, .ck-tabs) { width: auto; overflow-x: auto; flex-wrap: nowrap !important; }
+  html[data-design="hologramm"]:not(.ohne-einheit) :is(.hf-tabs > *, .sz-tabs > button, .mx-tabs > button, .zl-reiter > button, .sp-tabs > button, .zt-tabs > button, .ck-tabs > button) { flex: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-design="hologramm"] .gs-kern :is(.gs-r1, .gs-r2) { animation: none !important; }
+}
