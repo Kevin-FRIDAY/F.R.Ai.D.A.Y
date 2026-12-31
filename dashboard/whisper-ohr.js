@@ -59,6 +59,7 @@
   }
 
   function verarbeite(daten) {
+    melden(); // v18.3.0: läuft auch im verdeckten Tab (Zeitgeber werden dort gebremst, der Ton nicht)
     // v17.2.0: Klatsch-Melder hört mit (auch wenn Whisper gerade nicht auswertet, z. B. Mac mit Friday vorne).
     try { window.FridayKlatschen?.fuettern?.(daten, ctx.sampleRate); } catch { /* egal */ }
     if (pausiert) return;
@@ -257,6 +258,27 @@
   let n = 0;
   const warte = setInterval(() => { if (F().api || ++n > 60) { clearInterval(warte); pruefen(); } }, 300);
   setInterval(pruefen, 10 * 60 * 1000);
+
+  // v18.3.0 Mac-Ohr ohne Browser: Friday auf dem Mac hört auch selbst übers Mac-Mikrofon (server/src/mac-ohr.js).
+  // Damit sie nicht doppelt hört, sagt dieses Friday am Mac alle paar Sekunden, ob es gerade selbst zuhört.
+  // Hört es selbst (vorne mit Weckwort-Ohr, oder im anderen Tab mit dem Hintergrund-Ohr), pausiert das Mac-Ohr.
+  // Ist Zuhören hier ausgeschaltet, bleibt das Mac-Ohr auch still. iPhone meldet nichts (anderes Mikrofon).
+  let gemeldet = 0;
+  function melden(sofort = false) {
+    if (IOS) return;
+    const jetzt = Date.now();
+    if (!sofort && jetzt - gemeldet < 4000) return;
+    if (!F().api || !lies("friday_token")) return;
+    gemeldet = jetzt;
+    const zst = F().ohrZustand?.() || {};
+    const hoert = hinten() ? hintergrund() : Boolean(zst.laeuft || zst.speaking || zst.busy || F().mikroBelegt);
+    const stumm = document.getElementById("wake-toggle")?.checked === false;
+    F().api("/api/mac-ohr/puls", { method: "POST", body: JSON.stringify({ hoert, stumm }) }).catch(() => {});
+  }
+  if (!IOS) {
+    setInterval(() => melden(), 4000);
+    document.addEventListener("visibilitychange", () => setTimeout(() => melden(true), 300));
+  }
 
   window.FridayWhisperOhr = Object.freeze({
     aktiv: () => gewollt(),
