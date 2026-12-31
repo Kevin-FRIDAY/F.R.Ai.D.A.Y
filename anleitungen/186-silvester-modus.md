@@ -1,4 +1,4 @@
-# Silvester-Modus (v18.2.0)
+# Silvester-Modus (v18.4.0)
 
 Am 31. Dezember zählt Friday um Mitternacht mit dir ins neue Jahr.
 

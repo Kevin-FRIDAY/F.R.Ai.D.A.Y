@@ -133,7 +133,7 @@ export function quickCommand(text, opts = {}) {
   const t = String(text || "").toLowerCase().replace(/[„“”"'!?.,:;-]/g, " ").replace(/\s+/g, " ").trim()
     .replace(/^(?:hey |hallo |hi |ok |okay )?(?:friday|freitag|fraiday)(?: |$)/, "").trim()
     .replace(/^(?:bitte |kannst du (?:mir )?(?:bitte )?|könntest du (?:mir )?(?:bitte )?)/, "").trim();
-  // v18.2.0 Silvester-Modus: Neujahrs-Welle auf dem Globus + „wie lange noch bis Neujahr?“ – ohne Claude.
+  // v18.4.0 Silvester-Modus: Neujahrs-Welle auf dem Globus + „wie lange noch bis Neujahr?“ – ohne Claude.
   if (/(?:silvester|neujahr|neues jahr|neue jahr|jahreswechsel|feuerwerk)/.test(t) && /(?:globus|welt|weltkarte|zeitzone|wo (?:ist|sind|feiern)|wer feiert)/.test(t)) {
     return { answer: "Hier ist die Neujahrs-Welle, Boss. Wo es gerade Mitternacht war, steigt Feuerwerk auf.", actions: ["silvester_globus"] };
   }

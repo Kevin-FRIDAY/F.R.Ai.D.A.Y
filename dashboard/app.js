@@ -968,7 +968,7 @@
         if (hat("traden")) window.FridayMarkt?.open();
         if (hat("handelsbudget")) window.FridayMarkt?.openBudget();
         if (hat("gehirn")) window.FridayGehirn?.open();
-        if (hat("silvester_globus")) window.FridaySilvester?.globus();   // v18.2.0 Silvester-Modus
+        if (hat("silvester_globus")) window.FridaySilvester?.globus();   // v18.4.0 Silvester-Modus
         if (hat("herz")) window.FridaySystem?.open("uebersicht");   // v18.1.0: Herz = System (Hologramm: Kamera ins Herz)
         // Gehirn-Cockpit (v1.178.0): "cockpit" oder "cockpit:<reiter>"
         const cockpitA = data.actions?.find((a) => a === "cockpit" || (typeof a === "string" && a.startsWith("cockpit:")));
@@ -1257,6 +1257,23 @@
     el.addEventListener("change", () => { storage.set("friday_gespraech_dauer", el.value); window.dispatchEvent(new Event("friday-settings")); });
   })();
   bindFlag("set-hintergrund-ohr", "friday_hintergrund_ohr", true); // v8.9.0 (whisper-ohr.js)
+  bindFlag("set-mac-ohr", "friday_mac_ohr", true); // v18.3.0 Mac-Ohr ohne Browser (server/src/mac-ohr.js)
+  (() => {
+    const info = $("set-mac-ohr-info");
+    if (!info) return;
+    const grund = info.textContent;
+    const zeige = async () => {
+      if (!info.offsetParent || !storage.get("friday_token")) return;
+      try {
+        const d = await (await api("/api/mac-ohr")).json();
+        const stand = !d.an ? "Aus." : d.fehler ? `⚠ ${d.fehler}` : d.pausiert ? "Pausiert: Friday im Browser hört gerade selbst." : d.laeuft ? "Hört gerade auf „Friday“." : d.hinweis ? `Wartet: ${d.hinweis}.` : "";
+        info.textContent = stand ? `${grund}. Stand: ${stand}` : grund;
+      } catch { /* später */ }
+    };
+    setInterval(zeige, 15000);
+    $("set-mac-ohr")?.addEventListener("change", () => setTimeout(zeige, 3500));
+    document.addEventListener("click", () => setTimeout(zeige, 400), { passive: true });
+  })();
   bindFlag("set-unterbrechen", "friday_unterbrechen", true);
   bindFlag("set-vonselbst", "friday_vonselbst", false);
   bindFlag("set-diagnose", "friday_diagnose", true);

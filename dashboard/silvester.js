@@ -1,4 +1,4 @@
-// Silvester-Modus (v18.2.0, Kevin 31.12.2026): „Friday zählt um Mitternacht laut runter, mit Feuerwerk auf dem Globus
+// Silvester-Modus (v18.4.0, Kevin 31.12.2026): „Friday zählt um Mitternacht laut runter, mit Feuerwerk auf dem Globus
 // über den Zeitzonen, in denen gerade das neue Jahr anfängt.“
 // - Countdown: eine Minute vorher eine Ansage, die letzten 10 Sekunden laut mitzählen, um 0:00 „Frohes neues Jahr“.
 //   Das ist der EINE geplante Fall, in dem Friday von sich aus spricht (Kevin hat es bestellt). Stimme-Schalter aus = still.
