@@ -1,4 +1,4 @@
-// Mac-Ohr ohne Browser (v18.2.0).
+// Mac-Ohr ohne Browser (v18.3.0).
 // Kevin: „Friday soll direkt über den Mac hören, auch wenn Safari zu ist.“ Bisher hörte Friday nur im Browser
 // (app.js Weckwort-Ohr, whisper-ohr.js). Jetzt hört der Server selbst über das Mac-Mikrofon mit:
 //   ffmpeg (avfoundation, das ffmpeg aus Fridays Profi-Werkzeugen) → 16 kHz-Ton → Sätze an der Lautstärke

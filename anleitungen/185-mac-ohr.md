@@ -1,4 +1,4 @@
-# Mac-Ohr ohne Browser (v18.2.0)
+# Mac-Ohr ohne Browser (v18.3.0)
 
 Friday hört jetzt **direkt über das Mikrofon deines Macs** auf „Friday“ – auch wenn Safari zu ist. Sie antwortet dann mit der **Mac-Stimme** aus den Lautsprechern.
 

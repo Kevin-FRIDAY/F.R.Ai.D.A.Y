@@ -310,7 +310,7 @@ faceIntelligenceRouten(app);
 // v4.0.0: Haushalts-Erkennung (nur angelernte Haushaltsmitglieder mit Zustimmung, Merkmale verschlüsselt, keine Bilder).
 gesichtHaushaltRouten(app);
 stimmHaushaltRouten(app);
-macOhrRouten(app); // v18.2.0 Mac-Ohr ohne Browser
+macOhrRouten(app); // v18.3.0 Mac-Ohr ohne Browser
 // v3.3.3 Geräte-Diagnose: Das iPhone schickt seine Diagnose-Schritte (Mikrofon, Weckwort, Fehler) hierher.
 // Steht VOR dem Aktivitäts-Merker, damit es Auto-Updates nicht blockiert.
 app.post("/api/diag/geraet", (req, res) => { geraeteDiag.speichern(req.body || {}, req.get("user-agent") || ""); res.json({ ok: true }); });
@@ -389,7 +389,7 @@ app.post("/api/chat", asyncRoute(async (req, res) => {
     dokwissenHochladen({ name: /\.pdf$/i.test(bild.name || "") ? bild.name : `${bild.name || `Dokument ${new Date().toISOString().slice(0, 10)}`}.pdf`, data: bild.data })
       .catch((e) => console.error("PDF ins Dokumenten-Wissen:", e.message));
   }
-  if (text.trim()) macOhrWebBefehl(text); // v18.2.0: das Mac-Ohr führt denselben Befehl nicht doppelt aus
+  if (text.trim()) macOhrWebBefehl(text); // v18.3.0: das Mac-Ohr führt denselben Befehl nicht doppelt aus
   const result = await ask({
     text: String(text).slice(0, 4000),
     image: bild,

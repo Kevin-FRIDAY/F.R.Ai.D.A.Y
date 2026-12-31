@@ -1256,7 +1256,7 @@
     el.addEventListener("change", () => { storage.set("friday_gespraech_dauer", el.value); window.dispatchEvent(new Event("friday-settings")); });
   })();
   bindFlag("set-hintergrund-ohr", "friday_hintergrund_ohr", true); // v8.9.0 (whisper-ohr.js)
-  bindFlag("set-mac-ohr", "friday_mac_ohr", true); // v18.2.0 Mac-Ohr ohne Browser (server/src/mac-ohr.js)
+  bindFlag("set-mac-ohr", "friday_mac_ohr", true); // v18.3.0 Mac-Ohr ohne Browser (server/src/mac-ohr.js)
   (() => {
     const info = $("set-mac-ohr-info");
     if (!info) return;
