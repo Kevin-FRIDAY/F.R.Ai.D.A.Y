@@ -968,7 +968,7 @@
         if (hat("traden")) window.FridayMarkt?.open();
         if (hat("handelsbudget")) window.FridayMarkt?.openBudget();
         if (hat("gehirn")) window.FridayGehirn?.open();
-        if (hat("silvester_live")) window.FridaySilvester?.live();   // v18.4.0 Silvester-Modus: Live-Bilder von dort, wo gerade Neujahr ist
+        if (hat("silvester_live")) window.FridaySilvester?.live();   // v18.7.0 Silvester-Modus: Live-Bilder von dort, wo gerade Neujahr ist
         else if (hat("silvester_globus")) window.FridaySilvester?.globus();
         if (hat("silvester_weiter")) window.FridaySilvester?.weiter();
         if (hat("herz")) window.FridaySystem?.open("uebersicht");   // v18.1.0: Herz = System (Hologramm: Kamera ins Herz)

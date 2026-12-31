@@ -93,7 +93,7 @@ html.friday-verdeckt #fx-deko *, html.friday-ruhe #fx-deko * { animation-play-st
 }
 @media (prefers-reduced-motion: reduce) { #fx-deko * { animation: none !important; } }
 
-/* ---------- v18.4.0 Silvester-Modus (dashboard/silvester.js) ---------- */
+/* ---------- v18.7.0 Silvester-Modus (dashboard/silvester.js) ---------- */
 #sv-buehne { position: fixed; inset: 0; z-index: 3000; pointer-events: none; display: none; align-items: center; justify-content: center; flex-direction: column; }
 #sv-buehne.an { display: flex; }
 #sv-buehne canvas { position: absolute; inset: 0; width: 100%; height: 100%; }

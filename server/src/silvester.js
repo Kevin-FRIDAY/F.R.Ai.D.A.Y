@@ -1,4 +1,4 @@
-// Silvester-Modus (v18.4.0) – Server-Teil: Sprache ohne Claude + Live-Bilder aus der Zeitzone, die gerade Neujahr feiert.
+// Silvester-Modus (v18.7.0) – Server-Teil: Sprache ohne Claude + Live-Bilder aus der Zeitzone, die gerade Neujahr feiert.
 // Kevin (31.12.2026): „zeig mir, wo gerade Neujahr ist" → Globus fliegt hin und zeigt Live-Kameras/Live-Streams von dort,
 // damit er das Feuerwerk sehen kann. Quellen: öffentliche Verkehrskameras (livecams.js, nur wo es welche gibt) und
 // öffentliche YouTube-Live-Streams („<Stadt> New Year fireworks live").

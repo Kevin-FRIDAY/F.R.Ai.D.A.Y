@@ -193,7 +193,7 @@ export function suche(begriff, max = 40) {
   return [...treffer].sort((a, b) => wert(a) - wert(b)).slice(0, max);
 }
 
-/** v18.4.0: Kameras in der Nähe eines Punkts (Luftlinie in km), die nächsten zuerst. */
+/** v18.7.0: Kameras in der Nähe eines Punkts (Luftlinie in km), die nächsten zuerst. */
 export function naheBei(lat, lon, maxKm = 600, max = 6) {
   const R = Math.PI / 180, out = [];
   for (const k of alle) {

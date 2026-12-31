@@ -521,7 +521,7 @@ async function ytSearch(query, live) {
   return ids;
 }
 
-// v18.4.0 Silvester-Modus: Live-Streams (YouTube) zu einer Suche, mit Schlüssel über die Data API, sonst über die Suchseite.
+// v18.7.0 Silvester-Modus: Live-Streams (YouTube) zu einer Suche, mit Schlüssel über die Data API, sonst über die Suchseite.
 export async function ytLive(query, max = 3) {
   try {
     let ids = config.googleKey ? await ytApiSearch(query, { live: true, max }) : [];

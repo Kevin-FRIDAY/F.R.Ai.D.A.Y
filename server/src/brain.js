@@ -834,7 +834,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
 
   // Live-Kameras auf dem Globus (v5.3.0, aus Mira übernommen): "zeig mir die Live-Kameras", "Live-Kamera in Seattle",
   // "nächste Kamera", "Live-Kamera-Runde", "Live-Kameras aus". Vor der Kamera-Zentrale, die "Live-Kamera" (eigene) meint.
-  // v18.4.0 Silvester-Modus: „zeig mir, wo gerade Neujahr ist“ → Globus + Live-Bilder von dort (vor den Live-Kameras).
+  // v18.7.0 Silvester-Modus: „zeig mir, wo gerade Neujahr ist“ → Globus + Live-Bilder von dort (vor den Live-Kameras).
   if (mode !== "translate" && !image && text) {
     const sv = silvesterQuick(text);
     if (sv) { actions.push(...sv.actions); return finish(sv.answer); }

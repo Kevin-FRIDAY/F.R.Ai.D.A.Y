@@ -1,4 +1,4 @@
-// Silvester-Modus (v18.4.0, Kevin 31.12.2026): „Friday zählt um Mitternacht laut runter, mit Feuerwerk auf dem Globus
+// Silvester-Modus (v18.7.0, Kevin 31.12.2026): „Friday zählt um Mitternacht laut runter, mit Feuerwerk auf dem Globus
 // über den Zeitzonen, in denen gerade das neue Jahr anfängt.“
 // - Countdown: eine Minute vorher eine Ansage, die letzten 10 Sekunden laut mitzählen, um 0:00 „Frohes neues Jahr“.
 //   Das ist der EINE geplante Fall, in dem Friday von sich aus spricht (Kevin hat es bestellt). Stimme-Schalter aus = still.
@@ -179,7 +179,7 @@
     globusStart();
   }
 
-  // ---------- Live-Bilder von dort, wo gerade Neujahr ist (v18.4.0, Kevin: „damit ich das Feuerwerk sehen kann“) ----------
+  // ---------- Live-Bilder von dort, wo gerade Neujahr ist (v18.7.0, Kevin: „damit ich das Feuerwerk sehen kann“) ----------
   // Quellen vom Server (/api/silvester/live): öffentliche YouTube-Live-Streams („<Stadt> New Year fireworks live“) und
   // öffentliche Verkehrskameras in der Nähe (gibt es nur in manchen Ländern: USA, Norwegen, Hessen, Indonesien, Thailand).
   const ytEmbed = (v) => `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v)}?autoplay=1&mute=1&playsinline=1&controls=1&rel=0&modestbranding=1`;
