@@ -1256,6 +1256,23 @@
     el.addEventListener("change", () => { storage.set("friday_gespraech_dauer", el.value); window.dispatchEvent(new Event("friday-settings")); });
   })();
   bindFlag("set-hintergrund-ohr", "friday_hintergrund_ohr", true); // v8.9.0 (whisper-ohr.js)
+  bindFlag("set-mac-ohr", "friday_mac_ohr", true); // v18.2.0 Mac-Ohr ohne Browser (server/src/mac-ohr.js)
+  (() => {
+    const info = $("set-mac-ohr-info");
+    if (!info) return;
+    const grund = info.textContent;
+    const zeige = async () => {
+      if (!info.offsetParent || !storage.get("friday_token")) return;
+      try {
+        const d = await (await api("/api/mac-ohr")).json();
+        const stand = !d.an ? "Aus." : d.fehler ? `⚠ ${d.fehler}` : d.pausiert ? "Pausiert: Friday im Browser hört gerade selbst." : d.laeuft ? "Hört gerade auf „Friday“." : d.hinweis ? `Wartet: ${d.hinweis}.` : "";
+        info.textContent = stand ? `${grund}. Stand: ${stand}` : grund;
+      } catch { /* später */ }
+    };
+    setInterval(zeige, 15000);
+    $("set-mac-ohr")?.addEventListener("change", () => setTimeout(zeige, 3500));
+    document.addEventListener("click", () => setTimeout(zeige, 400), { passive: true });
+  })();
   bindFlag("set-unterbrechen", "friday_unterbrechen", true);
   bindFlag("set-vonselbst", "friday_vonselbst", false);
   bindFlag("set-diagnose", "friday_diagnose", true);

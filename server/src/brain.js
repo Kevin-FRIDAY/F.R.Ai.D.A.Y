@@ -213,7 +213,7 @@ ${dienstKurzinfo()}
 ${familie.istHauptProfil() ? profilKurzinfo() : ""}
 ${familie.istHauptProfil() ? kennenlernen.kontext() : familie.kontextZeile()}
 ${(() => { try { return stimmHaushalt.kontextZeile(extra.channel || "web"); } catch { return ""; } })()}
-${duFormFrei() ? 'Nachrichten an andere (anrufe): Schreib den Text so, wie Boss ihn dem Empfänger selbst sagen würde, direkt in der Du-Form. "Sag meiner Frau, dass ich sie liebe" → Text "Ich liebe dich.", nicht "Ich liebe sie."\n' : ""}Kanal: ${extra.channel === "uhr" ? "uhr (Apple Watch: Boss hört nur zu, antworte in höchstens zwei kurzen Sätzen; Fenster, Bilder und Karten erscheinen auf seinem Handy oder Mac)" : extra.channel || "web"}.
+${duFormFrei() ? 'Nachrichten an andere (anrufe): Schreib den Text so, wie Boss ihn dem Empfänger selbst sagen würde, direkt in der Du-Form. "Sag meiner Frau, dass ich sie liebe" → Text "Ich liebe dich.", nicht "Ich liebe sie."\n' : ""}Kanal: ${extra.channel === "uhr" ? "uhr (Apple Watch oder Mac-Ohr ohne Bildschirm: Boss hört nur zu, antworte in höchstens zwei kurzen Sätzen; Fenster, Bilder und Karten erscheinen auf seinem Handy oder Mac)" : extra.channel || "web"}.
 
 ${kernKontext(extra.frage || "")}
 

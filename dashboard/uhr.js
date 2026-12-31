@@ -35,7 +35,7 @@
         const F = window.Friday;
         if (!F?.send || F.beschaeftigt?.()) { await new Promise((r) => setTimeout(r, 700)); continue; }
         const e = warteschlange.shift();
-        hinweis(`⌚ Von der Uhr: „${String(e.frage).slice(0, 80)}“`);
+        hinweis(`${e.quelle === "mac-ohr" ? "👂 Am Mac gehört" : "⌚ Von der Uhr"}: „${String(e.frage).slice(0, 80)}“`); // v18.2.0 Mac-Ohr
         await F.send(e.frage, { vonUhr: e.data });
       }
     } catch (err) {

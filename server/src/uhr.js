@@ -164,13 +164,14 @@ function schreibe(l, e) {
  * Ergebnis eines Uhr-Auftrags an die offenen Dashboards geben.
  * @returns {{ zugestellt: string[], macGeoeffnet: boolean }}
  */
-export async function weitergeben({ frage, res, ziel = "alle" }) {
+export async function weitergeben({ frage, res, ziel = "alle", quelle = "uhr" }) {
   letzteId = Math.max(letzteId + 1, Date.now());
   const e = {
     id: letzteId,
     at: new Date().toISOString(),
     frage: String(frage || "").slice(0, 400),
     ziel,
+    ...(quelle !== "uhr" ? { quelle } : {}),
     data: {
       answer: String(res?.answer || ""),
       ...(res?.sprechen ? { sprechen: String(res.sprechen) } : {}),
@@ -190,7 +191,7 @@ export async function weitergeben({ frage, res, ziel = "alle" }) {
   // Kein Friday offen, aber am Mac gibt es etwas zu sehen: Friday am Mac im Browser öffnen.
   let macGeoeffnet = false;
   if (!e.zugestellt.length && ziel !== "iphone" && zeigtWas(res) && isAgentOnline()) {
-    const r = await sendToAgent("open_url", { value: `http://127.0.0.1:${config.port}/?von=uhr` }, 8000).catch(() => ({ ok: false }));
+    const r = await sendToAgent("open_url", { value: `http://127.0.0.1:${config.port}/?von=${quelle === "mac-ohr" ? "mac-ohr" : "uhr"}` }, 8000).catch(() => ({ ok: false }));
     macGeoeffnet = Boolean(r?.ok);
     if (macGeoeffnet) verlauf[0].macGeoeffnet = true;
   }
