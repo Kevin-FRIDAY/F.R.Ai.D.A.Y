@@ -291,7 +291,7 @@
       if (wv) wv.onclick = () => { try { (window.Friday?.say || ((t) => speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(t), { lang: "de-DE" }))))(d.woche.text); } catch { /* egal */ } };
     },
 
-    // v18.2.0 Jahresrückblick, Fridays Tagebuch, Wochenplaner
+    // v18.3.0 Jahresrückblick, Fridays Tagebuch, Wochenplaner
     async jahr(el) {
       const d = await json("/api/wunsch/jahr");
       const vorlesen = (t) => { try { (window.Friday?.say || ((x) => speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(x), { lang: "de-DE" }))))(t); } catch { /* egal */ } };

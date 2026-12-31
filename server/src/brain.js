@@ -899,7 +899,7 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
     }
   }
 
-  // v18.2.0 Jahresrückblick, Fridays Tagebuch, Wochenplaner – ohne Claude. Vor dem Ideen-Tresor, weil dessen
+  // v18.3.0 Jahresrückblick, Fridays Tagebuch, Wochenplaner – ohne Claude. Vor dem Ideen-Tresor, weil dessen
   // Tagebuch sonst „Was steht in deinem Tagebuch?“ abfängt.
   if (mode !== "translate" && !image && text && !gastModus) {
     try {

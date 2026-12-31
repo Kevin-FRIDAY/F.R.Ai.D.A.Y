@@ -1,4 +1,4 @@
-# Jahresrückblick, Fridays Tagebuch und Wochenplaner (v18.2.0)
+# Jahresrückblick, Fridays Tagebuch und Wochenplaner (v18.3.0)
 
 Drei neue Sachen, alle ohne Claude-Guthaben und nur aus Fridays eigenen Daten (Logbuch, Gespräche, Aufgaben, Apple-Kalender).
 Du findest sie auch im Werkzeug-Menü unter **Friday → Meine Wunschliste** (Kacheln 🎆, 📔, 🗓).
