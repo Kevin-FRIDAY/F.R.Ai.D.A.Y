@@ -1,4 +1,4 @@
-// v18.5.0 Jahresrückblick, Fridays Tagebuch, Wochenplaner
+// v18.8.0 Jahresrückblick, Fridays Tagebuch, Wochenplaner
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

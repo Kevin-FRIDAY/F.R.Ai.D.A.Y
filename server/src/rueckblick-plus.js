@@ -1,4 +1,4 @@
-// v18.5.0 Jahresrückblick, Fridays Tagebuch und Wochenplaner (Ideen aus dem Projekt-Chat, 31.12.2026).
+// v18.8.0 Jahresrückblick, Fridays Tagebuch und Wochenplaner (Ideen aus dem Projekt-Chat, 31.12.2026).
 // Alles ohne Claude und nur aus Fridays eigenen Daten (Logbuch, Archiv, Aufgaben, Apple-Kalender über den Mac-Agenten).
 //  - „Friday, wie war mein Jahr?“ → Jahresrückblick mit Zahlen und Highlights aus dem Logbuch.
 //  - „Friday, was steht in deinem Tagebuch?“ → drei Sätze: was heute los war, das Wichtigste, was morgen ansteht.

@@ -92,6 +92,7 @@ import { flugzeugeRouten } from "./flugzeuge.js";
 import { welttourRouten } from "./welttour.js";
 import { visionShowRouten } from "./vision-show.js"; // v14.9.0 Friday Vision Start-Show
 import { livecamsRouten } from "./livecams.js";
+import { silvesterRouten } from "./silvester.js";
 import { dossierRouten, starteDossierWache } from "./dossier.js";
 import { waybackRouten } from "./wayback.js";
 import { amtsdokumenteRouten } from "./amtsdokumente.js";
@@ -644,6 +645,7 @@ welttourRouten(app, asyncRoute);
 visionShowRouten(app, asyncRoute, { marktStatus: async () => { await revxMarktBericht().catch(() => null); return revxBotStatus(); } });
 // v5.3.0: Live-Kameras auf dem Globus (öffentliche Verkehrskameras, signierter Stream-Durchreicher unter /livecam/stream)
 livecamsRouten(app, asyncRoute);
+silvesterRouten(app, asyncRoute);
 // v4.10.0: Orts-Dossier („Friday, zeig mir den Flughafen BER“) – Schnittstellen + automatische Aktualisierung
 dossierRouten(app, asyncRoute);
 // v5.9.0: Ein Globus – Satellitenbilder mit Aufnahmedatum, offizielle Dokumente, Orte für die Überwachung

@@ -36,7 +36,7 @@ export const WUENSCHE = [
   { id: "widget", reiter: "widget", icon: "📱", titel: "iPhone-Widget", sprache: "–" },
   { id: "familie", reiter: "familie", icon: "👪", titel: "Familien-Pinnwand", sprache: "Friday, schreib an die Pinnwand: …" },
   { id: "tagesrueckblick", reiter: "rueckblick", icon: "🌙", titel: "Abend-Rückblick", sprache: "Friday, wie war mein Tag?" },
-  // v18.5.0
+  // v18.8.0
   { id: "jahresrueckblick", reiter: "jahr", icon: "🎆", titel: "Jahresrückblick", sprache: "Friday, wie war mein Jahr?", neu: true },
   { id: "fridaytagebuch", reiter: "fridaytagebuch", icon: "📔", titel: "Fridays Tagebuch", sprache: "Friday, was steht in deinem Tagebuch?", neu: true },
   { id: "wochenplaner", reiter: "wochenplan", icon: "🗓", titel: "Wochenplaner", sprache: "Friday, plan meine Woche.", neu: true },
@@ -185,7 +185,7 @@ export function wunschRouten(app, asyncRoute) {
   // Abend-Rückblick
   app.get("/api/wunsch/rueckblick", r(async (req) => ({ einstellungen: rueckblick.einstellungen(), verlauf: rueckblick.verlauf().slice(0, 14), wochen: rueckblick.wochenVerlauf().slice(0, 8), ...(req.query.jetzt === "1" ? { jetzt: await rueckblick.bauen() } : {}), ...(req.query.woche === "1" ? { woche: await rueckblick.woche() } : {}) })));
   app.post("/api/wunsch/rueckblick", r(async (req) => ({ einstellungen: rueckblick.einstellen(req.body || {}) })));
-  // v18.5.0 Jahresrückblick, Fridays Tagebuch, Wochenplaner
+  // v18.8.0 Jahresrückblick, Fridays Tagebuch, Wochenplaner
   app.get("/api/wunsch/jahr", r(async (req) => rbPlus.jahresRueckblick(Number(req.query.jahr) || undefined)));
   app.get("/api/wunsch/friday-tagebuch", r(async (req) => ({ heute: req.query.jetzt === "1" ? await rbPlus.fridaysTagebuch() : null, verlauf: rbPlus.tagebuchVerlauf().slice(0, 30) })));
   app.get("/api/wunsch/wochenplan", r(async () => ({ plan: rbPlus.letzterPlan() })));
