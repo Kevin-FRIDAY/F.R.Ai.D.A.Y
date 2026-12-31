@@ -11,7 +11,7 @@ import { ROOT, DATA_DIR } from "./config.js";
 import * as store from "./store.js";
 import { eintragen } from "./logbuch.js";
 
-const PYTHON = path.resolve(ROOT, "..", ".venv", "bin", "python");
+export const PYTHON = path.resolve(ROOT, "..", ".venv", "bin", "python");
 const SKRIPT = path.join(ROOT, "tools", "hoeren.py");
 const TMP = path.join(DATA_DIR, "tmp");
 export const MODELLE = {
