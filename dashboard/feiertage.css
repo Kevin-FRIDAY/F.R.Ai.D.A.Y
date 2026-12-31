@@ -114,3 +114,7 @@ html.sv-an .fx-gross { display: none !important; }
   box-shadow: 0 0 20px rgba(255, 130, 30, .35); font: 600 14px/1.35 system-ui, sans-serif; text-align: center; opacity: 0; transition: opacity .4s; }
 #sv-globus-schild.an { opacity: 1; }
 @media (max-width: 900px) { #sv-globus-schild { font-size: 12.5px; top: calc(52px + env(safe-area-inset-top)); } }
+.sv-live .li-video iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; }
+.sv-live-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font: 600 12px/1.2 system-ui, sans-serif; color: #ffd7a0; }
+.sv-live-knoepfe button { pointer-events: auto; cursor: pointer; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(255, 160, 60, .55); background: rgba(255, 140, 30, .16); color: #ffe2b8; font: inherit; }
+.sv-karte { pointer-events: auto; }

@@ -193,6 +193,19 @@ export function suche(begriff, max = 40) {
   return [...treffer].sort((a, b) => wert(a) - wert(b)).slice(0, max);
 }
 
+/** v18.4.0: Kameras in der Nähe eines Punkts (Luftlinie in km), die nächsten zuerst. */
+export function naheBei(lat, lon, maxKm = 600, max = 6) {
+  const R = Math.PI / 180, out = [];
+  for (const k of alle) {
+    const dLat = (k.lat - lat) * R, dLon = (k.lon - lon) * R;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat * R) * Math.cos(k.lat * R) * Math.sin(dLon / 2) ** 2;
+    const km = 12742 * Math.asin(Math.min(1, Math.sqrt(a)));
+    if (km <= maxKm) out.push([k, km]);
+  }
+  const wert = (k) => (QUALITAET[k.qualitaet] ?? 9);
+  return out.sort((a, b) => a[1] - b[1] + (wert(a[0]) - wert(b[0])) * 30).slice(0, max).map(([k, km]) => ({ k, km: Math.round(km) }));
+}
+
 export function zahlen() {
   const pro = new Map();
   for (const k of alle) pro.set(k.land, (pro.get(k.land) || 0) + 1);

@@ -133,20 +133,6 @@ export function quickCommand(text, opts = {}) {
   const t = String(text || "").toLowerCase().replace(/[„“”"'!?.,:;-]/g, " ").replace(/\s+/g, " ").trim()
     .replace(/^(?:hey |hallo |hi |ok |okay )?(?:friday|freitag|fraiday)(?: |$)/, "").trim()
     .replace(/^(?:bitte |kannst du (?:mir )?(?:bitte )?|könntest du (?:mir )?(?:bitte )?)/, "").trim();
-  // v18.4.0 Silvester-Modus: Neujahrs-Welle auf dem Globus + „wie lange noch bis Neujahr?“ – ohne Claude.
-  if (/(?:silvester|neujahr|neues jahr|neue jahr|jahreswechsel|feuerwerk)/.test(t) && /(?:globus|welt|weltkarte|zeitzone|wo (?:ist|sind|feiern)|wer feiert)/.test(t)) {
-    return { answer: "Hier ist die Neujahrs-Welle, Boss. Wo es gerade Mitternacht war, steigt Feuerwerk auf.", actions: ["silvester_globus"] };
-  }
-  if (/^(?:wie (?:lange|lang|viel zeit|viele (?:minuten|stunden|sekunden))|wann ist) (?:noch |ist es noch |haben wir noch |dauert es noch )?(?:noch )?(?:bis )?(?:zu |zum )?(?:silvester|neujahr|mitternacht|zum neuen jahr|ins neue jahr|das neue jahr|(?:20\d\d))(?: noch)?$/.test(t)) {
-    const d = opts.jetzt ? new Date(opts.jetzt) : new Date();
-    const J = d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear();
-    const rest = new Date(J, 0, 1).getTime() - d.getTime();
-    if (d.getMonth() === 11 && d.getDate() === 31 && rest > 0) {
-      const m = Math.ceil(rest / 60000), h = Math.floor(m / 60), r = m % 60;
-      const zeit = h ? `${h} ${h === 1 ? "Stunde" : "Stunden"}${r ? ` und ${r} ${r === 1 ? "Minute" : "Minuten"}` : ""}` : `${m} ${m === 1 ? "Minute" : "Minuten"}`;
-      return { answer: `Noch ${zeit} bis ${J}, Boss. Um Mitternacht zähle ich laut mit dir runter.`, actions: [] };
-    }
-  }
   // v18.1.0: Fridays Körper – Herz = System + System-Check, Lunge = Einstellungen (im Hologramm fährt die Kamera hinein)
   const organ = (wort) => new RegExp(`^(?:öffne|oeffne|zeig|zeige|mach)(?: mir)?(?: mal)? (?:das |dein |deine |mein |meine |fridays |den |deinen |die )?${wort}(?: auf| bitte)?$`).test(t)
     || new RegExp(`^(?:mir )?(?:das |dein |deine |fridays |die )?${wort}(?: zeigen| öffnen| oeffnen| auf ?machen)$`).test(t) || new RegExp(`^(?:dein |deine )?${wort}$`).test(t);

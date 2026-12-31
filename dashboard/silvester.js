@@ -146,7 +146,7 @@
           const t = naechsterKnall.get(name) || 0;
           if (ms < t) continue;
           const streu = 14 * dpr * Math.min(2, p.zoom || 1);
-          knall(globusSchar, out[0] + (Math.random() - 0.5) * streu, out[1] + (Math.random() - 0.5) * streu, false, dpr * Math.min(2.2, Math.max(0.8, p.zoom || 1)));
+          knall(globusSchar, out[0] + (Math.random() - 0.5) * streu, out[1] + (Math.random() - 0.5) * streu, false, dpr * Math.min(1.5, Math.max(0.8, p.zoom || 1)));
           naechsterKnall.set(name, ms + (stark ? 220 + Math.random() * 380 : 1500 + Math.random() * 2500));
         }
       }
@@ -177,6 +177,63 @@
     const [, lat, lon] = ziel.staedte[0];
     setTimeout(() => window.FridayGlobus?.zu?.(lon, Math.max(-40, Math.min(45, lat)), 1.4), 500);
     globusStart();
+  }
+
+  // ---------- Live-Bilder von dort, wo gerade Neujahr ist (v18.4.0, Kevin: „damit ich das Feuerwerk sehen kann“) ----------
+  // Quellen vom Server (/api/silvester/live): öffentliche YouTube-Live-Streams („<Stadt> New Year fireworks live“) und
+  // öffentliche Verkehrskameras in der Nähe (gibt es nur in manchen Ländern: USA, Norwegen, Hessen, Indonesien, Thailand).
+  const ytEmbed = (v) => `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v)}?autoplay=1&mute=1&playsinline=1&controls=1&rel=0&modestbranding=1`;
+  const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let live = null, liveI = 0, liveNr = 0;
+  function zoneJetzt() {
+    const w = welle();
+    return w.filter((z) => z.alter >= 0 && z.alter < 90 * 60000).sort((a, b) => a.alter - b.alter)[0]
+      || w.filter((z) => z.alter < 0).sort((a, b) => b.alter - a.alter)[0] || w[w.length - 1];
+  }
+  async function liveZeigen(sprechen = false) {
+    const nr = ++liveNr;
+    const z = zoneJetzt();
+    const [stadt, lat, lon] = z.staedte[0];
+    let d = null;
+    try { const r = await window.Friday.api(`/api/silvester/live?off=${encodeURIComponent(z.off)}`); if (r.ok) d = await r.json(); } catch { /* unten ehrlich */ }
+    if (nr !== liveNr) return;
+    live = { zone: z, videos: d?.videos || [], kameras: d?.kameras || [] };
+    liveI = 0;
+    globusStart();
+    if (live.videos.length) return liveVideo(0, sprechen);
+    if (live.kameras.length) {
+      window.FridayLiveCams?.zeige?.(live.kameras[0].id);
+      return;
+    }
+    // nichts gefunden: ehrlich sagen und trotzdem hinfliegen (Feuerwerk auf dem Globus läuft)
+    await window.FridayLageImmersiv?.karte?.({
+      ort: stadt, tag: "🎆 Neujahr", src: "Silvester-Modus", titel: nameListe(z),
+      zeilen: ["Gerade finde ich hier keinen öffentlichen Live-Stream und keine Live-Kamera.", "Sag in ein paar Minuten nochmal „zeig mir, wo gerade Neujahr ist“."],
+      lat, lon, zoom: 4,
+    });
+  }
+  async function liveVideo(i, sprechen = false) {
+    if (!live?.videos.length) return;
+    liveI = ((i % live.videos.length) + live.videos.length) % live.videos.length;
+    const v = live.videos[liveI], z = live.zone;
+    const stadt = z.staedte.find((s) => s[0] === v.stadt) || z.staedte[0];
+    const box = document.createElement("div");
+    box.className = "sv-live";
+    box.innerHTML = `<div class="li-medien"><div class="li-video live"><iframe src="${ytEmbed(v.id)}" title="Live: ${esc(v.stadt)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div></div>
+      <div class="sv-live-knoepfe">${live.videos.length > 1 ? `<button type="button" data-sv="zurueck">◀</button><span>${liveI + 1} / ${live.videos.length}</span><button type="button" data-sv="weiter">▶ Nächster Stream</button>` : ""}
+      ${live.kameras.slice(0, 3).map((k) => `<button type="button" data-cam="${esc(k.id)}" title="${esc(k.name || "")}">📹 ${esc(String(k.titel || k.name || k.stadt).replace(/^.*? - /, "").slice(0, 30))}</button>`).join("")}</div>`;
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.sv === "weiter") liveVideo(liveI + 1);
+      else if (b.dataset.sv === "zurueck") liveVideo(liveI - 1);
+      else if (b.dataset.cam) window.FridayLiveCams?.zeige?.(b.dataset.cam);
+    });
+    await window.FridayLageImmersiv?.karte?.({
+      ort: v.stadt, tag: "🎆 Neujahr live", src: "Öffentlicher Live-Stream",
+      titel: v.stadt + (z.alter >= 0 ? " feiert " + neuesJahr() : " feiert gleich " + neuesJahr()),
+      zeilen: ["Ton: im Video auf den Lautsprecher tippen."], lat: stadt[1], lon: stadt[2], zoom: 4,
+      sag: sprechen ? "Live aus " + v.stadt + "." : "", medien: box, klasse: "sv-karte",
+    });
   }
 
   // ---------- Mitternachts-Countdown ----------
@@ -271,6 +328,8 @@
 
   window.FridaySilvester = {
     globus: zeigeAufGlobus,
+    live: () => liveZeigen(false),
+    weiter: () => (live?.videos.length ? liveVideo(liveI + 1, true) : liveZeigen(true)),
     zonen: () => welle().map((z) => ({ utc: z.off, staedte: z.staedte.map((s) => s[0]), um: new Date(z.um).toISOString(), alterMin: Math.round(z.alter / 60000) })),
     // Probe-Uhr: probe(15) = in 15 Sekunden ist Mitternacht. probe(null) = echte Zeit.
     probe: (sekBisMitternacht, jahr) => {
