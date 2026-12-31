@@ -23,7 +23,7 @@
   const F = () => window.Friday || {};
   const diag = (t, s) => { try { window.FridayDiag?.schritt?.(t, s); } catch { /* egal */ } };
   const an = () => lies("friday_klatschen") !== "0";
-  const stufe = () => Math.min(3, Math.max(1, Number(lies("friday_klatschen_stufe")) || 2));
+  const stufe = () => Math.min(3, Math.max(1, Number(lies("friday_klatschen_stufe")) || 1)); // v18.1.1: Standard „vorsichtig“
 
   // ---------- Klatsch-Melder (reine Rechnung, ohne Mikrofon testbar) ----------
   // Je Stufe: Mindest-Spitze (0..1), wie viel lauter als das Grundrauschen, wie steil der Anstieg.
@@ -38,21 +38,25 @@
   const RUHE_DAVOR = 1000; // ms ohne Knall/Lärm vor dem ersten Klatscher
   const WARTE_DANACH = 650; // ms nach dem zweiten Klatscher: kommt kein dritter, zählt es
   const PAUSE_NACH_WECKEN = 4000;
+  // v18.1.1: Ein Klatschen ist ein heller Knall (viele Nulldurchgänge, ~1–5 kHz). Tür, Tasse, Klopfen, Bass
+  // aus dem Fernseher sind dumpf. Und die zwei Klatscher müssen ähnlich laut sein (höchstens 2,5-fach).
+  const HELL_MIN = 0.05, GLEICH_MAX = 2.5;
 
   function neuerMelder(onDoppel, { planen = setTimeout, abbrechen = clearTimeout } = {}) {
     let bg = 0.003, prevRms = 0, rahmen = null, rahmenPos = 0, rahmenGroesse = 0;
     let ereignis = null;      // { start, frames, spitze, startRms }
     let klatscher = [];       // Zeitpunkte (ms) erkannter Klatscher
+    let spitzen = [];         // v18.1.1: Lautstärke je Klatscher – zwei echte Klatscher sind etwa gleich laut
     let letzterLaerm = -1e9;  // Ende des letzten langen Geräuschs / Zeit des letzten Knalls vor der Gruppe
     let timer = null, gesperrtBis = 0, zeit = 0, hallBis = 0; // zeit = Stream-Zeit in ms (unabhängig von der Uhr, testbar)
 
-    function rahmenFertig(rms, spitze) {
+    function rahmenFertig(rms, spitze, zcr = 1) {
       zeit += 10;
       const s = STUFEN[stufe()];
       if (!ereignis) {
         const schwelle = Math.max(s.spitze * 0.22, bg * s.ueber);
         if (rms > schwelle && spitze > s.spitze && rms > Math.max(prevRms, bg) * s.steil) {
-          ereignis = { start: zeit, frames: 1, spitze, startRms: rms };
+          ereignis = { start: zeit, frames: 1, spitze, startRms: rms, hell: zcr };
         } else {
           bg = bg * 0.985 + Math.min(rms, 0.08) * 0.015; // Grundrauschen langsam mitlernen
           if (zeit > hallBis && rms > Math.max(s.spitze * 0.22, bg * s.ueber) * 0.6) letzterLaerm = zeit; // lautes, aber flaches Geräusch (Nachhall des Klatschers zählt nicht)
@@ -60,9 +64,12 @@
       } else {
         ereignis.frames++;
         ereignis.spitze = Math.max(ereignis.spitze, spitze);
+        if (ereignis.frames <= 3) ereignis.hell = Math.max(ereignis.hell, zcr);
         if (rms < Math.max(ereignis.startRms * 0.2, bg * 3)) { // abgeklungen
           const e = ereignis; ereignis = null;
-          if (e.frames <= MAX_KNALL) { hallBis = zeit + 500; knall(e.start); }
+          // v18.1.1 (Kevin: „nicht jedes Geräusch für Klatschen halten“): nur helle Knalle zählen.
+          if (e.frames <= MAX_KNALL && e.hell >= HELL_MIN) { hallBis = zeit + 500; knall(e.start, e.spitze); }
+          else if (e.frames <= MAX_KNALL) { hallBis = zeit + 500; letzterLaerm = zeit; klatscher = []; }
           else { letzterLaerm = zeit; klatscher = []; }
         } else if (ereignis.frames > LANG) { // Dauerlärm
           ereignis = null; letzterLaerm = zeit; klatscher = [];
@@ -71,9 +78,10 @@
       prevRms = rms;
     }
 
-    function knall(t) {
+    function knall(t, sp = 1) {
       if (t < gesperrtBis) return;
       klatscher.push(t);
+      spitzen.push(sp); if (spitzen.length > klatscher.length) spitzen.splice(0, spitzen.length - klatscher.length);
       klatscher = klatscher.filter((k) => t - k <= 3000);
       abbrechen(timer);
       timer = planen(() => melder.pruefen(), WARTE_DANACH);
@@ -83,15 +91,17 @@
       // Rohdaten (Float32, beliebige Abtastrate) in 10-ms-Rahmen zerlegen.
       fuettern(daten, rate) {
         const n = Math.max(1, Math.round(rate / 100));
-        if (n !== rahmenGroesse) { rahmenGroesse = n; rahmen = { q: 0, p: 0 }; rahmenPos = 0; }
+        if (n !== rahmenGroesse) { rahmenGroesse = n; rahmen = { q: 0, p: 0, z: 0, v: 0 }; rahmenPos = 0; }
         for (let i = 0; i < daten.length; i++) {
           const x = daten[i];
           rahmen.q += x * x;
+          if ((x < 0) !== (rahmen.v < 0)) rahmen.z++; // Nulldurchgänge: Klatschen ist hell (viele), Tür/Klopfen dumpf (wenige)
+          rahmen.v = x;
           const a = x < 0 ? -x : x;
           if (a > rahmen.p) rahmen.p = a;
           if (++rahmenPos >= n) {
-            rahmenFertig(Math.sqrt(rahmen.q / n), rahmen.p);
-            rahmen.q = 0; rahmen.p = 0; rahmenPos = 0;
+            rahmenFertig(Math.sqrt(rahmen.q / n), rahmen.p, rahmen.z / n);
+            rahmen.q = 0; rahmen.p = 0; rahmen.z = 0; rahmenPos = 0;
           }
         }
       },
@@ -105,15 +115,17 @@
         }
         const davor = klatscher.slice(0, klatscher.length - gruppe.length);
         const ruhig = gruppe[0] - Math.max(letzterLaerm, davor.length ? davor[davor.length - 1] : -1e9) >= RUHE_DAVOR;
-        const ok = gruppe.length === 2 && gruppe[1] - gruppe[0] >= ABSTAND_MIN && ruhig;
-        klatscher = [];
+        const sp = spitzen.slice(-2);
+        const gleich = sp.length < 2 || Math.max(sp[0], sp[1]) / Math.max(1e-6, Math.min(sp[0], sp[1])) <= GLEICH_MAX;
+        const ok = gruppe.length === 2 && gruppe[1] - gruppe[0] >= ABSTAND_MIN && ruhig && gleich;
+        klatscher = []; spitzen = [];
         if (!ok) { letzterLaerm = Math.max(letzterLaerm, letzte); return false; } // zählt als Knall „davor“
 
         gesperrtBis = zeit + PAUSE_NACH_WECKEN;
         try { onDoppel(); } catch { /* egal */ }
         return true;
       },
-      zuruecksetzen() { klatscher = []; ereignis = null; abbrechen(timer); },
+      zuruecksetzen() { klatscher = []; spitzen = []; ereignis = null; abbrechen(timer); },
       zustand: () => ({ bg, klatscher: klatscher.slice(), zeit, ereignis: !!ereignis }),
     };
     return melder;

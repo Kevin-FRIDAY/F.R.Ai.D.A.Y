@@ -230,7 +230,7 @@ export function probeAnlegen(buf) {
   const ergebnis = emb ? vergleichen(emb) : { art: "zu_kurz" };
   proben.set(id, { emb, ergebnis, zeit: Date.now() });
   if (proben.size > 50) proben.delete(proben.keys().next().value);
-  return { probe: id, art: ergebnis.art, name: ergebnis.person?.name || null, score: ergebnis.score ?? null };
+  return { probe: id, art: ergebnis.art, name: ergebnis.person?.name || null, rolle: ergebnis.person?.rolle || null, score: ergebnis.score ?? null };
 }
 /** Für Tests: Probe direkt aus einem Abdruck. */
 export function _probeAusAbdruck(emb) {

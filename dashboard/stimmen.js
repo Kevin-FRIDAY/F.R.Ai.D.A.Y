@@ -17,6 +17,7 @@
   const diag = (t, s) => { try { window.FridayDiag?.schritt?.(t, s); } catch { /* egal */ } };
 
   let st = null; // Stand vom Mac (/api/stimme/haushalt)
+  let letzte = null; // v18.1.1: Ergebnis der letzten Stimmprobe
 
   // ---------- Ton-Helfer ----------
   function runter(eingang, rate) {
@@ -117,6 +118,7 @@
       const r = await F().api("/api/stimme/probe", { method: "POST", body: ton.buffer, headers: { "Content-Type": "application/octet-stream" }, signal: ab.signal });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.probe) return null;
+      letzte = { art: d.art, rolle: d.rolle || null, name: d.name || null, zeit: Date.now() }; // v18.1.1
       diag(`Stimme: ${d.art === "bekannt" ? d.name : d.art === "unsicher" ? `vielleicht ${d.name}` : d.art === "zu_kurz" ? "zu kurz" : "unbekannt"}${d.score != null ? ` (${Math.round(d.score * 100)} %)` : ""}`);
       return d.probe;
     } catch { return null; } finally { clearTimeout(zeit); }
@@ -336,5 +338,5 @@
   const warte = setInterval(() => { if (F().api || ++n > 60) { clearInterval(warte); if (F().api) stand(); } }, 400);
   setInterval(() => { if (F().api) stand(); }, 10 * 60 * 1000);
 
-  window.FridayStimmen = Object.freeze({ probe, open: () => w.auf(), stand: () => st, _letzterSatz: letzterSatz });
+  window.FridayStimmen = Object.freeze({ probe, letzte: () => letzte, open: () => w.auf(), stand: () => st, _letzterSatz: letzterSatz });
 })();
