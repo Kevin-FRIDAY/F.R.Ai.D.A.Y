@@ -804,6 +804,19 @@
     if (document.getElementById("markt") && !document.getElementById("markt").classList.contains("hidden")) body.traden = true;
     // v17.0.0 Stimm-Erkennung: Wer hat das gesagt? Stimmprobe des letzten Satzes mitschicken (höchstens 1,5 s warten).
     if (opts.gesprochen && window.FridayStimmen?.probe) { try { const p = await window.FridayStimmen.probe(); if (p) body.sprecher = p; } catch { /* ohne Stimme weiter */ } }
+    // v18.1.1 (Kevin: „warum redet Friday ständig von allein?“, 31.12. 08:38–08:44): Im Gesprächsmodus hörte Friday
+    // ohne „Friday“ weiter zu und beantwortete minutenlang, was Carla und andere im Raum sagten. Jetzt gilt für Sätze
+    // OHNE „Friday“: nur deine eigene Stimme (Besitzer) zählt, und höchstens zwei Nachfragen hintereinander.
+    if (opts.nachfrage) {
+      const st = window.FridayStimmen?.letzte?.();
+      const besitzerDa = !!window.FridayStimmen?.stand?.()?.besitzer;
+      const fremd = besitzerDa && st && Date.now() - st.zeit < 5000 && !(st.art === "bekannt" && st.rolle === "besitzer");
+      ohr.nachfragen = (ohr.nachfragen || 0) + 1;
+      if (fremd || ohr.nachfragen > 2) {
+        diag.schritt(fremd ? `Nachfrage ignoriert: nicht deine Stimme („${text.slice(0, 40)}“)` : "Nachfrage ignoriert: schon zwei ohne „Friday“", "info");
+        befehlEnde(); zeigeRuhe(); return;
+      }
+    } else ohr.nachfragen = 0;
     if ($("translate-toggle").checked) {
       body.mode = "translate";
       body.targetLang = $("translate-lang").value;
@@ -2420,7 +2433,7 @@
       return;
     }
     if (cmd.length < 2) { zeigeRuhe(); return; }
-    ausfuehren(cmd);
+    ausfuehren(cmd, folge && !(m && m.index < 3));
   }
   // v2.6.2: Fenster nach „Ja, Boss?“ ist abgelaufen. Erst den letzten Zwischenstand nehmen; kam gar nichts an,
   // sagt Friday das (statt stumm zu bleiben) – und ob das Mikrofon überhaupt lief.
@@ -2509,7 +2522,7 @@
         return;
       }
       if (!cmd && m) { ausfuehren(""); return; }
-      ausfuehren(cmd);
+      ausfuehren(cmd, folge && !m);
       return;
     }
     // Sonst zählt nur, was mit "Friday" angesprochen wird. Nebengespräche, TV und Geräusche: ignorieren.
@@ -2542,7 +2555,7 @@
   function nurGeraeusch(said) {
     const { folge, frage } = ohr.befehl || {};
     const t = norm(said);
-    // v17.9.2: „!“, „Im“ und andere Krümel sind nie ein Befehl – auch nicht nach einer Frage oder einem Klatschen.
+    // v18.1.1: „!“, „Im“ und andere Krümel sind nie ein Befehl – auch nicht nach einer Frage oder einem Klatschen.
     if (!/\p{L}{2,}/u.test(said)) return true;
     const nachKlatschen = Date.now() - (ohr.klatschZeit || 0) < 30000;
     if (nachKlatschen && t.split(" ").filter(Boolean).length < 2) return true;
@@ -2572,7 +2585,7 @@
       say(["Gern, Boss.", "Jederzeit, Boss.", "Alles klar, Boss."][Math.floor(Math.random() * 3)]);
       return true;
     }
-    ausfuehren(cmd);
+    ausfuehren(cmd, true);
     return true;
   };
   // Whisper-Ohr: Du fängst gerade an zu sprechen → Fenster offen halten, bis Whisper den Satz aufgeschrieben hat.
@@ -2582,7 +2595,7 @@
   };
 
   // Was nach "Friday" kam, ausführen.
-  function ausfuehren(cmd) {
+  function ausfuehren(cmd, nachfrage = false) {
     cmd = String(cmd || "").trim();
     ohr.jaOffen = false;
     if (NUR_STOPP.test(cmd)) {
@@ -2624,7 +2637,7 @@
       return;
     }
     if (busy) { ohr.wartend = cmd; diag.schritt(`Wartet, bis die letzte Antwort fertig ist: „${cmd}“`, "warn"); setState("Kommt gleich dran …", "thinking"); return; }
-    send(cmd, { stimme: true, gesprochen: true }); // v17.3.1: nur echt Gesprochenes bekommt eine Stimmprobe
+    send(cmd, { stimme: true, gesprochen: true, nachfrage }); // v17.3.1: nur echt Gesprochenes bekommt eine Stimmprobe
   }
 
   // Für andere Fenster und den Reaktor-Knopf: jetzt zuhören (ohne "Friday").
@@ -2650,7 +2663,7 @@
     diag.schritt("👏 Geklatscht: Friday hört zu");
     ohr.klatschZeit = Date.now();
     // Hat sie gefragt („Gut geschlafen?“), antwortet sie gleich passend auf deine Antwort (klatschen.js).
-    // v17.9.2 (Kevin: „Friday redet immer noch von allein los“): Ein Knall im Raum (Tür, Tasse, Video) sieht
+    // v18.1.1 (Kevin: „Friday redet immer noch von allein los“): Ein Knall im Raum (Tür, Tasse, Video) sieht
     // manchmal wie Klatschen aus. Darum spricht Friday nach dem Klatschen NICHT mehr – sie zeigt nur, dass sie
     // zuhört. Die Begrüßung steht als Text da; laut wird sie erst, wenn du wirklich etwas sagst.
     ohr.klatschGruss = null;

@@ -23,7 +23,7 @@
   const F = () => window.Friday || {};
   const diag = (t, s) => { try { window.FridayDiag?.schritt?.(t, s); } catch { /* egal */ } };
   const an = () => lies("friday_klatschen") !== "0";
-  const stufe = () => Math.min(3, Math.max(1, Number(lies("friday_klatschen_stufe")) || 1)); // v17.9.2: Standard „vorsichtig“
+  const stufe = () => Math.min(3, Math.max(1, Number(lies("friday_klatschen_stufe")) || 1)); // v18.1.1: Standard „vorsichtig“
 
   // ---------- Klatsch-Melder (reine Rechnung, ohne Mikrofon testbar) ----------
   // Je Stufe: Mindest-Spitze (0..1), wie viel lauter als das Grundrauschen, wie steil der Anstieg.
@@ -38,7 +38,7 @@
   const RUHE_DAVOR = 1000; // ms ohne Knall/Lärm vor dem ersten Klatscher
   const WARTE_DANACH = 650; // ms nach dem zweiten Klatscher: kommt kein dritter, zählt es
   const PAUSE_NACH_WECKEN = 4000;
-  // v17.9.2: Ein Klatschen ist ein heller Knall (viele Nulldurchgänge, ~1–5 kHz). Tür, Tasse, Klopfen, Bass
+  // v18.1.1: Ein Klatschen ist ein heller Knall (viele Nulldurchgänge, ~1–5 kHz). Tür, Tasse, Klopfen, Bass
   // aus dem Fernseher sind dumpf. Und die zwei Klatscher müssen ähnlich laut sein (höchstens 2,5-fach).
   const HELL_MIN = 0.05, GLEICH_MAX = 2.5;
 
@@ -46,7 +46,7 @@
     let bg = 0.003, prevRms = 0, rahmen = null, rahmenPos = 0, rahmenGroesse = 0;
     let ereignis = null;      // { start, frames, spitze, startRms }
     let klatscher = [];       // Zeitpunkte (ms) erkannter Klatscher
-    let spitzen = [];         // v17.9.2: Lautstärke je Klatscher – zwei echte Klatscher sind etwa gleich laut
+    let spitzen = [];         // v18.1.1: Lautstärke je Klatscher – zwei echte Klatscher sind etwa gleich laut
     let letzterLaerm = -1e9;  // Ende des letzten langen Geräuschs / Zeit des letzten Knalls vor der Gruppe
     let timer = null, gesperrtBis = 0, zeit = 0, hallBis = 0; // zeit = Stream-Zeit in ms (unabhängig von der Uhr, testbar)
 
@@ -67,7 +67,7 @@
         if (ereignis.frames <= 3) ereignis.hell = Math.max(ereignis.hell, zcr);
         if (rms < Math.max(ereignis.startRms * 0.2, bg * 3)) { // abgeklungen
           const e = ereignis; ereignis = null;
-          // v17.9.2 (Kevin: „nicht jedes Geräusch für Klatschen halten“): nur helle Knalle zählen.
+          // v18.1.1 (Kevin: „nicht jedes Geräusch für Klatschen halten“): nur helle Knalle zählen.
           if (e.frames <= MAX_KNALL && e.hell >= HELL_MIN) { hallBis = zeit + 500; knall(e.start, e.spitze); }
           else if (e.frames <= MAX_KNALL) { hallBis = zeit + 500; letzterLaerm = zeit; klatscher = []; }
           else { letzterLaerm = zeit; klatscher = []; }
