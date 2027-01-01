@@ -19,6 +19,7 @@ import { spawn, execFile } from "node:child_process";
 import * as hoeren from "./hoeren.js";
 import { getUiSettings } from "./einstellungen.js";
 import { eintragen } from "./logbuch.js";
+import * as lauschmodus from "./lauschmodus.js";
 
 export const RATE = 16000;
 const BLOCK = 1365; // ~85 ms, so groß wie ein Block im Browser-Ohr (4096 bei 48 kHz)
@@ -315,6 +316,13 @@ async function satzFertig(bloecke) {
 // ---------- Satz → Befehl ----------
 export async function verstanden(text, ton = null) {
   const jetzt = teile.jetzt();
+  // v18.9.0 Lauschmodus: nur zuhören – nichts sagen, nichts ins Logbuch; nur „beende Lauschmodus“ zählt (stumm).
+  if (lauschmodus.aktiv()) {
+    z.letzter = { text: "(Lauschmodus)", zeit: jetzt, weckwort: false };
+    z.befehlBis = 0; z.folgeBis = 0;
+    if (lauschmodus.istStopp(text)) { lauschmodus.sperre(text); return { lausch: "beendet" }; }
+    return { ignoriert: "lauschmodus" };
+  }
   const m = weckwort(text);
   z.letzter = { text: text.slice(0, 120), zeit: jetzt, weckwort: Boolean(m) };
   if (!m) {

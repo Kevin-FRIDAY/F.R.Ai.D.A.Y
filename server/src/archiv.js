@@ -11,6 +11,7 @@ import { WEB_DIR, listSites } from "./webseiten.js";
 import { VIDEO_DIRS } from "./videoteam.js";
 import { alleDokumente } from "./dokumente.js";
 import { listeSpiele, spielPfad } from "./spiele.js";
+import { gespraecheFuersArchiv, gespraechDatei } from "./lauschmodus.js";
 
 export const ARCHIV_DIR = process.env.FRIDAY_ARCHIV_DIR || path.join(os.homedir(), "Friday-Archiv");
 const FOTO_DIR = path.join(ARCHIV_DIR, "Fotos");
@@ -146,9 +147,14 @@ function dokumente() {
   } catch { return []; }
 }
 
+// v18.9.0 Lauschmodus: aufgenommene Gespräche (Ton + Protokoll)
+function gespraeche() {
+  try { return gespraecheFuersArchiv(); } catch { return []; }
+}
+
 // Alles nach Jahr → Monat gruppiert, neueste zuerst.
 export function archivUebersicht() {
-  const alle = [...fotos(), ...videos(), ...webseiten(), ...spiele(), ...dokumente()]
+  const alle = [...fotos(), ...videos(), ...webseiten(), ...spiele(), ...dokumente(), ...gespraeche()]
     .filter((e) => e.zeit && !Number.isNaN(new Date(e.zeit).getTime()))
     .sort((a, b) => String(b.zeit).localeCompare(String(a.zeit)));
   const jahre = new Map();
@@ -184,6 +190,7 @@ export function dateiPfad(art, rel) {
   else if (art === "video" && VIDEO_EXT.test(r) && !r.includes("/")) voll = innerhalb(VIDEO_DIRS.fertig, r);
   else if (art === "webseite" && /^[\w-]{1,80}$/.test(r)) voll = innerhalb(WEB_DIR, path.join(r, "index.html"));
   else if (art === "spiel") voll = spielPfad(r);
+  else if (art === "gespraech") return gespraechDatei(r);
   if (!voll || !fs.existsSync(voll) || !fs.statSync(voll).isFile()) return null;
   return { voll, mime: MIME[path.extname(voll).slice(1).toLowerCase()] || "application/octet-stream" };
 }
