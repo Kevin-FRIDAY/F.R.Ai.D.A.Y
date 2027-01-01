@@ -316,7 +316,7 @@ async function satzFertig(bloecke) {
 // ---------- Satz → Befehl ----------
 export async function verstanden(text, ton = null) {
   const jetzt = teile.jetzt();
-  // v18.8.0 Lauschmodus: nur zuhören – nichts sagen, nichts ins Logbuch; nur „beende Lauschmodus“ zählt (stumm).
+  // v18.9.0 Lauschmodus: nur zuhören – nichts sagen, nichts ins Logbuch; nur „beende Lauschmodus“ zählt (stumm).
   if (lauschmodus.aktiv()) {
     z.letzter = { text: "(Lauschmodus)", zeit: jetzt, weckwort: false };
     z.befehlBis = 0; z.folgeBis = 0;

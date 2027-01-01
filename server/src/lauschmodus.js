@@ -1,4 +1,4 @@
-// Lauschmodus (v18.8.0). Kevin: „Friday, starte Lauschmodus“ → Friday hört nur zu, nimmt das Gespräch als Ton auf
+// Lauschmodus (v18.9.0). Kevin: „Friday, starte Lauschmodus“ → Friday hört nur zu, nimmt das Gespräch als Ton auf
 // und schreibt gleichzeitig ein Protokoll (wer wann was gesagt hat, mit Zeitmarke). „Friday, beende Lauschmodus“ → Schluss.
 // Alles landet im Archiv: ~/Friday-Archiv/Gespraeche/<Jahr>/<MM-Monat>/gespraech-<Datum_Uhrzeit>/
 //   aufnahme.webm|m4a  – der Ton (vom Dashboard in Stücken geschickt, hintereinander = eine Datei)

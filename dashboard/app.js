@@ -570,7 +570,7 @@
 
   async function say(text, { hinweis = true, kette = false, stimmung = "" } = {}) {
     if (!$("voice-toggle").checked || !text) return;
-    if (window.FridayLausch?.aktiv?.()) return; // v18.8.0 Lauschmodus: Friday bleibt still, solange aufgenommen wird
+    if (window.FridayLausch?.aktiv?.()) return; // v18.9.0 Lauschmodus: Friday bleibt still, solange aufgenommen wird
     const plan = window.FridaySprechweise?.plane(text, stimmung) || [{ text: String(text).replace(/\[(normal|witzig|frech|warm|ernst|begeistert|ruhig|lacht|kichert|seufzt|pause)\]/gi, " ").trim(), rate: 1, pitch: 1, pause: 0 }];
     text = plan.map((p) => p.text).join(" ");
     if (!text.trim()) return;
@@ -761,7 +761,7 @@
       const t = $("text"); if (t) t.value = "";
       return;
     }
-    // v18.8.0 Lauschmodus: „starte/beende Lauschmodus“ – und während der Aufnahme wird nichts anderes ausgeführt.
+    // v18.9.0 Lauschmodus: „starte/beende Lauschmodus“ – und während der Aufnahme wird nichts anderes ausgeführt.
     if (!vonUhr && !pendingImage && window.FridayLausch?.befehl?.(text)) {
       diag.schritt(`Lauschmodus: „${text}“`);
       befehlEnde();

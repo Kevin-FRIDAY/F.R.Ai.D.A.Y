@@ -173,6 +173,9 @@ function leseMonat(monat) {
   return liste;
 }
 
+/** Alle Einträge eines Monats ("2026-11"), älteste zuerst – z. B. für den Jahresrückblick. */
+export function monatEintraege(monat) { return leseMonat(String(monat || "")); }
+
 export function monate() {
   try {
     return fs.readdirSync(DIR).map((f) => f.match(/^(\d{4}-\d{2})\.jsonl$/)?.[1]).filter(Boolean).sort();

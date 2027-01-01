@@ -1,4 +1,4 @@
-# Lauschmodus (v18.8.0)
+# Lauschmodus (v18.9.0)
 
 Friday hört bei einem Gespräch nur zu: Sie nimmt alles als **Ton** auf und schreibt gleichzeitig ein **Protokoll** (mit Zeitmarken). Zum Beispiel für ein Gehaltsgespräch, eine Besprechung oder ein Beratungsgespräch.
 

@@ -1,4 +1,4 @@
-// Lauschmodus (v18.8.0). „Friday, starte Lauschmodus“ → Friday hört nur zu: Sie nimmt das Gespräch als Ton auf
+// Lauschmodus (v18.9.0). „Friday, starte Lauschmodus“ → Friday hört nur zu: Sie nimmt das Gespräch als Ton auf
 // und schreibt gleichzeitig mit (Whisper auf dem Mac). „Friday, beende Lauschmodus“ (oder der Knopf im roten Band)
 // → Schluss. Ton + Protokoll liegen danach im Archiv unter 🎙 Gespräche (server/src/lauschmodus.js).
 // Aufnehmen nur mit Zustimmung ALLER im Gespräch (§ 201 StGB). Darum nichts Verstecktes: Das rote Band

@@ -147,7 +147,7 @@ function dokumente() {
   } catch { return []; }
 }
 
-// v18.8.0 Lauschmodus: aufgenommene Gespräche (Ton + Protokoll)
+// v18.9.0 Lauschmodus: aufgenommene Gespräche (Ton + Protokoll)
 function gespraeche() {
   try { return gespraecheFuersArchiv(); } catch { return []; }
 }

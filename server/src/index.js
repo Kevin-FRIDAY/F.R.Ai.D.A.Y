@@ -122,7 +122,7 @@ import { listBackups, createBackup, startRestore, getRestoreStatus, backupDir } 
 import { ereignisRouten } from "./ereignisbus.js";
 import * as uhr from "./uhr.js";
 import { privatRouten } from "./privatmodus.js"; // v10.0.0 Erweiterungspaket
-import { lauschRouten } from "./lauschmodus.js"; // v18.8.0 Lauschmodus
+import { lauschRouten } from "./lauschmodus.js"; // v18.9.0 Lauschmodus
 import { ueberMichRouten } from "./ueber-mich.js";
 import { nachtRouten, nachtStart } from "./nachtcheck.js";
 import { gewohnheitsStart } from "./gewohnheits-vorschlaege.js";
@@ -1114,7 +1114,7 @@ jarvisRouten(app, asyncRoute);
 ereignisRouten(app);
 uhr.uhrRouten(app);
 privatRouten(app); // v10.0.0 Privatmodus
-lauschRouten(app, asyncRoute); // v18.8.0 Lauschmodus (Aufnahme + Protokoll)
+lauschRouten(app, asyncRoute); // v18.9.0 Lauschmodus (Aufnahme + Protokoll)
 ueberMichRouten(app); // v10.0.0 Was Friday über mich weiß
 nachtRouten(app, asyncRoute); // v10.0.0 Nacht-Check
 cockpitRouten(app, asyncRoute);
