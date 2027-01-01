@@ -21,7 +21,12 @@ test("Verträge: speichern, letzter Kündigungstag, bald kündbar, Schreiben", a
   assert.deepEqual([v.name, v.bis, v.frist.zahl], ["handy telekom", "2027-03-31", 3]);
   assert.match(V.speichern(v), /spätestens am 31\. Dezember 2026/);
   assert.equal(V.minusFrist("2027-06-30", 1, "monat"), "2027-05-30");
-  assert.match(await frag("Welche Verträge kann ich bald kündigen?"), /handy telekom bis spätestens 31\. Dezember 2026/);
+  // Die Sprachfrage rechnet mit dem echten Heute – darum ein Vertrag relativ zu heute (sonst fällt der Test ab 2027 durch).
+  const heute = new Date();
+  const ende = new Date(heute.getFullYear(), heute.getMonth() + 5, 0);
+  const endeTxt = `${String(ende.getDate()).padStart(2, "0")}.${String(ende.getMonth() + 1).padStart(2, "0")}.${ende.getFullYear()}`;
+  V.speichern(V.lesen(`vertrag internet vodafone läuft bis ${endeTxt} kündigungsfrist 3 monate`, heute));
+  assert.match(await frag("Welche Verträge kann ich bald kündigen?"), /internet vodafone bis spätestens/);
   const k = V.kuendigung("handy telekom", jetzt);
   assert.ok(fs.existsSync(k.datei));
   assert.match(k.text, /kündige ich meinen Vertrag fristgerecht zum 31\. März 2027/);
