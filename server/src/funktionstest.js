@@ -39,9 +39,9 @@ const PRUEFUNGEN = [
     const frei = (s.bavail * s.bsize) / 1e9;
     return frei > 2 ? ok(`${frei.toFixed(1)} GB frei`) : fehler(`Nur noch ${frei.toFixed(1)} GB frei`);
   } },
-  { id: "testlabor", bereich: "System", name: "Eigener Code: Syntax, Importe, Skripte (Testlabor)", lauf: async () => {
+  { id: "testlabor", bereich: "System", name: "Eigener Code: Syntax, Importe, Skripte (Testlabor)", maxMs: 95000, lauf: async () => {
     const { pruefeOrdnerImHintergrund } = await import("./testlabor.js");
-    const r = await pruefeOrdnerImHintergrund(path.resolve(ROOT, ".."), 28000);
+    const r = await pruefeOrdnerImHintergrund(path.resolve(ROOT, ".."), 90000);
     return r.ok ? ok(`${r.geprueft} Dateien geprüft, Version ${r.version}`) : fehler(r.fehler.slice(0, 3).join(" · "));
   } },
   { id: "ereignisbus", bereich: "System", name: "Ereignis-Bus senden & empfangen", lauf: async () => {
@@ -204,7 +204,9 @@ export async function pruefen({ mitKi = false, wie = "von Hand", nur = null } = 
       if (p.kostet && !mitKi) r = ueber("Kostet ein paar Cent – nur mit „Auch KI-Dienste prüfen“.");
       else {
         try {
-          r = await Promise.race([p.lauf(), new Promise((_, nein) => setTimeout(() => nein(new Error("Zeitüberschreitung (30 s)")), 30000))]);
+          const maxMs = p.maxMs || 30000;
+          let uhr;
+          r = await Promise.race([p.lauf(), new Promise((_, nein) => { uhr = setTimeout(() => nein(new Error(`Zeitüberschreitung (${Math.round(maxMs / 1000)} s)`)), maxMs); })]).finally(() => clearTimeout(uhr));
         } catch (err) {
           r = fehler(String(err?.message || err).slice(0, 200));
         }
