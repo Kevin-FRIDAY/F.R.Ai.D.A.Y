@@ -291,6 +291,51 @@
       if (wv) wv.onclick = () => { try { (window.Friday?.say || ((t) => speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(t), { lang: "de-DE" }))))(d.woche.text); } catch { /* egal */ } };
     },
 
+    // v18.8.0 Jahresrückblick, Fridays Tagebuch, Wochenplaner
+    async jahr(el) {
+      const d = await json("/api/wunsch/jahr");
+      const vorlesen = (t) => { try { (window.Friday?.say || ((x) => speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(x), { lang: "de-DE" }))))(t); } catch { /* egal */ } };
+      const max = Math.max(1, ...d.monate);
+      const MON = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+      const zahl = (n, wort) => `<div class="wl-thema"><b style="font-size:1.6em">${Number(n || 0).toLocaleString("de-DE")}</b><span class="klein">${esc(wort)}</span></div>`;
+      el.innerHTML = sprache() + karte(`🎆 Dein Jahr ${d.jahr}`, `<p class="wl-text">${esc(d.text)}</p><div class="hf-reihe"><button class="hf-btn" id="wl-jahr-vorlesen" type="button">🔊 Vorlesen</button></div>`)
+        + karte("📊 In Zahlen", `<div class="hf-zwei">${zahl(d.aktiveTage, "gemeinsame Tage")}${zahl(d.befehle, "Befehle")}${zahl(d.gespraeche, "Gespräche")}${zahl(d.erledigt, "erledigte Aufgaben")}${zahl(d.updates, "Updates")}${zahl(d.eintraege, "Einträge im Logbuch")}</div>`)
+        + karte("📈 Monat für Monat", `<div class="hf-liste">${d.monate.map((n, i) => `<div class="wl-thema"><span>${MON[i]}</span><div class="hf-balken"><i style="width:${Math.round((n / max) * 100)}%"></i></div><span class="klein">${n}</span></div>`).join("")}</div>`)
+        + (d.bereiche.length ? karte("🏆 Am häufigsten", `<div class="hf-liste">${d.bereiche.map((b) => `<div class="hf-zeile"><span class="icon">${esc(b.icon)}</span><span class="name">${esc(b.name)}</span><span class="klein">${b.anzahl}</span></div>`).join("")}</div>`) : "");
+      $("#wl-jahr-vorlesen").onclick = () => vorlesen(d.text);
+    },
+
+    async fridaytagebuch(el) {
+      const d = await json("/api/wunsch/friday-tagebuch?jetzt=1");
+      const vorlesen = (t) => { try { (window.Friday?.say || ((x) => speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(x), { lang: "de-DE" }))))(t); } catch { /* egal */ } };
+      el.innerHTML = sprache() + karte("📔 Fridays Tagebuch – heute", `<p class="wl-text">${esc(d.heute?.text || "")}</p><p class="klein">Friday liest das nur vor, wenn du fragst.</p><div class="hf-reihe"><button class="hf-btn" id="wl-ftb-vorlesen" type="button">🔊 Vorlesen</button></div>`)
+        + (d.verlauf.length > 1 ? karte("📚 Frühere Tage", `<div class="hf-liste">${d.verlauf.filter((e) => e.tag !== d.heute?.tag).map((e) => `<div class="hf-zeile" style="align-items:flex-start"><span class="icon">📔</span><span class="name"><b>${datum(e.tag)}</b><br><span class="klein">${esc(e.text)}</span></span></div>`).join("")}</div>`) : "");
+      $("#wl-ftb-vorlesen").onclick = () => vorlesen(d.heute?.text || "");
+    },
+
+    async wochenplan(el) {
+      let { plan } = await json("/api/wunsch/wochenplan");
+      const zeichne = () => {
+        const tage = plan ? plan.tage.map((t) => {
+          const zeilen = [
+            ...t.termine.map((x) => `<div class="hf-zeile"><span class="icon">📅</span><span class="name">${esc(x.ganz ? "ganztägig" : x.von)} · ${esc(x.titel)}</span></div>`),
+            ...t.bloecke.map((b) => `<div class="hf-zeile"><span class="icon">${b.art === "pause" ? "☕" : "✅"}</span><span class="name">${esc(b.vonText)}–${esc(b.bisText)} · ${esc(b.text)}</span></div>`),
+          ];
+          return `<div style="margin-bottom:.6em"><b>${esc(t.wochentag)}</b> <span class="klein">${datum(t.tag)}${t.feiertag ? ` · 🎉 ${esc(t.feiertag)}` : ""}</span>${zeilen.length ? `<div class="hf-liste">${zeilen.join("")}</div>` : '<div class="klein">frei</div>'}</div>`;
+        }).join("") : '<p class="klein">Noch kein Wochenplan. Tipp auf „Woche planen“ oder sag „Friday, plan meine Woche“.</p>';
+        el.innerHTML = sprache() + karte(`🗓 Wochenplan${plan ? ` <span class="klein">· ${datum(plan.ab)} bis ${datum(plan.bis)}${plan.eingetragen ? " · ✓ im Kalender" : ""}</span>` : ""}`, `${tage}
+          ${plan?.uebrig?.length ? `<p class="klein">Passt nicht mehr rein: ${plan.uebrig.map(esc).join(", ")}</p>` : ""}
+          ${plan && !plan.kalender.ok ? `<p class="klein">⚠ ${esc(plan.kalender.hinweis)}</p>` : ""}
+          <div class="hf-reihe"><button class="hf-btn haupt" id="wl-wp-neu" type="button">Woche planen</button><button class="hf-btn" id="wl-wp-naechste" type="button">Nächste Woche planen</button>${plan && !plan.eingetragen ? '<button class="hf-btn" id="wl-wp-eintragen" type="button">📅 In den Kalender eintragen</button>' : ""}</div>`);
+        const planNeu = (naechste) => async () => { try { status("Plane …"); plan = (await json("/api/wunsch/wochenplan", { body: { naechste } })).plan; zeichne(); status("Geplant."); } catch (err) { status(fehlerText(err), true); } };
+        $("#wl-wp-neu").onclick = planNeu(false);
+        $("#wl-wp-naechste").onclick = planNeu(true);
+        const ein = $("#wl-wp-eintragen");
+        if (ein) ein.onclick = async () => { try { status("Trage ein …"); const r = await json("/api/wunsch/wochenplan", { body: { eintragen: true } }); if (!r.ok) throw new Error(r.error); status(r.text); plan = (await json("/api/wunsch/wochenplan")).plan; zeichne(); } catch (err) { status(fehlerText(err), true); } };
+      };
+      zeichne();
+    },
+
     async vorlieben(el, opts) {
       const p = await json(`/api/wunsch/vorlieben${opts?.neu ? "?neu=1" : ""}`);
       const max = Math.max(1, ...p.stunden);
