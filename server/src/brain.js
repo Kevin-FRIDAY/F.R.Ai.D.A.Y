@@ -119,6 +119,7 @@ import { quickCommand as schnellhilfeQuick } from "./schnellhilfe.js";
 // v9.6.0: Friday steuert den ganzen Mac (jede App, Browser, Fenster, Tasten, Tippen, Fotos, Notizen) ohne Claude.
 import { quickCommand as macQuick } from "./macsteuerung.js";
 import * as privatmodus from "./privatmodus.js";
+import * as lauschmodus from "./lauschmodus.js";
 import { quickCommand as ueberMichQuick } from "./ueber-mich.js";
 import * as familie from "./familie.js";
 import * as stimmHaushalt from "./stimm-haushalt.js";
@@ -269,6 +270,14 @@ stimmHaushalt.verbinden({
 });
 
 export async function ask(opts) {
+  // v18.8.0 Lauschmodus: solange aufgenommen wird, hört Friday nur zu – nur „beende Lauschmodus“ zählt (auch übers Mac-Ohr).
+  // Ganz vorne, damit auch die Stimm-Erkennung keinen Gesprächspartner anspricht.
+  if (opts?.text && opts.mode !== "translate") {
+    try {
+      const l = lauschmodus.quickCommand(opts.text);
+      if (l) return { answer: l.answer, actions: l.actions || [], ...(l.lausch ? { lausch: true } : {}) };
+    } catch (err) { console.error("Lauschmodus:", err.message); }
+  }
   // v17.0.0 Stimm-Erkennung: Wer spricht? Unbekannte Stimme → „Hallo, wer sind Sie?“, Gäste nur mit Gäste-Schutz.
   if (opts?.text && !opts._stimme) {
     let sv = null;

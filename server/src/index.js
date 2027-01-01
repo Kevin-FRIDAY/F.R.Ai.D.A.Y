@@ -122,6 +122,7 @@ import { listBackups, createBackup, startRestore, getRestoreStatus, backupDir } 
 import { ereignisRouten } from "./ereignisbus.js";
 import * as uhr from "./uhr.js";
 import { privatRouten } from "./privatmodus.js"; // v10.0.0 Erweiterungspaket
+import { lauschRouten } from "./lauschmodus.js"; // v18.8.0 Lauschmodus
 import { ueberMichRouten } from "./ueber-mich.js";
 import { nachtRouten, nachtStart } from "./nachtcheck.js";
 import { gewohnheitsStart } from "./gewohnheits-vorschlaege.js";
@@ -276,14 +277,14 @@ app.get("/datei/:ticket/:name", asyncRoute(async (req, res) => dateisuche.auslie
 
 // Alles ab hier braucht eine Anmeldung.
 // Archiv-Dateien (Fotos, Videos, Webseiten) für <img>/<video>: Anmeldung per Kopfzeile, Cookie oder ?t=
-app.get(/^\/api\/archiv\/datei\/(foto|video|webseite|spiel)\/(.+)$/, (req, res) => {
+app.get(/^\/api\/archiv\/datei\/(foto|video|webseite|spiel|gespraech)\/(.+)$/, (req, res) => {
   const kopf = (req.headers.authorization || "").replace(/^Bearer /, "");
   const cookie = (req.headers.cookie || "").match(/(?:^|;\s*)friday_session=([^;]+)/)?.[1];
   if (![kopf, cookie && decodeURIComponent(cookie), String(req.query.t || "")].some((t) => t && verifyToken(t))) return res.status(401).json({ error: "Nicht angemeldet" });
   let rel; try { rel = decodeURIComponent(req.params[1]); } catch { return res.status(400).end(); }
   const p = dateiPfad(req.params[0], rel);
   if (!p) return res.status(404).json({ error: "Nicht gefunden" });
-  res.setHeader("Cache-Control", "private, max-age=86400");
+  res.setHeader("Cache-Control", req.params[0] === "gespraech" ? "private, no-cache" : "private, max-age=86400");
   res.setHeader("X-Content-Type-Options", "nosniff");
   // Webseiten laufen abgeschottet, damit sie nicht an Fridays Anmeldung kommen.
   if (req.params[0] === "webseite" || req.params[0] === "spiel") res.setHeader("Content-Security-Policy", "sandbox allow-scripts allow-forms allow-popups allow-modals");
@@ -1113,6 +1114,7 @@ jarvisRouten(app, asyncRoute);
 ereignisRouten(app);
 uhr.uhrRouten(app);
 privatRouten(app); // v10.0.0 Privatmodus
+lauschRouten(app, asyncRoute); // v18.8.0 Lauschmodus (Aufnahme + Protokoll)
 ueberMichRouten(app); // v10.0.0 Was Friday über mich weiß
 nachtRouten(app, asyncRoute); // v10.0.0 Nacht-Check
 cockpitRouten(app, asyncRoute);

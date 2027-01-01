@@ -8,7 +8,7 @@
   const esc = F.escapeHtml || ((s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])));
   const tok = () => { try { return localStorage.getItem("friday_token") || ""; } catch { return ""; } };
   const url = (datei) => `/api/archiv/datei/${datei}?t=${encodeURIComponent(tok())}`;
-  const TYP = { foto: ["📸", "Fotos"], video: ["🎬", "Videos"], webseite: ["🌐", "Webseiten"], spiel: ["🎮", "Spiele"], dokument: ["📄", "Dokumente"] };
+  const TYP = { foto: ["📸", "Fotos"], video: ["🎬", "Videos"], webseite: ["🌐", "Webseiten"], spiel: ["🎮", "Spiele"], dokument: ["📄", "Dokumente"], gespraech: ["🎙", "Gespräche"] };
 
   const sheet = document.createElement("section");
   sheet.id = "archiv";
@@ -25,6 +25,7 @@
           <button type="button" data-typ="webseite">🌐 Webseiten</button>
           <button type="button" data-typ="spiel">🎮 Spiele</button>
           <button type="button" data-typ="dokument">📄 Dokumente</button>
+          <button type="button" data-typ="gespraech">🎙 Gespräche</button>
         </div>
         <div class="arc-knoepfe">
           <label class="chip arc-plus" title="Fotos von diesem Gerät ins Archiv legen">＋ Fotos<input id="arc-datei" type="file" accept="image/*" multiple hidden></label>
@@ -91,7 +92,8 @@
     if (e.typ === "foto") return `<button type="button" class="arc-k arc-foto" data-i="${i}" title="${esc(e.name)}"><img loading="lazy" src="${url(e.datei)}" alt="Foto vom ${datum(e.zeit)}"><span class="arc-k-txt"><b>${esc(e.titel)}</b>${zeit}</span></button>`;
     if (e.typ === "video") return `<button type="button" class="arc-k arc-video" data-i="${i}"><video preload="metadata" muted playsinline src="${url(e.datei)}#t=0.5"></video><span class="arc-play">▶</span><span class="arc-k-txt"><b>${esc(e.titel)}</b>${zeit}</span></button>`;
     const [ic] = TYP[e.typ];
-    const extra = e.typ === "webseite" ? (e.status === "verkauft" ? "✓ verkauft" : "Entwurf") : e.typ === "spiel" ? (e.quelle === "vorlage" ? "Spiel · Vorlage" : "Spiel") : e.art === "fragebogen" ? "Fragebogen" : "Dokument";
+    const dauer = e.dauer_ms ? `${Math.max(1, Math.round(e.dauer_ms / 60000))} Min.` : "";
+    const extra = e.typ === "gespraech" ? ["Lauschmodus", dauer, e.saetze != null ? `${e.saetze} Sätze` : ""].filter(Boolean).join(" · ") : e.typ === "webseite" ? (e.status === "verkauft" ? "✓ verkauft" : "Entwurf") : e.typ === "spiel" ? (e.quelle === "vorlage" ? "Spiel · Vorlage" : "Spiel") : e.art === "fragebogen" ? "Fragebogen" : "Dokument";
     return `<button type="button" class="arc-k arc-symbol" data-i="${i}"><span class="arc-ic">${ic}</span><span class="arc-k-txt"><b>${esc(e.titel)}</b><small>${extra} · ${datum(e.zeit)}</small></span></button>`;
   }
 
@@ -142,6 +144,7 @@
     if (e.typ === "webseite") { try { window.open(url(e.datei), "_blank", "noopener"); } catch { /* egal */ } return; }
     if (e.typ === "dokument") window.FridayDokumente?.oeffne(e.dokId);
     if (e.typ === "spiel") window.FridaySpiele?.spiel(e.spielId);
+    if (e.typ === "gespraech") window.FridayLausch?.zeige({ titel: `${e.titel} · ${new Date(e.zeit).toLocaleDateString("de-DE", { dateStyle: "long" })}`, protokoll: url(e.protokoll), ton: e.ton ? url(e.ton) : "" });
   }
 
   // ---------- Fotos hinzufügen ----------
