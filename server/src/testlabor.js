@@ -11,6 +11,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import crypto from "node:crypto";
+import os from "node:os";
 
 const PFLICHT = ["VERSION", "server/src/index.js", "server/package.json", "dashboard/index.html", "mac-agent/agent.js", "update.sh"];
 const JSON_DATEIEN = ["server/package.json", "mac-agent/package.json", "server/protocols.json", "dashboard/manifest.webmanifest"];
@@ -29,8 +31,19 @@ function exporte(text) {
   return namen;
 }
 
+// v18.7.1: Merker für schon geprüfte Dateien. ~570× „node --check“ dauerte am Mac nachts länger als die
+// 28 Sekunden des Nacht-Checks. Jetzt wird nur geprüft, was sich seit der letzten bestandenen Prüfung geändert hat
+// (Schlüssel = Inhalt + Node-Version), der Rest kommt aus dem Merker. Liegt im Temp-Ordner, braucht keine .env.
+const MERKER = path.join(os.tmpdir(), "friday-testlabor-merker.json");
+function merkerLaden() {
+  try { const m = JSON.parse(fs.readFileSync(MERKER, "utf8")); return m && m.node === process.version && m.ok ? new Set(m.ok) : new Set(); } catch { return new Set(); }
+}
+function merkerSpeichern(ok) {
+  try { const liste = [...ok].slice(-5000); fs.writeFileSync(MERKER + ".tmp", JSON.stringify({ node: process.version, ok: liste })); fs.renameSync(MERKER + ".tmp", MERKER); } catch { /* egal, dann nächstes Mal wieder voll */ }
+}
+
 /** @returns {{ok:boolean, version:string, geprueft:number, fehler:string[], warnungen:string[], dauer_ms:number}} */
-export function pruefeOrdner(ordner, { node = process.execPath } = {}) {
+export function pruefeOrdner(ordner, { node = process.execPath, merker = true } = {}) {
   const start = Date.now();
   const fehler = [], warnungen = [];
   const p = (r) => path.join(ordner, r);
@@ -45,14 +58,21 @@ export function pruefeOrdner(ordner, { node = process.execPath } = {}) {
   const server = jsDateien(p("server/src"));
   const alle = [...server, ...jsDateien(p("mac-agent")), ...jsDateien(p("dashboard"))];
   let geprueft = 0;
+  const bekannt = merker ? merkerLaden() : new Set();
+  const neuOk = new Set();
   for (const datei of alle) {
-    const r = spawnSync(node, ["--check", datei], { encoding: "utf8", timeout: 20000 });
     geprueft++;
+    let schluessel = null;
+    try { schluessel = crypto.createHash("sha1").update(fs.readFileSync(datei)).digest("hex"); } catch { /* node --check meldet es */ }
+    if (schluessel && bekannt.has(schluessel)) { neuOk.add(schluessel); continue; }
+    const r = spawnSync(node, ["--check", datei], { encoding: "utf8", timeout: 20000 });
+    if (r.status === 0 && schluessel) neuOk.add(schluessel);
     if (r.status !== 0) {
       const zeile = String(r.stderr || "").split("\n").find((z) => /Error/.test(z)) || "Syntaxfehler";
       fehler.push(`${path.relative(ordner, datei)}: ${zeile.trim().slice(0, 140)}`);
     }
   }
+  if (merker) merkerSpeichern(new Set([...bekannt, ...neuOk]));
   // Importe im Server prüfen
   const cache = new Map();
   const lies = (f) => { if (!cache.has(f)) { try { cache.set(f, fs.readFileSync(f, "utf8")); } catch { cache.set(f, null); } } return cache.get(f); };
