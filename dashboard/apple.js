@@ -47,7 +47,29 @@
           <p class="hf-hinweis">Am einfachsten: In der Health-App aufs Profilbild → „Alle Gesundheitsdaten exportieren“ → die Datei <b>Export.zip</b> hier hochladen. Friday liest Schritte, Schlaf, Ruhepuls, Kalorien, Training, Stehstunden und Gewicht pro Tag. Alles bleibt auf deinem Mac.</p>
           <div class="hf-reihe"><label class="hf-btn haupt">⬆ Export.zip hochladen<input id="ap-g-datei" type="file" accept=".zip,.xml,application/zip,text/xml" hidden></label><span id="ap-g-imp" class="hf-hinweis"></span></div>
           <div class="hf-balken hidden" id="ap-g-balken" style="margin-top:8px"><i style="width:0%"></i></div>
-          <p class="hf-hinweis">Für jeden Tag automatisch: Der Kurzbefehl „Friday Gesundheit“ (Anleitung 43) schickt jeden Abend die Werte. Neue Felder: weight, exerciseMinutes, standHours.</p></div>
+          </div>
+        <div class="hf-karte" style="margin-top:12px" id="ap-g-verbinden"><h3>📲 iPhone automatisch verbinden</h3>
+          <div id="ap-g-empfang" class="ap-empfang warte">⏳ Noch keine Daten vom iPhone angekommen.</div>
+          <p class="hf-hinweis">Der Kurzbefehl „Friday Gesundheit“ schickt deine Werte jeden Tag von selbst. Du musst nichts ausrechnen: Friday zählt die Proben selbst zusammen. Genaue Schritte: Anleitung 192.</p>
+          <div class="ap-feld"><span class="klein">1 · Adresse (URL im Kurzbefehl)</span><div class="hf-reihe"><input id="ap-g-url" class="hf-input grow" readonly><button class="hf-btn" data-kopie="ap-g-url" type="button">📋 Kopieren</button></div><span id="ap-g-url-hinweis" class="hf-hinweis"></span></div>
+          <div class="ap-feld"><span class="klein">2 · Header „Authorization“</span><div class="hf-reihe"><input id="ap-g-key" class="hf-input grow" readonly placeholder="Tippe auf Schlüssel zeigen"><button class="hf-btn" id="ap-g-key-btn" type="button">🔑 Schlüssel zeigen</button><button class="hf-btn" data-kopie="ap-g-key" type="button">📋 Kopieren</button></div></div>
+          <ol class="ap-schritte">
+            <li>Kurzbefehle-App → <b>+</b> → Name <b>Friday Gesundheit</b>.</li>
+            <li>Für jeden Wert einmal <b>Health-Proben suchen</b>: Typ wählen, Startdatum <b>ist heute</b> (Schlaf: <b>in den letzten 1 Tagen</b>, Wert ist <b>Schlafend</b>).</li>
+            <li><b>Inhalte von URL abrufen</b>: URL von oben, Methode <b>POST</b>, Header <b>Authorization</b> = Schlüssel von oben, Hauptteil <b>JSON</b>.</li>
+            <li>Im JSON je Feld den Namen links eintragen, rechts die Variable „Health-Proben“ einsetzen und darauf tippen → <b>Wert</b> (beim Schlaf <b>Dauer</b>).</li>
+            <li>Einmal ▶ ausführen, Zugriff auf Health <b>erlauben</b>. Oben wird es grün.</li>
+            <li>Automation → <b>+</b> → <b>Tageszeit</b> (z. B. 12:00, 18:00 und 22:00) → <b>Sofort ausführen</b> → Friday Gesundheit.</li>
+          </ol>
+          <table class="ap-tab"><thead><tr><th>Feldname im JSON</th><th>Health-Typ</th></tr></thead><tbody>
+            <tr><td><code>steps</code></td><td>Schritte</td></tr><tr><td><code>sleepHours</code></td><td>Schlafanalyse (Dauer)</td></tr>
+            <tr><td><code>restingHeartRate</code></td><td>Ruhepuls</td></tr><tr><td><code>heartRate</code></td><td>Herzfrequenz</td></tr>
+            <tr><td><code>activeEnergy</code></td><td>Aktive Energie</td></tr><tr><td><code>exerciseMinutes</code></td><td>Trainingsminuten</td></tr>
+            <tr><td><code>standHours</code></td><td>Stehstunden</td></tr><tr><td><code>distance</code></td><td>Gehen + Laufen (Distanz)</td></tr>
+            <tr><td><code>flights</code></td><td>Stockwerke</td></tr><tr><td><code>hrv</code></td><td>Herzfrequenzvariabilität</td></tr>
+            <tr><td><code>oxygen</code></td><td>Blutsauerstoff</td></tr><tr><td><code>weight</code></td><td>Gewicht</td></tr>
+          </tbody></table>
+          <p class="hf-hinweis">Du brauchst nicht alle. Schon <code>steps</code> allein reicht zum Start. Wer die App „Health Auto Export“ hat: REST-API-Automation mit derselben Adresse und demselben Header, Format JSON – das versteht Friday auch.</p></div>
       </section>`,
     onOpen: (opts) => zeigeTab(opts?.tab || tab, opts?.q),
   });
@@ -140,7 +162,46 @@
   let wahl = "schritte";
   async function ladeGesundheit() {
     try { gesundheit = await json("/api/apple/gesundheit"); zeichneGesundheit(); } catch (err) { status(err.message, true); }
+    pruefeEmpfang();
   }
+  // v18.10.0: Live-Anzeige, ob der Kurzbefehl schon Daten geschickt hat (alle 5 s, solange der Reiter offen ist).
+  const FELD_NAME = { schritte: "Schritte", schlaf_stunden: "Schlaf", ruhepuls: "Ruhepuls", herzfrequenz: "Puls", aktive_kalorien: "Kalorien", training_min: "Training", stehstunden: "Stehstunden", distanz_km: "Strecke", stockwerke: "Stockwerke", hrv: "HRV", sauerstoff: "Sauerstoff", gewicht: "Gewicht" };
+  let empfangTimer = null, letzterEmpfang = null;
+  const vorWie = (iso) => { const min = Math.round((Date.now() - Date.parse(iso)) / 60000); return min < 1 ? "gerade eben" : min < 60 ? `vor ${min} Min.` : min < 48 * 60 ? `vor ${Math.round(min / 60)} Std.` : `am ${datum(iso)}`; };
+  async function pruefeEmpfang() {
+    clearTimeout(empfangTimer);
+    const sec = w.$('[data-seite="gesundheit"]');
+    if (!sec || sec.classList.contains("hidden") || !sec.isConnected || (typeof w.offen === "function" && !w.offen())) return;
+    try {
+      const s = await json("/api/health/stand");
+      const istLokal = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+      const basis = !istLokal ? location.origin : s.adresse || "";
+      $("#ap-g-url").value = basis ? `${basis}/api/health` : "https://DEIN-MAC.ts.net/api/health";
+      $("#ap-g-url-hinweis").textContent = basis ? "" : "Öffne Friday einmal am iPhone, dann steht hier deine echte Tailscale-Adresse.";
+      const e = s.empfang, box = $("#ap-g-empfang");
+      if (e?.zuletzt) {
+        box.className = "ap-empfang ok";
+        box.textContent = `✅ Verbunden · letzte Daten ${vorWie(e.zuletzt)} (${e.quelle}) · ${(e.felder || []).map((f) => FELD_NAME[f] || f).join(", ")}`;
+        if (letzterEmpfang && letzterEmpfang !== e.zuletzt) { status("Neue Werte vom iPhone angekommen."); gesundheit = await json("/api/apple/gesundheit"); zeichneGesundheit(); }
+        letzterEmpfang = e.zuletzt;
+      } else { box.className = "ap-empfang warte"; box.textContent = "⏳ Noch keine Daten vom iPhone angekommen. Führe den Kurzbefehl einmal aus."; letzterEmpfang = "-"; }
+    } catch { /* später nochmal */ }
+    empfangTimer = setTimeout(pruefeEmpfang, 5000);
+  }
+  $("#ap-g-key-btn").addEventListener("click", async () => {
+    try {
+      const r = await window.Friday.api("/api/shortcut-token");
+      const { token } = await r.json();
+      if (!token) throw new Error("Kein Schlüssel in der .env (SHORTCUT_TOKEN)");
+      $("#ap-g-key").value = `Bearer ${token}`;
+    } catch (err) { status(`Schlüssel nicht geladen: ${err.message || err}`, true); }
+  });
+  $("#ap-g-verbinden").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-kopie]"); if (!b) return;
+    const f = $(`#${b.dataset.kopie}`); if (!f.value) return;
+    try { await navigator.clipboard.writeText(f.value); } catch { f.focus(); f.select(); try { document.execCommand("copy"); } catch { /* markiert */ } }
+    b.textContent = "✓ Kopiert"; setTimeout(() => { b.textContent = "📋 Kopieren"; }, 1800);
+  });
   function zeichneGesundheit() {
     const g = gesundheit;
     if (!g) return;
@@ -213,6 +274,14 @@
   const style = document.createElement("style");
   style.textContent = `
 .ap-box { width: min(980px, 100%); }
+.ap-empfang { padding: 9px 12px; border-radius: 10px; font-size: 13px; margin-bottom: 8px; border: 1px solid var(--u-rand-soft, var(--line)); }
+.ap-empfang.ok { border-color: #35d07f; color: #9ff0c4; background: rgba(53,208,127,.08); }
+.ap-empfang.warte { border-color: color-mix(in srgb, var(--cyan) 50%, transparent); background: rgba(255,140,30,.05); }
+.ap-feld { margin: 8px 0; } .ap-feld .klein { display: block; margin-bottom: 4px; }
+.ap-schritte { margin: 10px 0; padding-left: 20px; font-size: 13px; line-height: 1.55; }
+.ap-tab { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0; }
+.ap-tab th, .ap-tab td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--u-rand-soft, var(--line)); }
+.ap-tab code { color: var(--cyan); }
 .ap-scroll { max-height: 52vh; overflow-y: auto; }
 button.hf-zeile.ap-z { text-align: left; color: inherit; font: inherit; cursor: pointer; width: 100%; }
 button.hf-zeile.ap-z:hover { border-color: var(--cyan); }

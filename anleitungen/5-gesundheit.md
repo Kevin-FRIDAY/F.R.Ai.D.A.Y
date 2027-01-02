@@ -1,5 +1,7 @@
 # 5. Gesundheit: Schlaf und Schritte für Friday
 
+> Neu und einfacher ab v18.10.0: [Anleitung 192](192-gesundheit-vom-iphone.md).
+
 Apple lässt nur Apps auf dem iPhone direkt an Health-Daten. Darum schickt ein Kurzbefehl einmal am Morgen eine kleine Zusammenfassung an Friday. Nur das, was du einstellst, und nur an deinen eigenen Mac.
 
 ## Kurzbefehl "Friday Gesundheit"

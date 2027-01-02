@@ -51,7 +51,7 @@ Fertig. Beim ersten Start fragt die Uhr einmal, ob Friday den Standort benutzen 
 
 ## Zweiter Kurzbefehl „Friday Gesundheit“ (automatisch jeden Abend)
 
-Wie in [Anleitung 5](5-gesundheit.md). Kurz:
+Neue, einfachere Version: [Anleitung 192](192-gesundheit-vom-iphone.md). Alte Kurzform:
 
 1. Kurzbefehle → **+** → Name **Friday Gesundheit**.
 2. **Health-Proben suchen**: Schritte, heute → **Statistik berechnen**: Summe.

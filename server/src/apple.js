@@ -119,6 +119,12 @@ export const WERTE = {
   training_min: { name: "Training", einheit: "min", ziel: 30, summe: true },
   stehstunden: { name: "Stehstunden", einheit: "h", ziel: 12 },
   gewicht: { name: "Gewicht", einheit: "kg" },
+  // v18.10.0: mehr Werte vom iPhone-Kurzbefehl
+  herzfrequenz: { name: "Puls Ø", einheit: "bpm" },
+  hrv: { name: "HRV", einheit: "ms" },
+  sauerstoff: { name: "Blutsauerstoff", einheit: "%" },
+  distanz_km: { name: "Strecke", einheit: "km", summe: true },
+  stockwerke: { name: "Stockwerke", einheit: "", summe: true },
 };
 const tagHeute = () => new Date().toLocaleString("sv-SE", { timeZone: config.timezone }).slice(0, 10);
 export function verlauf(tage = 60) {
@@ -157,7 +163,12 @@ export function gesundheitSatz(frage = "") {
   const h = (n) => `${String(Math.round(n * 10) / 10).replace(".", ",")} Stunden`;
   if (/schlaf|geschlafen|müde/.test(f) && t.schlaf_stunden.letzter != null) return `Du hast zuletzt ${h(t.schlaf_stunden.letzter)} geschlafen${t.schlaf_stunden.woche != null ? `, im Schnitt der letzten Woche ${h(t.schlaf_stunden.woche)}` : ""}.`;
   if (/schritt|gelaufen|bewegt/.test(f) && t.schritte.letzter != null) return `Zuletzt waren es ${z(t.schritte.letzter)} Schritte${t.schritte.woche != null ? `, diese Woche im Schnitt ${z(t.schritte.woche)} am Tag` : ""}${t.schritte.vorwoche ? (t.schritte.woche > t.schritte.vorwoche ? ", mehr als in der Woche davor" : ", weniger als in der Woche davor") : ""}.`;
-  if (/puls|herz/.test(f) && t.ruhepuls.letzter != null) return `Dein Ruhepuls liegt bei ${z(t.ruhepuls.letzter)} Schlägen pro Minute${t.ruhepuls.woche != null ? `, im Wochenschnitt ${z(t.ruhepuls.woche)}` : ""}.`;
+  if (/puls|herz/.test(f) && !/hrv|variabilit/.test(f) && t.ruhepuls.letzter == null && t.herzfrequenz.letzter != null) return `Dein Puls lag zuletzt im Schnitt bei ${z(t.herzfrequenz.letzter)} Schlägen pro Minute.`;
+  if (/puls|herz/.test(f) && !/hrv|variabilit/.test(f) && t.ruhepuls.letzter != null) return `Dein Ruhepuls liegt bei ${z(t.ruhepuls.letzter)} Schlägen pro Minute${t.ruhepuls.woche != null ? `, im Wochenschnitt ${z(t.ruhepuls.woche)}` : ""}.`;
+  if (/hrv|variabilit/.test(f) && t.hrv.letzter != null) return `Deine Herzfrequenz-Variabilität liegt bei ${z(t.hrv.letzter)} Millisekunden${t.hrv.woche != null ? `, im Wochenschnitt ${z(t.hrv.woche)}` : ""}.`;
+  if (/sauerstoff/.test(f) && t.sauerstoff.letzter != null) return `Dein Blutsauerstoff liegt bei ${z(t.sauerstoff.letzter)} Prozent.`;
+  if (/strecke|kilometer|distanz/.test(f) && t.distanz_km.letzter != null) return `Du bist zuletzt ${String(t.distanz_km.letzter).replace(".", ",")} Kilometer gelaufen.`;
+  if (/stockwerk|treppe/.test(f) && t.stockwerke.letzter != null) return `Du bist zuletzt ${z(t.stockwerke.letzter)} Stockwerke gestiegen.`;
   if (/gewicht|wiege|kilo/.test(f) && t.gewicht.letzter != null) return `Zuletzt hast du ${String(t.gewicht.letzter).replace(".", ",")} Kilo gewogen.`;
   const teile = [];
   if (t.schritte.letzter != null) teile.push(`${z(t.schritte.letzter)} Schritte`);
@@ -343,8 +354,12 @@ export async function quickCommand(text) {
     }
   }
 
+  // v18.10.0: Einrichten per Sprache → Gesundheit-Reiter mit Schritt-für-Schritt-Karte
+  if (/^(verbinde|verbind|richte|richt|hol|hole)( mir)? (mein(e)? )?(iphone[- ]?)?(gesundheit(sdaten)?|health(-daten)?)( vom iphone)?( mit friday| ein| an)?$/.test(t) || /^(gesundheit(sdaten)?|health) (vom iphone )?(einrichten|verbinden)$/.test(t)) {
+    return { answer: "Hier verbindest du dein iPhone, Boss. Adresse und Schlüssel stehen schon drin, du baust nur noch den Kurzbefehl.", actions: ["apple:gesundheit"] };
+  }
   // Gesundheit
-  if (/^(wie (habe|hab) ich (heute nacht |letzte nacht )?geschlafen|wie viele schritte (habe|hab|bin) ich( heute| gestern| diese woche)?( gemacht| gelaufen| gegangen)?|wie ist mein (ruhe)?puls|wie viel wiege ich|wie geht es meiner gesundheit|zeig( mir)? meine gesundheit(sdaten)?|öffne (die )?gesundheit)$/.test(t)) {
+  if (/^(wie (habe|hab) ich (heute nacht |letzte nacht )?geschlafen|wie viele schritte (habe|hab|bin) ich( heute| gestern| diese woche)?( gemacht| gelaufen| gegangen)?|wie ist mein (ruhe)?puls|wie (ist|hoch ist) meine (hrv|herzfrequenz(variabilität)?|sauerstoff(sättigung)?|blutsauerstoff)|wie viele? (stockwerke|kilometer) (bin|habe|hab) ich( heute)?( gelaufen| gegangen| gestiegen)?|wie weit bin ich( heute)? gelaufen|wie viel wiege ich|wie geht es meiner gesundheit|zeig( mir)? meine gesundheit(sdaten)?|öffne (die )?gesundheit)$/.test(t)) {
     const satz = gesundheitSatz(t);
     if (!satz) return { answer: "Ich habe noch keine Gesundheitsdaten vom iPhone. Richte den Kurzbefehl ein oder lade im Fenster Apple-Apps den Health-Export hoch.", actions: ["apple:gesundheit"] };
     return { answer: satz, actions: ["apple:gesundheit"] };
