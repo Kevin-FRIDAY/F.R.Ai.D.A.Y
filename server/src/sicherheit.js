@@ -88,6 +88,7 @@ export async function uebersicht() {
   let letzterRollback = null;
   try { letzterRollback = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "update-rollback.json"), "utf8")); } catch { /* keiner */ }
 
+  const sc = (await import("./selbstcheck.js").catch(() => null))?.letzter?.() || null;
   const pruefungen = [
     { id: "passwort", name: "Passwort-Schutz an", gewicht: 20, ok: Boolean(config.passwordHash && String(config.passwordHash).includes(":")), rat: "In der .env fehlt PASSWORD_HASH. Ohne Passwort kann jeder im Netz Friday benutzen." },
     { id: "schluessel", name: "Lange geheime Schlüssel", gewicht: 10, ok: [config.sessionSecret, config.agentToken, config.shortcutToken].every((x) => String(x || "").length >= 32), rat: "SESSION_SECRET, AGENT_TOKEN und SHORTCUT_TOKEN sollten mindestens 32 Zeichen lang sein." },
@@ -97,6 +98,7 @@ export async function uebersicht() {
     { id: "notfall", name: "Notfallmodus aus", gewicht: 5, ok: k ? !k.notfall : null, rat: "Der Notfallmodus ist an. Das ist sicher, aber Friday arbeitet dann nur eingeschränkt." },
     { id: "plugins", name: "Plugins ohne riskante Rechte", gewicht: 5, ok: !plugins.some((p) => p.an && p.rechte.some((r) => /Guthaben/.test(r))), wert: `${plugins.length} installiert`, rat: "Ein eingeschaltetes Plugin darf Sätze an Fridays Gehirn geben (kostet Guthaben). Prüfe, ob du es brauchst." },
     { id: "sicherung", name: "Sicherung jünger als 3 Tage", gewicht: 10, ok: sicherung ? Date.now() - sicherung < 3 * 864e5 : false, wert: sicherung ? new Date(sicherung).toLocaleDateString("de-DE") : "keine", rat: "Leg im System-Arzt oder unter Sicherung eine neue Sicherung an." },
+    { id: "selbstcheck", name: "Schwachstellen-Check ohne ernste Lücken", gewicht: 10, ok: sc ? !sc.zaehler?.kritisch : null, wert: sc ? `${sc.punkte}/100, ${new Date(sc.zeit).toLocaleDateString("de-DE")}` : "noch nicht geprüft", rat: "Der Schwachstellen-Check hat ernste Lücken gefunden. Tipps stehen weiter unten." },
     { id: "rollback", name: "Update mit Gesundheits-Check und Rollback", gewicht: 5, ok: rollback, rat: "Das Update-Skript ist alt. Nach dem nächsten Update ist der Schutz aktiv." },
   ];
   const gezaehlt = pruefungen.filter((p) => p.ok !== null);
