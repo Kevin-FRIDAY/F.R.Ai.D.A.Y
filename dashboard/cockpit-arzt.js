@@ -72,6 +72,11 @@
         <ul class="hf-liste">${s.pruefungen.map((p) => `<li class="hf-zeile"><span class="name">${p.ok === null ? "➖" : p.ok ? "✅" : "⚠️"} <b>${esc(p.name)}</b>${p.wert ? ` <span class="klein">(${esc(p.wert)})</span>` : ""}${p.ok === false ? `<br><span class="klein">${esc(p.rat)}</span>` : ""}</span></li>`).join("")}</ul>
         ${s.letzterRollback ? `<p class="hf-hinweis">Letzter automatischer Rollback: Version ${esc(s.letzterRollback.ziel)} startete nicht, zurück auf ${esc(s.letzterRollback.von)} (${zeit(s.letzterRollback.zeit)}).</p>` : ""}
       </div>
+      <div class="hf-karte" id="ck-sc-karte"><h3>🧪 Schwachstellen-Check</h3>
+        <p class="klein">Friday prüft sich selbst und deinen Mac wie ein Sicherheits-Profi: Firewall, FileVault, offene Ports, Tailscale, Passwort-Schutz, Schlüssel in Gesprächen, veraltete Bausteine. Nur lesen, nichts wird angegriffen oder verändert – und nur Friday und dieser Mac, nie fremde Geräte.</p>
+        <div id="ck-sc-inhalt"><p class="klein">Lade …</p></div>
+        <button class="hf-btn haupt" id="ck-sc-los">🔎 Jetzt auf Lücken prüfen</button>
+      </div>
       <div class="hf-karte"><h3>🛡 Datenleck-Wächter</h3>
         ${s.scan ? `<p class="klein">Zuletzt geprüft: ${zeit(s.scan.zeit)}</p>${s.scan.funde.length ? `<ul class="hf-liste">${s.scan.funde.map((f) => `<li class="hf-zeile"><span class="name">${f.stufe === "hoch" ? "❌" : "⚠️"} ${esc(f.was)}${f.tipp ? `<br><span class="klein">${esc(f.tipp)}</span>` : ""}</span>${f.reparieren ? `<button class="hf-btn haupt" data-ck-rep="${esc(f.reparieren)}">Reparieren</button>` : ""}</li>`).join("")}</ul>` : '<p class="hf-gut">Keine Funde. Schlüssel und Daten liegen sicher.</p>'}${s.scan.hinweise.length ? `<p class="klein">${s.scan.hinweise.map(esc).join(" · ")}</p>` : ""}` : '<p class="klein">Noch nicht geprüft.</p>'}
         <button class="hf-btn leise" id="ck-s-scan">🔎 Jetzt prüfen</button>
@@ -90,6 +95,16 @@
       try { const r = await fn(x); text = r.text || r.info || (r.stufe ? `Datenleck-Wächter: ${r.funde.length ? `${r.funde.length} Hinweise` : "alles in Ordnung"}` : "Erledigt."); } catch (err) { text = err.message; }
       sicherheit(el, text);
     }));
+    selbstcheckZeigen(el);
+    el.querySelector("#ck-sc-los")?.addEventListener("click", async (ev) => {
+      const b = ev.currentTarget;
+      b.disabled = true; b.textContent = "⏳ Prüfe … (bis zu 1 Minute)";
+      const inhalt = el.querySelector("#ck-sc-inhalt");
+      if (inhalt) inhalt.innerHTML = '<div class="ck-sc-scan"><span></span></div><p class="klein">Firewall, Ports, Tailscale, Schlüssel, Bausteine …</p>';
+      let text = "";
+      try { const r = await json("/api/sicherheit/selbstcheck", { body: {} }); text = `Schwachstellen-Check: ${r.punkte} von 100 Punkten.`; } catch (err) { text = err.message; }
+      sicherheit(el, text);
+    });
     knopf("#ck-s-scan", () => json("/api/sicherheit/datenleck", { body: {} }));
     knopf("[data-ck-rep]", (x) => json("/api/sicherheit/reparieren", { body: { was: x.dataset.ckRep } }));
     knopf("#ck-s-ab", async () => {
@@ -100,6 +115,38 @@
     });
   }
 
+  const SC_ZEICHEN = { kritisch: "❌", warnung: "⚠️", hinweis: "💡", info: "ℹ️", gut: "✅", unbekannt: "➖" };
+  const SC_NAME = { kritisch: "Kritisch", warnung: "Ansehen", hinweis: "Tipp", info: "Info", gut: "Gut", unbekannt: "Nicht prüfbar" };
+  async function selbstcheckZeigen(el) {
+    const ziel = el.querySelector("#ck-sc-inhalt");
+    if (!ziel) return;
+    let d;
+    try { d = await json("/api/sicherheit/selbstcheck"); } catch (err) { ziel.innerHTML = `<p class="klein">${esc(err.message)}</p>`; return; }
+    const e = d.ergebnis;
+    if (d.laeuft) { ziel.innerHTML = '<div class="ck-sc-scan"><span></span></div><p class="klein">Prüfung läuft gerade …</p>'; setTimeout(() => selbstcheckZeigen(el), 4000); return; }
+    if (!e) { ziel.innerHTML = '<p class="klein">Noch nicht geprüft. Tipp: Sag „Friday, prüf dich auf Sicherheitslücken“.</p>'; return; }
+    const z = e.zaehler || {};
+    const zeile = (f) => `<li class="hf-zeile ck-sc-${esc(f.stufe)}"><span class="name">${SC_ZEICHEN[f.stufe] || "•"} <b>${esc(f.name)}</b>${f.wert ? ` <span class="klein">(${esc(f.wert)})</span>` : ""}${f.rat && f.stufe !== "gut" ? `<br><span class="klein">${esc(f.rat)}</span>` : ""}</span>${f.reparieren ? `<button class="hf-btn haupt" data-ck-rep="${esc(f.reparieren)}">Reparieren</button>` : ""}</li>`;
+    const gruppen = ["Friday", "Mac", "Netz", "Schlüssel"].map((b) => {
+      const liste = e.funde.filter((f) => f.bereich === b);
+      if (!liste.length) return "";
+      const det = liste.flatMap((f) => (f.details || []).filter((x) => x.stufe !== "gut"));
+      return `<h4 class="ck-sc-bereich">${esc(b)}</h4><ul class="hf-liste">${liste.map(zeile).join("")}</ul>${det.length ? `<details class="ck-sc-det"><summary class="klein">${det.length} Einzelheiten</summary><ul class="hf-liste">${det.map(zeile).join("")}</ul></details>` : ""}`;
+    }).join("");
+    ziel.innerHTML = `<div class="ck-gd-kacheln ck-w-kacheln">
+        <div class="ck-kachel"><b class="${e.punkte >= 85 ? "hf-gut" : e.punkte >= 60 ? "hf-warn" : "hf-schlecht"}">${e.punkte}</b><span>Schwachstellen</span><small>von 100 Punkten</small></div>
+        <div class="ck-kachel"><b class="${z.kritisch ? "hf-schlecht" : ""}">${z.kritisch || 0}</b><span>${SC_NAME.kritisch}</span><small>sofort ansehen</small></div>
+        <div class="ck-kachel"><b class="${z.warnung ? "hf-warn" : ""}">${z.warnung || 0}</b><span>${SC_NAME.warnung}</span><small>bald beheben</small></div>
+        <div class="ck-kachel"><b class="hf-gut">${z.gut || 0}</b><span>${SC_NAME.gut}</span><small>in Ordnung</small></div>
+      </div>
+      <p class="klein">Zuletzt geprüft: ${zeit(e.zeit)} · ${Math.round((e.dauerMs || 0) / 1000)} s · prüft sich jede Woche von selbst</p>${gruppen}`;
+    ziel.querySelectorAll("[data-ck-rep]").forEach((x) => x.addEventListener("click", async () => {
+      x.disabled = true;
+      try { await json("/api/sicherheit/reparieren", { body: { was: x.dataset.ckRep } }); await json("/api/sicherheit/selbstcheck", { body: {} }); } catch { /* Meldung unten */ }
+      sicherheit(el, "Repariert und neu geprüft.");
+    }));
+  }
+
   const css = document.createElement("style");
   css.textContent = `
 .ck-a-kurve { width: 100%; height: 46px; display: block; }
@@ -107,6 +154,13 @@
 .ck-a-tab { display: grid; gap: 3px; font-size: 12px; }
 .ck-a-tab > div { display: grid; grid-template-columns: 1fr 70px 120px; gap: 8px; }
 .ck-a-tab > div span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ck-sc-bereich { margin: 12px 0 4px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+.ck-sc-kritisch .name b { color: #ff5a5a; }
+.ck-sc-warnung .name b { color: #ffb84d; }
+.ck-sc-det summary { cursor: pointer; margin: 2px 0 6px; }
+.ck-sc-scan { position: relative; height: 4px; border-radius: 2px; overflow: hidden; background: rgba(255,255,255,.08); margin: 8px 0; }
+.ck-sc-scan span { position: absolute; top: 0; bottom: 0; width: 30%; background: var(--cyan, #ff8a1f); box-shadow: 0 0 12px var(--cyan, #ff8a1f); animation: ckScScan 1.4s ease-in-out infinite; }
+@keyframes ckScScan { 0% { left: -30%; } 100% { left: 100%; } }
 @media (max-width: 900px) { .ck-a-zwei { grid-template-columns: 1fr; } .ck-a-tab > div { grid-template-columns: 1fr 60px; } .ck-a-tab > div span:last-child { display: none; } }`;
   document.head.appendChild(css);
 

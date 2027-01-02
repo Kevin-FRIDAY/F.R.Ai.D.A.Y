@@ -132,6 +132,7 @@ import { weltRouten, weltStart } from "./weltintelligenz.js";
 import { hausRouten, hausStart } from "./hausintelligenz.js";
 import { lebenRouten, lebenStart } from "./lebensmanager.js";
 import { umgebungRouten, umgebungStart } from "./umgebung.js";
+import { selbstcheckRouten, selbstcheckStart } from "./selbstcheck.js";
 import { sicherheitRouten, sicherheitStart, anmeldung as sicherheitAnmeldung } from "./sicherheit.js";
 import { arztRouten, arztStart, messer as leistungsMesser } from "./systemarzt.js";
 import { vorausRouten, vorausStart } from "./vorausschau.js";
@@ -1124,6 +1125,7 @@ hausRouten(app, asyncRoute);
 lebenRouten(app, asyncRoute);
 umgebungRouten(app, asyncRoute);
 sicherheitRouten(app, asyncRoute);
+selbstcheckRouten(app, asyncRoute); // v19.0.0 Schwachstellen-Selbstcheck (nur Friday + eigener Mac)
 arztRouten(app, asyncRoute);
 vorausRouten(app, asyncRoute);
 kontextRouten(app, asyncRoute);
@@ -1168,6 +1170,7 @@ hausStart().catch(() => {});
 lebenStart().catch(() => {});
 umgebungStart().catch(() => {});
 sicherheitStart().catch(() => {});
+selbstcheckStart();
 arztStart().catch(() => {});
 nachtStart().catch((err) => console.error("Nacht-Check:", err.message)); // v10.0.0
 gewohnheitsStart().catch((err) => console.error("Gewohnheits-Vorschläge:", err.message)); // v10.0.0

@@ -105,6 +105,7 @@ import { quickCommand as hausIntelQuick } from "./hausintelligenz.js";
 import { quickCommand as lebenQuick } from "./lebensmanager.js";
 import { quickCommand as umgebungQuick } from "./umgebung.js";
 import { quickCommand as sicherheitQuick } from "./sicherheit.js";
+import { quickCommand as selbstcheckQuick } from "./selbstcheck.js";
 import { quickCommand as arztQuick } from "./systemarzt.js";
 import { quickCommand as vorausQuick } from "./vorausschau.js";
 import { quickCommand as kontextQuick } from "./kontext.js";
@@ -848,6 +849,15 @@ async function askIntern({ text, channel = "web", image, mode = "normal", target
   if (mode !== "translate" && !image && text) {
     const sv = silvesterQuick(text);
     if (sv) { actions.push(...sv.actions); return finish(sv.answer); }
+  }
+  // v19.0.0 Schwachstellen-Selbstcheck: „Friday, prüf dich auf Sicherheitslücken“ – nur Friday und der eigene Mac, nie fremde Ziele.
+  if (mode !== "translate" && !image && text && !gastModus) {
+    try {
+      const sc = await selbstcheckQuick(text);
+      if (sc) { actions.push(...(sc.actions || [])); return finish(sc.answer); }
+    } catch (err) {
+      console.error("Schwachstellen-Check:", err.message);
+    }
   }
   if (mode !== "translate" && !image && text) {
     try {

@@ -58,7 +58,8 @@ const GEHEIM = [
   [/\bsk_[a-f0-9]{40,}\b/g, "ElevenLabs-Schlüssel"],
   [/\bAIza[0-9A-Za-z_-]{35}\b/g, "Google-Schlüssel"],
   [/\bAC[a-f0-9]{32}\b/g, "Twilio-Konto-ID"],
-  [/-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----/g, "Privater Schlüssel"],
+  // v19.0.0: nur echte Schlüssel (mit Inhalt danach), nicht der Platzhalter-Text im Eingabefeld der Konten.
+  [/-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----(?:\\[rn]|\s)*[A-Za-z0-9+/]{60}/g, "Privater Schlüssel"],
 ];
 const maskiere = (s) => (s.length > 10 ? `${s.slice(0, 4)}…${s.slice(-3)}` : "•••");
 
