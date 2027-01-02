@@ -71,6 +71,7 @@ import { getLandInfo, findeLand } from "./laenderinfo.js";
 import { plane, getOrte, setzeOrt, holeErgebnis, letzteRouteId } from "./routen.js";
 import { RADTYPEN, radMerken } from "./routen-plus.js";
 import * as googleOrte from "./google-orte.js";
+import * as gesundheitEmpfang from "./gesundheit-empfang.js";
 import { standortRouten, kurzbefehlRoute, merke as standortMerken, pruefe as standortPruefen, zahl as zahlMitKomma } from "./standort.js";
 import { karteSchluessel as googleKartenSchluessel, karteAn as googleKarteAn } from "./googlemaps.js";
 import { fuersDashboard as cesiumFuersDashboard } from "./cesium.js";
@@ -240,14 +241,34 @@ app.post("/api/siri", requireShortcutOrAuth, asyncRoute(async (req, res) => {
   senden(uhr.uhrAnsage(ergebnis.answer, { zeigt, bildschirm: sichtbar, ziel: weg.macGeoeffnet && !bildschirm ? "mac" : ziel, geraete }));
 }));
 
+// v18.10.0: Gesundheit vom iPhone. Versteht rohe Proben-Listen aus dem Kurzbefehl (Friday rechnet selbst)
+// und das Format der App „Health Auto Export“. Antwort als Klartext-Satz, damit der Kurzbefehl ihn anzeigen kann.
 app.post("/api/health", requireShortcutOrAuth, (req, res) => {
-  const b = req.body || {};
-  // v7.5.0: Kurzbefehle schicken Zahlen oft mit deutschem Komma ("7,5") → vorher fiel das weg.
-  const num = (v) => { const z = zahlMitKomma(v); return Number.isFinite(z) ? z : undefined; };
-  store.saveHealth({ schritte: num(b.steps), schlaf_stunden: num(b.sleepHours), ruhepuls: num(b.restingHeartRate), aktive_kalorien: num(b.activeEnergy) });
-  // v1.134.0: Verlauf für das Gesundheits-Fenster (ein Eintrag pro Tag, mehr Werte möglich)
-  verlaufSpeichern({ schritte: num(b.steps), schlaf_stunden: num(b.sleepHours), ruhepuls: num(b.restingHeartRate), aktive_kalorien: num(b.activeEnergy), gewicht: num(b.weight), training_min: num(b.exerciseMinutes), stehstunden: num(b.standHours) });
-  res.json({ ok: true });
+  const { quelle, tage } = gesundheitEmpfang.empfangAuswerten(req.body || {});
+  const mitWerten = tage.filter((t) => Object.keys(t.werte).length);
+  if (!mitWerten.length) {
+    return res.status(400).json({ ok: false, antwort: "Friday hat keine Gesundheitswerte gefunden. Prüf die Feldnamen im Kurzbefehl (z. B. steps, sleepHours, restingHeartRate)." });
+  }
+  const felder = new Set();
+  for (const { tag, werte } of mitWerten) {
+    verlaufSpeichern(werte, tag || undefined, quelle === "Kurzbefehl" ? "kurzbefehl" : "auto-export");
+    Object.keys(werte).forEach((k) => felder.add(k));
+  }
+  // „Letzte Werte“ für Uhr/Briefing: mit dem alten Stand zusammenführen, damit fehlende Felder nicht verschwinden.
+  const heute = mitWerten.at(-1).werte;
+  const alt = store.getHealth() || {};
+  const tagVon = (iso) => (iso ? new Date(iso).toLocaleDateString("sv-SE", { timeZone: config.timezone }) : "");
+  const gleicherTag = alt.received && tagVon(alt.received) === tagVon(new Date().toISOString());
+  store.saveHealth(gleicherTag ? { ...alt, ...heute } : heute);
+  const stand = gesundheitEmpfang.empfangMerken({ quelle, felder: [...felder], tage: mitWerten.length });
+  const n = felder.size;
+  res.json({ ok: true, quelle, felder: [...felder], tage: mitWerten.length, anzahl: stand.anzahl, antwort: `Friday hat ${n} ${n === 1 ? "Wert" : "Werte"}${mitWerten.length > 1 ? ` für ${mitWerten.length} Tage` : ""} bekommen.` });
+});
+app.get("/api/health/stand", requireAuth, (req, res) => {
+  // Die Tailscale-Adresse merken, sobald Friday einmal darüber geöffnet wurde (dann kennt sie auch der Mac).
+  const host = String(req.headers.host || "").toLowerCase();
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net$/.test(host)) store.save("iphone-adresse", `https://${host}`);
+  res.json({ empfang: gesundheitEmpfang.empfangStand(), letzte: store.getHealth(), adresse: store.load("iphone-adresse", null) });
 });
 
 // iPhone-Kurzbefehl "Friday Standort" (Automation): schickt den Standort auch, wenn Friday zu ist.
